@@ -14,7 +14,7 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <vd2/system/math.h>
@@ -26,9 +26,7 @@
 #include <at/atcore/propertyset.h>
 #include <at/atcpu/memorymap.h>
 #include "1025full.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
-#include "memorymanager.h"
 
 void ATCreateDevice1025Full(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice1025Full> p(new ATDevice1025Full);
@@ -103,6 +101,7 @@ ATDevice1025Full::ATDevice1025Full()
 }
 
 ATDevice1025Full::~ATDevice1025Full() {
+	Shutdown();
 }
 
 void *ATDevice1025Full::AsInterface(uint32 iid) {
@@ -147,6 +146,7 @@ void ATDevice1025Full::Init() {
 	mmap.Clear(mDummyRead, mDummyWrite);
 	mmap.SetReadMem(0x00, 0x10, mXROM);
 	mmap.SetMemory(0x10, 0x01, mCoProc.GetInternalRAM());
+	mmap.SetReadMem(0x11, 0xEF, mXROM + 0x1100);
 
 	mPrinterSoundSource.Init(*GetService<IATAudioMixer>(), *GetService<IATDeviceSchedulingService>()->GetMachineScheduler(), "1025");
 
@@ -207,6 +207,10 @@ void ATDevice1025Full::PeripheralColdReset() {
 	mCoProc.ColdReset();
 
 	ResetTargetControl();
+
+	mbCommandState = false;
+	if (mpSIOMgr)
+		OnCommandStateChanged(mpSIOMgr->IsSIOCommandAsserted());
 
 	WarmReset();
 }
@@ -305,6 +309,7 @@ void ATDevice1025Full::OnReceiveByte(uint8 c, bool command, uint32 cyclesPerBit)
 }
 
 void ATDevice1025Full::OnTruncateByte() {
+	mDriveScheduler.UnsetEvent(mpEventDriveReceiveByte);
 }
 
 void ATDevice1025Full::OnSendReady() {
@@ -367,6 +372,7 @@ uint8 ATDevice1025Full::OnReadPort(uint8 addr, uint8 output) {
 
 void ATDevice1025Full::OnWritePort(uint8 addr, uint8 output) {
 	if (addr == 0) {
+		mP0 = output;
 	} else {
 		const uint8 delta = mP1 ^ output;
 
@@ -495,6 +501,7 @@ void ATDevice1025Full::OnWriteXRAM(uint16 addr, uint8 v) {
 					sint8 phase = kSpaceHeadOffset[v >> 4];
 
 					if (phase >= 0) {
+						const int previousPosition = mPrintHeadPosition;
 						uint8 delta = ((uint8)phase - mPrintHeadPosition) & 7;
 
 						switch(delta) {
@@ -515,6 +522,10 @@ void ATDevice1025Full::OnWriteXRAM(uint16 addr, uint8 v) {
 							default:
 								break;
 						}
+
+						const int distance = mPrintHeadPosition - previousPosition;
+						if (!distance)
+							return;
 
 						mLastHeadStepTime = t;
 
@@ -537,7 +548,7 @@ void ATDevice1025Full::OnWriteXRAM(uint16 addr, uint8 v) {
 								mLastHeadStepPeriod = 2040;
 						}
 
-						mLastHeadStepDistance = delta > 4 ? (int)delta - 8 : (int)delta;
+						mLastHeadStepDistance = distance;
 					}
 				}
 			}
@@ -587,5 +598,7 @@ void ATDevice1025Full::OnWriteXRAM(uint16 addr, uint8 v) {
 void ATDevice1025Full::OnSerialXmit(uint8 v) {
 	mSerialXmitQueue.AddTransmitByte(DriveTimeToMasterTime() + mSerialXmitQueue.kTransmitLatency, v, 93);
 
-	mDriveScheduler.SetEvent(930, this, kEventId_DriveSentByte, mpEventDriveSentByte);
+	// The serial queue uses host cycles; completion must use the 8051 scheduler's clock.
+	const uint32 byteCycles = VDRoundToInt32(930.0 * mDriveScheduler.GetRate().asDouble() * mpScheduler->GetRate().AsInverseDouble());
+	mDriveScheduler.SetEvent(byteCycles ? byteCycles : 1, this, kEventId_DriveSentByte, mpEventDriveSentByte);
 }

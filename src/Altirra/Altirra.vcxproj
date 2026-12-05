@@ -51,7 +51,7 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1025full.h" />
+    <ClInclude Include="h\1025full.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1029full.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1030full.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1090.h" />
@@ -126,7 +126,9 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\settings.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\sio2sd.h" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1025full.cpp" />
+    <ClCompile Include="source\1025full.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\1029full.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030full.cpp" />

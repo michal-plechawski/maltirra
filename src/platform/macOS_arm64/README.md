@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 694 translation units and 697 portable groups. Full simulator
+native build has 698 translation units and 730 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -968,3 +968,34 @@ SIO transmit reaches the real POKEY receiver. The native suite passes all 697
 groups. All thirty-two 815 groups also pass ASan and UBSan with all 694
 translation units instrumented. Stock 815 ROM boot and complete
 Atari/application assembly remain unverified.
+
+The Atari 1025 device (`1025full.cpp`/`1025full.h`) is shared with its 7.37MHz
+8051, 8155 RAM/port decoding, seven-pin head, half-step interpolation, paper
+feed, printer sounds, UART/SIO, firmware and debugger interfaces. Twenty-four
+portable groups run native-file test ROMs through the production device manager,
+8051, scheduler, graphical printer output, audio samples and SIO/POKEY. They
+check millimeter coordinates and pin masks, settled full/half steps and moving
+head interpolation, the home stop, paper feed across counter wrapping, RAM/ROM
+aliases, valid and rejected UART rates, truncated input, transmit completion,
+COMMAND after reset, and stepping over calls in high ROM aliases. An end-to-end
+ROM receives a byte, prints its pin pattern and replies through POKEY.
+
+The port fixes the P0 latch, spurious interpolated movement at the home stop,
+receive cancellation, COMMAND restoration after reset, the full 16-bit
+breakpoint map, and UART completion measured in the host clock instead of
+8051 cycles. Nine prerequisite 8051 groups cover architectural reset, all four
+register banks, complete exposed debug state, call stacks, port-latch bit
+operations, serial interrupt re-arming and receive-buffer protection, interrupt
+priority/preemption, edge/level INT0 and Timer 0 mode-0 overflow/acknowledgement.
+The core also fixes the `ANL direct,#data` instruction used to clear UART flags.
+Reset and interrupt contracts follow the [Intel MCS-51 manual](https://bitsavers.trailing-edge.com/components/intel/8051/MCS-51_Users_Manual_Feb94.pdf)
+([searchable text](https://manuals.plus/m/99a8d2b34144f47ee6ddd9110dea75b53d5982f100c402c8dcf72f21975a2365)).
+
+All 730 native groups pass. All thirty-three new groups also pass ASan and UBSan
+in a fully instrumented build of all 698 translation units. The existing 8051
+decoder still implements only a subset of the instruction set; unsupported
+instructions stall execution. Only internal Timer 0 mode 0 is implemented;
+Timer 1 and other timer modes remain outstanding. Stock 1025 firmware boot,
+complete Atari boot and native application/printer-view integration remain
+unverified. Completing the 8051 core is a prerequisite for broader firmware
+validation.

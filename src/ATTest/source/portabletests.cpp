@@ -248,6 +248,39 @@ bool ATTestAltirraHLEUtils(ATPortableTestContext& context);
 bool ATTestAltirraGTIATables(ATPortableTestContext& context);
 bool ATTestAltirraGTIARenderer(ATPortableTestContext& context);
 bool ATTestAltirraHostDeviceUtils(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTReceive(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTRates(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTTruncate(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTTransmit(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTPrint(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025UARTComplete(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025Command(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025CommandReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025DebugHistory(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025DebugCalls(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025ResetShutdown(ATPortableTestContext& context);
+bool ATTestCoProc8051Reset(ATPortableTestContext& context);
+bool ATTestCoProc8051ExecState(ATPortableTestContext& context);
+bool ATTestCoProc8051RegisterBanks(ATPortableTestContext& context);
+bool ATTestCoProc8051Stack(ATPortableTestContext& context);
+bool ATTestCoProc8051PortRMW(ATPortableTestContext& context);
+bool ATTestCoProc8051SerialIRQ(ATPortableTestContext& context);
+bool ATTestCoProc8051InterruptPriority(ATPortableTestContext& context);
+bool ATTestCoProc8051ExternalINT0(ATPortableTestContext& context);
+bool ATTestCoProc8051Timer0Mode0(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025Firmware(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025CPU(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025ROMMirrors(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025ExternalRAM(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025Ports(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025PrinterSpec(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025Pins(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025HeadSteps(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025HeadInterpolation(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025HeadHome(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025PaperFeed(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1025FeedWrap(ATPortableTestContext& context);
 bool ATTestAltirra815Interfaces(ATPortableTestContext& context);
 bool ATTestAltirra815Settings(ATPortableTestContext& context);
 bool ATTestAltirra815Firmware(ATPortableTestContext& context);
@@ -950,6 +983,39 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIATables", ATTestAltirraGTIATables },
 		{ "Altirra_GTIARenderer", ATTestAltirraGTIARenderer },
 		{ "Altirra_HostDeviceUtils", ATTestAltirraHostDeviceUtils },
+		{ "CoProc_8051Reset", ATTestCoProc8051Reset },
+		{ "CoProc_8051ExecState", ATTestCoProc8051ExecState },
+		{ "CoProc_8051RegisterBanks", ATTestCoProc8051RegisterBanks },
+		{ "CoProc_8051Stack", ATTestCoProc8051Stack },
+		{ "CoProc_8051PortRMW", ATTestCoProc8051PortRMW },
+		{ "CoProc_8051SerialIRQ", ATTestCoProc8051SerialIRQ },
+		{ "CoProc_8051InterruptPriority", ATTestCoProc8051InterruptPriority },
+		{ "CoProc_8051ExternalINT0", ATTestCoProc8051ExternalINT0 },
+		{ "CoProc_8051Timer0Mode0", ATTestCoProc8051Timer0Mode0 },
+		{ "Altirra_Printer1025UARTReceive", ATTestAltirraPrinter1025UARTReceive },
+		{ "Altirra_Printer1025UARTRates", ATTestAltirraPrinter1025UARTRates },
+		{ "Altirra_Printer1025UARTTruncate", ATTestAltirraPrinter1025UARTTruncate },
+		{ "Altirra_Printer1025UARTTransmit", ATTestAltirraPrinter1025UARTTransmit },
+		{ "Altirra_Printer1025UARTPrint", ATTestAltirraPrinter1025UARTPrint },
+		{ "Altirra_Printer1025UARTComplete", ATTestAltirraPrinter1025UARTComplete },
+		{ "Altirra_Printer1025Command", ATTestAltirraPrinter1025Command },
+		{ "Altirra_Printer1025CommandReset", ATTestAltirraPrinter1025CommandReset },
+		{ "Altirra_Printer1025DebugHistory", ATTestAltirraPrinter1025DebugHistory },
+		{ "Altirra_Printer1025DebugCalls", ATTestAltirraPrinter1025DebugCalls },
+		{ "Altirra_Printer1025ResetShutdown", ATTestAltirraPrinter1025ResetShutdown },
+		{ "Altirra_Printer1025Interfaces", ATTestAltirraPrinter1025Interfaces },
+		{ "Altirra_Printer1025Firmware", ATTestAltirraPrinter1025Firmware },
+		{ "Altirra_Printer1025CPU", ATTestAltirraPrinter1025CPU },
+		{ "Altirra_Printer1025ROMMirrors", ATTestAltirraPrinter1025ROMMirrors },
+		{ "Altirra_Printer1025ExternalRAM", ATTestAltirraPrinter1025ExternalRAM },
+		{ "Altirra_Printer1025Ports", ATTestAltirraPrinter1025Ports },
+		{ "Altirra_Printer1025PrinterSpec", ATTestAltirraPrinter1025PrinterSpec },
+		{ "Altirra_Printer1025Pins", ATTestAltirraPrinter1025Pins },
+		{ "Altirra_Printer1025HeadSteps", ATTestAltirraPrinter1025HeadSteps },
+		{ "Altirra_Printer1025HeadInterpolation", ATTestAltirraPrinter1025HeadInterpolation },
+		{ "Altirra_Printer1025HeadHome", ATTestAltirraPrinter1025HeadHome },
+		{ "Altirra_Printer1025PaperFeed", ATTestAltirraPrinter1025PaperFeed },
+		{ "Altirra_Printer1025FeedWrap", ATTestAltirraPrinter1025FeedWrap },
 		{ "Altirra_815Interfaces", ATTestAltirra815Interfaces },
 		{ "Altirra_815Settings", ATTestAltirra815Settings },
 		{ "Altirra_815Firmware", ATTestAltirra815Firmware },

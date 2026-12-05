@@ -17,6 +17,7 @@
 #ifndef f_AT_1025FULL_H
 #define f_AT_1025FULL_H
 
+#include <utility>
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>
@@ -154,7 +155,7 @@ protected:
 
 	alignas(2) uint8 m8155RAM[256] {};
 	alignas(2) uint8 mXROM[0x10000 + 4] = {};
-	ATDebugTargetBreakpointsImplT<0x1000> mBreakpointsImpl;
+	ATDebugTargetBreakpointsImpl mBreakpointsImpl;
 
 	uintptr mDebugReadMap[256];
 	uintptr mDebugWriteMap[256];

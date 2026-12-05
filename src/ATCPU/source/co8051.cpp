@@ -53,22 +53,33 @@ void ATCoProc8051::GetExecState(ATCPUExecState& state) const {
 	ATCPUExecState8051& state8051 = state.m8051;
 	state8051.mPC = mPC;
 	state8051.mA = mA;
+	state8051.mPSW = mPSW;
 	state8051.mP0 = mP0;
 	state8051.mP1 = mP1;
-	memcpy(state8051.mReg[0], mRAM, 8);
-	memcpy(state8051.mReg[1], mRAM + 16, 8);
+	state8051.mB = mB;
+	state8051.mSP = mSP;
+	state8051.mDPTR = mDPTR;
+	for(uint32 i = 0; i < 4; ++i)
+		memcpy(state8051.mReg[i], mRAM + i * 8, 8);
 }
 
 void ATCoProc8051::SetExecState(const ATCPUExecState& state) {
 	const ATCPUExecState8051& state8051 = state.m8051;
 
-	mPC = state8051.mPC & 0x7FF;
+	mPC = state8051.mPC;
 
 	mA = state8051.mA;
-	mPSW = state8051.mPSW | 0x08;
+	mB = state8051.mB;
+	mSP = state8051.mSP;
+	mDPTR = state8051.mDPTR;
+	mPSW = state8051.mPSW;
 
-	memcpy(mRAM, state8051.mReg[0], 8);
-	memcpy(mRAM + 16, state8051.mReg[1], 8);
+	for(uint32 i = 0; i < 4; ++i)
+		memcpy(mRAM + i * 8, state8051.mReg[i], 8);
+
+	mpRegBank = &mRAM[mPSW & 0x18];
+	WriteP0(state8051.mP0);
+	WriteP1(state8051.mP1);
 }
 
 void ATCoProc8051::SetT0ReadHandler(const vdfunction<bool()>& fn) {
@@ -118,6 +129,10 @@ void ATCoProc8051::SendSerialByteDone() {
 }
 
 void ATCoProc8051::ReceiveSerialByte(uint8 v) {
+	// Receive only in enabled mode and preserve the unread receive buffer.
+	if ((mSCON & 0x11) != 0x10)
+		return;
+
 	mSerialReadBuffer = v;
 
 	// set receive interrupt flag (SCON.0)
@@ -144,8 +159,16 @@ void ATCoProc8051::ColdReset() {
 }
 
 void ATCoProc8051::WarmReset() {
-	mPSW = 0x08;
-	mSP = 0;
+	// Keep the clock continuous, but discard any partially executed instruction.
+	mCyclesBase = GetTick();
+	mCyclesLeft = 0;
+	mCyclesSaved = 0;
+
+	mA = 0;
+	mB = 0;
+	mDPTR = 0;
+	mPSW = 0;
+	mSP = 7;
 	mPC = 0;
 	mpRegBank = &mRAM[0];
 
@@ -153,8 +176,23 @@ void ATCoProc8051::WarmReset() {
 	mTimerLastUpdated = mCyclesBase - mCyclesLeft;
 
 	mTCON = 0;
+	mTMOD = 0;
 	mTH0 = 0;
 	mTL0 = 0;
+	mTimerDeadline = mTimerLastUpdated;
+	mIE = 0;
+	mIP = 0;
+	mSCON = 0;
+	mSerialReadBuffer = 0;
+	mActiveInterruptMask = IntMask{};
+	mbIrqPending = false;
+	mbExt0Asserted = false;
+	mbIrqHoldoff = false;
+	mbIntServicingHighPri = false;
+	mbIntServicingLowPri = false;
+	mbIrqAttention = false;
+	mbTimerIrqPending = false;
+	mbHistoryIrqPending = false;
 
 	mP0 = 0xFF;
 	mP1 = 0xFF;
@@ -165,11 +203,16 @@ void ATCoProc8051::WarmReset() {
 }
 
 void ATCoProc8051::AssertIrq() {
-	mbIrqPending = true;
+	const bool wasAsserted = mbExt0Asserted;
+	mbExt0Asserted = true;
+	if ((mTCON & 0x01) && !wasAsserted)
+		mTCON |= 0x02;
+	UpdateExternalIrq();
 }
 
 void ATCoProc8051::NegateIrq() {
-	mbIrqPending = false;
+	mbExt0Asserted = false;
+	UpdateExternalIrq();
 }
 
 void ATCoProc8051::Run() {
@@ -217,6 +260,8 @@ void ATCoProc8051::Run() {
 	mCyclesSaved = 0;
 
 	while(mCyclesLeft > 0) {
+		UpdateTimer();
+
 		if (mbIrqPending)
 			DispatchInterrupt();
 
@@ -337,8 +382,8 @@ void ATCoProc8051::Run() {
 				mA &= ReadIndirect(mpRegBank[opcode - 0x56]);
 				break;
 
-			case 0x53:	// ANL PSW,#data
-				WritePSW(ReadPSW() & operand);
+			case 0x53:	// ANL direct,#data
+				WriteDirect(operand, ReadDirectRMW(operand) & mpProgramROM[mPC - 1]);
 				break;
 
 			case 0xB4:	// CJNE A,#data,rel
@@ -716,7 +761,7 @@ void ATCoProc8051::Run() {
 					mbIrqHoldoff = true;
 					mbIrqPending = true;
 				} else if (mbIntServicingLowPri) {
-					mbIntServicingHighPri = false;
+					mbIntServicingLowPri = false;
 					mbIrqHoldoff = true;
 					mbIrqPending = true;
 				}
@@ -881,6 +926,26 @@ void ATCoProc8051::NegateInternalIrq(IntMask mask) {
 	mActiveInterruptMask &= ~mask;
 }
 
+void ATCoProc8051::UpdateExternalIrq() {
+	if (mTCON & 0x01) {
+		// Edge-triggered INT0 is latched until the CPU accepts it or software
+		// clears IE0.
+	} else {
+		// In level mode IE0 follows the asserted interrupt input.
+		if (mbExt0Asserted)
+			mTCON |= 0x02;
+		else
+			mTCON &= (uint8)~0x02;
+	}
+
+	if (mTCON & 0x02)
+		mActiveInterruptMask |= IntMask::Ext0;
+	else
+		mActiveInterruptMask &= ~IntMask::Ext0;
+
+	mbIrqPending = true;
+}
+
 void ATCoProc8051::AssertInternalIrq(IntMask mask) {
 	// early out if interrupt is already active
 	if (+(mActiveInterruptMask & mask))
@@ -948,6 +1013,11 @@ void ATCoProc8051::DispatchInterrupt() {
 		Push((uint8)mPC);
 		Push((uint8)(mPC >> 8));
 
+		if (mIP & activeEnabledInts)
+			mbIntServicingHighPri = true;
+		else
+			mbIntServicingLowPri = true;
+
 		// select interrupt vector according to priority:
 		//	INT0 -> 0003H
 		//	Timer 0 -> 000BH
@@ -961,7 +1031,22 @@ void ATCoProc8051::DispatchInterrupt() {
 		};
 		static_assert(vdcountof(kInterruptVectors) == 32);
 
+		uint8 selectedInterrupt = 1;
+		while (!(intToService & selectedInterrupt))
+			selectedInterrupt <<= 1;
+
 		mPC = kInterruptVectors[intToService & 31];
+
+		if ((selectedInterrupt & +IntMask::Ext0) && (mTCON & 0x01)) {
+			mTCON &= (uint8)~0x02;
+			mActiveInterruptMask &= ~IntMask::Ext0;
+		}
+
+		if (selectedInterrupt & +IntMask::Timer0) {
+			mTCON &= (uint8)~0x20;
+			NegateInternalIrq(IntMask::Timer0);
+			mbTimerIrqPending = false;
+		}
 	}
 }
 
@@ -1001,27 +1086,37 @@ void ATCoProc8051::WriteIP(uint8 v) {
 	mIP = v;
 }
 
-uint8 ATCoProc8051::ReadTCON() const {
-	uint8 v = mTCON;
-
-	// if timer 0 is running (TCON.4 = 1) and not overflowed (TCON.5 = 0), adjust if it should be
-	if ((v & 0x30) == 0x10 && ATWrapTime{GetTick()} >= mTimerDeadline)
-		v |= 0x20;
-
-	return v;
+uint8 ATCoProc8051::ReadTCON() {
+	UpdateTimer();
+	return mTCON;
 }
 
 void ATCoProc8051::WriteTCON(uint8 v) {
+	UpdateTimer();
 	uint8 delta = v ^ mTCON;
 	if (!delta)
 		return;
-
-	UpdateTimer();
 
 	mTCON = v;
 
 	if (delta & 0x30)
 		UpdateTimerDeadline();
+
+	UpdateExternalIrq();
+
+	if (mTCON & 0x20) {
+		mbTimerIrqPending = true;
+		AssertInternalIrq(IntMask::Timer0);
+	} else {
+		mbTimerIrqPending = false;
+		NegateInternalIrq(IntMask::Timer0);
+	}
+}
+
+void ATCoProc8051::WriteTMOD(uint8 v) {
+	UpdateTimer();
+	mTMOD = v;
+	UpdateTimerDeadline();
 }
 
 uint8 ATCoProc8051::ReadTL0() const {
@@ -1067,18 +1162,22 @@ void ATCoProc8051::UpdateTimer() {
 	const uint32 dt = t - mTimerLastUpdated;
 	mTimerLastUpdated = t;
 
-	// check if T0 is running
-	if (mTCON & 0x10) {
-		// update timer counter 0
-		uint32 timerCounter0 = ((mTL0 & 0x1F) + ((uint32)mTH0 << 5)) + dt;
+	// This core currently implements Timer 0 mode 0 (13-bit timer). Other
+	// TMOD modes are outside its supported subset.
+	if (!(mTCON & 0x10) || (mTMOD & 0x0F) != 0 || !dt)
+		return;
 
-		if (timerCounter0 >= 0x10000) {
-			// set TF0 (TCON.5)
-			mTCON |= 0x20;
-		}
+	const uint32 counter = ((mTL0 & 0x1F) + ((mTH0 & 0xFF) << 5)) + dt;
+	const uint32 overflowCount = counter >> 13;
 
-		mTH0 = (uint8)(timerCounter0 >> 5);
-		mTL0 = (uint8)(timerCounter0 & 0x1F);
+	mTH0 = (counter >> 5) & 0xFF;
+	mTL0 = counter & 0x1F;
+
+	if (overflowCount) {
+		mTCON |= 0x20;
+		mTimerDeadline += overflowCount * 0x2000;
+		mbTimerIrqPending = true;
+		AssertInternalIrq(IntMask::Timer0);
 	}
 }
 
@@ -1104,10 +1203,10 @@ uint8 ATCoProc8051::ReadP3() const {
 	// P3.6 - /WR
 	// P3.7 - /RD
 
-	return 0xCF
+	return (uint8)(0xCF
 		+ (mpFnReadT0() ? 0x10 : 0x00)
 		+ (mpFnReadT1() ? 0x20 : 0x00)
-		;
+		- (mbExt0Asserted ? 0x04 : 0x00));
 }
 
 void ATCoProc8051::WriteP0(uint8 v) {
@@ -1140,12 +1239,11 @@ void ATCoProc8051::WriteSCON(uint8 v){
 	if (mSCON == v)
 		return;
 
-	// if we're clearing previously active interrupt flags, deactivate the
-	// serial interrupt source
-	if ((mSCON & 0x03) && !(v & 0x03))
+	mSCON = v;
+	if (mSCON & 0x03)
+		AssertInternalIrq(IntMask::Serial);
+	else
 		NegateInternalIrq(IntMask::Serial);
-
-	mSCON = v; 
 }
 
 uint8 ATCoProc8051::ReadSBUF() const {
@@ -1183,6 +1281,7 @@ uint8 ATCoProc8051::ReadDirect(uint8 addr) {
 			case 0x82:	return (uint8)mDPTR;
 			case 0x83:	return (uint8)(mDPTR >> 8);
 			case 0x88:	return ReadTCON();
+			case 0x89:	return mTMOD;
 			case 0x8A:	return ReadTL0();
 			case 0x8C:	return ReadTH0();
 			case 0x90:	return ReadP1();
@@ -1204,9 +1303,7 @@ uint8 ATCoProc8051::ReadDirectRMW(uint8 addr) {
 	// read/modify/write instructions read the latch instead of the port
 	switch(addr) {
 		case 0x80:	return mP0;
-		case 0x88:	return mP1;
-		case 0x90:	return 0xFF;
-		case 0x98:	return 0xFF;
+		case 0x90:	return mP1;
 		default:	return ReadDirect(addr);
 	}
 }
@@ -1221,6 +1318,7 @@ void ATCoProc8051::WriteDirect(uint8 addr, uint8 v) {
 			case 0x82:	mDPTR = (mDPTR & 0xFF00) + v; break;
 			case 0x83:	mDPTR = (uint8)mDPTR + ((uint16)v << 8); break;
 			case 0x88:	WriteTCON(v); break;
+			case 0x89:	WriteTMOD(v); break;
 			case 0x8A:	WriteTL0(v); break;
 			case 0x8C:	WriteTH0(v); break;
 			case 0x90:	WriteP1(v); break;
@@ -1260,7 +1358,7 @@ bool ATCoProc8051::ReadBitRMW(uint8 bitAddr) {
 void ATCoProc8051::WriteBit(uint8 bitAddr, bool v) {
 	const uint8 bit = 1 << (bitAddr & 7);
 	const uint8 byteAddr = bitAddr < 0x80 ? 0x20 + (bitAddr >> 3) : bitAddr & 0xF8;
-	const uint8 bv = ReadDirect(byteAddr);
+	const uint8 bv = ReadDirectRMW(byteAddr);
 
 	if (v)
 		WriteDirect(byteAddr, bv | bit);

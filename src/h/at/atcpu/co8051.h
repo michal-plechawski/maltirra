@@ -22,6 +22,7 @@
 #ifndef f_ATCOPROC_CO8051_H
 #define f_ATCOPROC_CO8051_H
 
+#include <utility>
 #include <vd2/system/function.h>
 #include <at/atcore/enumutils.h>
 
@@ -35,8 +36,8 @@ public:
 
 	void SetProgramROM(const void *p0);
 
-	uint8 GetSP() const { return mPSW & 7; }
-	uint32 GetStepStackLevel() const { return (uint32)mPSW << 29; }
+	uint8 GetSP() const { return mSP; }
+	uint32 GetStepStackLevel() const { return (uint32)~mSP << 24; }
 
 	void SetHistoryBuffer(ATCPUHistoryEntry buffer[131072]);
 	uint32 GetHistoryCounter() const { return mHistoryIndex; }
@@ -95,6 +96,7 @@ private:
 	bool CheckBreakpoint();
 	void NegateInternalIrq(IntMask);
 	void AssertInternalIrq(IntMask);
+	void UpdateExternalIrq();
 	void DispatchInterrupt();
 
 	uint32 GetTick() const;
@@ -105,8 +107,9 @@ private:
 	void WriteIE(uint8 v);
 	void WriteIP(uint8 v);
 
-	uint8 ReadTCON() const;
+	uint8 ReadTCON();
 	void WriteTCON(uint8 v);
+	void WriteTMOD(uint8 v);
 
 	uint8 ReadTL0() const;
 	uint8 ReadTH0() const;
@@ -158,6 +161,7 @@ private:
 	const uint8	*mpProgramROM = nullptr;
 
 	uint8	mTCON = 0;
+	uint8	mTMOD = 0;
 	uint32	mTH0 = 0;
 	uint32	mTL0 = 0;
 
@@ -170,6 +174,7 @@ private:
 	IntMask	mActiveInterruptMask {};
 
 	bool	mbIrqPending = false;
+	bool	mbExt0Asserted = false;
 
 	// True if interrupts are being held off by one instruction after RETI or a write
 	// to IE/IP. Implies mbIrqPending=true, as this needs to be cleared after an insn
