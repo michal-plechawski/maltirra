@@ -862,7 +862,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhappy810.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\diskdrive815.cpp">
+    <ClCompile Include="source\diskdrive815.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev815.cpp">
@@ -1701,7 +1701,7 @@
     <ClInclude Include="h\palettesolver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\diskdrive815.h">
+    <ClInclude Include="h\diskdrive815.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h">

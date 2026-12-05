@@ -14,7 +14,9 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <array>
 #include <vd2/system/binary.h>
 #include <vd2/system/hash.h>
@@ -28,11 +30,8 @@
 #include <at/atcore/propertyset.h>
 #include <at/atcore/wraptime.h>
 #include <at/atemulation/diskutils.h>
-#include "audiosampleplayer.h"
 #include "diskdrive815.h"
-#include "memorymanager.h"
 #include "firmwaremanager.h"
-#include "debuggerlog.h"
 
 extern ATLogChannel g_ATLCDiskEmu;
 extern ATLogChannel g_ATLCDisk;
@@ -80,6 +79,7 @@ ATDeviceDiskDrive815::ATDeviceDiskDrive815()
 }
 
 ATDeviceDiskDrive815::~ATDeviceDiskDrive815() {
+	Shutdown();
 }
 
 void *ATDeviceDiskDrive815::AsInterface(uint32 iid) {
@@ -113,13 +113,13 @@ void ATDeviceDiskDrive815::GetSettings(ATPropertySet& settings) {
 
 bool ATDeviceDiskDrive815::SetSettings(const ATPropertySet& settings) {
 	uint32 newDriveId = settings.GetUint32("id", mDriveId) & 6;
+	mbAccurateInvert = settings.GetBool("accurate_invert", false);
 
 	if (mDriveId != newDriveId) {
 		mDriveId = newDriveId;
 		return false;
 	}
 
-	mbAccurateInvert = settings.GetBool("accurate_invert", false);
 	return true;
 }
 
@@ -276,6 +276,9 @@ void ATDeviceDiskDrive815::Shutdown() {
 	mAudioPlayer.Shutdown();
 	mSerialXmitQueue.Shutdown();
 	mSerialCmdQueue.Shutdown();
+	mRIOT1.Shutdown();
+	mRIOT2.Shutdown();
+	mRIOT3.Shutdown();
 
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
 	ShutdownTargetControl();
@@ -288,10 +291,12 @@ void ATDeviceDiskDrive815::Shutdown() {
 	}
 
 	for(ATDiskInterface *&diskIf : mpDiskInterfaces) {
-		diskIf->SetShowMotorActive(false);
-		diskIf->SetShowActivity(false, 0);
-		diskIf->RemoveClient(this);
-		diskIf = nullptr;
+		if (diskIf) {
+			diskIf->SetShowMotorActive(false);
+			diskIf->SetShowActivity(false, 0);
+			diskIf->RemoveClient(this);
+			diskIf = nullptr;
+		}
 	}
 
 	mpDiskDriveManager = nullptr;
@@ -304,6 +309,8 @@ uint32 ATDeviceDiskDrive815::GetComputerPowerOnDelay() const {
 void ATDeviceDiskDrive815::WarmReset() {
 	// If the computer resets, its transmission is interrupted.
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mReceiveShiftRegister = 0;
+	mRIOT1.SetInputB(0, 0x80);
 }
 
 void ATDeviceDiskDrive815::ComputerColdReset() {
@@ -318,6 +325,7 @@ void ATDeviceDiskDrive815::PeripheralColdReset() {
 	mRIOT3.Reset();
 
 	mSerialXmitQueue.Reset();
+	mSerialCmdQueue.Reset();
 
 	ResetSSDA();
 	
@@ -335,6 +343,9 @@ void ATDeviceDiskDrive815::PeripheralColdReset() {
 	mCoProc.ColdReset();
 
 	ResetTargetControl();
+	mbCommandState = false;
+	if (mpSIOMgr)
+		OnCommandStateChanged(mpSIOMgr->IsSIOCommandAsserted());
 
 	// need to update motor and sound status, since the 810 starts with the motor on
 	UpdateRotationStatus();
@@ -387,7 +398,7 @@ void ATDeviceDiskDrive815::InitDiskDrive(IATDiskDriveManager *ddm) {
 }
 
 ATDeviceDiskDriveInterfaceClient ATDeviceDiskDrive815::GetDiskInterfaceClient(uint32 index) {
-	return index ? ATDeviceDiskDriveInterfaceClient{} : ATDeviceDiskDriveInterfaceClient{ this, mDriveId };
+	return index >= 2 ? ATDeviceDiskDriveInterfaceClient{} : ATDeviceDiskDriveInterfaceClient{ this, mDriveId + index };
 }
 
 void ATDeviceDiskDrive815::InitSIO(IATDeviceSIOManager *mgr) {
@@ -436,6 +447,9 @@ void ATDeviceDiskDrive815::OnMotorStateChanged(bool asserted) {
 }
 
 void ATDeviceDiskDrive815::OnReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
+	if (!cyclesPerBit)
+		return;
+
 	Sync();
 
 	mReceiveShiftRegister = c + c + 0x200;
@@ -468,7 +482,8 @@ void ATDeviceDiskDrive815::OnTimingModeChanged() {
 }
 
 void ATDeviceDiskDrive815::OnAudioModeChanged() {
-	mbSoundsEnabled = mpDiskInterfaces[0]->AreDriveSoundsEnabled();
+	for(int i=0; i<2; ++i)
+		mbSoundsEnabled[i] = mpDiskInterfaces[i]->AreDriveSoundsEnabled();
 
 	UpdateRotationStatus();
 }
@@ -750,6 +765,7 @@ void ATDeviceDiskDrive815::StartDiskRead() {
 
 void ATDeviceDiskDrive815::StartDiskWrite() {
 	mWriteDrive = (mRIOT2.ReadOutputB() & 0xC0) != 0xC0;
+	MaterializeTrack(mWriteDrive, mCurrentTrack[mWriteDrive]);
 
 	mWriteDataStartBitPos = GetCurrentBitPos(mDriveScheduler.GetTick64(), mWriteDrive);
 	mWriteDataIndex = 0;
@@ -779,7 +795,7 @@ void ATDeviceDiskDrive815::ResetDiskWrite() {
 void ATDeviceDiskDrive815::EndDiskWrite() {
 	// If we don't have a materialized track, exit immediately -- disk was
 	// changed during the write (!).
-	if (mLastMaterializedDrive < 0)
+	if (mLastMaterializedDrive != mWriteDrive || mLastMaterializedTrack != (int)mCurrentTrack[mWriteDrive])
 		return;
 
 	const uint32 drive = mLastMaterializedDrive;
@@ -806,6 +822,7 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 	// and rotate the buffer to make our life easier.
 	if (mWriteDataLen > kTrackByteLen) {
 		mWriteDataStartBitPos += (mWriteDataLen - kTrackByteLen) << 3;
+		mWriteDataStartBitPos %= kTrackBitLen;
 		mWriteDataLen = kTrackByteLen;
 
 		std::rotate(mWriteData, mWriteData + mWriteDataIndex, mWriteData + kTrackByteLen);
@@ -841,7 +858,7 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 				if (c == 0x89)
 					state = 2;
 				else if (c != 0x44)
-					state = 1;
+					state = 0;
 				break;
 
 			case 2:		// $4489
@@ -1011,7 +1028,7 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 		if (track == 0) {
 			const auto& geo = image->GetGeometry();
 
-			if (geo.mSectorSize != bytesPerSector || !geo.mbMFM || geo.mSectorsPerTrack != maxSecNo + 1 || geo.mbHighDensity) {
+			if (geo.mSectorSize != bytesPerSector || !geo.mbMFM || geo.mSectorsPerTrack != maxSecNo || geo.mbHighDensity) {
 				ATDiskGeometryInfo newGeometry = {};
 				newGeometry.mSectorSize = bytesPerSector;
 				newGeometry.mBootSectorCount = bytesPerSector > 256 ? 0 : 3;
@@ -1143,7 +1160,7 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 			g_ATLCDisk("Writing physical sector %u (vsec %u / trk %2u sec %2u): Status=$%02X\n"
 				, cs.mPhysicalSector
 				, cs.mVirtualSector + 1
-				, mCurrentTrack
+				, track
 				, cs.mSectorNumber
 				, fdcStatus);
 
@@ -1168,8 +1185,8 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 		memmove(mWriteData + 2, mWriteData, mWriteDataLen);
 		mWriteData[0] = 0;
 		mWriteData[1] = 0;
-		mWriteData[mWriteDataLen] = 0;
-		mWriteData[mWriteDataLen+1] = 0;
+		mWriteData[mWriteDataLen+2] = 0;
+		mWriteData[mWriteDataLen+3] = 0;
 
 		// splice the write data back into the track
 		const uint32 writeLenBits = std::min<uint32>(mWriteDataLen * 8, kTrackBitLen);
@@ -1185,6 +1202,7 @@ void ATDeviceDiskDrive815::EndDiskWrite() {
 }
 
 void ATDeviceDiskDrive815::ResetSSDA() {
+	mTransmitUnderflowTime = mDriveScheduler.GetTick64();
 	mReceiveFIFOStart = 0;
 	mReceiveFIFOLength = 0;
 	mbSSDATwoByteMode = false;
@@ -1203,12 +1221,18 @@ void ATDeviceDiskDrive815::UpdateSSDAReceiveFIFO() {
 
 	// compute how many drive cycles have passed since we last fed the FIFO
 	const uint32 t = mDriveScheduler.GetTick();
+	const uint8 readHeads = mRIOT2.ReadOutputA();
+	const int readingDrive = !(readHeads & 0x10) ? 1 : 0;
+	if ((readHeads & 0x12) == 0x12 || !mbMotorEnabled[readingDrive]) {
+		mHeadPositionLastDriveCycle = t;
+		return;
+	}
 	const uint32 deltaCycles = t - mHeadPositionLastDriveCycle;
 
 	if (!deltaCycles)
 		return;
 
-	// convert cycle offset to a bit cell offset (2us @ 2MHz = 8 drive cycles)
+	// convert cycle offset to a bit cell offset (2us @ 2MHz = 4 drive cycles)
 	const uint32 deltaBits = deltaCycles >> 2;
 
 	// advance head position to the current position
@@ -1223,6 +1247,9 @@ void ATDeviceDiskDrive815::UpdateSSDAReceiveFIFO() {
 	// fill it and one to signal an overflow. In double-clocked mode, this can
 	// require 15 bits to achieve bit sync and 64 bits after that.
 	uint32 bitsToProcess = std::min<uint32>(deltaBits, 79);
+	// Discarding old bytes must preserve the phase of the receive shift register.
+	if (mSSDASyncState == 2)
+		mSSDABitOffset += uint8((deltaBits - bitsToProcess) * (mReceiveClockState >= 2 ? 1 : 2));
 
 	// compute starting bit offset by rewinding the head position
 	uint32 bitPos = mHeadPositionLastBitPos + (mHeadPositionLastBitPos < bitsToProcess ? kTrackBitLen : 0) - bitsToProcess;
@@ -1293,7 +1320,7 @@ void ATDeviceDiskDrive815::UpdateSSDAReceiveFIFO() {
 			if (mReceiveFIFOLength < 3)
 				++mReceiveFIFOLength;
 			else
-				++mReceiveFIFOStart;
+				mReceiveFIFOStart = (mReceiveFIFOStart + 1) & 3;
 		}
 	}
 }
@@ -1524,14 +1551,14 @@ void ATDeviceDiskDrive815::StepDrive(int drive, uint8 newPhases) {
 					changed = true;
 				}
 
-				PlayStepSound();
+				PlayStepSound(drive);
 				break;
 
 			case 3:		// step out (decreasing track number)
 				if (mCurrentTrack[drive] > 0) {
 					--mCurrentTrack[drive];
 
-					PlayStepSound();
+					PlayStepSound(drive);
 					changed = true;
 				}
 				break;
@@ -1555,8 +1582,8 @@ void ATDeviceDiskDrive815::StepDrive(int drive, uint8 newPhases) {
 	}
 }
 
-void ATDeviceDiskDrive815::PlayStepSound() {
-	if (!mbSoundsEnabled)
+void ATDeviceDiskDrive815::PlayStepSound(int drive) {
+	if (!mbSoundsEnabled[drive])
 		return;
 
 	const uint32 t = ATSCHEDULER_GETTIME(&mDriveScheduler);
@@ -1570,6 +1597,9 @@ void ATDeviceDiskDrive815::PlayStepSound() {
 }
 
 uint32 ATDeviceDiskDrive815::GetCurrentBitPos(uint64 t64, int drive) const {
+	if (!mbMotorEnabled[drive])
+		return mRotationStartBitPos[drive];
+
 	return (uint32)((mRotationStartBitPos[drive] + ((t64 - mRotationStartTime[drive]) >> 2)) % kTrackBitLen);
 }
 
@@ -1596,7 +1626,7 @@ void ATDeviceDiskDrive815::UpdateRotationStatus() {
 		}
 	}
 
-	mAudioPlayer.SetRotationSoundEnabled(motorEnabled[0] || motorEnabled[1]);
+	mAudioPlayer.SetRotationSoundEnabled((motorEnabled[0] && mbSoundsEnabled[0]) || (motorEnabled[1] && mbSoundsEnabled[1]));
 }
 
 void ATDeviceDiskDrive815::UpdateDiskStatus() {

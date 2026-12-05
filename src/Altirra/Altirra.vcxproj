@@ -82,7 +82,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\decode_png.h" />
     <ClInclude Include="h\devicemanager.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\devxcmdcopypaste.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\diskdrive815.h" />
+    <ClInclude Include="h\diskdrive815.h" />
     <ClInclude Include="h\diskdriveamdc.h" />
     <ClInclude Include="h\diskdriveatr8000.h" />
     <ClInclude Include="h\diskdrivefull.h" />
@@ -318,7 +318,9 @@
     <ClCompile Include="source\disk.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\diskdrive815.cpp" />
+    <ClCompile Include="source\diskdrive815.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\diskdriveamdc.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

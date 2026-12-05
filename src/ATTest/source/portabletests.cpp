@@ -248,6 +248,38 @@ bool ATTestAltirraHLEUtils(ATPortableTestContext& context);
 bool ATTestAltirraGTIATables(ATPortableTestContext& context);
 bool ATTestAltirraGTIARenderer(ATPortableTestContext& context);
 bool ATTestAltirraHostDeviceUtils(ATPortableTestContext& context);
+bool ATTestAltirra815Interfaces(ATPortableTestContext& context);
+bool ATTestAltirra815Settings(ATPortableTestContext& context);
+bool ATTestAltirra815Firmware(ATPortableTestContext& context);
+bool ATTestAltirra815CPU(ATPortableTestContext& context);
+bool ATTestAltirra815Memory(ATPortableTestContext& context);
+bool ATTestAltirra815Geometry(ATPortableTestContext& context);
+bool ATTestAltirra815DebugHistory(ATPortableTestContext& context);
+bool ATTestAltirra815DriveIDs(ATPortableTestContext& context);
+bool ATTestAltirra815Motors(ATPortableTestContext& context);
+bool ATTestAltirra815Steppers(ATPortableTestContext& context);
+bool ATTestAltirra815RIOTTimers(ATPortableTestContext& context);
+bool ATTestAltirra815WriteProtect(ATPortableTestContext& context);
+bool ATTestAltirra815SSDARegisters(ATPortableTestContext& context);
+bool ATTestAltirra815ReceiveClock(ATPortableTestContext& context);
+bool ATTestAltirra815FIFO(ATPortableTestContext& context);
+bool ATTestAltirra815MotorStop(ATPortableTestContext& context);
+bool ATTestAltirra815ReadSector(ATPortableTestContext& context);
+bool ATTestAltirra815ReadInverted(ATPortableTestContext& context);
+bool ATTestAltirra815WriteSector(ATPortableTestContext& context);
+bool ATTestAltirra815WriteInverted(ATPortableTestContext& context);
+bool ATTestAltirra815FormatTrack(ATPortableTestContext& context);
+bool ATTestAltirra815FormatGeometry(ATPortableTestContext& context);
+bool ATTestAltirra815FormatProtection(ATPortableTestContext& context);
+bool ATTestAltirra815CrossDriveWrite(ATPortableTestContext& context);
+bool ATTestAltirra815WriteBounds(ATPortableTestContext& context);
+bool ATTestAltirra815MediaInvalidation(ATPortableTestContext& context);
+bool ATTestAltirra815SIOReceive(ATPortableTestContext& context);
+bool ATTestAltirra815SIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirra815CommandReset(ATPortableTestContext& context);
+bool ATTestAltirra815Audio(ATPortableTestContext& context);
+bool ATTestAltirra815ResetShutdown(ATPortableTestContext& context);
+bool ATTestAltirra815ReloadTrace(ATPortableTestContext& context);
 bool ATTestAltirraATR8000Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraATR8000Settings(ATPortableTestContext& context);
 bool ATTestAltirraATR8000SparseSlots(ATPortableTestContext& context);
@@ -918,6 +950,38 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIATables", ATTestAltirraGTIATables },
 		{ "Altirra_GTIARenderer", ATTestAltirraGTIARenderer },
 		{ "Altirra_HostDeviceUtils", ATTestAltirraHostDeviceUtils },
+		{ "Altirra_815Interfaces", ATTestAltirra815Interfaces },
+		{ "Altirra_815Settings", ATTestAltirra815Settings },
+		{ "Altirra_815Firmware", ATTestAltirra815Firmware },
+		{ "Altirra_815CPU", ATTestAltirra815CPU },
+		{ "Altirra_815Memory", ATTestAltirra815Memory },
+		{ "Altirra_815Geometry", ATTestAltirra815Geometry },
+		{ "Altirra_815DebugHistory", ATTestAltirra815DebugHistory },
+		{ "Altirra_815DriveIDs", ATTestAltirra815DriveIDs },
+		{ "Altirra_815Motors", ATTestAltirra815Motors },
+		{ "Altirra_815Steppers", ATTestAltirra815Steppers },
+		{ "Altirra_815RIOTTimers", ATTestAltirra815RIOTTimers },
+		{ "Altirra_815WriteProtect", ATTestAltirra815WriteProtect },
+		{ "Altirra_815SSDARegisters", ATTestAltirra815SSDARegisters },
+		{ "Altirra_815ReceiveClock", ATTestAltirra815ReceiveClock },
+		{ "Altirra_815FIFO", ATTestAltirra815FIFO },
+		{ "Altirra_815MotorStop", ATTestAltirra815MotorStop },
+		{ "Altirra_815ReadSector", ATTestAltirra815ReadSector },
+		{ "Altirra_815ReadInverted", ATTestAltirra815ReadInverted },
+		{ "Altirra_815WriteSector", ATTestAltirra815WriteSector },
+		{ "Altirra_815WriteInverted", ATTestAltirra815WriteInverted },
+		{ "Altirra_815FormatTrack", ATTestAltirra815FormatTrack },
+		{ "Altirra_815FormatGeometry", ATTestAltirra815FormatGeometry },
+		{ "Altirra_815FormatProtection", ATTestAltirra815FormatProtection },
+		{ "Altirra_815CrossDriveWrite", ATTestAltirra815CrossDriveWrite },
+		{ "Altirra_815WriteBounds", ATTestAltirra815WriteBounds },
+		{ "Altirra_815MediaInvalidation", ATTestAltirra815MediaInvalidation },
+		{ "Altirra_815SIOReceive", ATTestAltirra815SIOReceive },
+		{ "Altirra_815SIOTransmit", ATTestAltirra815SIOTransmit },
+		{ "Altirra_815CommandReset", ATTestAltirra815CommandReset },
+		{ "Altirra_815Audio", ATTestAltirra815Audio },
+		{ "Altirra_815ResetShutdown", ATTestAltirra815ResetShutdown },
+		{ "Altirra_815ReloadTrace", ATTestAltirra815ReloadTrace },
 		{ "Altirra_ATR8000Interfaces", ATTestAltirraATR8000Interfaces },
 		{ "Altirra_ATR8000Settings", ATTestAltirraATR8000Settings },
 		{ "Altirra_ATR8000SparseSlots", ATTestAltirraATR8000SparseSlots },

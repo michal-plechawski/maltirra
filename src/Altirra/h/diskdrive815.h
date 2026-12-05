@@ -17,9 +17,11 @@
 #ifndef f_AT_DISKDRIVE815_H
 #define f_AT_DISKDRIVE815_H
 
+#include <utility>
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>
+#include <at/atemulation/diskutils.h>
 #include <at/atcore/devicediskdrive.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceserial.h>
@@ -116,7 +118,7 @@ protected:
 	void OnRIOT3RegisterWrite(uint32 addr, uint8 val);
 
 	void StepDrive(int drive, uint8 newPhases);
-	void PlayStepSound();
+	void PlayStepSound(int drive);
 	uint32 GetCurrentBitPos(uint64 t64, int drive) const;
 	void UpdateRotationStatus();
 	void UpdateDiskStatus();
@@ -155,7 +157,7 @@ protected:
 	bool mbAccurateInvert = false;
 
 	bool mbFirmwareUsable = false;
-	bool mbSoundsEnabled = false;
+	bool mbSoundsEnabled[2] {};
 	bool mbCommandState = false;
 
 	ATDiskDriveAudioPlayer mAudioPlayer;

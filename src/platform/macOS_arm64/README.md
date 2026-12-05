@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 690 translation units and 665 portable groups. Full simulator
+native build has 694 translation units and 697 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -946,3 +946,25 @@ all 690 translation units, including the host fixtures and STL template users.
 This also avoids the documented [mixed-instrumentation container false positives](https://github.com/google/sanitizers/wiki/AddressSanitizerContainerOverflow#false-positives).
 The regular native suite passes 665 groups. Stock ATR8000 firmware/CP/M boot and
 complete Atari boot remain unverified.
+
+The complete Atari 815 (`diskdrive815.cpp`/`diskdrive815.h`) is shared, with its
+2MHz 6507, three RIOTs, MC6852 SSDA, both mechanisms, raw MFM track rendering
+and write parsing, bit-level SIO, audio, firmware, and debug/history interfaces.
+Thirty-two portable groups use native-file test ROMs and the production chips,
+disk images, scheduler and SIO manager. Actual 6507 code finds sector headers
+and copies all 256 payload bytes plus CRC through the SSDA; both mechanisms and
+the optional data inversion are checked. Independently encoded raw MFM records
+exercise sector writes and track formatting, CRC failures, write protection,
+geometry preservation and separate drive/track caches.
+
+Regressions cover SSDA FIFO index wrapping and bit phase after overflow, queued
+transmit state after reset, truncated and interrupted sync sequences, writes
+longer than two track buffers, data-splice padding, settings, both drive IDs,
+stepping and spindle controls, media invalidation, per-drive sound preferences,
+firmware trace invalidation, COMMAND and serial receive reset state, and
+scheduled-event cancellation on shutdown. The FIFO oracle compares batched
+reads against a continuously serviced receiver with identical media and time.
+SIO transmit reaches the real POKEY receiver. The native suite passes all 697
+groups. All thirty-two 815 groups also pass ASan and UBSan with all 694
+translation units instrumented. Stock 815 ROM boot and complete
+Atari/application assembly remain unverified.
