@@ -64,7 +64,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\asyncdownloader.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\autosavemanager.h" />
     <ClInclude Include="h\bit3.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\blackboxfloppy.h" />
+    <ClInclude Include="h\blackboxfloppy.h" />
     <ClInclude Include="h\blockdevdiskadapter.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\blockdevvirtfat32.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\browser.h" />
@@ -221,7 +221,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\blackbox.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\blackboxfloppy.cpp" />
+    <ClCompile Include="source\blackboxfloppy.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\blockdevdiskadapter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

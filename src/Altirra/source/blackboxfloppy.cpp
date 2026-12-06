@@ -14,7 +14,8 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
 #include <at/atcore/devicediskdrive.h>
 #include <at/atcore/enumparseimpl.h>
 #include <at/atcore/logging.h>
@@ -56,6 +57,7 @@ ATBlackBoxFloppyEmulator::ATBlackBoxFloppyEmulator() {
 }
 
 ATBlackBoxFloppyEmulator::~ATBlackBoxFloppyEmulator() {
+	Shutdown();
 }
 
 void *ATBlackBoxFloppyEmulator::AsInterface(uint32 id) {
@@ -93,6 +95,9 @@ void ATBlackBoxFloppyEmulator::GetSettings(ATPropertySet& settings) {
 
 		name.sprintf("drivetype%u", i);
 		settings.SetEnum(name.c_str(), mDriveTypes[i]);
+
+		name.sprintf("drivemapping%u", i);
+		settings.SetEnum(name.c_str(), mDriveMappingTypes[i]);
 	}
 }
 
@@ -161,8 +166,8 @@ void ATBlackBoxFloppyEmulator::Init() {
 	);
 
 	mFDC.SetOnStep([this](bool inward) { OnFDCStep(inward); });
-	mFDC.SetAutoIndexPulse(true);
 	mFDC.Init(sch, 300.0f, 1.0f, ATFDCEmulator::kType_1770);
+	mFDC.SetAutoIndexPulse(true);
 
 	mVIA.SetPortOutputFn(
 		[](void *data, uint32 state) { ((ATBlackBoxFloppyEmulator *)data)->OnVIAOutputChanged(state); },
@@ -176,6 +181,9 @@ void ATBlackBoxFloppyEmulator::Init() {
 	);
 
 	mVIA.Init(sch);
+	// Reset can leave the VIA at its already-cached power-on output, with no
+	// callback. Establish the board's initial pin levels before processing deltas.
+	OnVIAOutputChanged(mVIA.GetOutput());
 
 	memset(&mDummyRead, 0xFF, sizeof mDummyRead);
 
@@ -221,6 +229,7 @@ void ATBlackBoxFloppyEmulator::Init() {
 
 void ATBlackBoxFloppyEmulator::Shutdown() {
 	mbInited = false;
+	mFastSyncCounter = 0;
 
 	if (mpSlowScheduler) {
 		mpSlowScheduler->UnsetEvent(mpSlowEventTickFastSync);
@@ -232,6 +241,7 @@ void ATBlackBoxFloppyEmulator::Shutdown() {
 	mVIA.Shutdown();
 
 	ShutdownDiskInterfaceMappings();
+	mpDiskDriveManager = nullptr;
 	ShutdownTargetControl();
 
 	if (mpIrqController) {
@@ -311,11 +321,17 @@ ATDeviceFirmwareStatus ATBlackBoxFloppyEmulator::GetFirmwareStatus() const {
 }
 
 void ATBlackBoxFloppyEmulator::InitDiskDrive(IATDiskDriveManager *ddm) {
+	ShutdownDiskInterfaceMappings();
+	mpDiskDriveManager = ddm;
 	InitDiskInterfaceMappings();
 }
 
 ATDeviceDiskDriveInterfaceClient ATBlackBoxFloppyEmulator::GetDiskInterfaceClient(uint32 index) {
-	return index < 4 ? ATDeviceDiskDriveInterfaceClient { this, index } : ATDeviceDiskDriveInterfaceClient{};
+	for(int i = 0; i < 4; ++i) {
+		if (mpDiskInterfaces[i] && !index--)
+			return { this, uint32(mDiskInterfaceMappings[i] - 1) };
+	}
+	return {};
 }
 
 void ATBlackBoxFloppyEmulator::OnDiskChanged(bool mediaRemoved) {
@@ -349,6 +365,7 @@ void ATBlackBoxFloppyEmulator::OnAudioModeChanged() {
 		if (iface)
 			mbSoundEnabled = iface->AreDriveSoundsEnabled();
 	}
+	mAudioPlayer.SetRotationSoundEnabled(mbSoundEnabled && mbMotorEnabled);
 }
 
 bool ATBlackBoxFloppyEmulator::IsImageSupported(const IATDiskImage& image) const {
@@ -722,7 +739,7 @@ void ATBlackBoxFloppyEmulator::UpdateFDCIndex() {
 }
 
 void ATBlackBoxFloppyEmulator::InitDiskInterfaceMappings() {
-	auto *ddm = GetService<IATDiskDriveManager>();
+	auto *ddm = mpDiskDriveManager;
 
 	for(int i=0; i<4; ++i) {
 		if (mDiskInterfaceMappings[i] > 0) {

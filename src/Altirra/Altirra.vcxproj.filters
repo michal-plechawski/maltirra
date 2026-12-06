@@ -1135,7 +1135,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uifullscreenmode.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\blackboxfloppy.cpp">
+    <ClCompile Include="source\blackboxfloppy.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevblackboxfloppy.cpp">
@@ -1911,7 +1911,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uifullscreenmode.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\blackboxfloppy.h">
+    <ClInclude Include="h\blackboxfloppy.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\diskdrivespeedyxf.h">

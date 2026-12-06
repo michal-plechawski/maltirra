@@ -200,10 +200,13 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_Video1090BusPortable.cpp
 	src/ATTest/source/TestAltirra_VideoBit3Portable.cpp
 	src/ATTest/source/TestAltirra_Interface850CorePortable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxFloppyPortable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxFloppyDiskPortable.cpp
 	src/ATTest/source/TestAltirra_Interface850BusPortable.cpp
 	src/ATTest/source/TestAltirra_VideoBit3BusPortable.cpp
 	src/ATTest/source/TestEmulation_CRTCPortable.cpp
 	src/ATTest/source/TestEmulation_RIOTPortable.cpp
+	src/ATTest/source/TestEmulation_VIAPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
@@ -626,6 +629,7 @@ portable_test_sources=(
 	src/Altirra/source/1090.cpp
 	src/Altirra/source/bit3.cpp
 	src/Altirra/source/850full.cpp
+	src/Altirra/source/blackboxfloppy.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
@@ -642,6 +646,7 @@ portable_test_sources=(
 	src/Altirra/source/diskdrivespeedyxf.cpp
 	src/Altirra/source/diskdrivefull.cpp
 	src/ATEmulation/source/riot.cpp
+	src/ATEmulation/source/via.cpp
 	src/Altirra/source/diskdrivexf551.cpp
 	src/ATCPU/source/co8048.cpp
 	src/Altirra/source/fdc.cpp

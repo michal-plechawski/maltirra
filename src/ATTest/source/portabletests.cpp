@@ -383,6 +383,43 @@ bool ATTestAltirraInterface850ZeroRate(ATPortableTestContext& context);
 bool ATTestAltirraInterface850Shutdown(ATPortableTestContext& context);
 bool ATTestAltirraInterface850RoundTrip(ATPortableTestContext& context);
 bool ATTestAltirraInterface850ResetInputs(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyRead(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyWrite(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyCPUTransfer(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyDriveSelect(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppySideMappings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyWriteProtect(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyMediaChange(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppySeek(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyManualIndex(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyLiveRemap(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyFastSync(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyAudioToggle(ATPortableTestContext& context);
+bool ATTestEmulationVIAPorts(ATPortableTestContext& context);
+bool ATTestEmulationVIALatches(ATPortableTestContext& context);
+bool ATTestEmulationVIAEdges(ATPortableTestContext& context);
+bool ATTestEmulationVIASecondaryEdges(ATPortableTestContext& context);
+bool ATTestEmulationVIANoHandshake(ATPortableTestContext& context);
+bool ATTestEmulationVIAHandshake(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer1FreeRun(ATPortableTestContext& context);
+bool ATTestEmulationVIAResetShutdown(ATPortableTestContext& context);
+bool ATTestEmulationVIASnapshot(ATPortableTestContext& context);
+bool ATTestEmulationVIATimerSnapshot(ATPortableTestContext& context);
+bool ATTestEmulationVIAInterruptMask(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyFirmware(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyCPU(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyMemory(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppySettings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyMappings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyHandshake(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyIRQ(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyStatus(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyRegisterAliases(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyReset(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyDebug(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyShutdown(ATPortableTestContext& context);
 bool ATTestEmulationCRTCInitReset(ATPortableTestContext& context);
 bool ATTestEmulationCRTCRegisterMasks(ATPortableTestContext& context);
 bool ATTestEmulationCRTCScanRates(ATPortableTestContext& context);
@@ -1314,6 +1351,43 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Interface850Shutdown", ATTestAltirraInterface850Shutdown },
 		{ "Altirra_Interface850RoundTrip", ATTestAltirraInterface850RoundTrip },
 		{ "Altirra_Interface850ResetInputs", ATTestAltirraInterface850ResetInputs },
+		{ "Altirra_BlackBoxFloppyRead", ATTestAltirraBlackBoxFloppyRead },
+		{ "Altirra_BlackBoxFloppyWrite", ATTestAltirraBlackBoxFloppyWrite },
+		{ "Altirra_BlackBoxFloppyCPUTransfer", ATTestAltirraBlackBoxFloppyCPUTransfer },
+		{ "Altirra_BlackBoxFloppyDriveSelect", ATTestAltirraBlackBoxFloppyDriveSelect },
+		{ "Altirra_BlackBoxFloppySideMappings", ATTestAltirraBlackBoxFloppySideMappings },
+		{ "Altirra_BlackBoxFloppyWriteProtect", ATTestAltirraBlackBoxFloppyWriteProtect },
+		{ "Altirra_BlackBoxFloppyMediaChange", ATTestAltirraBlackBoxFloppyMediaChange },
+		{ "Altirra_BlackBoxFloppySeek", ATTestAltirraBlackBoxFloppySeek },
+		{ "Altirra_BlackBoxFloppyManualIndex", ATTestAltirraBlackBoxFloppyManualIndex },
+		{ "Altirra_BlackBoxFloppyLiveRemap", ATTestAltirraBlackBoxFloppyLiveRemap },
+		{ "Altirra_BlackBoxFloppyFastSync", ATTestAltirraBlackBoxFloppyFastSync },
+		{ "Altirra_BlackBoxFloppyAudioToggle", ATTestAltirraBlackBoxFloppyAudioToggle },
+		{ "Emulation_VIAPorts", ATTestEmulationVIAPorts },
+		{ "Emulation_VIALatches", ATTestEmulationVIALatches },
+		{ "Emulation_VIAEdges", ATTestEmulationVIAEdges },
+		{ "Emulation_VIASecondaryEdges", ATTestEmulationVIASecondaryEdges },
+		{ "Emulation_VIANoHandshake", ATTestEmulationVIANoHandshake },
+		{ "Emulation_VIAHandshake", ATTestEmulationVIAHandshake },
+		{ "Emulation_VIATimer1", ATTestEmulationVIATimer1 },
+		{ "Emulation_VIATimer1FreeRun", ATTestEmulationVIATimer1FreeRun },
+		{ "Emulation_VIAResetShutdown", ATTestEmulationVIAResetShutdown },
+		{ "Emulation_VIASnapshot", ATTestEmulationVIASnapshot },
+		{ "Emulation_VIATimerSnapshot", ATTestEmulationVIATimerSnapshot },
+		{ "Emulation_VIAInterruptMask", ATTestEmulationVIAInterruptMask },
+		{ "Altirra_BlackBoxFloppyInterfaces", ATTestAltirraBlackBoxFloppyInterfaces },
+		{ "Altirra_BlackBoxFloppyFirmware", ATTestAltirraBlackBoxFloppyFirmware },
+		{ "Altirra_BlackBoxFloppyCPU", ATTestAltirraBlackBoxFloppyCPU },
+		{ "Altirra_BlackBoxFloppyMemory", ATTestAltirraBlackBoxFloppyMemory },
+		{ "Altirra_BlackBoxFloppySettings", ATTestAltirraBlackBoxFloppySettings },
+		{ "Altirra_BlackBoxFloppyMappings", ATTestAltirraBlackBoxFloppyMappings },
+		{ "Altirra_BlackBoxFloppyHandshake", ATTestAltirraBlackBoxFloppyHandshake },
+		{ "Altirra_BlackBoxFloppyIRQ", ATTestAltirraBlackBoxFloppyIRQ },
+		{ "Altirra_BlackBoxFloppyStatus", ATTestAltirraBlackBoxFloppyStatus },
+		{ "Altirra_BlackBoxFloppyRegisterAliases", ATTestAltirraBlackBoxFloppyRegisterAliases },
+		{ "Altirra_BlackBoxFloppyReset", ATTestAltirraBlackBoxFloppyReset },
+		{ "Altirra_BlackBoxFloppyDebug", ATTestAltirraBlackBoxFloppyDebug },
+		{ "Altirra_BlackBoxFloppyShutdown", ATTestAltirraBlackBoxFloppyShutdown },
 		{ "Emulation_CRTCInitReset", ATTestEmulationCRTCInitReset },
 		{ "Emulation_CRTCRegisterMasks", ATTestEmulationCRTCRegisterMasks },
 		{ "Emulation_CRTCScanRates", ATTestEmulationCRTCScanRates },

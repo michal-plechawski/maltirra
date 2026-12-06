@@ -166,7 +166,7 @@ void ATVIA6522Emulator::SetCA1Input(bool state) {
 
 	// check for handshake mode on CA2 -- we need to deassert CA2 on CA1
 	// transition
-	if ((mPCR & 0x0E) == 0x08)
+	if ((mPCR & 0x0E) == 0x08 && bool(mPCR & 1) == state)
 		mpScheduler->SetEvent(1, this, kEventId_CA2Deassert, mpEventCA2Update);
 }
 
@@ -187,6 +187,8 @@ void ATVIA6522Emulator::SetCA2Input(bool state) {
 			case 0x02:
 			case 0x04:
 			case 0x06:
+				if (state == bool(mPCR & 0x04))
+					SetIF(kIF_CA2);
 				break;
 			case 0x08:
 
@@ -208,12 +210,12 @@ void ATVIA6522Emulator::SetCB1Input(bool state) {
 	mCB1Input = state;
 
 	// check if we got the required transition to assert IRQ
-	if ((mPCR & 0x01) == (state ? 1 : 0))
+	if (bool(mPCR & 0x10) == state)
 		SetIF(kIF_CB1);
 
 	// check for handshake mode on CB2 -- we need to deassert CB2 on CB1
 	// transition
-	if ((mPCR & 0xE0) == 0x80)
+	if ((mPCR & 0xE0) == 0x80 && bool(mPCR & 0x10) == state)
 		mpScheduler->SetEvent(1, this, kEventId_CB2Deassert, mpEventCB2Update);
 }
 
@@ -234,6 +236,8 @@ void ATVIA6522Emulator::SetCB2Input(bool state) {
 			case 0x20:
 			case 0x40:
 			case 0x60:
+				if (state == bool(mPCR & 0x40))
+					SetIF(kIF_CB2);
 				break;
 			case 0x80:
 
@@ -274,6 +278,7 @@ void ATVIA6522Emulator::Reset() {
 	mCB2 = true;
 	mbIrqState = false;
 	mbTimer1UnderflowInProgress = false;
+	mbTimer1Started = false;
 
 	if (mInterruptFn)
 		mInterruptFn(false);
@@ -290,10 +295,10 @@ void ATVIA6522Emulator::Reset() {
 uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 	switch(address & 15) {
 		case 0:
-			return (mIRB & ~mDDRB) + (mORB & mDDRB);
+			return (mIRB & ~mDDRB) | ((mORB ^ ((mORB ^ mTimerPB7) & mTimerPB7Mask)) & mDDRB);
 
 		case 1:
-			return mIRA;
+			return (mIRA & ~mDDRA) | (mORA & mDDRA);
 
 		case 2:
 			return mDDRB;
@@ -302,10 +307,10 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 			return mDDRA;
 
 		case 4:
-			return (uint8)mT1C;
+			return (uint8)GetT1Counter();
 
 		case 5:
-			return (uint8)(mT1C >> 8);
+			return (uint8)(GetT1Counter() >> 8);
 
 		case 6:
 			return (uint8)mT1L;
@@ -330,9 +335,9 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 
 		case 13:
 			{
-				uint8 value = mIER & mIFR;
+				uint8 value = mIFR;
 
-				if (value)
+				if (mIER & mIFR)
 					value |= 0x80;
 
 				return value;
@@ -340,10 +345,10 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 			break;
 
 		case 14:
-			return mIER;
+			return mIER | 0x80;
 
 		case 15:
-			return mIRA;
+			return (mIRA & ~mDDRA) | (mORA & mDDRA);
 
 		default:
 			VDNEVERHERE;
@@ -351,24 +356,26 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 }
 
 uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
+	UpdateT1State();
 	switch(address & 15) {
 		case 0:
 			// check for read-sensitive modes on CB2
 			switch(mPCR & 0xE0) {
 				case 0x00:	// input mode, negative transition - clear IFR0
 				case 0x40:	// input mode, positive transition - clear IFR0
-					ClearIF(kIF_CA2);
+					ClearIF(kIF_CB2);
 					break;
 
 				case 0x80:	// handshake mode - assert CB2
+				case 0xA0:	// pulse mode
 					mpScheduler->SetEvent(1, this, kEventId_CB2Assert, mpEventCB2Update);
 					break;
 			}
 
 			// clear CB1/CB2 interrupts
-			ClearIF(kIF_CB1 | kIF_CB2);
+			ClearIF(kIF_CB1);
 
-			return (mIRB & ~mDDRB) + (mORB & mDDRB);
+			return DebugReadByte(0);
 
 		case 1:
 			// check for read-sensitive modes on CA2
@@ -379,13 +386,14 @@ uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 					break;
 
 				case 0x08:	// handshake mode - assert CA2
+				case 0x0A:	// pulse mode
 					mpScheduler->SetEvent(1, this, kEventId_CA2Assert, mpEventCA2Update);
 					break;
 			}
 
 			// clear CA1/CA2 interrupts
-			ClearIF(kIF_CA1 | kIF_CA2);
-			return mIRA;
+			ClearIF(kIF_CA1);
+			return DebugReadByte(1);
 
 		case 2:
 			return mDDRB;
@@ -426,10 +434,10 @@ uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 			return mIFR + ((mIER & mIFR) ? 0x80 : 0x00);
 
 		case 14:
-			return mIER;
+			return mIER | 0x80;
 
 		case 15:
-			return mIRA;
+			return DebugReadByte(1);
 
 		default:
 			VDNEVERHERE;
@@ -437,6 +445,7 @@ uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 }
 
 void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
+	UpdateT1State();
 	switch(address & 15) {
 		case 0:
 			if (mORB != value) {
@@ -456,12 +465,13 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 					break;
 
 				case 0x80:	// handshake mode
+				case 0xA0:	// pulse mode
 					mpScheduler->SetEvent(1, this, kEventId_CB2Assert, mpEventCB2Update);
 					break;
 			}
 
 			// clear CB1/CB2 interrupts
-			ClearIF(kIF_CB1 | kIF_CB2);
+			ClearIF(kIF_CB1);
 			break;
 
 		case 1:
@@ -482,12 +492,13 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 					break;
 
 				case 0x08:	// handshake mode
+				case 0x0A:	// pulse mode
 					mpScheduler->SetEvent(1, this, kEventId_CA2Assert, mpEventCA2Update);
 					break;
 			}
 
 			// clear CA1/CA2 interrupts
-			ClearIF(kIF_CA1 | kIF_CA2);
+			ClearIF(kIF_CA1);
 			break;
 
 		case 2:
@@ -520,7 +531,13 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 		case 5:
 			mT1L = (uint16)((mT1L & 0x00ff) + ((uint32)value << 8));
 			mT1C = mT1L;
+			mbTimer1UnderflowInProgress = false;
+			mbTimer1Started = true;
+			mT1LastUpdate = mpScheduler->GetTick64();
+			mTimerPB7 &= 0x7F;
 			ClearIF(kIF_T1);
+			UpdateT1Event();
+			UpdateOutput();
 			break;
 
 		case 7:
@@ -560,17 +577,14 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 					mIRB = mPortBInput;
 				}
 
-				// if timer 1 PB7 output is being toggled, re-evaluate state
-				if (delta & 0x80) {
-					UpdateT1Event();
-				}
-
 				// check if timer 1 PB7 output has been changed
 				if (delta & 0x80) {
 					mTimerPB7Mask = value & 0x80;
 
 					UpdateOutput();
 				}
+				if (delta & 0xC0)
+					UpdateT1Event();
 			}
 			break;
 
@@ -604,7 +618,7 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 							break;
 
 						case 6:
-							mpScheduler->UnsetEvent(mpEventCA2Update);
+							mpScheduler->UnsetEvent(mpEventCB2Update);
 							mCB2 = false;
 							break;
 
@@ -678,6 +692,8 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 			break;
 
 		case 15:
+			mORA = value;
+			UpdateOutput();
 			break;
 	}
 }
@@ -702,6 +718,9 @@ public:
 	uint8 mPCR = 0;
 	uint8 mIFR = 0;
 	uint8 mIER = 0;
+	bool mbTimer1Started = false;
+	bool mbTimer1Underflow = false;
+	uint8 mTimerPB7 = 0xFF;
 };
 
 template<ATExchanger T>
@@ -725,6 +744,9 @@ void ATSaveStateVIA6522::Exchange(T& ex) {
 
 	ex.Transfer("arch_ifr", &mIFR);
 	ex.Transfer("arch_ier", &mIER);
+	ex.Transfer("timer1_started", &mbTimer1Started);
+	ex.Transfer("timer1_underflow", &mbTimer1Underflow);
+	ex.Transfer("timer1_pb7", &mTimerPB7);
 }
 
 void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
@@ -747,6 +769,10 @@ void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
 
 	mSR = viastate.mSR;
 	mACR = viastate.mACR;
+	mbTimer1Started = viastate.mbTimer1Started;
+	mbTimer1UnderflowInProgress = viastate.mbTimer1Underflow;
+	mTimerPB7 = viastate.mTimerPB7;
+	mTimerPB7Mask = mACR & 0x80;
 
 	if (mACR & 0x01)
 		mIRA = viastate.mIRA;
@@ -764,11 +790,13 @@ void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
 	mIFR = viastate.mIFR & 0x7F;
 	WriteByte(14, viastate.mIER | 0x80);
 	WriteByte(14, ~viastate.mIER & 0x7F);
+	UpdateT1Event();
 
 	UpdateOutput();
 }
 
 vdrefptr<IATObjectState> ATVIA6522Emulator::SaveState() {
+	UpdateT1State();
 	vdrefptr viastate { new ATSaveStateVIA6522 };
 
 	viastate->mIRA = mIRA;
@@ -791,6 +819,9 @@ vdrefptr<IATObjectState> ATVIA6522Emulator::SaveState() {
 	viastate->mIFR = DebugReadByte(13);
 
 	viastate->mIER = mIER;
+	viastate->mbTimer1Started = mbTimer1Started;
+	viastate->mbTimer1Underflow = mbTimer1UnderflowInProgress;
+	viastate->mTimerPB7 = mTimerPB7;
 
 	return viastate;
 }
@@ -803,6 +834,8 @@ void ATVIA6522Emulator::OnScheduledEvent(uint32 id) {
 				mCA2 = false;
 				UpdateOutput();
 			}
+			if ((mPCR & 0x0E) == 0x0A)
+				mpScheduler->SetEvent(1, this, kEventId_CA2Deassert, mpEventCA2Update);
 			break;
 
 		case kEventId_CA2Deassert:
@@ -819,6 +852,8 @@ void ATVIA6522Emulator::OnScheduledEvent(uint32 id) {
 				mCB2 = false;
 				UpdateOutput();
 			}
+			if ((mPCR & 0xE0) == 0xA0)
+				mpScheduler->SetEvent(1, this, kEventId_CB2Deassert, mpEventCB2Update);
 			break;
 
 		case kEventId_CB2Deassert:
@@ -838,19 +873,11 @@ void ATVIA6522Emulator::OnScheduledEvent(uint32 id) {
 }
 
 void ATVIA6522Emulator::SetIF(uint8 mask) {
+	// Each active edge captures the pins, including an edge with a pending IRQ.
+	if ((mask & kIF_CA1) && (mACR & 1)) mIRA = mPortAInput;
+	if ((mask & kIF_CB1) && (mACR & 2)) mIRB = mPortBInput;
 	if (~mIFR & mask) {
 		mIFR |= mask;
-
-		// if CA1 or CB1 is being set and latching is enabled, update the latch
-		if (mask & 0x02) {
-			if (mACR & 0x01)
-				mIRA = mPortAInput;
-		}
-
-		if (mask & 0x10) {
-			if (mACR & 0x02)
-				mIRB = mPortBInput;
-		}
 
 		if (!mbIrqState && (mIFR & mIER)) {
 			mbIrqState = true;
@@ -882,7 +909,7 @@ uint32 ATVIA6522Emulator::ComputeOutput() const {
 	uint8 porta = mORA | ~mDDRA;
 	uint8 portb = mORB | ~mDDRB;
 
-	portb ^= (portb ^ mTimerPB7) & mTimerPB7Mask;
+	portb ^= (portb ^ mTimerPB7) & mTimerPB7Mask & mDDRB;
 
 	uint32 val = ((uint32)portb << 8) + porta;
 
@@ -907,6 +934,12 @@ void ATVIA6522Emulator::UpdateOutput() {
 }
 
 void ATVIA6522Emulator::UpdateT1Event() {
+	if (!mbTimer1Started)
+		return;
+	if (!(mACR & 0x40) && (mTimerPB7 & 0x80)) {
+		mpScheduler->UnsetEvent(mpEventT1Update);
+		return;
+	}
 	// If the T1 IRQ flag is already set and PB7 output is disabled, we don't
 	// need the timer.
 	if (!(mACR & 0x80) && (mIFR & kIF_T1)) {
@@ -922,78 +955,45 @@ void ATVIA6522Emulator::UpdateT1Event() {
 	mpScheduler->SetEvent(mbTimer1UnderflowInProgress ? mT1L + 2 : mT1C + 1, this, kEventId_T1Update, mpEventT1Update);
 }
 
+uint16 ATVIA6522Emulator::GetT1Counter() const {
+	if (!mbTimer1Started || !mpScheduler) return mT1C;
+	const uint64 dt = mpScheduler->GetTick64() - mT1LastUpdate;
+	if (!dt) return mT1C;
+	const uint32 first = mbTimer1UnderflowInProgress ? uint32(mT1L) + 2 : uint32(mT1C) + 1;
+	if (dt < first)
+		return mbTimer1UnderflowInProgress ? uint16(mT1L - (dt - 1)) : uint16(mT1C - dt);
+	const uint32 phase = uint32((dt - first) % (uint32(mT1L) + 2));
+	return phase ? uint16(mT1L - (phase - 1)) : 0xFFFF;
+}
+
 void ATVIA6522Emulator::UpdateT1State() {
-	const uint64 t = mpScheduler->GetTick64();
-	uint64 dt = t - mT1LastUpdate;
-	if (!dt)
-		return;
-
-	mT1LastUpdate = t;
-
-	// if not enough cycles have passed to underflow, just decrement the counter
-	// and return
-	if (mT1C >= dt) {
-		mT1C -= dt;
-		return;
-	}
-
-	// consume cycles to drop the counter to 0
-	dt -= mT1C;
-
-	// decrement 1 cycle for underflow
-	--dt;
-
-	// Decrement 1 cycle for underflow, then split the remaining cycles into
-	// whole loops and fractional loops. The behavior emulated here is that on
-	// an underflow, the counter steps one additional time to $FFFF before
-	// being reloaded from the latch. This means that for T1L = N, the period
-	// is N+2 cycles.
-	//
-	// Note that it is assumed that the counter is reloaded from the latch
-	// even in one-shot mode. This contradicts the MOS, Rockwell, and WDC
-	// datasheets which say it should begin counting down from $FFFF, but
-	// actual testing on Rockwell 6522s has confirmed reload from latch for
-	// both modes:
-	//
-	// http://forum.6502.org/viewtopic.php?f=4&t=2901
-
-	uint32 cycles = (uint32)(dt % (mT1C + 1));
-	uint32 loops = (uint32)(dt / (mT1C + 1));
-
-	// update counter
-	if (cycles) {
+	if (!mbTimer1Started || !mpScheduler) return;
+	const uint64 now = mpScheduler->GetTick64();
+	const uint64 dt = now - mT1LastUpdate;
+	if (!dt) return;
+	const uint32 first = mbTimer1UnderflowInProgress ? uint32(mT1L) + 2 : uint32(mT1C) + 1;
+	if (dt < first) {
+		mT1C = GetT1Counter();
 		mbTimer1UnderflowInProgress = false;
-		mT1C = (uint16)(mT1L - (cycles - 1));
-	} else {
-		mbTimer1UnderflowInProgress = true;
-		mT1C = 0xFFFF;
+		mT1LastUpdate = now;
+		return;
 	}
-
-	// check if timer 1 is in one-shot or free-running mode
+	// Preserve the existing Rockwell model: one underflow cycle, then reload.
+	// Subsequent underflows are separated by latch+2 cycles, including latch=0.
+	const uint64 remaining = dt - first;
+	const uint32 period = uint32(mT1L) + 2;
+	const uint64 underflows = 1 + remaining / period;
+	const uint32 phase = uint32(remaining % period);
+	mT1C = phase ? uint16(mT1L - (phase - 1)) : 0xFFFF;
+	mbTimer1UnderflowInProgress = !phase;
+	mT1LastUpdate = now;
 	if (mACR & 0x40) {
-		// timer 1 is in free-run mode -- toggle PB7 according to number of
-		// underflows, which is cycles+1
-		if (!(loops & 1)) {
-			mTimerPB7 ^= 0x80;
-
-			if (mTimerPB7Mask)
-				UpdateOutput();
-		}
-
-		// assert timer /IRQ, since we're guaranteed that at least one underflow
-		// has occurred
+		if (underflows & 1) mTimerPB7 ^= 0x80;
+		UpdateOutput();
 		SetIF(kIF_T1);
-	} else {
-		// timer 1 is in one-shot mode -- raise PB7
-		if (!(mTimerPB7 & 0x80)) {
-			mTimerPB7 |= 0x80;
-
-			if (mTimerPB7Mask)
-				UpdateOutput();
-
-			// assert timer /IRQ only if PB7 has changed, to mimic one-shot
-			// behavior
-			SetIF(kIF_T1);
-		}
+	} else if (!(mTimerPB7 & 0x80)) {
+		mTimerPB7 |= 0x80;
+		UpdateOutput();
+		SetIF(kIF_T1);
 	}
 }

@@ -1192,3 +1192,45 @@ All 926 native groups pass. All 146 groups for 850, RIOT, 820 and the affected
 units instrumented. Stock 850 firmware boot, native physical serial-port
 integration, complete Atari/BASIC boot and native application assembly remain
 unverified.
+
+The BlackBox Floppy controller (`blackboxfloppy.cpp`/`blackboxfloppy.h`) is
+shared with its 6504, 2KB RAM, 4KB ROM, transfer/status latches, host-facing VIA,
+WD1770 FDC, disk-slot bindings, drive mechanics, audio and debugger target.
+Twenty-five portable groups run the production device manager, CPU, schedulers,
+VIA, IRQ controller, FDC, audio player and real disk images. Generated 6504 ROMs
+execute in both ROM aliases and transfer sectors between the FDC and controller
+RAM. Tests cover FM/MFM reads and writes at both controller clock settings,
+all four drive selects, invalid select masks, all seven drive profiles and
+three side mappings, write protection, eject/reinsert, seeks, manual index
+division, live slot remapping, fast synchronization, audio toggling,
+host/controller handshakes, IRQ masking, full memory/register aliases,
+configuration round trips, history, stepping and repeated shutdown.
+
+The port fixes configuration loss of the side-mapping mode, compact enumeration
+of bound global disk slots, use of the supplied disk manager, initial VIA pin
+levels, immediate audio-mode changes, and FDC configuration before scheduler
+initialization. Side mapping follows the existing XF551/ATR8000/Percom model,
+also described in the [Floppy Board review](https://www.atarimagazines.com/atariclassics/v2n4/fitting_room.php).
+The upstream FDC type, clock-rate approximation and mechanical model are retained.
+
+Twelve prerequisite VIA groups cover GPIO direction/output/input merging,
+input latches, independent CA/CB edge selection, masked IRQ flags, independent
+CA2/CB2 acknowledgement, the non-handshaking port-A alias, handshake and pulse
+outputs, reset/shutdown, T1 one-shot/free-run/PB7, and snapshot continuation.
+Fixes restore pending masked flags in debugger reads, the IER read marker,
+CB1 polarity, secondary edge detection, output-driven port-A reads, alias
+writes, active-edge handshake acknowledgement and pulse completion. T1 starts
+on a counter-high write, counts through underflow/reload without division by
+zero, keeps debugger reads current and saves its running phase/PB7 state.
+Snapshot tests compare continued counters, IRQs and pins with uninterrupted
+execution at a different scheduler epoch. GPIO and timer-mode behavior follows
+the [Rockwell 6522 documentation](https://www.commodore.ca/wp-content/uploads/2018/11/1981_Rockwell_Electronic_Devices_Division_Data_Book.pdf#page=73).
+The existing whole-cycle T1 model is retained: first underflow at N+1, then
+N+2-cycle reload periods. Upstream T2 and shift-register emulation remains
+incomplete and is outside this milestone's verified coverage.
+
+All 963 native groups pass. All 55 groups for BlackBox Floppy, VIA and the
+shared drive services pass ASan and UBSan with all 724 translation units
+instrumented. Tests use generated ROMs; stock CSS firmware boot, integration
+with the still-unported parent BlackBox, complete Atari/BASIC boot and native
+application assembly remain unverified.

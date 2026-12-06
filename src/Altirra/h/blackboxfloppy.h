@@ -24,7 +24,6 @@
 #include <at/atcpu/co6502.h>
 #include <at/atcpu/memorymap.h>
 #include <at/atemulation/via.h>
-#include "blackboxfloppy.h"
 #include "diskdrivefullbase.h"
 #include "diskinterface.h"
 #include "fdc.h"
@@ -60,7 +59,7 @@ public:
 	static const auto kTypeID = "ATBlackBoxFloppyEmulator"_vdtypeid;
 
 	ATBlackBoxFloppyEmulator();
-	~ATBlackBoxFloppyEmulator();
+	~ATBlackBoxFloppyEmulator() override;
 
 	void *AsInterface(uint32 id) override;
 
@@ -152,6 +151,7 @@ private:
 	int mCurrentDriveIndex = -1;
 	bool mbCurrentDriveHasImage = false;
 	ATDiskInterface *mpDiskInterfaces[4] {};
+	IATDiskDriveManager *mpDiskDriveManager = nullptr;
 	int mCurrentDriveTracks[4] {};
 
 	int mDiskInterfaceMappings[4] {};

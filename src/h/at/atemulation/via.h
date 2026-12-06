@@ -103,6 +103,7 @@ protected:
 	void UpdateOutput();
 	void UpdateT1Event();
 	void UpdateT1State();
+	uint16 GetT1Counter() const;
 
 	uint8	mIRB;
 	uint8	mIRA;
@@ -122,6 +123,7 @@ protected:
 	uint8	mTimerPB7;
 	uint8	mTimerPB7Mask;
 	bool	mbTimer1UnderflowInProgress = false;
+	bool	mbTimer1Started = false;
 	bool	mCA1Input;
 	bool	mCA2Input;
 	bool	mCB1Input;
