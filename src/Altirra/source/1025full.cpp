@@ -92,6 +92,7 @@ ATDevice1025Full::ATDevice1025Full()
 	
 	mSerialCmdQueue.SetOnDriveCommandStateChanged(
 		[this](bool bit) {
+			mbDriveCommandState = bit;
 			if (bit)
 				mCoProc.AssertIrq();
 			else
@@ -197,6 +198,7 @@ void ATDevice1025Full::PeripheralColdReset() {
 
 	mSerialXmitQueue.Reset();
 	mSerialCmdQueue.Reset();
+	mbDriveCommandState = false;
 	
 	mbDirectReceiveOutput = true;
 	mbDirectTransmitOutput = true;
@@ -326,13 +328,9 @@ void ATDevice1025Full::Sync() {
 			if (tc <= 0)
 				break;
 
-			uint32 tc2 = mCoProc.GetTStatesPending();
-
-			if (!tc2)
-				tc2 = 1;
-
-			if (tc > tc2)
-				tc = tc2;
+			// Input transitions and timer sampling share the drive's machine-cycle clock.
+			if (tc > 1)
+				tc = 1;
 
 			ATSCHEDULER_ADVANCE_N(&mDriveScheduler, tc);
 			mCoProc.AddCycles(tc);
@@ -355,7 +353,7 @@ void ATDevice1025Full::AddCommandEdge(uint32 polarity) {
 
 bool ATDevice1025Full::OnReadT0() const {
 	// T0 = SIO COMMAND (active low)
-	return !mpSIOMgr->IsSIOCommandAsserted();
+	return !mbDriveCommandState;
 }
 
 bool ATDevice1025Full::OnReadT1() const {
@@ -366,14 +364,15 @@ bool ATDevice1025Full::OnReadT1() const {
 uint8 ATDevice1025Full::OnReadPort(uint8 addr, uint8 output) {
 	if (addr == 0)
 		return mP0;
-	else
+	else if (addr == 1)
 		return mP1;
+	return output;
 }
 
 void ATDevice1025Full::OnWritePort(uint8 addr, uint8 output) {
 	if (addr == 0) {
 		mP0 = output;
-	} else {
+	} else if (addr == 1) {
 		const uint8 delta = mP1 ^ output;
 
 		if (delta) {

@@ -259,6 +259,26 @@ bool ATTestAltirraPrinter1025CommandReset(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025DebugHistory(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025DebugCalls(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025ResetShutdown(ATPortableTestContext& context);
+bool ATTestCoProc8051OpcodeMatrix(ATPortableTestContext& context);
+bool ATTestCoProc8051PCWrap(ATPortableTestContext& context);
+bool ATTestCoProc8051Arithmetic(ATPortableTestContext& context);
+bool ATTestCoProc8051Decimal(ATPortableTestContext& context);
+bool ATTestCoProc8051MulDiv(ATPortableTestContext& context);
+bool ATTestCoProc8051StackEdges(ATPortableTestContext& context);
+bool ATTestCoProc8051PortPins(ATPortableTestContext& context);
+bool ATTestCoProc8051Reserved(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerWidths(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerReload(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerSplit(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerBaudSplit(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerGate(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerCounters(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerIRQ(ATPortableTestContext& context);
+bool ATTestCoProc8051InterruptCycles(ATPortableTestContext& context);
+bool ATTestCoProc8051PartialCycles(ATPortableTestContext& context);
+bool ATTestCoProc8051TimerWrites(ATPortableTestContext& context);
+bool ATTestCoProc8051INT1(ATPortableTestContext& context);
+bool ATTestCoProc8051HistoryWrap(ATPortableTestContext& context);
 bool ATTestCoProc8051Reset(ATPortableTestContext& context);
 bool ATTestCoProc8051ExecState(ATPortableTestContext& context);
 bool ATTestCoProc8051RegisterBanks(ATPortableTestContext& context);
@@ -983,6 +1003,26 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIATables", ATTestAltirraGTIATables },
 		{ "Altirra_GTIARenderer", ATTestAltirraGTIARenderer },
 		{ "Altirra_HostDeviceUtils", ATTestAltirraHostDeviceUtils },
+		{ "CoProc_8051OpcodeMatrix", ATTestCoProc8051OpcodeMatrix },
+		{ "CoProc_8051PCWrap", ATTestCoProc8051PCWrap },
+		{ "CoProc_8051Arithmetic", ATTestCoProc8051Arithmetic },
+		{ "CoProc_8051Decimal", ATTestCoProc8051Decimal },
+		{ "CoProc_8051MulDiv", ATTestCoProc8051MulDiv },
+		{ "CoProc_8051StackEdges", ATTestCoProc8051StackEdges },
+		{ "CoProc_8051PortPins", ATTestCoProc8051PortPins },
+		{ "CoProc_8051Reserved", ATTestCoProc8051Reserved },
+		{ "CoProc_8051TimerWidths", ATTestCoProc8051TimerWidths },
+		{ "CoProc_8051TimerReload", ATTestCoProc8051TimerReload },
+		{ "CoProc_8051TimerSplit", ATTestCoProc8051TimerSplit },
+		{ "CoProc_8051TimerBaudSplit", ATTestCoProc8051TimerBaudSplit },
+		{ "CoProc_8051TimerGate", ATTestCoProc8051TimerGate },
+		{ "CoProc_8051TimerCounters", ATTestCoProc8051TimerCounters },
+		{ "CoProc_8051TimerIRQ", ATTestCoProc8051TimerIRQ },
+		{ "CoProc_8051InterruptCycles", ATTestCoProc8051InterruptCycles },
+		{ "CoProc_8051PartialCycles", ATTestCoProc8051PartialCycles },
+		{ "CoProc_8051TimerWrites", ATTestCoProc8051TimerWrites },
+		{ "CoProc_8051INT1", ATTestCoProc8051INT1 },
+		{ "CoProc_8051HistoryWrap", ATTestCoProc8051HistoryWrap },
 		{ "CoProc_8051Reset", ATTestCoProc8051Reset },
 		{ "CoProc_8051ExecState", ATTestCoProc8051ExecState },
 		{ "CoProc_8051RegisterBanks", ATTestCoProc8051RegisterBanks },

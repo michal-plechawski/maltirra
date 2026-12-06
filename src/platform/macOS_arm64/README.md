@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 698 translation units and 730 portable groups. Full simulator
+native build has 700 translation units and 750 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -991,11 +991,34 @@ The core also fixes the `ANL direct,#data` instruction used to clear UART flags.
 Reset and interrupt contracts follow the [Intel MCS-51 manual](https://bitsavers.trailing-edge.com/components/intel/8051/MCS-51_Users_Manual_Feb94.pdf)
 ([searchable text](https://manuals.plus/m/99a8d2b34144f47ee6ddd9110dea75b53d5982f100c402c8dcf72f21975a2365)).
 
-All 730 native groups pass. All thirty-three new groups also pass ASan and UBSan
-in a fully instrumented build of all 698 translation units. The existing 8051
-decoder still implements only a subset of the instruction set; unsupported
-instructions stall execution. Only internal Timer 0 mode 0 is implemented;
-Timer 1 and other timer modes remain outstanding. Stock 1025 firmware boot,
-complete Atari boot and native application/printer-view integration remain
-unverified. Completing the 8051 core is a prerequisite for broader firmware
-validation.
+The 8051 now executes all 255 documented instruction encodings. Twenty additional
+portable groups compare every encoding against an independent scalar oracle,
+including byte lengths, machine-cycle costs, register banks, RAM, flags, stack,
+code reads and external-memory accesses. The matrix checks 64 input states per
+encoding and repeats each at the last three ROM addresses with an exactly 64KB
+ROM allocation. Exhaustive 8-bit ADD/ADDC/SUBB and MUL/DIV cases check defined
+results and flags; 20,000 BCD input combinations check ADDC followed by DA A.
+The reserved A5 encoding has an explicit deterministic one-cycle no-op policy.
+
+Instructions retain partial execution across scheduler slices. Hardware interrupt
+entry consumes two machine cycles; timers and external counter samples advance
+during those cycles too. Fixes include automatic accumulator parity, POP SP,
+ordinary MOV source-port reads versus latch-based DJNZ/bit operations, P2/P3
+latches and MOVX addressing through P2, wrapped operands/targets, history port
+labels, and the RLC/ADDC/MOV-bit/DIV length or timing table entries. The 1025 port
+adapter now routes only P1 writes to its print pins. It samples T0 from COMMAND
+edges replayed in the drive clock, retaining pulses that occur entirely between
+host synchronizations; the CPU and input events share machine-cycle boundaries.
+
+Both timers implement 13-bit, 16-bit and 8-bit autoreload modes, internal clocks,
+external falling-edge counters and INT0/INT1 gating. Timer 0 split mode separates
+TL0/TR0/TF0 from TH0/TR1/TF1; Timer 1 can continue counting without claiming TF1,
+and its own mode 3 holds its count. Tests cover wrap, reload, partial instructions,
+live register writes, split-mode independence, simultaneous pending interrupts,
+INT1 vector/acknowledgement and reset cancellation. The UART retains its existing
+externally completed byte interface.
+
+All 750 native groups pass. All 53 groups for 8051 and 1025 also pass ASan and
+UBSan in a fully instrumented build of all 700 translation units. Stock 1025
+firmware boot, complete Atari boot and native application/printer-view
+integration remain unverified.

@@ -100,6 +100,8 @@ struct ATCPUExecState8051 {
 	bool	mbIF;
 	uint8	mP0;
 	uint8	mP1;
+	uint8	mP2;
+	uint8	mP3;
 	uint8	mB;
 	uint8	mSP;
 	uint16	mDPTR;

@@ -194,6 +194,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_CIOPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1025Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
+	src/ATTest/source/TestCoProc_8051InstructionsPortable.cpp
+	src/ATTest/source/TestCoProc_8051TimersPortable.cpp
 	src/ATTest/source/TestCoProc_8051Portable.cpp
 	src/ATTest/source/TestAltirra_815Portable.cpp
 	src/ATTest/source/TestAltirra_815RawPortable.cpp

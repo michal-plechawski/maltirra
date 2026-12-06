@@ -70,6 +70,8 @@ public:
 
 	void AssertIrq();
 	void NegateIrq();
+	void AssertIrq1();
+	void NegateIrq1();
 
 	uint32 GetTStatesPending() const { return mTStatesLeft; }
 	uint32 GetCyclesLeft() const { return mCyclesLeft; }
@@ -92,6 +94,7 @@ private:
 	void DoAdd(uint8 v);
 	void DoAddCarry(uint8 v);
 	void DoSubBorrow(uint8 v);
+	void UpdateParity();
 
 	bool CheckBreakpoint();
 	void NegateInternalIrq(IntMask);
@@ -111,14 +114,9 @@ private:
 	void WriteTCON(uint8 v);
 	void WriteTMOD(uint8 v);
 
-	uint8 ReadTL0() const;
-	uint8 ReadTH0() const;
-	void WriteTL0(uint8 v);
-	void WriteTH0(uint8 v);
-
-	uint32 ReadTimerCounter0() const;
 	void UpdateTimer();
-	void UpdateTimerDeadline();
+	void AdvanceTimer(unsigned index, unsigned mode, bool signalOverflow);
+	void SetTimerOverflow(unsigned index);
 
 	uint8 ReadP0() const;
 	uint8 ReadP1() const;
@@ -162,11 +160,15 @@ private:
 
 	uint8	mTCON = 0;
 	uint8	mTMOD = 0;
-	uint32	mTH0 = 0;
-	uint32	mTL0 = 0;
+	uint8	mTH[2] {};
+	uint8	mTL[2] {};
+	bool	mPreviousT[2] {true, true};
+	bool	mCounterEdge[2] {};
 
 	uint8	mP0 = 0xFF;
 	uint8	mP1 = 0xFF;
+	uint8	mP2 = 0xFF;
+	uint8	mP3 = 0xFF;
 	uint8	mIE = 0;
 	uint8	mIP = 0;
 
@@ -175,6 +177,7 @@ private:
 
 	bool	mbIrqPending = false;
 	bool	mbExt0Asserted = false;
+	bool	mbExt1Asserted = false;
 
 	// True if interrupts are being held off by one instruction after RETI or a write
 	// to IE/IP. Implies mbIrqPending=true, as this needs to be cleared after an insn
@@ -188,8 +191,6 @@ private:
 	bool	mbIntServicingHighPri = false;
 	bool	mbIntServicingLowPri = false;
 
-	bool	mbIrqAttention = false;
-	bool	mbTimerIrqPending = false;
 
 	// True if an interrupt was dispatched and should be indicated in the next history
 	// entry.
@@ -198,11 +199,12 @@ private:
 	uint16		mPC = 0;
 	sint32		mCyclesLeft = 0;
 	uint32		mCyclesBase = 0;
-	uint32		mCyclesSaved = 0;
+	uint8		mPendingOpcode = 0;
+	uint8		mPendingOperand = 0;
+	uint8		mPendingOperand2 = 0;
+	uint8		mPendingInterrupt = 0;
 
 	uint32		mTimerLastUpdated = 0;
-	bool		mbTimerActive = false;
-	uint32		mTimerDeadline = 0;
 
 	// serial port
 	uint8		mSCON = 0;

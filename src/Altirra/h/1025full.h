@@ -112,6 +112,7 @@ protected:
 	uint8 mSerialPendingReceiveByte = 0;
 
 	bool mbCommandState = false;
+	bool mbDriveCommandState = false;
 	bool mbDirectReceiveOutput = true;
 	bool mbDirectTransmitOutput = true;
 

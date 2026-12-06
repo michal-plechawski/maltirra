@@ -69,7 +69,8 @@ bool ATTestCoProc8051Reset(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, f.State().m8051.mPC == 0 && f.State().m8051.mA == 0 && f.State().m8051.mPSW == 0 && f.State().m8051.mSP == 7);
 	f.Run(128);
 	const uint8 *ram = f.mCPU.GetInternalRAM();
-	AT_PORTABLE_TEST_ASSERT(context, ram[0x40] == 0 && ram[0x41] == 0 && ram[0x42] == 0 && ram[0x43] == 0 && ram[0x44] == 0 && ram[0x45] == 7 && ram[0x46] == 0 && ram[0x47] == 0);
+	// MOV A,SP loads 07h; hardware parity is odd when PSW is sampled next.
+	AT_PORTABLE_TEST_ASSERT(context, ram[0x40] == 0 && ram[0x41] == 0 && ram[0x42] == 0 && ram[0x43] == 0 && ram[0x44] == 0 && ram[0x45] == 7 && ram[0x46] == 1 && ram[0x47] == 0);
 	return true;
 }
 
@@ -79,7 +80,7 @@ bool ATTestCoProc8051ExecState(ATPortableTestContext& context) {
 	in.m8051.mPC = 0xF123;
 	in.m8051.mA = 0xA6;
 	in.m8051.mB = 0x5B;
-	in.m8051.mPSW = 0x1B;
+	in.m8051.mPSW = 0x1A; // A6h has even parity.
 	in.m8051.mSP = 0x37;
 	in.m8051.mDPTR = 0xBEEF;
 	in.m8051.mP0 = 0x12;
