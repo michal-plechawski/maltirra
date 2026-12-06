@@ -55,9 +55,11 @@ void ATRIOT6532Emulator::DumpStatus(ATConsoleOutput& out) {
 }
 
 void ATRIOT6532Emulator::Reset() {
+	mpScheduler->UnsetEvent(mpTimerIrqEvent);
 	mTimerDeadline = mpScheduler->GetTick64() - 1;
 	mTimerPrescalerOffset = 0;
 	mTimerPrescalerShift = 0;
+	mTimerPrescalerMask = 0;
 
 	mDDRA = 0;
 	mORA = 0;
@@ -73,23 +75,9 @@ void ATRIOT6532Emulator::Reset() {
 }
 
 void ATRIOT6532Emulator::SetInputA(uint8 value, uint8 mask) {
-	value = ((mInputA ^ value) & mask) ^ mInputA;
-
-	if (mInputA == value)
-		return;
-
-	// Check if PA7 is being toggled and is not pulled down, in which case
-	// we might have an edge transition.
-	if ((mInputA ^ value) & 0x80) {
-		// Check for correct polarity.
-		if (mbEdgePositive ? (value & 0x80) : !(value & 0x80)) {
-			// Check if not being held down by output.
-			if (!(mDDRA & 0x80) || (mORA & 0x80))
-				mbEdgeIrqActive = true;
-		}
-	}
-
-	mInputA = value;
+	const uint8 previous = ReadOutputA();
+	mInputA ^= (mInputA ^ value) & mask;
+	CheckPA7Edge(previous, ReadOutputA());
 }
 
 void ATRIOT6532Emulator::SetInputB(uint8 value, uint8 mask) {
@@ -115,7 +103,7 @@ uint8 ATRIOT6532Emulator::DebugReadByte(uint8 address) const {
 		case 6: {
 			const uint64 delta = mTimerDeadline - mpScheduler->GetTick64();
 
-			return delta < (UINT64_C(1) << 63) ? (uint8)(delta >> mTimerPrescalerShift) : (uint8)delta;
+			return mbTimerIrqActive ? (uint8)(delta - 1) : (uint8)(((uint32)delta - 1) >> mTimerPrescalerShift);
 		}
 
 		case 5:		// read interrupt flag
@@ -210,6 +198,7 @@ uint8 ATRIOT6532Emulator::ReadByte(uint8 address) {
 			if (mbEdgeIrqActive) {
 				v += 0x40;
 				mbEdgeIrqActive = false;
+				UpdateIrqStatus();
 			}
 
 			return v;
@@ -218,6 +207,7 @@ uint8 ATRIOT6532Emulator::ReadByte(uint8 address) {
 }
 
 void ATRIOT6532Emulator::WriteByte(uint8 address, uint8 value) {
+	const uint8 previousA = ReadOutputA();
 	if (address & 4) {
 		if (address & 16) {
 			// Write timer
@@ -269,6 +259,15 @@ void ATRIOT6532Emulator::WriteByte(uint8 address, uint8 value) {
 				mDDRB = value;
 				break;
 		}
+	}
+	CheckPA7Edge(previousA, ReadOutputA());
+}
+
+void ATRIOT6532Emulator::CheckPA7Edge(uint8 previous, uint8 next) {
+	// PA7 edge detection observes the physical pin in both input and output modes.
+	if (((previous ^ next) & 0x80) && (mbEdgePositive ? (next & 0x80) : !(next & 0x80))) {
+		mbEdgeIrqActive = true;
+		UpdateIrqStatus();
 	}
 }
 

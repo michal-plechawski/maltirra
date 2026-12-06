@@ -1069,7 +1069,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\misccvars.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\820full.cpp">
+    <ClCompile Include="source\820full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\1025full.cpp">
@@ -1845,7 +1845,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1030full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\820full.h">
+    <ClInclude Include="h\820full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\1025full.h">

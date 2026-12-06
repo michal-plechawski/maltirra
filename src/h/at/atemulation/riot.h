@@ -60,6 +60,7 @@ public:
 	void OnScheduledEvent(uint32 id) override;
 
 protected:
+	void CheckPA7Edge(uint8 previous, uint8 next);
 	void UpdateTimerIrqEvent();
 	void UpdateIrqStatus();
 

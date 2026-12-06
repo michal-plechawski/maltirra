@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 709 translation units and 830 portable groups. Full simulator
+native build has 713 translation units and 868 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -1089,7 +1089,43 @@ registered video output into a native AppKit window/display. It compares all
 captured pixels and actual NSView drawing with the source bitmap at the native
 backing scale, then changes a character and verifies the updated frame.
 
-All 830 native groups pass. All 36 groups for 1090, CRTC, PBI and the video
-manager also pass ASan and UBSan with all 709 translation units instrumented.
+The 1090 milestone passed all 830 native groups. All 36 groups for 1090, CRTC,
+PBI and the video manager also passed ASan and UBSan with all 709 translation
+units instrumented.
 Tests use generated firmware and fonts; stock 1090 firmware boot, complete
 Atari/BASIC boot and native application assembly remain unverified.
+
+The complete Atari 820 printer (`820full.cpp`/`820full.h`) is shared with its
+1MHz 6507, RIOT, 128-byte RAM and ROM/IO aliases, seven print pins, bidirectional
+line mechanism, paper feed, pin samples, bit-level SIO and debugger interfaces.
+Twenty-eight portable groups use native-file test ROMs and the production
+device manager, CPU, RIOT, SIO/POKEY, audio player and graphical printer output.
+A ROM samples PB2 to receive a byte, accepts or rejects it, prints a pin and
+returns an ACK through PB4 to the real POKEY receiver. Tests check every serial
+bit, idle/zero-rate input, truncation and warm/cold receive reset, COMMAND after
+reset, active-low READY, history, and stepping over/out of calls in both low
+and high ROM aliases.
+
+Mechanical tests check all seven pins, simultaneous pins, GPIO direction
+transitions, millimeter coordinates in both stroke directions, exact print-ready
+boundaries, multiple paper advances, stationary pauses and motor resume. A real
+RIOT timer measures elapsed drive cycles to avoid host-clock rounding. The port
+materializes movement before stopping the motor, cancels motor events on reset
+and shutdown, restores the initial print-ready and serial inputs, and resamples
+COMMAND after resetting its edge queue. The original estimated mechanical
+timings and print-geometry model are retained.
+
+Ten prerequisite RIOT groups cover port direction/input/latch merging, register
+aliases, all four timer prescalers, 80 counter-read cases, exact underflow/IRQ
+acknowledgement, input/output-driven PA7 edges, pending masked edges, combined
+timer/edge IRQs, and reset/shutdown cancellation. Fixes make debugger counter
+reads agree with normal reads, update IRQ immediately on edge detection and
+acknowledgement, detect physical PA7 transitions caused by output writes, and
+cancel the old timer event at reset. PA7 behavior follows the
+[MOS 6532 documentation](https://bitsavers.trailing-edge.com/components/mosTechnology/_dataBooks/1982_MOS_Technology_Data_Catalog.pdf#page=127).
+
+All 868 native groups pass. All 114 groups for 820, RIOT and the affected
+810/1050, 815 and Speedy XF devices also pass ASan and UBSan with all 713
+translation units instrumented. Stock 820 firmware boot, mechanical calibration
+against a physical printer, complete Atari/BASIC boot and native application
+assembly remain unverified.

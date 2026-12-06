@@ -14,7 +14,7 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <vd2/system/math.h>
@@ -27,11 +27,7 @@
 #include <at/atcore/wraptime.h>
 #include <at/atcpu/memorymap.h>
 #include "820full.h"
-#include "audiosampleplayer.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
-#include "memorymanager.h"
-#include "modem.h"
 
 void ATCreateDevice820Full(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice820Full> p(new ATDevice820Full);
@@ -76,6 +72,7 @@ ATDevice820Full::ATDevice820Full()
 }
 
 ATDevice820Full::~ATDevice820Full() {
+	Shutdown();
 }
 
 void *ATDevice820Full::AsInterface(uint32 iid) {
@@ -144,6 +141,7 @@ void ATDevice820Full::Shutdown() {
 	mpPrinterGraphicalOutput = nullptr;
 
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mDriveScheduler.UnsetEvent(mpEventDriveMotor);
 
 	ShutdownTargetControl();
 
@@ -164,7 +162,7 @@ void ATDevice820Full::Shutdown() {
 
 void ATDevice820Full::WarmReset() {
 	// If the computer resets, its transmission is interrupted.
-	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	OnTruncateByte();
 }
 
 void ATDevice820Full::ComputerColdReset() {
@@ -173,16 +171,24 @@ void ATDevice820Full::ComputerColdReset() {
 
 void ATDevice820Full::PeripheralColdReset() {
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mDriveScheduler.UnsetEvent(mpEventDriveMotor);
 
 	mSerialXmitQueue.Reset();
 	mSerialCmdQueue.Reset();
 	
 	mCoProc.ColdReset();
 	mRIOT.Reset();
+	mRIOT.SetInputB(0, 0x0C);
+	mReceiveShiftRegister = 1;
+	mbCommandState = false;
+	mbMotorRunning = false;
+	mLineDriveTimeOffset = 0;
+	mLineDriveTimeLast = mDriveScheduler.GetTick();
 
 	ResetTargetControl();
 
 	OnReadyStateChanged(mpSIOMgr->IsSIOReadyAsserted());
+	OnCommandStateChanged(mpSIOMgr->IsSIOCommandAsserted());
 
 	UpdateDriveMotorState();
 
@@ -357,6 +363,8 @@ void ATDevice820Full::OnRIOTRegistersWrite(uint32 addr, uint8 val) {
 		if (delta & 0x01) {
 			const bool newMotorRunning = (outnext & 1) == 0;
 			if (mbMotorRunning != newMotorRunning) {
+				// Materialize elapsed movement before changing the motor mode.
+				UpdateDriveMotorState();
 				mbMotorRunning = newMotorRunning;
 
 				if (newMotorRunning)
@@ -386,33 +394,34 @@ void ATDevice820Full::OnRIOTRegistersWrite(uint32 addr, uint8 val) {
 }
 
 void ATDevice820Full::UpdateDriveMotorState() {
-	if (!mbMotorRunning) {
-		mDriveScheduler.UnsetEvent(mpEventDriveMotor);
-		return;
-	}
+	if (mbMotorRunning) {
+		const uint32 dt = ATSCHEDULER_GETTIME(&mDriveScheduler);
+		const uint32 delta = dt - mLineDriveTimeLast;
+		mLineDriveTimeLast = dt;
 
-	const uint32 dt = ATSCHEDULER_GETTIME(&mDriveScheduler);
-	const uint32 delta = dt - mLineDriveTimeLast;
-	mLineDriveTimeLast = dt;
-
-	mLineDriveTimeOffset += delta;
-
-	if (mLineDriveTimeOffset >= kDriveCyclesLinePeriod) {
-		mLineDriveTimeOffset -= kDriveCyclesLinePeriod;
+		mLineDriveTimeOffset += delta;
 
 		if (mLineDriveTimeOffset >= kDriveCyclesLinePeriod) {
-			VDFAIL("Drive time offset too high");
-			mLineDriveTimeOffset = 0;
-		}
+			mLineDriveTimeOffset -= kDriveCyclesLinePeriod;
 
-		if (mpPrinterGraphicalOutput) {
-			// 1/6" -> 4.2333 mm
-			mpPrinterGraphicalOutput->FeedPaper(4.23333f);
+			if (mLineDriveTimeOffset >= kDriveCyclesLinePeriod) {
+				VDFAIL("Drive time offset too high");
+				mLineDriveTimeOffset = 0;
+			}
+
+			if (mpPrinterGraphicalOutput) {
+				// 1/6" -> 4.2333 mm
+				mpPrinterGraphicalOutput->FeedPaper(4.23333f);
+			}
 		}
 	}
 
 	// update print ready
 	mRIOT.SetInputB(mLineDriveTimeOffset >= kDriveCyclesLinePrintReady ? 1 : 0, 1);
+	if (!mbMotorRunning) {
+		mDriveScheduler.UnsetEvent(mpEventDriveMotor);
+		return;
+	}
 
 	// update event
 	if (mLineDriveTimeOffset >= kDriveCyclesLinePrintReady)

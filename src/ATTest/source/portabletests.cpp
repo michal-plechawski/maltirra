@@ -338,6 +338,44 @@ bool ATTestEmulationCRTCCursorRasterRanges(ATPortableTestContext& context);
 bool ATTestEmulationCRTCTransparentAddress(ATPortableTestContext& context);
 bool ATTestEmulationCRTCVBlankBoundaries(ATPortableTestContext& context);
 bool ATTestEmulationCRTCTranspLatchBoundaries(ATPortableTestContext& context);
+bool ATTestEmulationRIOTPorts(ATPortableTestContext& context);
+bool ATTestEmulationRIOTRegisterAliases(ATPortableTestContext& context);
+bool ATTestEmulationRIOTTimerPrescalers(ATPortableTestContext& context);
+bool ATTestEmulationRIOTCounterReads(ATPortableTestContext& context);
+bool ATTestEmulationRIOTTimerIRQ(ATPortableTestContext& context);
+bool ATTestEmulationRIOTEdgeIRQ(ATPortableTestContext& context);
+bool ATTestEmulationRIOTEdgeDrive(ATPortableTestContext& context);
+bool ATTestEmulationRIOTReset(ATPortableTestContext& context);
+bool ATTestEmulationRIOTShutdown(ATPortableTestContext& context);
+bool ATTestEmulationRIOTMixedIRQ(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Firmware(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820CPU(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Memory(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ROMAliases(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820PrinterSpec(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Pins(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820PinEdges(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820PortAliases(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820HeadPositions(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820MotorHold(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820MotorResume(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820PrintReady(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820PaperFeed(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ResetMotor(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820RIOTTimer(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ReceiveIdle(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ReceiveBits(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ReceiveTruncate(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ReceiveReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ZeroRate(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Transmit(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820RoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820CommandReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820Ready(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820DebugHistory(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820DebugCalls(ATPortableTestContext& context);
+bool ATTestAltirraPrinter820ResetShutdown(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029Firmware(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029CPU(ATPortableTestContext& context);
@@ -1173,6 +1211,44 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_CRTCTransparentAddress", ATTestEmulationCRTCTransparentAddress },
 		{ "Emulation_CRTCVBlankBoundaries", ATTestEmulationCRTCVBlankBoundaries },
 		{ "Emulation_CRTCTranspLatchBoundaries", ATTestEmulationCRTCTranspLatchBoundaries },
+		{ "Emulation_RIOTPorts", ATTestEmulationRIOTPorts },
+		{ "Emulation_RIOTRegisterAliases", ATTestEmulationRIOTRegisterAliases },
+		{ "Emulation_RIOTTimerPrescalers", ATTestEmulationRIOTTimerPrescalers },
+		{ "Emulation_RIOTCounterReads", ATTestEmulationRIOTCounterReads },
+		{ "Emulation_RIOTTimerIRQ", ATTestEmulationRIOTTimerIRQ },
+		{ "Emulation_RIOTEdgeIRQ", ATTestEmulationRIOTEdgeIRQ },
+		{ "Emulation_RIOTEdgeDrive", ATTestEmulationRIOTEdgeDrive },
+		{ "Emulation_RIOTReset", ATTestEmulationRIOTReset },
+		{ "Emulation_RIOTShutdown", ATTestEmulationRIOTShutdown },
+		{ "Emulation_RIOTMixedIRQ", ATTestEmulationRIOTMixedIRQ },
+		{ "Altirra_Printer820Interfaces", ATTestAltirraPrinter820Interfaces },
+		{ "Altirra_Printer820Firmware", ATTestAltirraPrinter820Firmware },
+		{ "Altirra_Printer820CPU", ATTestAltirraPrinter820CPU },
+		{ "Altirra_Printer820Memory", ATTestAltirraPrinter820Memory },
+		{ "Altirra_Printer820ROMAliases", ATTestAltirraPrinter820ROMAliases },
+		{ "Altirra_Printer820PrinterSpec", ATTestAltirraPrinter820PrinterSpec },
+		{ "Altirra_Printer820Pins", ATTestAltirraPrinter820Pins },
+		{ "Altirra_Printer820PinEdges", ATTestAltirraPrinter820PinEdges },
+		{ "Altirra_Printer820PortAliases", ATTestAltirraPrinter820PortAliases },
+		{ "Altirra_Printer820HeadPositions", ATTestAltirraPrinter820HeadPositions },
+		{ "Altirra_Printer820MotorHold", ATTestAltirraPrinter820MotorHold },
+		{ "Altirra_Printer820MotorResume", ATTestAltirraPrinter820MotorResume },
+		{ "Altirra_Printer820PrintReady", ATTestAltirraPrinter820PrintReady },
+		{ "Altirra_Printer820PaperFeed", ATTestAltirraPrinter820PaperFeed },
+		{ "Altirra_Printer820ResetMotor", ATTestAltirraPrinter820ResetMotor },
+		{ "Altirra_Printer820RIOTTimer", ATTestAltirraPrinter820RIOTTimer },
+		{ "Altirra_Printer820ReceiveIdle", ATTestAltirraPrinter820ReceiveIdle },
+		{ "Altirra_Printer820ReceiveBits", ATTestAltirraPrinter820ReceiveBits },
+		{ "Altirra_Printer820ReceiveTruncate", ATTestAltirraPrinter820ReceiveTruncate },
+		{ "Altirra_Printer820ReceiveReset", ATTestAltirraPrinter820ReceiveReset },
+		{ "Altirra_Printer820ZeroRate", ATTestAltirraPrinter820ZeroRate },
+		{ "Altirra_Printer820Transmit", ATTestAltirraPrinter820Transmit },
+		{ "Altirra_Printer820RoundTrip", ATTestAltirraPrinter820RoundTrip },
+		{ "Altirra_Printer820CommandReset", ATTestAltirraPrinter820CommandReset },
+		{ "Altirra_Printer820Ready", ATTestAltirraPrinter820Ready },
+		{ "Altirra_Printer820DebugHistory", ATTestAltirraPrinter820DebugHistory },
+		{ "Altirra_Printer820DebugCalls", ATTestAltirraPrinter820DebugCalls },
+		{ "Altirra_Printer820ResetShutdown", ATTestAltirraPrinter820ResetShutdown },
 		{ "Altirra_Printer1029Interfaces", ATTestAltirraPrinter1029Interfaces },
 		{ "Altirra_Printer1029Firmware", ATTestAltirraPrinter1029Firmware },
 		{ "Altirra_Printer1029CPU", ATTestAltirraPrinter1029CPU },

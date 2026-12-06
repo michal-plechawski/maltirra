@@ -194,9 +194,12 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_CIOPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1025Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1029Portable.cpp
+	src/ATTest/source/TestAltirra_Printer820Portable.cpp
+	src/ATTest/source/TestAltirra_Printer820BusPortable.cpp
 	src/ATTest/source/TestAltirra_Video1090Portable.cpp
 	src/ATTest/source/TestAltirra_Video1090BusPortable.cpp
 	src/ATTest/source/TestEmulation_CRTCPortable.cpp
+	src/ATTest/source/TestEmulation_RIOTPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
@@ -614,6 +617,7 @@ portable_test_sources=(
 	src/Altirra/source/pclink.cpp
 	src/Altirra/source/1025full.cpp
 	src/Altirra/source/1029full.cpp
+	src/Altirra/source/820full.cpp
 	src/Altirra/source/1090.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
