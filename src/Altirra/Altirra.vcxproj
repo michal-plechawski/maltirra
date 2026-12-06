@@ -58,7 +58,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1400xl.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1450xld.h" />
     <ClInclude Include="h\820full.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\850full.h" />
+    <ClInclude Include="h\850full.h" />
     <ClInclude Include="h\audiorawsource.h" />
     <ClInclude Include="h\audiostocksamples.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\asyncdownloader.h" />
@@ -142,7 +142,9 @@
     <ClCompile Include="source\820full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\850full.cpp" />
+    <ClCompile Include="source\850full.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\about.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\allocator.cpp" />
     <ClCompile Include="source\antic.cpp">

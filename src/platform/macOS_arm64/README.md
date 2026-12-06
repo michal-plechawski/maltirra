@@ -1161,3 +1161,34 @@ All 894 native groups pass. All 62 groups for Bit 3, 1090, CRTC, PBI and the
 video manager pass ASan and UBSan with all 717 translation units instrumented.
 Tests use generated firmware and fonts; stock Bit 3 firmware boot, complete
 Atari/BASIC boot and native application assembly remain unverified.
+
+The full Atari 850 interface (`850full.cpp`/`850full.h`) is shared with its
+6507, two RIOTs, 256 bytes of RAM, 4KB ROM, four serial ports, parallel printer
+port, bit-level SIO, baud-rate detection and debugger target. Thirty-two
+portable groups use native-file test ROMs, the production CPU, schedulers,
+RIOTs, SIO/POKEY and device buses. A generated ROM receives and checks a byte
+from SIO, sends it to the parallel and serial ports, and returns an ACK to the
+real POKEY receiver. A rejected byte produces no output.
+
+Tests cover all 64KB ROM/RAM aliases, independent RAM banks, read-only ROM,
+firmware changes/missing/unusable images, settings, both RIOT register sets and
+timers, history and stepping over/out of calls in both ROM aliases. Serial
+tests exercise all four RX/TX ports, all sixteen speed settings, auto-baud,
+framing errors, short start pulses, incoming queues, detach/reconnect, zero-rate
+input, all port-1 status combinations, terminal controls and simultaneous RX
+on all ports plus SIO. Parallel tests check all 256 bytes, strobe edge handling
+and attached-printer detection. Reset tests cover receiver cancellation and
+restart, COMMAND/serial/printer input restoration and cleared interrupt flags.
+
+The port fixes overlapping DSR/CD/CTS input bits, TX transitions before the
+next sample, cancellation after a false start, stale RX callbacks at reset,
+board input levels and repeated/uninitialized shutdown. Signal assignments
+follow the [Atari 850 field service manual](https://www.atarimania.com/documents/Atari_850_Interface_Module_Field_Service_Manual.pdf)
+and [technical manual](https://www.atarimania.com/documents/atari-850-interface-module-technical-manual.pdf).
+The existing byte/bit timing and automatic baud-selection model is retained.
+
+All 926 native groups pass. All 146 groups for 850, RIOT, 820 and the affected
+810/1050, 815 and Speedy XF devices pass ASan and UBSan with all 720 translation
+units instrumented. Stock 850 firmware boot, native physical serial-port
+integration, complete Atari/BASIC boot and native application assembly remain
+unverified.

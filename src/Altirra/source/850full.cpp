@@ -14,7 +14,9 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <iterator>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <vd2/system/math.h>
@@ -29,7 +31,6 @@
 #include <at/atcore/wraptime.h>
 #include <at/atcpu/memorymap.h>
 #include "850full.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
 #include "memorymanager.h"
 
@@ -146,6 +147,7 @@ ATDevice850Full::ATDevice850Full() {
 }
 
 ATDevice850Full::~ATDevice850Full() {
+	Shutdown();
 }
 
 void *ATDevice850Full::AsInterface(uint32 iid) {
@@ -235,8 +237,11 @@ void ATDevice850Full::Shutdown() {
 		mDriveScheduler.UnsetEvent(ev);
 
 	for(auto& serialByteEvent : mpEventReceiveByte) {
-		mpScheduler->UnsetEvent(serialByteEvent);
+		if (mpScheduler)
+			mpScheduler->UnsetEvent(serialByteEvent);
 	}
+	mRIOT1.Shutdown();
+	mRIOT2.Shutdown();
 
 	ShutdownTargetControl();
 
@@ -270,20 +275,31 @@ void ATDevice850Full::PeripheralColdReset() {
 		mDriveScheduler.UnsetEvent(ev);
 
 	for(auto& ostate : mSerialOutputStates)
-		ostate.mShiftCyclesPerBit = 0;
+		ostate = {};
+
+	for(auto& ev : mpEventReceiveByte)
+		mpScheduler->UnsetEvent(ev);
 	
 	mbLastSIODataIn = true;
 	mbDirectReceiveOutput = true;
 	mbDirectTransmitOutput = true;
 
 	mCoProc.ColdReset();
+	// Restore board wiring and serial idle levels, then resample attached devices.
+	mRIOT1.SetInputA(mpSIOMgr->IsSIOCommandAsserted() ? 0xBF : 0x3F, 0xFF);
+	mRIOT1.SetInputB(0xFF, 0xFF);
+	mRIOT2.SetInputA(mParallelPort.GetChild<IATPrinterOutput>() ? 0xBE : 0xFE, 0xFF);
+	mRIOT2.SetInputB(0xFF, 0xFF);
+	// Clearing the latches after restoring pins avoids artificial reset edges.
 	mRIOT1.Reset();
 	mRIOT2.Reset();
-	UpdateSIODataIn();
 
 	memset(&mRAM, 0xFF, sizeof mRAM);
 
 	ResetTargetControl();
+	UpdateSIODataIn();
+	for(int i = 0; i < 4; ++i)
+		OnSerialPortAttach(i);
 
 	WarmReset();
 }
@@ -377,6 +393,10 @@ void ATDevice850Full::OnMotorStateChanged(bool asserted) {
 }
 
 void ATDevice850Full::OnBeginReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
+	if (!cyclesPerBit) {
+		OnTruncateByte();
+		return;
+	}
 	// stash last cycles/bit for auto-baud rate
 	mLastPOKEYCyclesPerBit = cyclesPerBit;
 
@@ -730,9 +750,9 @@ void ATDevice850Full::UpdateSerialPortStatus(int index, const ATDeviceSerialStat
 			// ~CD -> RIOT#1 PA4
 			// ~CTS -> RIOT#1 PA5
 			change.Set1A(
-				(status.mbDataSetReady ? 0x00 : 0xFF) +
-				(status.mbCarrierDetect ? 0x00 : 0xFF) +
-				(status.mbClearToSend ? 0x00 : 0xFF),
+				(status.mbDataSetReady ? 0x00 : 0x02) |
+				(status.mbCarrierDetect ? 0x00 : 0x10) |
+				(status.mbClearToSend ? 0x00 : 0x20),
 				0x32
 			);
 
@@ -821,13 +841,16 @@ void ATDevice850Full::UpdateSerialPortOutputState(int index, uint8 r2porta) {
 	const uint32 newBits = bitCounter - ostate.mBitsShifted;
 
 	// early out if no new bits shifted
-	if (!newBits)
+	if (!newBits) {
+		ostate.mbLastOutputBit = outputState;
 		return;
+	}
 
 	// check if we're shifting in a bogus start bit
 	if (ostate.mBitsShifted == 0 && ostate.mbLastOutputBit) {
 		// yup, bogus start bit, cancel the currently shifting byte
 		mDriveScheduler.UnsetEvent(mpDeviceEventShiftOutComplete[index]);
+		ostate.mShiftCyclesPerBit = 0;
 
 		// check if we're also starting a new byte (!)
 		if (!outputState)

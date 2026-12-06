@@ -48,7 +48,7 @@ class ATDevice850Full final : public ATDevice
 {
 public:
 	ATDevice850Full();
-	~ATDevice850Full();
+	~ATDevice850Full() override;
 
 	void *AsInterface(uint32 iid) override;
 

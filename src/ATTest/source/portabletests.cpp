@@ -351,6 +351,38 @@ bool ATTestAltirraVideoBit3RegistersAndVRAM(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3ControlStatus(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3CPUROM(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3ResetShutdown(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Buses(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Settings(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Firmware(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ROMExecution(ATPortableTestContext& context);
+bool ATTestAltirraInterface850MemoryBanks(ATPortableTestContext& context);
+bool ATTestAltirraInterface850MemoryAliases(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ROMMirrors(ATPortableTestContext& context);
+bool ATTestAltirraInterface850RIOTRegisters(ATPortableTestContext& context);
+bool ATTestAltirraInterface850RIOTTimers(ATPortableTestContext& context);
+bool ATTestAltirraInterface850DebugHistory(ATPortableTestContext& context);
+bool ATTestAltirraInterface850StepOverOut(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SerialStatus(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ControlLines(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Parallel(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SerialTransmit(ATPortableTestContext& context);
+bool ATTestAltirraInterface850BaudRates(ATPortableTestContext& context);
+bool ATTestAltirraInterface850AutoBaud(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Framing(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ShortStart(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SerialReceive(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ReceiveQueue(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ReceiveReset(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Detach(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SIOReset(ATPortableTestContext& context);
+bool ATTestAltirraInterface850SIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ConcurrentReceive(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ZeroRate(ATPortableTestContext& context);
+bool ATTestAltirraInterface850Shutdown(ATPortableTestContext& context);
+bool ATTestAltirraInterface850RoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraInterface850ResetInputs(ATPortableTestContext& context);
 bool ATTestEmulationCRTCInitReset(ATPortableTestContext& context);
 bool ATTestEmulationCRTCRegisterMasks(ATPortableTestContext& context);
 bool ATTestEmulationCRTCScanRates(ATPortableTestContext& context);
@@ -1250,6 +1282,38 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VideoBit3ControlStatus", ATTestAltirraVideoBit3ControlStatus },
 		{ "Altirra_VideoBit3CPUROM", ATTestAltirraVideoBit3CPUROM },
 		{ "Altirra_VideoBit3ResetShutdown", ATTestAltirraVideoBit3ResetShutdown },
+		{ "Altirra_Interface850Interfaces", ATTestAltirraInterface850Interfaces },
+		{ "Altirra_Interface850Buses", ATTestAltirraInterface850Buses },
+		{ "Altirra_Interface850Settings", ATTestAltirraInterface850Settings },
+		{ "Altirra_Interface850Firmware", ATTestAltirraInterface850Firmware },
+		{ "Altirra_Interface850ROMExecution", ATTestAltirraInterface850ROMExecution },
+		{ "Altirra_Interface850MemoryBanks", ATTestAltirraInterface850MemoryBanks },
+		{ "Altirra_Interface850MemoryAliases", ATTestAltirraInterface850MemoryAliases },
+		{ "Altirra_Interface850ROMMirrors", ATTestAltirraInterface850ROMMirrors },
+		{ "Altirra_Interface850RIOTRegisters", ATTestAltirraInterface850RIOTRegisters },
+		{ "Altirra_Interface850RIOTTimers", ATTestAltirraInterface850RIOTTimers },
+		{ "Altirra_Interface850DebugHistory", ATTestAltirraInterface850DebugHistory },
+		{ "Altirra_Interface850StepOverOut", ATTestAltirraInterface850StepOverOut },
+		{ "Altirra_Interface850SerialStatus", ATTestAltirraInterface850SerialStatus },
+		{ "Altirra_Interface850ControlLines", ATTestAltirraInterface850ControlLines },
+		{ "Altirra_Interface850Parallel", ATTestAltirraInterface850Parallel },
+		{ "Altirra_Interface850SerialTransmit", ATTestAltirraInterface850SerialTransmit },
+		{ "Altirra_Interface850BaudRates", ATTestAltirraInterface850BaudRates },
+		{ "Altirra_Interface850AutoBaud", ATTestAltirraInterface850AutoBaud },
+		{ "Altirra_Interface850Framing", ATTestAltirraInterface850Framing },
+		{ "Altirra_Interface850ShortStart", ATTestAltirraInterface850ShortStart },
+		{ "Altirra_Interface850SerialReceive", ATTestAltirraInterface850SerialReceive },
+		{ "Altirra_Interface850ReceiveQueue", ATTestAltirraInterface850ReceiveQueue },
+		{ "Altirra_Interface850ReceiveReset", ATTestAltirraInterface850ReceiveReset },
+		{ "Altirra_Interface850Detach", ATTestAltirraInterface850Detach },
+		{ "Altirra_Interface850SIOReceive", ATTestAltirraInterface850SIOReceive },
+		{ "Altirra_Interface850SIOReset", ATTestAltirraInterface850SIOReset },
+		{ "Altirra_Interface850SIOTransmit", ATTestAltirraInterface850SIOTransmit },
+		{ "Altirra_Interface850ConcurrentReceive", ATTestAltirraInterface850ConcurrentReceive },
+		{ "Altirra_Interface850ZeroRate", ATTestAltirraInterface850ZeroRate },
+		{ "Altirra_Interface850Shutdown", ATTestAltirraInterface850Shutdown },
+		{ "Altirra_Interface850RoundTrip", ATTestAltirraInterface850RoundTrip },
+		{ "Altirra_Interface850ResetInputs", ATTestAltirraInterface850ResetInputs },
 		{ "Emulation_CRTCInitReset", ATTestEmulationCRTCInitReset },
 		{ "Emulation_CRTCRegisterMasks", ATTestEmulationCRTCRegisterMasks },
 		{ "Emulation_CRTCScanRates", ATTestEmulationCRTCScanRates },

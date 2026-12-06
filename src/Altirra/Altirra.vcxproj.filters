@@ -1114,7 +1114,7 @@
     <ClCompile Include="source\inputmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\850full.cpp">
+    <ClCompile Include="source\850full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\ostracing.cpp">
@@ -1893,7 +1893,7 @@
     <ClInclude Include="h\inputmap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\850full.h">
+    <ClInclude Include="h\850full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\ostracing.h">

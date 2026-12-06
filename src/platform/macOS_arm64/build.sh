@@ -199,6 +199,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_Video1090Portable.cpp
 	src/ATTest/source/TestAltirra_Video1090BusPortable.cpp
 	src/ATTest/source/TestAltirra_VideoBit3Portable.cpp
+	src/ATTest/source/TestAltirra_Interface850CorePortable.cpp
+	src/ATTest/source/TestAltirra_Interface850BusPortable.cpp
 	src/ATTest/source/TestAltirra_VideoBit3BusPortable.cpp
 	src/ATTest/source/TestEmulation_CRTCPortable.cpp
 	src/ATTest/source/TestEmulation_RIOTPortable.cpp
@@ -623,6 +625,7 @@ portable_test_sources=(
 	src/Altirra/source/820full.cpp
 	src/Altirra/source/1090.cpp
 	src/Altirra/source/bit3.cpp
+	src/Altirra/source/850full.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
