@@ -34,6 +34,8 @@ class ATDeviceBit3FullView final : public ATDevice
 	, public IATDeviceVideoOutput
 {
 public:
+	~ATDeviceBit3FullView() override;
+
 	void *AsInterface(uint32 id) override;
 
 	void GetDeviceInfo(ATDeviceInfo& info) override;

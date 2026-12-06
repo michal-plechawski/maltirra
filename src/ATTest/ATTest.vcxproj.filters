@@ -849,6 +849,12 @@
     <ClCompile Include="source\TestAltirra_Video1090BusPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_VideoBit3Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_VideoBit3BusPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_CRTCPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

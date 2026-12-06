@@ -892,7 +892,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uivideooutputmenu.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\bit3.cpp">
+    <ClCompile Include="source\bit3.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uitapeeditor.cpp">
@@ -1719,7 +1719,7 @@
     <ClInclude Include="h\1090.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\bit3.h">
+    <ClInclude Include="h\bit3.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitapeeditor.h">

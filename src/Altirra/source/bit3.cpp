@@ -14,7 +14,8 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <at/atcore/device.h>
 #include <at/atcore/scheduler.h>
@@ -34,6 +35,10 @@ extern constexpr ATDeviceDefinition g_ATDeviceDefBit3FullView {
 	L"Bit 3 Full-View 80",
 	ATCreateDeviceBit3FullView
 };
+
+ATDeviceBit3FullView::~ATDeviceBit3FullView() {
+	Shutdown();
+}
 
 void *ATDeviceBit3FullView::AsInterface(uint32 id) {
 	switch(id) {
@@ -132,6 +137,7 @@ void ATDeviceBit3FullView::ColdReset() {
 
 	mNotReadyStartTime = 0;
 	mNotReadyEndTime = 0;
+	mVRAMReadLatch = 0xFF;
 }
 
 void ATDeviceBit3FullView::InitMemMap(ATMemoryManager *memmap) {
@@ -185,18 +191,11 @@ bool ATDeviceBit3FullView::ReloadFirmware() {
 
 	if (charsetChanged) {
 		mCRTC.MarkImageDirty();
-
-		for(int i = 0; i < 2048; ++i) {
-			uint8 c = mCharsetROM[i];
-
-			c = (c << 4) + (c >> 4);
-			c = ((c & 0xCC) >> 2) + ((c & 0x33) << 2);
-			c = ((c & 0xAA) >> 1) + ((c & 0x55) << 1);
-
-			mActiveCharset[i] = c;
-			mActiveCharset[i + 2048] = ~c;
-		}
 	}
+
+	// An initially zero-filled ROM can compare equal to the initial buffer.
+	// Its inverse characters still need to be generated on the first load.
+	GenerateActiveCharset();
 
 	return firmwareChanged || charsetChanged;
 }
@@ -238,16 +237,18 @@ void ATDeviceBit3FullView::Tick(uint32 hz300ticks) {
 }
 
 void ATDeviceBit3FullView::UpdateFrame() {
+	// double-check that timing is correct, just in case
+	if (mCRTC.CheckTimingChanged()) {
+		UpdateVideoTiming();
+		mCRTC.MarkImageDirty();
+	}
+
 	if (!mCRTC.CheckImageInvalidated())
 		return;
 
-	// double-check that timing is correct, just in case
-	if (mCRTC.CheckTimingChanged())
-		UpdateVideoTiming();
+	const auto& di = mCRTC.GetDisplayInfo();
 	
-	if (mbUnblanked) {
-		const auto& di = mCRTC.GetDisplayInfo();
-
+	if (mbUnblanked && di.mCols && di.mRows) {
 		sint32 w = di.mCols * 8;
 		sint32 h = di.mRows * di.mLinesPerRow;
 
@@ -265,22 +266,22 @@ void ATDeviceBit3FullView::UpdateFrame() {
 			mVideoInfo.mDisplayArea.set(0, 0, w, h);
 		}
 
-		const uint32 baseAddr = di.mBaseAddr & 0x7FF;
-		const uint8 *VDRESTRICT src = &mVRAM[baseAddr];
+		uint32 address = di.mBaseAddr;
 		uint8 *VDRESTRICT dst = (uint8 *)mFrameBuffer.data;
 		const ptrdiff_t pitch = mFrameBuffer.pitch;
 
 		for(uint32 y = 0; y < di.mRows; ++y) {
 			for(uint32 x = 0; x < di.mCols; ++x) {
-				const uint8 *VDRESTRICT chardat = &mActiveCharset[*src++ * 16];
+				const uint8 *VDRESTRICT chardat = &mActiveCharset[mVRAM[address++ & 0x7FF] * 16];
 
+				// Only RA0-RA3 are connected to the character EPROM.
 				for(uint32 i = 0; i < di.mLinesPerRow; ++i)
-					dst[pitch * i] = chardat[i];
+					dst[pitch * i] = chardat[i & 15];
 
 				++dst;
 			}
 
-			dst += pitch * (di.mLinesPerRow - 1);
+			dst += pitch * di.mLinesPerRow - di.mCols;
 		}
 
 		// cursor processing
@@ -315,16 +316,17 @@ const ATDeviceVideoInfo& ATDeviceBit3FullView::GetVideoInfo() {
 }
 
 vdpoint32 ATDeviceBit3FullView::PixelToCaretPos(const vdpoint32& pixelPos) {
-	if (pixelPos.y < 0)
+	const auto& di = mCRTC.GetDisplayInfo();
+	if (pixelPos.y < 0 || !di.mCols || !di.mRows)
 		return vdpoint32(0, 0);
 
-	const auto& di = mCRTC.GetDisplayInfo();
 	uint32 row = (uint32)pixelPos.y / di.mLinesPerRow;
 
 	if (row >= di.mRows)
-		return vdpoint32(di.mCols, di.mRows);
+		return vdpoint32(di.mCols, di.mRows - 1);
 
-	return vdpoint32(std::clamp((pixelPos.x + 4) >> 3, 0, 80), row);
+	const sint64 column = (sint64(pixelPos.x) + 4) >> 3;
+	return vdpoint32(int(std::clamp<sint64>(column, 0, di.mCols)), row);
 }
 
 vdrect32 ATDeviceBit3FullView::CharToPixelRect(const vdrect32& r) {
@@ -335,6 +337,8 @@ vdrect32 ATDeviceBit3FullView::CharToPixelRect(const vdrect32& r) {
 
 int ATDeviceBit3FullView::ReadRawText(uint8 *dst, int x, int y, int n) {
 	const auto& di = mCRTC.GetDisplayInfo();
+	if (n <= 0 || !dst)
+		return 0;
 
 	if (x < 0 || x >= (int)di.mCols)
 		return 0;
@@ -363,7 +367,7 @@ sint32 ATDeviceBit3FullView::OnRegisterDebugRead(uint32 addr) {
 		}
 
 		case 0xD581:	// CRTC register read port
-			return mCRTC.DebugReadByte(addr);
+			return mCRTC.DebugReadByte(mRegIndex);
 
 		case 0xD583:	// VRAM read port
 			return mVRAMReadLatch;
@@ -375,7 +379,7 @@ sint32 ATDeviceBit3FullView::OnRegisterDebugRead(uint32 addr) {
 sint32 ATDeviceBit3FullView::OnRegisterRead(uint32 addr) {
 	switch(addr) {
 		case 0xD581:	// CRTC register read port
-			return mCRTC.ReadByte(addr);
+			return mCRTC.ReadByte(mRegIndex);
 
 		case 0xD583: {	// VRAM read port
 			const uint8 v = mVRAMReadLatch;
@@ -470,6 +474,17 @@ bool ATDeviceBit3FullView::OnRegisterWrite(uint32 addr, uint8 value) {
 	return false;
 }
 
+void ATDeviceBit3FullView::GenerateActiveCharset() {
+	for(int i = 0; i < 2048; ++i) {
+		uint8 c = mCharsetROM[i];
+		c = (c << 4) + (c >> 4);
+		c = ((c & 0xCC) >> 2) + ((c & 0x33) << 2);
+		c = ((c & 0xAA) >> 1) + ((c & 0x55) << 1);
+		mActiveCharset[i] = c;
+		mActiveCharset[i + 2048] = ~c;
+	}
+}
+
 void ATDeviceBit3FullView::UpdateVideoTiming() {
 	// Dot clock = 8x machine rate (14.31818MHz)
 	// Character width = 8 pixels
@@ -488,7 +503,7 @@ void ATDeviceBit3FullView::UpdateVideoTiming() {
 	mVideoInfo.mTextRows = di.mRows;
 	mVideoInfo.mTextColumns = di.mCols;
 
-	mVideoInfo.mbSignalValid = true;
+	mVideoInfo.mbSignalValid = di.mRows && di.mCols;
 
 	if (mVideoInfo.mHorizScanRate < 14700 || mVideoInfo.mHorizScanRate > 16700)
 		mVideoInfo.mbSignalValid = false;

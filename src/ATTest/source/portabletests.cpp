@@ -326,6 +326,31 @@ bool ATTestAltirraVideo1090VRAMApertures(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090Activity(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090CPUFirmware(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090ResetShutdown(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Layout(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Glyphs(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3ScrollWrap(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3CharsetReload(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3BlankCharset(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Blanking(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Invalidation(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Cursor(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3CursorWrap(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Text(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3TextBounds(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Caret(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Timing(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3LargeGeometry(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3FullCell(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3PaddedRows(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3EmptyGeometry(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3ResetImage(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Firmware(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3ROMBanks(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3RegistersAndVRAM(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3ControlStatus(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3CPUROM(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3ResetShutdown(ATPortableTestContext& context);
 bool ATTestEmulationCRTCInitReset(ATPortableTestContext& context);
 bool ATTestEmulationCRTCRegisterMasks(ATPortableTestContext& context);
 bool ATTestEmulationCRTCScanRates(ATPortableTestContext& context);
@@ -823,6 +848,7 @@ bool ATTestVDDisplayAdapterMac(ATPortableTestContext& context);
 bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context);
 bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090Mac(ATPortableTestContext& context);
+bool ATTestAltirraVideoBit3Mac(ATPortableTestContext& context);
 bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
@@ -1199,6 +1225,31 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Video1090Activity", ATTestAltirraVideo1090Activity },
 		{ "Altirra_Video1090CPUFirmware", ATTestAltirraVideo1090CPUFirmware },
 		{ "Altirra_Video1090ResetShutdown", ATTestAltirraVideo1090ResetShutdown },
+		{ "Altirra_VideoBit3Layout", ATTestAltirraVideoBit3Layout },
+		{ "Altirra_VideoBit3Glyphs", ATTestAltirraVideoBit3Glyphs },
+		{ "Altirra_VideoBit3ScrollWrap", ATTestAltirraVideoBit3ScrollWrap },
+		{ "Altirra_VideoBit3CharsetReload", ATTestAltirraVideoBit3CharsetReload },
+		{ "Altirra_VideoBit3BlankCharset", ATTestAltirraVideoBit3BlankCharset },
+		{ "Altirra_VideoBit3Blanking", ATTestAltirraVideoBit3Blanking },
+		{ "Altirra_VideoBit3Invalidation", ATTestAltirraVideoBit3Invalidation },
+		{ "Altirra_VideoBit3Cursor", ATTestAltirraVideoBit3Cursor },
+		{ "Altirra_VideoBit3CursorWrap", ATTestAltirraVideoBit3CursorWrap },
+		{ "Altirra_VideoBit3Text", ATTestAltirraVideoBit3Text },
+		{ "Altirra_VideoBit3TextBounds", ATTestAltirraVideoBit3TextBounds },
+		{ "Altirra_VideoBit3Caret", ATTestAltirraVideoBit3Caret },
+		{ "Altirra_VideoBit3Timing", ATTestAltirraVideoBit3Timing },
+		{ "Altirra_VideoBit3LargeGeometry", ATTestAltirraVideoBit3LargeGeometry },
+		{ "Altirra_VideoBit3FullCell", ATTestAltirraVideoBit3FullCell },
+		{ "Altirra_VideoBit3PaddedRows", ATTestAltirraVideoBit3PaddedRows },
+		{ "Altirra_VideoBit3EmptyGeometry", ATTestAltirraVideoBit3EmptyGeometry },
+		{ "Altirra_VideoBit3ResetImage", ATTestAltirraVideoBit3ResetImage },
+		{ "Altirra_VideoBit3Interfaces", ATTestAltirraVideoBit3Interfaces },
+		{ "Altirra_VideoBit3Firmware", ATTestAltirraVideoBit3Firmware },
+		{ "Altirra_VideoBit3ROMBanks", ATTestAltirraVideoBit3ROMBanks },
+		{ "Altirra_VideoBit3RegistersAndVRAM", ATTestAltirraVideoBit3RegistersAndVRAM },
+		{ "Altirra_VideoBit3ControlStatus", ATTestAltirraVideoBit3ControlStatus },
+		{ "Altirra_VideoBit3CPUROM", ATTestAltirraVideoBit3CPUROM },
+		{ "Altirra_VideoBit3ResetShutdown", ATTestAltirraVideoBit3ResetShutdown },
 		{ "Emulation_CRTCInitReset", ATTestEmulationCRTCInitReset },
 		{ "Emulation_CRTCRegisterMasks", ATTestEmulationCRTCRegisterMasks },
 		{ "Emulation_CRTCScanRates", ATTestEmulationCRTCScanRates },
@@ -1696,6 +1747,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "VDDisplay_CompositionMac", ATTestVDDisplayCompositionMac },
 		{ "VDDisplay_NativeViewMac", ATTestVDDisplayNativeViewMac },
 		{ "Altirra_Video1090Mac", ATTestAltirraVideo1090Mac },
+		{ "Altirra_VideoBit3Mac", ATTestAltirraVideoBit3Mac },
 		{ "Altirra_GTIADisplayMac", ATTestAltirraGTIADisplayMac },
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },

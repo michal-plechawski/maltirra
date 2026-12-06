@@ -1129,3 +1129,35 @@ All 868 native groups pass. All 114 groups for 820, RIOT and the affected
 translation units instrumented. Stock 820 firmware boot, mechanical calibration
 against a physical printer, complete Atari/BASIC boot and native application
 assembly remain unverified.
+
+The complete Bit 3 Full-View 80 card (`bit3.cpp`/`bit3.h`) is shared with its
+sixteen banked 256-byte ROM pages, indexed SY6545 CRTC, transparent VRAM
+read/write ports, prefetch latch, 2KB display RAM, character EPROM, inverse
+characters, cursor and video-manager registration. Twenty-five portable groups
+exercise the production device manager, memory manager, schedulers and 6502.
+A generated ROM program switches banks while executing and writes different
+characters from both ROM pages. Tests check all 4096 firmware bytes, read-only
+mapping, firmware/charset reload and missing/invalid files, register selection,
+14-bit update-address and 2KB RAM wrapping, non-destructive debugger reads,
+blanking, pass-through, activity detection and repeated shutdown. Status tests
+check blanking/ready boundaries within the existing CRTC timing model; the
+original transparent-access timing approximation is retained.
+
+Rendering tests compare every visible character byte with an independent font
+oracle for normal and inverse text, scrolling across RAM boundaries, cursor
+placement, 80x24 ten-line cells, 80x15 sixteen-line cells, and the maximum
+255x127 screen with 32-line cells. Additional geometries exercise padded row
+strides. The port fixes selected-register reads, initial inverse glyphs for a
+zero-filled font, text/caret bounds, reset read-latch state, timing-only image
+invalidation, row strides and VRAM/character-ROM bounds. Empty displays retain
+a black, usable framebuffer and report an invalid signal. Character-ROM
+addressing follows the [Bit 3 manual](https://www.atarimania.com/documents/Bit_3_Full_View_80_manual.pdf#page=31).
+
+`Altirra_VideoBit3Mac` sends the registered card output into a native AppKit
+window/display and checks every captured pixel and actual NSView drawing at
+the native backing scale, including an updated inverse character.
+
+All 894 native groups pass. All 62 groups for Bit 3, 1090, CRTC, PBI and the
+video manager pass ASan and UBSan with all 717 translation units instrumented.
+Tests use generated firmware and fonts; stock Bit 3 firmware boot, complete
+Atari/BASIC boot and native application assembly remain unverified.
