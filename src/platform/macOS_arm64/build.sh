@@ -210,6 +210,9 @@ portable_test_sources=(
 	src/ATTest/source/TestEmulation_VIATimer2Portable.cpp
 	src/ATTest/source/TestEmulation_VIAShiftPortable.cpp
 	src/ATTest/source/TestEmulation_ACIA6551Portable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxPortable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxBusPortable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxStatePortable.cpp
 	src/ATTest/source/TestEmulation_ACIA6551StatePortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
@@ -634,6 +637,7 @@ portable_test_sources=(
 	src/Altirra/source/bit3.cpp
 	src/Altirra/source/850full.cpp
 	src/Altirra/source/blackboxfloppy.cpp
+	src/Altirra/source/blackbox.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp

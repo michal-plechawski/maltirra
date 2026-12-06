@@ -220,7 +220,9 @@
     <ClCompile Include="source\bkptmanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\blackbox.cpp" />
+    <ClCompile Include="source\blackbox.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\blackboxfloppy.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -798,7 +800,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiowriter.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\aviwriter.h" />
     <ClInclude Include="h\bkptmanager.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\blackbox.h" />
+    <ClInclude Include="h\blackbox.h" />
     <ClInclude Include="h\callback.h" />
     <ClInclude Include="h\cartridge.h" />
     <ClInclude Include="h\cassette.h" />

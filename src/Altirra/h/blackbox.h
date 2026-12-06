@@ -28,7 +28,7 @@
 #include <at/atemulation/via.h>
 #include <at/atemulation/acia.h>
 #include <at/atemulation/scsi.h>
-#include "rs232.h"
+#include <at/atcore/deviceserial.h>
 
 class ATMemoryLayer;
 class ATIRQController;
@@ -129,6 +129,7 @@ protected:
 	void SetPBIBANK(uint8 bank);
 	void SetRAMPAGE(uint8 page, bool hiselect);
 	void UpdateDipSwitches();
+	void UpdateIRQOutput();
 
 	uint8	mPBIBANK;
 	uint8	mRAMPAGE;
@@ -167,7 +168,9 @@ protected:
 	bool mbRTS;
 	bool mbDTR;
 	uint8 mSerialCtlInputs;
-	bool mbLastPrinterStrobe;
+	bool mbLastPrinterStrobe = true;
+	bool mbRestoringState = false;
+	bool mbShuttingDown = false;
 
 	ATPIAEmulator mPIA;
 	ATVIA6522Emulator mVIA;

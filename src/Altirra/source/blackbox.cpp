@@ -22,16 +22,16 @@
 #include <at/atcore/propertyset.h>
 #include <at/atcore/deviceprinter.h>
 #include <at/atcore/deviceserial.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/snapshotimpl.h>
 #include "blackbox.h"
 #include "blackboxfloppy.h"
-#include "debuggerlog.h"
 #include "memorymanager.h"
 #include "firmwaremanager.h"
 #include "irqcontroller.h"
 #include "scsidisk.h"
 
-ATDebuggerLogChannel g_ATLCParPrint(false, false, "PARPRINT", "Parallel printer I/O");
+ATLogChannel g_ATLCParPrint(false, false, "PARPRINT", "Parallel printer I/O");
 
 namespace {
 	// Our PIA emulation is wired the same as Atari's PIA chip is labeled,
@@ -45,7 +45,7 @@ namespace {
 ATBlackBoxEmulator::ATBlackBoxEmulator()
 	: mPBIBANK(0)
 	, mRAMPAGE(0)
-	, mActiveIRQs(0)
+	, mActiveIRQs(0x0C)
 	, mDipSwitches(0x0F)		// sw1-4 enabled with factory settings
 	, mbHiRAMEnabled(false)
 	, mRAMPAGEMask(0x1F)
@@ -98,6 +98,7 @@ void ATCreateDeviceBlackBoxEmulator(const ATPropertySet& pset, IATDevice **dev) 
 extern const ATDeviceDefinition g_ATDeviceDefBlackBox = { "blackbox", "blackbox", L"BlackBox", ATCreateDeviceBlackBoxEmulator, kATDeviceDefFlag_RebootOnPlug };
 
 ATBlackBoxEmulator::~ATBlackBoxEmulator() {
+	Shutdown();
 }
 
 void *ATBlackBoxEmulator::AsInterface(uint32 iid) {
@@ -155,12 +156,15 @@ bool ATBlackBoxEmulator::SetSettings(const ATPropertySet& settings) {
 	if (settings.TryGetUint32("ramsize", ramSize)) {
 		mbHiRAMEnabled = (ramSize >= 64);
 		mRAMPAGEMask = (ramSize >= 32) ? 0x7F : 0x1F;
+		const uint32 pins = mPIA.GetOutputState();
+		SetRAMPAGE(uint8(pins), (pins & 0x200) != 0);
 	}
 
 	return true;
 }
 
 void ATBlackBoxEmulator::Init() {
+	mbShuttingDown = false;
 	mSerialBus.Init(this, 0, IATDeviceSerial::kTypeID, "serial", L"Serial Port", "serport");
 	mParallelBus.Init(this, 2, IATPrinterOutput::kTypeID, "parallel", L"Parallel Printer Port", "parport");
 	mFloppyBus.Init(this, 3, ATBlackBoxFloppyEmulator::kTypeID, "blackboxfloppy", L"Floppy Port", "blackboxfloppy");
@@ -177,6 +181,10 @@ void ATBlackBoxEmulator::Init() {
 					serdev->AddRef();
 				mpSerialDevice = serdev;
 				mpSerialDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
+				mpSerialDevice->SetOnReadReady([this] {
+					if (!mbRestoringState && !mbShuttingDown && mACIA.IsReceiveReady()) OnACIAReceiveReady();
+				});
+				OnControlStateChanged(mpSerialDevice->GetStatus());
 
 				UpdateSerialControlLines();
 			}
@@ -187,6 +195,7 @@ void ATBlackBoxEmulator::Init() {
 		[this] {
 			if (mpSerialDevice) {
 				mpSerialDevice->SetOnStatusChange(nullptr);
+				mpSerialDevice->SetOnReadReady(nullptr);
 				vdpoly_cast<IATDevice *>(mpSerialDevice)->SetParent(nullptr, 0);
 				vdsaferelease <<= mpSerialDevice;
 			}
@@ -205,6 +214,7 @@ void ATBlackBoxEmulator::Init() {
 }
 
 void ATBlackBoxEmulator::Shutdown() {
+	mbShuttingDown = true;
 	mSerialBus.Shutdown();
 	mParallelBus.Shutdown();
 	mFloppyBus.Shutdown();
@@ -261,11 +271,14 @@ void ATBlackBoxEmulator::Shutdown() {
 
 	mVIA.Shutdown();
 	mACIA.Shutdown();
+	mActiveIRQs = 0x0C;
+	mpMemMan = nullptr;
 
 	mpUIRenderer = nullptr;
 }
 
 void ATBlackBoxEmulator::WarmReset() {
+	mActiveIRQs = 0x0C;
 	mPBIBANK = 0xFF;
 	mRAMPAGE = 0;
 
@@ -276,12 +289,12 @@ void ATBlackBoxEmulator::WarmReset() {
 
 	mPIA.WarmReset();
 	mVIA.Reset();
-	mVIA.SetCB1Input(false);
+	mVIA.SetCB1Input(true);
 
 	mACIA.Reset();
 
 	mActiveIRQs = 0x0C;
-	mpIRQController->Negate(mIRQBit, false);
+	UpdateIRQOutput();
 
 	mpScheduler->UnsetEvent(mpEventsReleaseButton[0]);
 	mpScheduler->UnsetEvent(mpEventsReleaseButton[1]);
@@ -332,6 +345,11 @@ bool ATBlackBoxEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) co
 		hi = 0xD6FF;
 		return true;
 
+	case 2:
+		lo = 0xD800;
+		hi = 0xDFFF;
+		return true;
+
 	default:
 		return false;
 	}
@@ -349,7 +367,10 @@ bool ATBlackBoxEmulator::ReloadFirmware() {
 	memset(mFirmware, 0xFF, sizeof mFirmware);
 
 	uint32 actual = 0;
-	mpFwMan->LoadFirmware(mpFwMan->GetCompatibleFirmware(kATFirmwareType_BlackBox), mFirmware, 0, sizeof mFirmware, nullptr, &actual, nullptr, nullptr, &mbFirmwareUsable);
+	mbFirmwareUsable = false;
+	const uint64 firmwareId = mpFwMan ? mpFwMan->GetCompatibleFirmware(kATFirmwareType_BlackBox) : 0;
+	if (firmwareId)
+		mpFwMan->LoadFirmware(firmwareId, mFirmware, 0, sizeof mFirmware, nullptr, &actual, nullptr, nullptr, &mbFirmwareUsable);
 
 	// check if we had a 16K ROM
 	if (actual <= 0x4000) {
@@ -361,7 +382,7 @@ bool ATBlackBoxEmulator::ReloadFirmware() {
 		// We want #1. To do this, we check for the presence of
 		// the necessary ID bytes and JMP instructions at each base, and
 		// if it doesn't conform to #1 but does to #2, rotate up the
-		// image by 8K.
+		// image by one 2K bank.
 		uint32 validPBIBanks = 0;
 
 		for(uint32 i = 0x4000; i; i -= 0x800) {
@@ -373,7 +394,7 @@ bool ATBlackBoxEmulator::ReloadFirmware() {
 				++validPBIBanks;
 		}
 
-		if ((validPBIBanks & 0x116) != 0x116 && (validPBIBanks & 0x8B) == 0x8B) {
+		if ((validPBIBanks & 0x17) != 0x17 && (validPBIBanks & 0x8B) == 0x8B) {
 			// rotate-copy to upper 16K and then copy back down
 			memcpy(mFirmware + 0x4800, mFirmware, 0x3800);
 			memcpy(mFirmware + 0x4000, mFirmware + 0x3800, 0x0800);
@@ -409,6 +430,7 @@ ATDeviceFirmwareStatus ATBlackBoxEmulator::GetFirmwareStatus() const {
 void ATBlackBoxEmulator::InitIRQSource(ATIRQController *irqc) {
 	mpIRQController = irqc;
 	mIRQBit = irqc->AllocateIRQ();
+	UpdateIRQOutput();
 }
 
 void ATBlackBoxEmulator::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
@@ -435,6 +457,11 @@ struct ATSaveStateBlackBox final : public ATSnapExchangeObject<ATSaveStateBlackB
 
 	vdrefptr<IATObjectState> mpPIA;
 	vdrefptr<IATObjectState> mpSCSIBus;
+	vdrefptr<IATObjectState> mpVIA;
+	vdrefptr<IATObjectState> mpACIA;
+	uint8 mButtons = 0x0C;
+	uint32 mDumpReleaseDelay = 0;
+	uint32 mMenuReleaseDelay = 0;
 	vdrefptr<ATSaveStateMemoryBuffer> mpRAM;
 };
 
@@ -444,32 +471,54 @@ void ATSaveStateBlackBox::Exchange(T& ex) {
 
 	ex.Transfer("pia", &mpPIA);
 	ex.Transfer("scsi_bus", &mpSCSIBus);
+	ex.Transfer("via", &mpVIA);
+	ex.Transfer("acia", &mpACIA);
+	ex.Transfer("buttons", &mButtons);
+	ex.Transfer("dump_release_delay", &mDumpReleaseDelay);
+	ex.Transfer("menu_release_delay", &mMenuReleaseDelay);
 	ex.Transfer("ram", &mpRAM);
 }
 
 void ATBlackBoxEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
 	if (!state) {
-		const ATSaveStateBlackBox kDefaultState {};
-
-		return LoadState(&kDefaultState, ctx);
+		mSCSIBus.LoadState(nullptr, ctx);
+		ColdReset();
+		return;
 	}
 	
 	auto& bbstate = atser_cast<const ATSaveStateBlackBox&>(*state);
-
-	// restore ROM banking bits from PDVS; bit 4 comes from and will be restored by the PIA
-	SetPBIBANK((bbstate.mROMLowBank & 15) + (mPBIBANK & 16));
-
-	mPIA.LoadState(bbstate.mpPIA);
-
-	mSCSIBus.LoadState(bbstate.mpSCSIBus, ctx);
-
-	VDBitZero(mRAM);
-	if (bbstate.mpRAM) {
-		const auto& readBuffer = bbstate.mpRAM->GetReadBuffer();
-		memcpy(mRAM, readBuffer.data(), std::min<size_t>(sizeof mRAM, readBuffer.size()));
+	{
+		struct RestoreScope {
+			bool& flag;
+			explicit RestoreScope(bool& f) : flag(f) { flag = true; }
+			~RestoreScope() { flag = false; }
+		} restoring(mbRestoringState);
+		mpScheduler->UnsetEvent(mpEventsReleaseButton[0]);
+		mpScheduler->UnsetEvent(mpEventsReleaseButton[1]);
+		mActiveIRQs = bbstate.mButtons & 0x0C;
+		// SCSI marks in-flight transfers partial; discard the old transfer before
+		// restoring the host pins so stale delays cannot continue against new RAM.
+		mSCSIBus.LoadState(bbstate.mpSCSIBus, ctx);
+		mPIA.LoadState(bbstate.mpPIA);
+		VDBitZero(mRAM);
+		if (bbstate.mpRAM) {
+			const auto& readBuffer = bbstate.mpRAM->GetReadBuffer();
+			memcpy(mRAM, readBuffer.data(), std::min<size_t>(sizeof mRAM, readBuffer.size()));
+		}
+		SetPBIBANK((bbstate.mROMLowBank & 15) + (mPBIBANK & 16));
+		mPIA.PostLoadState();
+		OnPIAOutputChanged(this, mPIA.GetOutputState());
+		mVIA.LoadState(bbstate.mpVIA);
+		mVIA.SetCB1Input((mActiveIRQs & 0x0C) == 0x0C);
+		mACIA.LoadState(bbstate.mpACIA);
+		mbLastPrinterStrobe = (mVIA.GetOutput() & kATVIAOutputBit_CB2) != 0;
+		const uint32 delays[] = {bbstate.mDumpReleaseDelay, bbstate.mMenuReleaseDelay};
+		for (unsigned i = 0; i < 2; ++i)
+			if (delays[i] && !(mActiveIRQs & (4U << i)))
+				mpScheduler->SetEvent(std::min(delays[i],170000U), this, i+1, mpEventsReleaseButton[i]);
 	}
-
-	mPIA.PostLoadState();
+	OnVIAOutputChanged(this, mVIA.GetOutput());
+	UpdateIRQOutput();
 }
 
 vdrefptr<IATObjectState> ATBlackBoxEmulator::SaveState(ATSnapshotContext& ctx) const {
@@ -479,6 +528,11 @@ vdrefptr<IATObjectState> ATBlackBoxEmulator::SaveState(ATSnapshotContext& ctx) c
 
 	mPIA.SaveState(~state->mpPIA);
 	state->mpSCSIBus = mSCSIBus.SaveState(ctx);
+	state->mpVIA = const_cast<ATVIA6522Emulator&>(mVIA).SaveState();
+	state->mpACIA = mACIA.SaveState();
+	state->mButtons = mActiveIRQs & 0x0C;
+	state->mDumpReleaseDelay = mpEventsReleaseButton[0] ? uint32(std::max(1,mpScheduler->GetTicksToEvent(mpEventsReleaseButton[0]))) : 0;
+	state->mMenuReleaseDelay = mpEventsReleaseButton[1] ? uint32(std::max(1,mpScheduler->GetTicksToEvent(mpEventsReleaseButton[1]))) : 0;
 	state->mpRAM = new ATSaveStateMemoryBuffer;
 	state->mpRAM->mpDirectName = L"blackbox-ram.bin";
 	state->mpRAM->GetWriteBuffer().assign(mRAM, mRAM + (mbHiRAMEnabled ? 0x10000 : ((ptrdiff_t)mRAMPAGEMask + 1) << 8));
@@ -492,11 +546,13 @@ uint32 ATBlackBoxEmulator::GetSupportedButtons() const {
 }
 
 bool ATBlackBoxEmulator::IsButtonDepressed(ATDeviceButton idx) const {
+	if (idx == kATDeviceButton_BlackBoxDumpScreen) return !(mActiveIRQs & 4);
+	if (idx == kATDeviceButton_BlackBoxMenu) return !(mActiveIRQs & 8);
 	return false;
 }
 
 void ATBlackBoxEmulator::ActivateButton(ATDeviceButton idx, bool state) {
-	if (!state)
+	if (!state || !mpScheduler || mbShuttingDown)
 		return;
 
 	if (idx == kATDeviceButton_BlackBoxDumpScreen) {
@@ -558,6 +614,7 @@ void ATBlackBoxEmulator::GetChildDevicePrefix(uint32 index, VDStringW& s) {
 }
 
 void ATBlackBoxEmulator::AddChildDevice(IATDevice *dev) {
+	if (!dev || dev->GetParent()) return;
 	IATBlockDevice *disk = vdpoly_cast<IATBlockDevice *>(dev);
 	if (disk) {
 		VDASSERT(vdpoly_cast<IATDevice *>(disk));
@@ -608,6 +665,7 @@ void ATBlackBoxEmulator::RemoveChildDevice(IATDevice *dev) {
 
 			for(uint32 i=eraseIndex; i<7; ++i)
 				mSCSIBus.SwapDevices(i, i+1);
+			return;
 		}
 	}
 }
@@ -779,7 +837,7 @@ void ATBlackBoxEmulator::OnVIAOutputChanged(void *thisptr0, uint32 val) {
 		newState |= kATSCSICtrlState_ACK;
 
 	if (!(val & kATVIAOutputBit_CB2)) {
-		if (thisptr->mbLastPrinterStrobe) {
+		if (thisptr->mbLastPrinterStrobe && !thisptr->mbRestoringState && !thisptr->mbShuttingDown) {
 			uint8 c = ~val & 0xff;
 
 			g_ATLCParPrint("Sending byte to printer: $%02X\n", c);
@@ -797,43 +855,24 @@ void ATBlackBoxEmulator::OnVIAOutputChanged(void *thisptr0, uint32 val) {
 
 	thisptr->mbLastPrinterStrobe = (val & kATVIAOutputBit_CB2) != 0;
 
-	thisptr->mSCSIBus.SetControl(0, newState, kATSCSICtrlState_SEL | kATSCSICtrlState_RST | kATSCSICtrlState_ACK | 0xFF);
+	if (!thisptr->mbRestoringState && !thisptr->mbShuttingDown && thisptr->mpScheduler)
+		thisptr->mSCSIBus.SetControl(0, newState, kATSCSICtrlState_SEL | kATSCSICtrlState_RST | kATSCSICtrlState_ACK | 0xFF);
 }
 
 void ATBlackBoxEmulator::OnVIAIRQStateChanged(bool active) {
-	if (active) {
-		if (!(mActiveIRQs & 0x02)) {
-			mActiveIRQs |= 0x02;
-
-			if (!(mActiveIRQs & 0x01))
-				mpIRQController->Assert(mIRQBit, false);
-		}
-	} else {
-		if (mActiveIRQs & 0x02) {
-			mActiveIRQs &= ~0x02;
-
-			if (!(mActiveIRQs & 0x01))
-				mpIRQController->Negate(mIRQBit, false);
-		}
-	}
+	mActiveIRQs = (mActiveIRQs & ~2) | (active ? 2 : 0);
+	UpdateIRQOutput();
 }
 
 void ATBlackBoxEmulator::OnACIAIRQStateChanged(bool active) {
-	if (active) {
-		if (!(mActiveIRQs & 0x01)) {
-			mActiveIRQs |= 0x01;
+	mActiveIRQs = (mActiveIRQs & ~1) | (active ? 1 : 0);
+	UpdateIRQOutput();
+}
 
-			if (!(mActiveIRQs & 0x02))
-				mpIRQController->Assert(mIRQBit, false);
-		}
-	} else {
-		if (mActiveIRQs & 0x01) {
-			mActiveIRQs &= ~0x01;
-
-			if (!(mActiveIRQs & 0x02))
-				mpIRQController->Negate(mIRQBit, false);
-		}
-	}
+void ATBlackBoxEmulator::UpdateIRQOutput() {
+	if (!mpIRQController || !mIRQBit || mbRestoringState || mbShuttingDown) return;
+	if (mActiveIRQs & 3) mpIRQController->Assert(mIRQBit, false);
+	else mpIRQController->Negate(mIRQBit, false);
 }
 
 void ATBlackBoxEmulator::OnACIAReceiveReady() {
@@ -874,10 +913,12 @@ void ATBlackBoxEmulator::SetPBIBANK(uint8 value) {
 		if (value & 0x10)
 			offset += 0x8000;
 
-		mpMemMan->SetLayerMemory(mpMemLayerFirmware, mFirmware + offset);
-		mpMemMan->EnableLayer(mpMemLayerFirmware, true);
+		if (mpMemLayerFirmware) {
+			mpMemMan->SetLayerMemory(mpMemLayerFirmware, mFirmware + offset);
+			mpMemMan->EnableLayer(mpMemLayerFirmware, true);
+		}
 	} else {
-		mpMemMan->EnableLayer(mpMemLayerFirmware, false);
+		if (mpMemLayerFirmware) mpMemMan->EnableLayer(mpMemLayerFirmware, false);
 	}
 }
 
@@ -889,7 +930,7 @@ void ATBlackBoxEmulator::SetRAMPAGE(uint8 value, bool hiselect) {
 
 	mRAMPAGE = page;
 
-	mpMemMan->SetLayerMemory(mpMemLayerRAM, mRAM + ((uint32)page << 8));
+	if (mpMemLayerRAM) mpMemMan->SetLayerMemory(mpMemLayerRAM, mRAM + ((uint32)page << 8));
 }
 
 void ATBlackBoxEmulator::UpdateDipSwitches() {

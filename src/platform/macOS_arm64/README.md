@@ -1327,3 +1327,42 @@ All 1031 native groups pass. All 129 selected ACIA, VIA, BlackBox Floppy and
 drive-service groups pass ASan and UBSan with all 728 translation units
 instrumented. The parent BlackBox, complete Atari/BASIC boot, simulator and
 native application assembly remain unfinished.
+
+The complete BlackBox device (`blackbox.cpp`/`blackbox.h`) is now shared. Its
+PIA, VIA, ACIA, SCSI disks, floppy expansion, serial and parallel child buses
+run behind the production memory manager and schedulers. Forty-four portable
+groups cover mapped ranges, all ROM banks for 16/32/64KB images, both 16KB dump
+layouts and ambiguous signatures, firmware reload and the built-in NoFirmware
+fallback, 8/32/64KB RAM banking, live RAM configuration, PIA address swapping,
+register aliases, pass-through accesses and actual main-CPU reads of the ROM.
+The port fixes the ROM range report, the classic-layout signature mask, RAM
+remapping after settings changes, initial button levels and button-state queries.
+
+Serial tests transmit every byte, receive through the production ACIA, check
+format timing and PIA-driven terminal lines, and acknowledge overlapping VIA
+and ACIA IRQs in both orders. Attaching a serial child now samples its initial
+status and subscribes to read-ready notifications; detach removes both callbacks.
+Printer tests cover every byte, strobe edges, lazy fallback output and child
+replacement. The floppy bridge forwards the host's decoded VIA accesses to the
+production Floppy controller. SCSI tests issue commands through the BlackBox
+VIA pins against production file-backed VHD devices, covering capacity, 256/512
+byte reads/writes, preservation of the untouched half-sector, write protection,
+request sense, reset, active detach, slot compaction and duplicate-child rejection.
+Removal stops iterating after erasing an entry, and shutdown works before
+initialization and when repeated, including pending IRQs and button events.
+
+ZIP snapshots now include VIA and ACIA state alongside PIA, RAM and ROM bank
+selection. Timer, transmit/receive and button-release deadlines continue at a
+new scheduler epoch; repeated loads replace prior activity. Loading does not
+print another strobe or pull a new host serial byte. Tests cover button overlap,
+RAM/ROM restoration, pending IRQs, serial frames, printer state and missing-state
+reset. Active SCSI transfers still report partial snapshot accuracy: the target
+interface cannot serialize its active buffer. Loading aborts the old command,
+cancels its delay and restores an idle bus before applying host pins; it does
+not promise to resume an interrupted SCSI transfer or roll back VHD storage.
+
+All 1075 native groups pass. All 174 selected BlackBox, SCSI disk, VIA, ACIA and
+drive-service groups pass ASan and UBSan with all 732 translation units
+instrumented. Tests use generated ROMs and VHDs. Stock CSS firmware boot,
+physical serial-port integration, complete Atari/BASIC boot, simulator and
+native application assembly remain unfinished.

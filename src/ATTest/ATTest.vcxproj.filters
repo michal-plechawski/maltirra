@@ -885,6 +885,15 @@
     <ClCompile Include="source\TestEmulation_ACIA6551Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_BlackBoxPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_BlackBoxBusPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_BlackBoxStatePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_ACIA6551StatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

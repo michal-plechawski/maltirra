@@ -403,6 +403,50 @@ bool ATTestEmulationVIANoHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIAHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551Reset(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSettings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxMappedRanges(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFirmwareBanks(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFirmwareRotation(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxRAM(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxRAMLiveSettings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxRAMReset(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxRegisterAliases(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxPassThrough(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxCPU(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxButtons(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxButtonOverlap(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxShutdown(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialStatus(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialControls(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialTX(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialRX(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialReadReady(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSerialFrame(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxIRQOverlap(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxPrinter(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxPrinterFallback(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSICapacity(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIRemove(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIOwnership(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIReset(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIHotDetach(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSIBlockSettings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxFloppyBridge(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSCSILifecycle(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotMemory(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotTimer(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotTX(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotRX(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotButtons(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotPrinter(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotSCSIRecovery(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxSnapshotNull(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551RegisterAliases(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551Transmit(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551TransmitBuffer(ATPortableTestContext& context);
@@ -1439,6 +1483,50 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_VIAHandshake", ATTestEmulationVIAHandshake },
 		{ "Emulation_VIATimer1", ATTestEmulationVIATimer1 },
 		{ "Emulation_ACIA6551Reset", ATTestEmulationACIA6551Reset },
+		{ "Altirra_BlackBoxInterfaces", ATTestAltirraBlackBoxInterfaces },
+		{ "Altirra_BlackBoxSettings", ATTestAltirraBlackBoxSettings },
+		{ "Altirra_BlackBoxMappedRanges", ATTestAltirraBlackBoxMappedRanges },
+		{ "Altirra_BlackBoxFirmwareBanks", ATTestAltirraBlackBoxFirmwareBanks },
+		{ "Altirra_BlackBoxFirmwareRotation", ATTestAltirraBlackBoxFirmwareRotation },
+		{ "Altirra_BlackBoxFirmwareReload", ATTestAltirraBlackBoxFirmwareReload },
+		{ "Altirra_BlackBoxFirmwareMissing", ATTestAltirraBlackBoxFirmwareMissing },
+		{ "Altirra_BlackBoxRAM", ATTestAltirraBlackBoxRAM },
+		{ "Altirra_BlackBoxRAMLiveSettings", ATTestAltirraBlackBoxRAMLiveSettings },
+		{ "Altirra_BlackBoxRAMReset", ATTestAltirraBlackBoxRAMReset },
+		{ "Altirra_BlackBoxRegisterAliases", ATTestAltirraBlackBoxRegisterAliases },
+		{ "Altirra_BlackBoxPassThrough", ATTestAltirraBlackBoxPassThrough },
+		{ "Altirra_BlackBoxCPU", ATTestAltirraBlackBoxCPU },
+		{ "Altirra_BlackBoxButtons", ATTestAltirraBlackBoxButtons },
+		{ "Altirra_BlackBoxButtonOverlap", ATTestAltirraBlackBoxButtonOverlap },
+		{ "Altirra_BlackBoxShutdown", ATTestAltirraBlackBoxShutdown },
+		{ "Altirra_BlackBoxUninitialized", ATTestAltirraBlackBoxUninitialized },
+		{ "Altirra_BlackBoxSerialStatus", ATTestAltirraBlackBoxSerialStatus },
+		{ "Altirra_BlackBoxSerialControls", ATTestAltirraBlackBoxSerialControls },
+		{ "Altirra_BlackBoxSerialTX", ATTestAltirraBlackBoxSerialTX },
+		{ "Altirra_BlackBoxSerialRX", ATTestAltirraBlackBoxSerialRX },
+		{ "Altirra_BlackBoxSerialReadReady", ATTestAltirraBlackBoxSerialReadReady },
+		{ "Altirra_BlackBoxSerialFrame", ATTestAltirraBlackBoxSerialFrame },
+		{ "Altirra_BlackBoxIRQOverlap", ATTestAltirraBlackBoxIRQOverlap },
+		{ "Altirra_BlackBoxPrinter", ATTestAltirraBlackBoxPrinter },
+		{ "Altirra_BlackBoxPrinterFallback", ATTestAltirraBlackBoxPrinterFallback },
+		{ "Altirra_BlackBoxSCSICapacity", ATTestAltirraBlackBoxSCSICapacity },
+		{ "Altirra_BlackBoxSCSIReadWrite", ATTestAltirraBlackBoxSCSIReadWrite },
+		{ "Altirra_BlackBoxSCSIReadOnly", ATTestAltirraBlackBoxSCSIReadOnly },
+		{ "Altirra_BlackBoxSCSIRemove", ATTestAltirraBlackBoxSCSIRemove },
+		{ "Altirra_BlackBoxSCSIOwnership", ATTestAltirraBlackBoxSCSIOwnership },
+		{ "Altirra_BlackBoxSCSIReset", ATTestAltirraBlackBoxSCSIReset },
+		{ "Altirra_BlackBoxSCSIHotDetach", ATTestAltirraBlackBoxSCSIHotDetach },
+		{ "Altirra_BlackBoxSCSIBlockSettings", ATTestAltirraBlackBoxSCSIBlockSettings },
+		{ "Altirra_BlackBoxFloppyBridge", ATTestAltirraBlackBoxFloppyBridge },
+		{ "Altirra_BlackBoxSCSILifecycle", ATTestAltirraBlackBoxSCSILifecycle },
+		{ "Altirra_BlackBoxSnapshotMemory", ATTestAltirraBlackBoxSnapshotMemory },
+		{ "Altirra_BlackBoxSnapshotTimer", ATTestAltirraBlackBoxSnapshotTimer },
+		{ "Altirra_BlackBoxSnapshotTX", ATTestAltirraBlackBoxSnapshotTX },
+		{ "Altirra_BlackBoxSnapshotRX", ATTestAltirraBlackBoxSnapshotRX },
+		{ "Altirra_BlackBoxSnapshotButtons", ATTestAltirraBlackBoxSnapshotButtons },
+		{ "Altirra_BlackBoxSnapshotPrinter", ATTestAltirraBlackBoxSnapshotPrinter },
+		{ "Altirra_BlackBoxSnapshotSCSIRecovery", ATTestAltirraBlackBoxSnapshotSCSIRecovery },
+		{ "Altirra_BlackBoxSnapshotNull", ATTestAltirraBlackBoxSnapshotNull },
 		{ "Emulation_ACIA6551RegisterAliases", ATTestEmulationACIA6551RegisterAliases },
 		{ "Emulation_ACIA6551Transmit", ATTestEmulationACIA6551Transmit },
 		{ "Emulation_ACIA6551TransmitBuffer", ATTestEmulationACIA6551TransmitBuffer },

@@ -39,7 +39,9 @@ void ATSCSIBusEmulator::Init(ATScheduler *sch) {
 }
 
 void ATSCSIBusEmulator::Shutdown() {
+	for (auto& endpoint : mEndpointState) endpoint = 0;
 	CommandAbort();
+	UpdateBusState();
 
 	for(uint32 i=0; i<vdcountof(mpDevices); ++i) {
 		if (mpDevices[i]) {
@@ -48,6 +50,7 @@ void ATSCSIBusEmulator::Shutdown() {
 			mpDevices[i] = nullptr;
 		}
 	}
+	mpScheduler = nullptr;
 }
 
 void ATSCSIBusEmulator::SetControl(uint32 idx, uint32 state, uint32 mask) {
@@ -116,7 +119,7 @@ void ATSCSIBusEmulator::CommandEnd() {
 	mbTransferOutActive = false;
 	mbCommandActive = false;
 
-	mpScheduler->UnsetEvent(mpEventCommandDelay);
+	if (mpScheduler) mpScheduler->UnsetEvent(mpEventCommandDelay);
 }
 
 void ATSCSIBusEmulator::CommandDelay(float us) {
@@ -187,11 +190,12 @@ void ATSaveStateSCSIBus::Exchange(T& ex) {
 }
 
 void ATSCSIBusEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
-	if (!state) {
-		const ATSaveStateSCSIBus kDefaultState {};
-
-		return LoadState(&kDefaultState, ctx);
-	}
+	// Active commands are explicitly reported as partial snapshots. There is
+	// no target-owned resume buffer in this interface; restore an idle bus and
+	// cancel old command delays instead of continuing a pre-load transaction.
+	for (auto& endpoint : mEndpointState) endpoint = 0;
+	CommandAbort();
+	UpdateBusState();
 }
 
 vdrefptr<IATObjectState> ATSCSIBusEmulator::SaveState(ATSnapshotContext& ctx) const {
