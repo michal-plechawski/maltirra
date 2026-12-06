@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 704 translation units and 796 portable groups. Full simulator
+native build has 709 translation units and 830 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -1054,7 +1054,42 @@ ROM banks. The timer and interrupt contracts follow the
 [Intel MCS-48 manual](https://bitsavers.trailing-edge.com/components/intel/8048/9800255D_MCS-48_and_UPI-41_Assembly_Language_Manual_Dec1978.pdf)
 and [user's manual](https://manuals.plus/m/61932ccb55267e059349d9bad16175301613fc508b97a30f69ddb75c88f496d2).
 
-All 796 native groups pass. All 64 groups for 1029, 8048 and the affected XF551
-also pass ASan and UBSan with all 704 translation units instrumented. Stock
+The 1029 milestone passed all 796 native groups. All 64 groups for 1029, 8048
+and the affected XF551 also passed ASan and UBSan with all 704 translation units
+instrumented. Stock
 1029 firmware boot, complete Atari/BASIC boot, simulator/application assembly
 and native printer-view integration remain unverified.
+
+The Atari 1090 80-column video card (`1090.cpp`/`1090.h`) is shared with its
+PBI firmware overlay, indexed CRTC registers, 2KB write-through VRAM aperture,
+character ROM and inverse glyphs, scrolling, hardware cursor, raw ATASCII text
+and video-manager registration. Twenty-one portable groups use the production
+device manager, memory manager, PBI manager, video manager and main 6502. A RAM
+bootstrap selects the card, enters a test program in its ROM, writes video RAM
+and configures the display. Tests check all 32 aperture banks and relocation,
+ROM selection and reload, missing/invalid firmware, image invalidation, glyphs
+and inverse glyphs, VRAM wrapping, cursor geometry, reset/shutdown, text bounds,
+caret conversion and NTSC/PAL scan rates. The port fixes indexed register reads,
+charset reload invalidation, initial inverse glyphs, negative text lengths and
+caret bounds without overflowing on extreme pixel coordinates.
+
+Twelve prerequisite CRTC groups cover MC6845/SY6545 register masks, scan rates,
+display geometry, image/timing invalidation, cursor position and blinking,
+reset, transparent address wrapping, VBLANK and transparent-access deadlines.
+A scalar raster oracle checks 16,896 cursor ranges over cell heights 1-32,
+including inclusive ends, split cursors and an unreachable end comparator.
+Fixes restore cursor end masking, full 32-bit masks, full-block cursor latching
+and deterministic cursor/blink reset. Cursor behavior follows the
+[Motorola MC6845 documentation](https://www.reenigne.org/crtc/mc6845.pdf) and the
+[PC Emulation Book's cursor analysis](https://book.martypc.net/display-graphics/6845#cursor-management).
+The CRTC retains its existing frame-level timing model.
+
+`Altirra_Video1090Mac` sends the real card's Pal1 framebuffer through its
+registered video output into a native AppKit window/display. It compares all
+captured pixels and actual NSView drawing with the source bitmap at the native
+backing scale, then changes a character and verifies the updated frame.
+
+All 830 native groups pass. All 36 groups for 1090, CRTC, PBI and the video
+manager also pass ASan and UBSan with all 709 translation units instrumented.
+Tests use generated firmware and fonts; stock 1090 firmware boot, complete
+Atari/BASIC boot and native application assembly remain unverified.

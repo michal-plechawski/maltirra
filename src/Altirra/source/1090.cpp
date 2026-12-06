@@ -14,7 +14,8 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <at/atcore/device.h>
 #include "firmwaremanager.h"
@@ -33,6 +34,10 @@ extern constexpr ATDeviceDefinition g_ATDeviceDef1090 {
 	L"1090 80 Column Video Card",
 	ATCreateDevice1090
 };
+
+ATDevice1090::~ATDevice1090() {
+	Shutdown();
+}
 
 void *ATDevice1090::AsInterface(uint32 id) {
 	switch(id) {
@@ -182,8 +187,10 @@ bool ATDevice1090::ReloadFirmware() {
 	} else if (!charsetUsable)
 		mFirmwareStatus = ATDeviceFirmwareStatus::Invalid;
 
-	if (charsetChanged)
+	if (charsetChanged) {
 		mbCharsetDirty = true;
+		mCRTC.MarkImageDirty();
+	}
 
 	return firmwareChanged || charsetChanged;
 }
@@ -281,9 +288,9 @@ vdpoint32 ATDevice1090::PixelToCaretPos(const vdpoint32& pixelPos) {
 		return vdpoint32(0, 0);
 
 	if (pixelPos.y >= 192)
-		return vdpoint32(80, 24);
+		return vdpoint32(80, 23);
 
-	return vdpoint32(std::clamp((pixelPos.x + 4) >> 3, 0, 80), pixelPos.y >> 3);
+	return vdpoint32((std::clamp(pixelPos.x, 0, 640) + 4) >> 3, pixelPos.y >> 3);
 }
 
 vdrect32 ATDevice1090::CharToPixelRect(const vdrect32& r) {
@@ -291,6 +298,9 @@ vdrect32 ATDevice1090::CharToPixelRect(const vdrect32& r) {
 }
 
 int ATDevice1090::ReadRawText(uint8 *dst, int x, int y, int n) {
+	if (n <= 0)
+		return 0;
+
 	const auto& di = mCRTC.GetDisplayInfo();
 
 	if (x < 0 || x >= (int)di.mCols)
@@ -351,7 +361,7 @@ uint8 ATDevice1090::ReadPBIStatus(uint8 busData, bool debugOnly) {
 sint32 ATDevice1090::OnRegisterDebugRead(uint32 addr) {
 	switch(addr) {
 		case 0xD1FB:
-			return mCRTC.DebugReadByte(addr);
+			return mCRTC.DebugReadByte(mRegIndex);
 	}
 
 	return -1;
@@ -360,7 +370,7 @@ sint32 ATDevice1090::OnRegisterDebugRead(uint32 addr) {
 sint32 ATDevice1090::OnRegisterRead(uint32 addr) {
 	switch(addr) {
 		case 0xD1FB:
-			return mCRTC.ReadByte(addr);
+			return mCRTC.ReadByte(mRegIndex);
 	}
 
 	return -1;

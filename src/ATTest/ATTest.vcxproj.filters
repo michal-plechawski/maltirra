@@ -843,6 +843,15 @@
     <ClCompile Include="source\TestAltirra_Printer1025Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_Video1090Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_Video1090BusPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestEmulation_CRTCPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_Printer1029Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

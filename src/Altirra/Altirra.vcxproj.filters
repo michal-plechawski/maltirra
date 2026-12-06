@@ -886,7 +886,7 @@
     <ClCompile Include="source\blockdevdiskadapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1090.cpp">
+    <ClCompile Include="source\1090.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uivideooutputmenu.cpp">
@@ -1716,7 +1716,7 @@
     <ClInclude Include="h\blockdevdiskadapter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1090.h">
+    <ClInclude Include="h\1090.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\bit3.h">

@@ -194,6 +194,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_CIOPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1025Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1029Portable.cpp
+	src/ATTest/source/TestAltirra_Video1090Portable.cpp
+	src/ATTest/source/TestAltirra_Video1090BusPortable.cpp
+	src/ATTest/source/TestEmulation_CRTCPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
@@ -414,6 +417,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_CompositionMac.cpp
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_NativeViewMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GTIADisplayMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_Video1090Mac.mm
 	src/ATTest/source/TestNativeUI_WindowProxyPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/nativewindowfixture.mm
 	src/platform/macOS_arm64/ATTest/source/TestNativeUI_WindowProxyMac.mm
@@ -610,6 +614,8 @@ portable_test_sources=(
 	src/Altirra/source/pclink.cpp
 	src/Altirra/source/1025full.cpp
 	src/Altirra/source/1029full.cpp
+	src/Altirra/source/1090.cpp
+	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp

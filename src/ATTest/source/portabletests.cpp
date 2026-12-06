@@ -305,6 +305,39 @@ bool ATTestCoProc8048TimerIRQEnable(ATPortableTestContext& context);
 bool ATTestCoProc8048ProgramBanks(ATPortableTestContext& context);
 bool ATTestCoProc8048IRQBanks(ATPortableTestContext& context);
 bool ATTestCoProc8048IRQStatus(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Layout(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Glyphs(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090ScrollWrap(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090CharsetReload(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090BlankCharset(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Invalidation(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Cursor(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090CursorWrap(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090ResetImage(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Text(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090TextBounds(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Caret(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Timing(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Firmware(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090PBI(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Registers(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090VRAMApertures(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Activity(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090CPUFirmware(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090ResetShutdown(ATPortableTestContext& context);
+bool ATTestEmulationCRTCInitReset(ATPortableTestContext& context);
+bool ATTestEmulationCRTCRegisterMasks(ATPortableTestContext& context);
+bool ATTestEmulationCRTCScanRates(ATPortableTestContext& context);
+bool ATTestEmulationCRTCDirtyFlags(ATPortableTestContext& context);
+bool ATTestEmulationCRTCDisplayInfo(ATPortableTestContext& context);
+bool ATTestEmulationCRTCCursorGeometry(ATPortableTestContext& context);
+bool ATTestEmulationCRTCCursorBlinkModes(ATPortableTestContext& context);
+bool ATTestEmulationCRTCCursorResetClearsInfo(ATPortableTestContext& context);
+bool ATTestEmulationCRTCCursorRasterRanges(ATPortableTestContext& context);
+bool ATTestEmulationCRTCTransparentAddress(ATPortableTestContext& context);
+bool ATTestEmulationCRTCVBlankBoundaries(ATPortableTestContext& context);
+bool ATTestEmulationCRTCTranspLatchBoundaries(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029Firmware(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1029CPU(ATPortableTestContext& context);
@@ -751,6 +784,7 @@ bool ATTestVDDisplayViewMac(ATPortableTestContext& context);
 bool ATTestVDDisplayAdapterMac(ATPortableTestContext& context);
 bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context);
 bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context);
+bool ATTestAltirraVideo1090Mac(ATPortableTestContext& context);
 bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
@@ -1106,6 +1140,39 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "CoProc_8048ProgramBanks", ATTestCoProc8048ProgramBanks },
 		{ "CoProc_8048IRQBanks", ATTestCoProc8048IRQBanks },
 		{ "CoProc_8048IRQStatus", ATTestCoProc8048IRQStatus },
+		{ "Altirra_Video1090Layout", ATTestAltirraVideo1090Layout },
+		{ "Altirra_Video1090Glyphs", ATTestAltirraVideo1090Glyphs },
+		{ "Altirra_Video1090ScrollWrap", ATTestAltirraVideo1090ScrollWrap },
+		{ "Altirra_Video1090CharsetReload", ATTestAltirraVideo1090CharsetReload },
+		{ "Altirra_Video1090BlankCharset", ATTestAltirraVideo1090BlankCharset },
+		{ "Altirra_Video1090Invalidation", ATTestAltirraVideo1090Invalidation },
+		{ "Altirra_Video1090Cursor", ATTestAltirraVideo1090Cursor },
+		{ "Altirra_Video1090CursorWrap", ATTestAltirraVideo1090CursorWrap },
+		{ "Altirra_Video1090ResetImage", ATTestAltirraVideo1090ResetImage },
+		{ "Altirra_Video1090Text", ATTestAltirraVideo1090Text },
+		{ "Altirra_Video1090TextBounds", ATTestAltirraVideo1090TextBounds },
+		{ "Altirra_Video1090Caret", ATTestAltirraVideo1090Caret },
+		{ "Altirra_Video1090Timing", ATTestAltirraVideo1090Timing },
+		{ "Altirra_Video1090Interfaces", ATTestAltirraVideo1090Interfaces },
+		{ "Altirra_Video1090Firmware", ATTestAltirraVideo1090Firmware },
+		{ "Altirra_Video1090PBI", ATTestAltirraVideo1090PBI },
+		{ "Altirra_Video1090Registers", ATTestAltirraVideo1090Registers },
+		{ "Altirra_Video1090VRAMApertures", ATTestAltirraVideo1090VRAMApertures },
+		{ "Altirra_Video1090Activity", ATTestAltirraVideo1090Activity },
+		{ "Altirra_Video1090CPUFirmware", ATTestAltirraVideo1090CPUFirmware },
+		{ "Altirra_Video1090ResetShutdown", ATTestAltirraVideo1090ResetShutdown },
+		{ "Emulation_CRTCInitReset", ATTestEmulationCRTCInitReset },
+		{ "Emulation_CRTCRegisterMasks", ATTestEmulationCRTCRegisterMasks },
+		{ "Emulation_CRTCScanRates", ATTestEmulationCRTCScanRates },
+		{ "Emulation_CRTCDirtyFlags", ATTestEmulationCRTCDirtyFlags },
+		{ "Emulation_CRTCDisplayInfo", ATTestEmulationCRTCDisplayInfo },
+		{ "Emulation_CRTCCursorGeometry", ATTestEmulationCRTCCursorGeometry },
+		{ "Emulation_CRTCCursorBlinkModes", ATTestEmulationCRTCCursorBlinkModes },
+		{ "Emulation_CRTCCursorResetClearsInfo", ATTestEmulationCRTCCursorResetClearsInfo },
+		{ "Emulation_CRTCCursorRasterRanges", ATTestEmulationCRTCCursorRasterRanges },
+		{ "Emulation_CRTCTransparentAddress", ATTestEmulationCRTCTransparentAddress },
+		{ "Emulation_CRTCVBlankBoundaries", ATTestEmulationCRTCVBlankBoundaries },
+		{ "Emulation_CRTCTranspLatchBoundaries", ATTestEmulationCRTCTranspLatchBoundaries },
 		{ "Altirra_Printer1029Interfaces", ATTestAltirraPrinter1029Interfaces },
 		{ "Altirra_Printer1029Firmware", ATTestAltirraPrinter1029Firmware },
 		{ "Altirra_Printer1029CPU", ATTestAltirraPrinter1029CPU },
@@ -1552,6 +1619,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "VDDisplay_AdapterMac", ATTestVDDisplayAdapterMac },
 		{ "VDDisplay_CompositionMac", ATTestVDDisplayCompositionMac },
 		{ "VDDisplay_NativeViewMac", ATTestVDDisplayNativeViewMac },
+		{ "Altirra_Video1090Mac", ATTestAltirraVideo1090Mac },
 		{ "Altirra_GTIADisplayMac", ATTestAltirraGTIADisplayMac },
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },

@@ -81,6 +81,8 @@ void ATCRTCEmulator::IncrementTranspAccessAddr() {
 
 void ATCRTCEmulator::Reset() {
 	memset(mReg, 0, sizeof mReg);
+	mCursorInfo = {};
+	mBlinkAccum = 0;
 	mbImageInvalidated = true;
 	mbTimingChanged = true;
 	mbInternalTimingDirty = true;
@@ -273,15 +275,18 @@ void ATCRTCEmulator::UpdateCursorInfo() {
 	const uint8 linesPerCell = mReg[0x09] + 1;
 
 	if (cursorFirst < linesPerCell) {
-		mCursorInfo.mLineMask = ~UINT32_C(0);
-
-		if (cursorFirst <= cursorLast) {
-			// well-ordered cursor -- invert rows [first, min(last, 7)]
-			mCursorInfo.mLineMask <<= cursorFirst;
-		} else if (cursorFirst > cursorLast + 1) {
+		if (cursorLast >= linesPerCell) {
+			// The end comparator never fires, so the latch remains on across rows.
+			mCursorInfo.mLineMask = ~UINT32_C(0);
+		} else if (cursorFirst <= cursorLast) {
+			// Well-ordered cursor: both the first and last raster are inclusive.
+			mCursorInfo.mLineMask = (~UINT32_C(0) << cursorFirst)
+				& (~UINT32_C(0) >> (31 - cursorLast));
+		} else {
 			// irregular inverted cursor
-			mCursorInfo.mLineMask = (uint8)~((1U << cursorFirst) - (1U << (cursorLast + 1)));
+			mCursorInfo.mLineMask = ~((1U << cursorFirst) - (1U << (cursorLast + 1)));
 		}
+		mCursorInfo.mLineMask &= ~UINT32_C(0) >> (32 - linesPerCell);
 	}
 
 	// return info with cursor position

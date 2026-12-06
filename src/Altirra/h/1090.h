@@ -36,6 +36,7 @@ class ATDevice1090 final : public ATDevice
 	, public IATPBIDevice
 {
 public:
+	~ATDevice1090() override;
 	void *AsInterface(uint32 id) override;
 
 	void GetDeviceInfo(ATDeviceInfo& info) override;
@@ -86,7 +87,7 @@ private:
 	void UpdateVideoTiming();
 
 	bool mbSelected = false;
-	bool mbCharsetDirty = false;
+	bool mbCharsetDirty = true;
 	ATDeviceFirmwareStatus mFirmwareStatus = ATDeviceFirmwareStatus::Missing;
 	uint32 mActivityCounter = 0;
 	uint8 mRegIndex = 0;
