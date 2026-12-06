@@ -687,7 +687,7 @@ are removed. Foreign handler addresses and entries still referenced by native
 IOCBs are preserved; table compaction updates IOCB IDs. The PIA overlay keeps
 chip registers and writes accessible around the CIO ROM window. Full tables
 and wrapped buffers are checked before access. The
-native build has 700 translation units and 750 portable groups. Full simulator
+native build has 704 translation units and 796 portable groups. Full simulator
 and application assembly, BASIC interpreter boot, and complete boot validation
 remain outstanding.
 
@@ -1018,7 +1018,43 @@ live register writes, split-mode independence, simultaneous pending interrupts,
 INT1 vector/acknowledgement and reset cancellation. The UART retains its existing
 externally completed byte interface.
 
-All 750 native groups pass. All 53 groups for 8051 and 1025 also pass ASan and
-UBSan in a fully instrumented build of all 700 translation units. Stock 1025
+The 8051/1025 milestone passed all 750 native groups. All 53 groups for 8051
+and 1025 also passed ASan and UBSan in a fully instrumented build of all 700
+translation units. Stock 1025
 firmware boot, complete Atari boot and native application/printer-view
 integration remain unverified.
+
+The full Atari 1029 printer (`1029full.cpp`/`1029full.h`) is shared with its
+10MHz MCS-48, two 2KB ROM banks, four banks of nibble-wide external RAM, GPIO,
+dot timing wheel, Uni-Hammer pin geometry, motor and home solenoid, paper feed,
+mechanical samples, bit-level SIO and debugger interfaces. Thirty-two portable
+groups run native-file test ROMs through the production device manager, 8048,
+graphical printer output, audio player and SIO/POKEY. A ROM receives a byte by
+sampling T0, conditionally prints a dot and sends an ACK through P1.0; a rejected
+byte produces no print or reply. Receive tests sample every bit, truncation,
+zero-rate input, warm/cold reset, COMMAND restoration and READY interrupts.
+
+Mechanical tests check millimeter coordinates after movement and stationary
+pauses, all seven pin positions, the inter-column gap, forward/reverse feed
+and initial motor phases, the home sensor, canceled/resumed retraction and
+pending events across reset/shutdown. A separate polling ROM counts T1 falling
+edges and agrees with the hardware counter across the seven-pulse gaps and
+8-bit wrapping. The port connects the previously missing counter-enable
+callback, schedules falling edges at the same phase read by T1, integrates
+motion using the previous motor state, cancels stale retraction events and
+restores idle serial and active-low COMMAND inputs.
+
+Fourteen focused 8048 groups cover exposed debug state and output callbacks,
+both register banks, independent PC/SEL-MB bank state, CALL/RET, interrupt
+bank-zero confinement, RETR status/register-bank restoration, exact 2KB operand
+wrapping and history, counter edges/stop/restart/overflow IRQ, timer switching,
+prescaler restart, live timer writes, disabled overflow suppression and partial
+instruction cancellation on reset. Step-over and step-out are tested in both
+ROM banks. The timer and interrupt contracts follow the
+[Intel MCS-48 manual](https://bitsavers.trailing-edge.com/components/intel/8048/9800255D_MCS-48_and_UPI-41_Assembly_Language_Manual_Dec1978.pdf)
+and [user's manual](https://manuals.plus/m/61932ccb55267e059349d9bad16175301613fc508b97a30f69ddb75c88f496d2).
+
+All 796 native groups pass. All 64 groups for 1029, 8048 and the affected XF551
+also pass ASan and UBSan with all 704 translation units instrumented. Stock
+1029 firmware boot, complete Atari/BASIC boot, simulator/application assembly
+and native printer-view integration remain unverified.

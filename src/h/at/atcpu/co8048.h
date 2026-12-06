@@ -35,7 +35,7 @@ public:
 	void SetProgramBanks(const void *p0, const void *p1);
 
 	uint8 GetSP() const { return mPSW & 7; }
-	uint32 GetStepStackLevel() const { return (uint32)mPSW << 29; }
+	uint32 GetStepStackLevel() const { return (uint32)~mPSW << 29; }
 	uint8 GetPort1Output() const { return mP1; }
 	uint8 GetPort2Output() const { return mP2; }
 

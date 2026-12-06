@@ -27,6 +27,8 @@
 #include <at/atcpu/memorymap.h>
 
 ATCoProc8048::ATCoProc8048() {
+	mpFnReadT0 = [] { return true; };
+	mpFnReadT1 = [] { return true; };
 	mpFnReadPort = [this](uint8, uint8 output) -> uint8 { return output; };
 	mpFnWritePort = [](uint8, uint8) {};
 	mpFnReadBus = [] { return 0xFF; };
@@ -51,10 +53,15 @@ void ATCoProc8048::GetExecState(ATCPUExecState& state) const {
 	ATCPUExecState8048& state8048 = state.m8048;
 	state8048.mPC = mPC + (mbPBK ? 0x800 : 0);
 	state8048.mA = mA;
+	state8048.mPSW = mPSW;
+	state8048.mbF1 = mbF1;
+	state8048.mbTF = mbTF;
+	state8048.mbIF = mbIF;
+	state8048.mbDBF = mbDBF;
 	state8048.mP1 = mP1;
 	state8048.mP2 = mP2;
 	memcpy(state8048.mReg[0], mRAM, 8);
-	memcpy(state8048.mReg[1], mRAM + 16, 8);
+	memcpy(state8048.mReg[1], mRAM + 0x18, 8);
 }
 
 void ATCoProc8048::SetExecState(const ATCPUExecState& state) {
@@ -66,9 +73,25 @@ void ATCoProc8048::SetExecState(const ATCPUExecState& state) {
 
 	mA = state8048.mA;
 	mPSW = state8048.mPSW | 0x08;
+	mbF1 = state8048.mbF1;
+	mbTF = state8048.mbTF;
+	mbIF = state8048.mbIF;
+	mbDBF = state8048.mbDBF;
+	mbIrqAttention = mbIF && mbIrqPending;
+	mpRegBank = mPSW & 0x10 ? mRAM + 0x18 : mRAM;
+	mCyclesSaved = 0;
+	mTStatesLeft = 0;
 
 	memcpy(mRAM, state8048.mReg[0], 8);
-	memcpy(mRAM + 16, state8048.mReg[1], 8);
+	memcpy(mRAM + 0x18, state8048.mReg[1], 8);
+	if (mP1 != state8048.mP1) {
+		mP1 = state8048.mP1;
+		mpFnWritePort(0, mP1);
+	}
+	if (mP2 != state8048.mP2) {
+		mP2 = state8048.mP2;
+		mpFnWritePort(1, mP2);
+	}
 }
 
 void ATCoProc8048::SetT0ReadHandler(const vdfunction<bool()>& fn) {
@@ -134,6 +157,10 @@ void ATCoProc8048::WarmReset() {
 	mbPBK = false;
 	mbDBF = false;
 	mbIrqEnabled = true;
+	mbIrqAttention = false;
+	mbTimerIrqPending = false;
+	mbHistoryIrqPending = false;
+	mCyclesSaved = 0;
 	mpRegBank = &mRAM[0];
 	mpProgramBank = mpProgramBanks[0];
 
@@ -233,12 +260,11 @@ void ATCoProc8048::Run() {
 			}
 		}
 
-		if (mbTIF && !mbTimerIrqPending && mbTimerActive) {
+		if (mbTIF && !mbTimerIrqPending && mbTimerActive && !mbCountEnabled)
 			UpdateTimer();
 
-			if (mbTimerIrqPending && mbIrqEnabled)
-				DispatchTimerIrq();
-		}
+		if (mbTimerIrqPending && mbIrqEnabled)
+			DispatchTimerIrq();
 
 		const uint8 opcode = mpProgramBank[mPC];
 		const uint8 insnCycles = kInsnCycles[opcode];
@@ -259,7 +285,7 @@ void ATCoProc8048::Run() {
 			}
 		}
 
-		const uint8 operand = mpProgramBank[mPC + 1];
+		const uint8 operand = mpProgramBank[(mPC + 1) & 0x7FF];
 
 		if (mpHistory) {
 			ATCPUHistoryEntry * VDRESTRICT he = &mpHistory[mHistoryIndex++ & 131071];
@@ -457,7 +483,7 @@ void ATCoProc8048::Run() {
 
 					mPSW = (mPSW - 0x07) | 0x08;
 
-					mbPBK = mbDBF;
+					mbPBK = mbIrqEnabled && mbDBF;
 					mPC = ((uint32)(opcode & 0xE0) << 3) + operand;
 					mpProgramBank = mpProgramBanks[mbPBK];
 				}
@@ -553,6 +579,8 @@ void ATCoProc8048::Run() {
 
 			case 0x25:		// EN TCNTI
 				if (!mbTIF) {
+					if (mbTimerActive)
+						UpdateTimer();
 					mbTIF = true;
 
 					// We don't need to update the timer interrupt here as the timer
@@ -628,7 +656,7 @@ void ATCoProc8048::Run() {
 			case 0xA4:
 			case 0xC4:
 			case 0xE4:
-				mbPBK = mbDBF;
+					mbPBK = mbIrqEnabled && mbDBF;
 				mPC = ((uint32)(opcode & 0xE0) << 3) + operand;
 				mpProgramBank = mpProgramBanks[mbPBK];
 				break;
@@ -863,7 +891,7 @@ void ATCoProc8048::Run() {
 
 					const uint8 *stackEntry = &mRAM[0x08 + (mPSW & 7)*2];
 
-					mbPBK = (stackEntry[1] & 0x08) != 0;
+					mbPBK = mbIrqEnabled && (stackEntry[1] & 0x08) != 0;
 					mpProgramBank = mpProgramBanks[mbPBK];
 
 					mPC = (uint32)stackEntry[0] + (((uint32)stackEntry[1] & 0x07) << 8);
@@ -880,7 +908,7 @@ void ATCoProc8048::Run() {
 					mpProgramBank = mpProgramBanks[mbPBK];
 
 					mPC = (uint32)stackEntry[0] + (((uint32)stackEntry[1] & 0x07) << 8);
-					mPSW &= stackEntry[1] | 0x0F;
+					mPSW = (mPSW & 0x0F) | (stackEntry[1] & 0xF0);
 					mpRegBank = (mPSW & 0x10) ? &mRAM[0x18] : mRAM;
 
 					mbIrqEnabled = true;
@@ -936,28 +964,28 @@ void ATCoProc8048::Run() {
 
 			case 0x65:		// STOP TCNT
 				if (mbTimerActive) {
-					mbTimerActive = false;
-					mbCountEnabled = false;
-
-					StopCount();
-
 					UpdateTimer();
+					StopCount();
+					mbTimerActive = false;
 					DispatchTimerIrq();
 				}
 				break;
 
-			case 0x45:		// STRT TCNT
+			case 0x45:		// STRT CNT
+				if (mbTimerActive)
+					UpdateTimer();
 				mbTimerActive = true;
 				StartCount();
 				break;
 
 			case 0x55:		// STRT T
+				if (mbTimerActive)
+					UpdateTimer();
 				StopCount();
 
-				if (!mbTimerActive) {
-					mbTimerActive = true;
-					UpdateTimerDeadline();
-				}
+				// STRT T clears the divide-by-32 prescaler, including on restart.
+				mbTimerActive = true;
+				mTimerDeadline = GetTime() + ((0x100 - (uint32)mT) << 5);
 				break;
 
 			case 0x47:		// SWAP A
@@ -1093,19 +1121,19 @@ void ATCoProc8048::UpdateTimer() {
 		if (!mbTimerIrqPending && mbTIF)
 			mbTimerIrqPending = true;
 
-		mTimerDeadline += 32 * 256;
+		mTimerDeadline += (delta / (32 * 256) + 1) * (32 * 256);
 	}
 }
 
 void ATCoProc8048::UpdateTimerDeadline() {
-	mTimerDeadline = ((mCyclesBase - mCyclesLeft) & ~UINT32_C(31)) + ((0x100 - (uint32)mT) << 5);
+	// Loading T preserves the phase established by the last STRT T.
+	const uint32 now = GetTime();
+	mTimerDeadline = now - ((now - mTimerDeadline) & 31) + ((0x100 - (uint32)mT) << 5);
 }
 
 void ATCoProc8048::StartCount() {
 	if (mbCountEnabled || !mbTimerActive)
 		return;
-
-	UpdateTimer();
 
 	mbCountEnabled = true;
 	if (mpFnCountEnable)
@@ -1116,6 +1144,7 @@ void ATCoProc8048::StopCount() {
 	if (!mbCountEnabled)
 		return;
 
+	mbCountEnabled = false;
 	if (mpFnCountEnable)
 		mpFnCountEnable(false);
 }

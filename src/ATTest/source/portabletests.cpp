@@ -288,6 +288,52 @@ bool ATTestCoProc8051SerialIRQ(ATPortableTestContext& context);
 bool ATTestCoProc8051InterruptPriority(ATPortableTestContext& context);
 bool ATTestCoProc8051ExternalINT0(ATPortableTestContext& context);
 bool ATTestCoProc8051Timer0Mode0(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ReceiveIdle(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ReceiveBits(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ReceiveTruncate(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ReceiveReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ZeroRate(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029Transmit(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029RoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029CommandReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ReadyIRQ(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DebugHistory(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DebugCalls(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ResetShutdown(ATPortableTestContext& context);
+bool ATTestCoProc8048TimerPrescaler(ATPortableTestContext& context);
+bool ATTestCoProc8048TimerIRQEnable(ATPortableTestContext& context);
+bool ATTestCoProc8048ProgramBanks(ATPortableTestContext& context);
+bool ATTestCoProc8048IRQBanks(ATPortableTestContext& context);
+bool ATTestCoProc8048IRQStatus(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029Firmware(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029CPU(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029ROMBanks(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029Memory(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029Ports(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PrinterSpec(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029MotionHold(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029HeadHome(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029RetractCancel(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029RetractReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DotWaveform(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DotCounter(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DotCounterStop(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029DotCounterReset(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PaperForward(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PaperReverse(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PaperPower(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PinColumns(ATPortableTestContext& context);
+bool ATTestAltirraPrinter1029PinGap(ATPortableTestContext& context);
+bool ATTestCoProc8048State(ATPortableTestContext& context);
+bool ATTestCoProc8048RegisterBanks(ATPortableTestContext& context);
+bool ATTestCoProc8048CounterEdges(ATPortableTestContext& context);
+bool ATTestCoProc8048CounterStop(ATPortableTestContext& context);
+bool ATTestCoProc8048CounterResume(ATPortableTestContext& context);
+bool ATTestCoProc8048CounterIRQ(ATPortableTestContext& context);
+bool ATTestCoProc8048TimerSwitch(ATPortableTestContext& context);
+bool ATTestCoProc8048Reset(ATPortableTestContext& context);
+bool ATTestCoProc8048ROMWrap(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025Firmware(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025CPU(ATPortableTestContext& context);
@@ -1043,6 +1089,52 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Printer1025DebugHistory", ATTestAltirraPrinter1025DebugHistory },
 		{ "Altirra_Printer1025DebugCalls", ATTestAltirraPrinter1025DebugCalls },
 		{ "Altirra_Printer1025ResetShutdown", ATTestAltirraPrinter1025ResetShutdown },
+		{ "Altirra_Printer1029ReceiveIdle", ATTestAltirraPrinter1029ReceiveIdle },
+		{ "Altirra_Printer1029ReceiveBits", ATTestAltirraPrinter1029ReceiveBits },
+		{ "Altirra_Printer1029ReceiveTruncate", ATTestAltirraPrinter1029ReceiveTruncate },
+		{ "Altirra_Printer1029ReceiveReset", ATTestAltirraPrinter1029ReceiveReset },
+		{ "Altirra_Printer1029ZeroRate", ATTestAltirraPrinter1029ZeroRate },
+		{ "Altirra_Printer1029Transmit", ATTestAltirraPrinter1029Transmit },
+		{ "Altirra_Printer1029RoundTrip", ATTestAltirraPrinter1029RoundTrip },
+		{ "Altirra_Printer1029CommandReset", ATTestAltirraPrinter1029CommandReset },
+		{ "Altirra_Printer1029ReadyIRQ", ATTestAltirraPrinter1029ReadyIRQ },
+		{ "Altirra_Printer1029DebugHistory", ATTestAltirraPrinter1029DebugHistory },
+		{ "Altirra_Printer1029DebugCalls", ATTestAltirraPrinter1029DebugCalls },
+		{ "Altirra_Printer1029ResetShutdown", ATTestAltirraPrinter1029ResetShutdown },
+		{ "CoProc_8048TimerPrescaler", ATTestCoProc8048TimerPrescaler },
+		{ "CoProc_8048TimerIRQEnable", ATTestCoProc8048TimerIRQEnable },
+		{ "CoProc_8048ProgramBanks", ATTestCoProc8048ProgramBanks },
+		{ "CoProc_8048IRQBanks", ATTestCoProc8048IRQBanks },
+		{ "CoProc_8048IRQStatus", ATTestCoProc8048IRQStatus },
+		{ "Altirra_Printer1029Interfaces", ATTestAltirraPrinter1029Interfaces },
+		{ "Altirra_Printer1029Firmware", ATTestAltirraPrinter1029Firmware },
+		{ "Altirra_Printer1029CPU", ATTestAltirraPrinter1029CPU },
+		{ "Altirra_Printer1029ROMBanks", ATTestAltirraPrinter1029ROMBanks },
+		{ "Altirra_Printer1029Memory", ATTestAltirraPrinter1029Memory },
+		{ "Altirra_Printer1029Ports", ATTestAltirraPrinter1029Ports },
+		{ "Altirra_Printer1029PrinterSpec", ATTestAltirraPrinter1029PrinterSpec },
+		{ "Altirra_Printer1029MotionHold", ATTestAltirraPrinter1029MotionHold },
+		{ "Altirra_Printer1029HeadHome", ATTestAltirraPrinter1029HeadHome },
+		{ "Altirra_Printer1029RetractCancel", ATTestAltirraPrinter1029RetractCancel },
+		{ "Altirra_Printer1029RetractReset", ATTestAltirraPrinter1029RetractReset },
+		{ "Altirra_Printer1029DotWaveform", ATTestAltirraPrinter1029DotWaveform },
+		{ "Altirra_Printer1029DotCounter", ATTestAltirraPrinter1029DotCounter },
+		{ "Altirra_Printer1029DotCounterStop", ATTestAltirraPrinter1029DotCounterStop },
+		{ "Altirra_Printer1029DotCounterReset", ATTestAltirraPrinter1029DotCounterReset },
+		{ "Altirra_Printer1029PaperForward", ATTestAltirraPrinter1029PaperForward },
+		{ "Altirra_Printer1029PaperReverse", ATTestAltirraPrinter1029PaperReverse },
+		{ "Altirra_Printer1029PaperPower", ATTestAltirraPrinter1029PaperPower },
+		{ "Altirra_Printer1029PinColumns", ATTestAltirraPrinter1029PinColumns },
+		{ "Altirra_Printer1029PinGap", ATTestAltirraPrinter1029PinGap },
+		{ "CoProc_8048State", ATTestCoProc8048State },
+		{ "CoProc_8048RegisterBanks", ATTestCoProc8048RegisterBanks },
+		{ "CoProc_8048CounterEdges", ATTestCoProc8048CounterEdges },
+		{ "CoProc_8048CounterStop", ATTestCoProc8048CounterStop },
+		{ "CoProc_8048CounterResume", ATTestCoProc8048CounterResume },
+		{ "CoProc_8048CounterIRQ", ATTestCoProc8048CounterIRQ },
+		{ "CoProc_8048TimerSwitch", ATTestCoProc8048TimerSwitch },
+		{ "CoProc_8048Reset", ATTestCoProc8048Reset },
+		{ "CoProc_8048ROMWrap", ATTestCoProc8048ROMWrap },
 		{ "Altirra_Printer1025Interfaces", ATTestAltirraPrinter1025Interfaces },
 		{ "Altirra_Printer1025Firmware", ATTestAltirraPrinter1025Firmware },
 		{ "Altirra_Printer1025CPU", ATTestAltirraPrinter1025CPU },

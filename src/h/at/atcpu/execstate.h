@@ -89,6 +89,7 @@ struct ATCPUExecState8048 {
 	uint8	mP1;
 	uint8	mP2;
 	uint8	mReg[2][8];
+	bool	mbDBF; // Bank selected for JMP/CALL, independent of PC bit 11.
 };
 
 struct ATCPUExecState8051 {

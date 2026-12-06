@@ -17,6 +17,7 @@
 #ifndef f_AT_1029FULL_H
 #define f_AT_1029FULL_H
 
+#include <utility>
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>
@@ -137,7 +138,7 @@ protected:
 	ATFirmwareManager *mpFwMgr = nullptr;
 	bool mbFirmwareUsable = false;
 
-	uint32 mReceiveShiftRegister = 0;
+	uint32 mReceiveShiftRegister = 1;
 	uint32 mReceiveTimingAccum = 0;
 	uint32 mReceiveTimingStep = 0;
 

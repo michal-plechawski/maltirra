@@ -14,7 +14,8 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <vd2/system/math.h>
@@ -25,9 +26,7 @@
 #include <at/atcore/propertyset.h>
 #include <at/atcpu/memorymap.h>
 #include "1029full.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
-#include "memorymanager.h"
 
 void ATCreateDevice1029Full(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice1029Full> p(new ATDevice1029Full);
@@ -99,6 +98,7 @@ ATDevice1029Full::ATDevice1029Full()
 }
 
 ATDevice1029Full::~ATDevice1029Full() {
+	Shutdown();
 }
 
 void *ATDevice1029Full::AsInterface(uint32 iid) {
@@ -134,6 +134,7 @@ void ATDevice1029Full::Init() {
 	mCoProc.SetXRAMWriteHandler([this](uint8 addr, uint8 v) { return OnWriteXRAM(addr, v); });
 	mCoProc.SetT0ReadHandler([this]() { return OnReadT0(); });
 	mCoProc.SetT1ReadHandler([this]() { return OnReadT1(); });
+	mCoProc.SetT1CountEnableHandler([this](bool enabled) { OnT1CounterEnabled(enabled); });
 
 	// Unlike the other coprocessor types, we don't actually need read/write maps. This just
 	// makes our life easier as we can leverage the default impl.
@@ -163,6 +164,7 @@ void ATDevice1029Full::Shutdown() {
 
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
 	mDriveScheduler.UnsetEvent(mpEventDriveDotFallingEdge);
+	mDriveScheduler.UnsetEvent(mpEventDriveHeadRetract);
 
 	ShutdownTargetControl();
 
@@ -182,6 +184,7 @@ void ATDevice1029Full::Shutdown() {
 void ATDevice1029Full::WarmReset() {
 	// If the computer resets, its transmission is interrupted.
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mReceiveShiftRegister = 1;
 }
 
 void ATDevice1029Full::ComputerColdReset() {
@@ -190,6 +193,8 @@ void ATDevice1029Full::ComputerColdReset() {
 
 void ATDevice1029Full::PeripheralColdReset() {
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mDriveScheduler.UnsetEvent(mpEventDriveDotFallingEdge);
+	mDriveScheduler.UnsetEvent(mpEventDriveHeadRetract);
 
 	mSerialXmitQueue.Reset();
 	mSerialCmdQueue.Reset();
@@ -209,6 +214,8 @@ void ATDevice1029Full::PeripheralColdReset() {
 	OnReadyStateChanged(mpSIOMgr->IsSIOReadyAsserted());
 
 	ResetTargetControl();
+	mbCommandState = false;
+	AddCommandEdge(mpSIOMgr->IsSIOCommandAsserted());
 	UpdateHeadSounds();
 
 	memset(mXRAM, 0xFF, sizeof mXRAM);
@@ -235,9 +242,9 @@ bool ATDevice1029Full::ReloadFirmware() {
 	memcpy(mROM[0], irom, 2048);
 	memcpy(mROM[1], irom + 2048, 2048);
 	mROM[0][2048] = mROM[0][0];
-	mROM[0][2049] = mROM[0][0];
+	mROM[0][2049] = mROM[0][1];
 	mROM[1][2048] = mROM[1][0];
-	mROM[1][2049] = mROM[1][0];
+	mROM[1][2049] = mROM[1][1];
 
 	const vduint128 newIHash = VDHash128(mROM, sizeof mROM);
 
@@ -309,6 +316,9 @@ void ATDevice1029Full::OnMotorStateChanged(bool asserted) {
 }
 
 void ATDevice1029Full::OnBeginReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
+	if (!cyclesPerBit)
+		return;
+
 	Sync();
 
 	mReceiveShiftRegister = (c + c + 0x200) * 2 + 1;
@@ -403,13 +413,13 @@ uint8 ATDevice1029Full::OnReadPort(uint8 addr, uint8 output) {
 	} else {
 		uint8 v = 0x7F;
 
-		if (!mbCommandState)
+		if (mbCommandState)
 			v -= 0x40;
 
 		if (ComputeHeadPosition() < kHomeSensorCycles)
 			v += 0x80;
 
-		return v;
+		return v & output;
 	}
 }
 
@@ -426,22 +436,19 @@ void ATDevice1029Full::OnWritePort(uint8 addr, uint8 output) {
 		const uint8 delta = mP1 ^ output;
 
 		if (delta) {
+			// Integrate elapsed motion with the old motor/solenoid state.
+			if (delta & 0xA0) {
+				UpdateHeadPosition();
+				UpdateDotPosition();
+			}
 			mP1 = output;
 
 			// update SIO data in
 			if (delta & 0x01)
 				AddTransmitEdge((output & 0x01) != 0);
 
-			// if motor was changed and counting was enabled, restart the event
-			if (delta & 0x80) {
-				if (mbDotCountingEnabled)
-					UpdateDotEvent();
-			}
-
 			// check if motor or home solenoid modes are changing
 			if (delta & 0xA0) {
-				UpdateHeadPosition();
-				UpdateDotPosition();
 				UpdateHeadSounds();
 
 				// If retracting the head, set event so we can play head stop sound
@@ -452,14 +459,17 @@ void ATDevice1029Full::OnWritePort(uint8 addr, uint8 output) {
 						mDriveScheduler.SetEvent(stopDelay, this, kEventId_DriveHeadRetract, mpEventDriveHeadRetract);
 					else
 						mDriveScheduler.UnsetEvent(mpEventDriveHeadRetract);
-				}
+				} else
+					mDriveScheduler.UnsetEvent(mpEventDriveHeadRetract);
 
 				// When toggling the motor, reset the dot position to align to the
 				// current head position; this is a little bit of a cheat but ensures correct
 				// positioning. Presumably, in the actual mechanism, this is related to
 				// how the gears are engaged by the head solenoid.
-				if (delta & 0x80)
+				if (delta & 0x80) {
 					mPrintDotPosition = mPrintHeadPosition;
+					UpdateDotEvent();
+				}
 			}
 
 			// check if pin being fired
@@ -626,7 +636,7 @@ ATDevice1029Full::DotSignalState ATDevice1029Full::GetDotSignalState() const {
 	const uint32 groupOffset = headPos % kCyclesPerDotGroup;
 	if (groupOffset >= kCyclesPerDotPulse * 6 + kCyclesPerDotPulseLow) {
 		return DotSignalState {
-			.mDriveTicksToNextFallingEdge = kCyclesPerDotGroup - groupOffset,
+			.mDriveTicksToNextFallingEdge = kCyclesPerDotGroup - groupOffset + kCyclesPerDotPulseLow,
 			.mbCurrentDotSignal = false
 		};
 	}
@@ -634,7 +644,9 @@ ATDevice1029Full::DotSignalState ATDevice1029Full::GetDotSignalState() const {
 	const uint32 pulseOffset = groupOffset % kCyclesPerDotPulse;
 
 	return DotSignalState {
-		.mDriveTicksToNextFallingEdge = kCyclesPerDotPulse - pulseOffset,
+		.mDriveTicksToNextFallingEdge = pulseOffset < kCyclesPerDotPulseLow
+			? kCyclesPerDotPulseLow - pulseOffset
+			: kCyclesPerDotPulse - pulseOffset + kCyclesPerDotPulseLow,
 		.mbCurrentDotSignal = pulseOffset < kCyclesPerDotPulseLow
 	};
 }

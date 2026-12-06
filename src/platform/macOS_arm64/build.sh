@@ -193,6 +193,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_CartridgePortPortable.cpp
 	src/ATTest/source/TestAltirra_CIOPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1025Portable.cpp
+	src/ATTest/source/TestAltirra_Printer1029Portable.cpp
+	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
+	src/ATTest/source/TestCoProc_8048Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
 	src/ATTest/source/TestCoProc_8051InstructionsPortable.cpp
 	src/ATTest/source/TestCoProc_8051TimersPortable.cpp
@@ -606,6 +609,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/pclink_posix.cpp
 	src/Altirra/source/pclink.cpp
 	src/Altirra/source/1025full.cpp
+	src/Altirra/source/1029full.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp

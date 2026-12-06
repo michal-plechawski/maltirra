@@ -1075,7 +1075,7 @@
     <ClCompile Include="source\1025full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1029full.cpp">
+    <ClCompile Include="source\1029full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\printerbase.cpp">
@@ -1851,7 +1851,7 @@
     <ClInclude Include="h\1025full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1029full.h">
+    <ClInclude Include="h\1029full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\printerbase.h">
