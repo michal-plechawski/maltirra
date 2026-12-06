@@ -1278,15 +1278,16 @@ firmware boot, the parent BlackBox, simulator/application assembly and native
 application integration remain unfinished.
 
 The shared ACIA 6551 (`acia.cpp`/`acia.h`) is now linked into the portable test
-runner. Thirty-seven groups cover register aliases, deterministic reset,
+runner. Thirty-eight groups cover register aliases, deterministic reset,
 two-stage transmit buffering, transmit-empty interrupt cadence, all internal
 baud selections including 3600, fractional 109.92/134.58 timing, receive-ready
 callbacks, polling backoff, overrun, framing and parity errors, independent
 status/data acknowledgement, DTR/RTS/CTS, modem-status latches, programmed reset,
 echo, and byte delivery while transmit BREAK is selected. Timing uses the
 configured scheduler rate, with 5/6/7/8-bit data masks, parity duration and the
-documented one/two/one-and-a-half stop-bit combinations. Separate external
-16x clocks can drive TX/RX; zero external frequency supplies no clock.
+documented one/two/one-and-a-half stop-bit combinations. An external 16x clock
+can drive TX/RX, with independent RX clock selection; zero external frequency
+supplies no clock.
 
 The implementation initializes all state, preserves external modem inputs
 through reset, exposes framing failures in status, retains errors until the
@@ -1298,6 +1299,9 @@ finish. CTS finishes the current TX character before holding a queued byte;
 RTS high alone does not inhibit TX. Echo returns decoded bytes half a bit after
 frame completion and stops on overrun. Tests exchange every byte value between
 two production ACIAs on shared schedulers and exercise simultaneous TX/RX.
+Unwired modem inputs default to enabled, preserving receive IRQ delivery for
+the existing BlackBox and MIO models that expose modem status through their
+PIA. Explicit DCD/DSR setters still model changes and disconnected inputs.
 
 Serialized snapshots now preserve TX/RX shifters and remaining deadlines,
 latched errors/IRQ sources, transmit-empty timer phase, polling backoff and
@@ -1319,7 +1323,7 @@ waveforms, continuous BREAK waveforms and subcycle start-bit detection are not
 modeled. Native physical serial-port integration and stock BlackBox firmware
 have not yet been verified.
 
-All 1030 native groups pass. All 128 selected ACIA, VIA, BlackBox Floppy and
+All 1031 native groups pass. All 129 selected ACIA, VIA, BlackBox Floppy and
 drive-service groups pass ASan and UBSan with all 728 translation units
 instrumented. The parent BlackBox, complete Atari/BASIC boot, simulator and
 native application assembly remain unfinished.

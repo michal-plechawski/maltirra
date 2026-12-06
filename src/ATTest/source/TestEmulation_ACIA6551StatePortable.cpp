@@ -170,3 +170,17 @@ bool ATTestEmulationACIA6551Duplex(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, !a.irq && !(b.DebugReadByte(1) & 0x80));
 	return true;
 }
+
+bool ATTestEmulationACIA6551UnwiredModem(ATPortableTestContext& context) {
+	// BlackBox and MIO supply modem status through their PIA, without calling
+	// the ACIA DCD/DSR setters. They must still receive the ACIA's data IRQ.
+	Machine f; bool irq = false; ATACIA6551Emulator chip;
+	chip.Init(&f.clock,&f.slow); chip.SetInterruptFn([&](bool v) { irq = v; });
+	chip.WriteByte(2,9); chip.WriteByte(3,0x1F); chip.ReceiveByte(0x69,19200); f.Fast(1000);
+	AT_PORTABLE_TEST_ASSERT(context, irq && (chip.DebugReadByte(1) & 0xE0) == 0x80 && chip.ReadByte(0) == 0x69);
+	chip.ReadByte(1); chip.SetDCD(false,true);
+	AT_PORTABLE_TEST_ASSERT(context, irq && (chip.DebugReadByte(1) & 0x20));
+	chip.ReadByte(1); chip.ReceiveByte(0x37,19200); f.Fast(1000);
+	AT_PORTABLE_TEST_ASSERT(context, !irq); // an explicitly disconnected carrier suppresses RX IRQ
+	return true;
+}

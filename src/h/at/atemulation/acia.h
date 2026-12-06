@@ -94,9 +94,11 @@ protected:
 	uint8 mTransmitShift = 0;
 	bool mbTransmitShiftBusy = false;
 	bool mbCTS = true;
-	uint8 mModemState = 0x60;
+	// Unwired inputs are enabled for existing board models (BlackBox/MIO),
+	// which expose modem status through their PIA instead of these ACIA pins.
+	uint8 mModemState = 0;
 	uint8 mIRQSources = 0;
-	uint8 mStatus = 0x70;
+	uint8 mStatus = 0x10;
 	uint8 mControl = 0;
 	uint8 mCommand = 0;
 	uint8 mEchoData = 0;

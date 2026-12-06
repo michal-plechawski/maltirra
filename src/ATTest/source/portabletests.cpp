@@ -439,6 +439,7 @@ bool ATTestEmulationACIA6551SnapshotEcho(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551SnapshotModem(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551CallbackQueue(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551Duplex(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551UnwiredModem(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Counter(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Interrupt(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Reload(ATPortableTestContext& context);
@@ -1474,6 +1475,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_ACIA6551SnapshotModem", ATTestEmulationACIA6551SnapshotModem },
 		{ "Emulation_ACIA6551CallbackQueue", ATTestEmulationACIA6551CallbackQueue },
 		{ "Emulation_ACIA6551Duplex", ATTestEmulationACIA6551Duplex },
+		{ "Emulation_ACIA6551UnwiredModem", ATTestEmulationACIA6551UnwiredModem },
 		{ "Emulation_VIATimer2Counter", ATTestEmulationVIATimer2Counter },
 		{ "Emulation_VIATimer2Interrupt", ATTestEmulationVIATimer2Interrupt },
 		{ "Emulation_VIATimer2Reload", ATTestEmulationVIATimer2Reload },
