@@ -42,9 +42,14 @@ public:
 
 	// Set whether /DSR is pulled low (asserted).
 	void SetDSR(bool asserted, bool triggerIRQ);
+	void SetCTS(bool asserted);
+	// Frequency in Hz on the external 16x clock input; zero means no clock.
+	void SetExternalClockRate(uint32 clockRate);
 
 	bool IsReceiveReady() const;
-	void ReceiveByte(uint8 data, uint32 baudRate);
+	// Host-decoded data begins a frame. Parity metadata is optional because
+	// byte-only transports have already stripped the physical parity bit.
+	void ReceiveByte(uint8 data, uint32 baudRate, bool parityError = false);
 
 	void Reset();
 
@@ -60,34 +65,59 @@ public:
 
 protected:
 	void LoadTransmitShifter();
-	void UpdateBaudRate();
+	void UpdateBaudRate(bool startEvents = true);
+	void UpdateTransmitEvent();
+	void StartReceivePoll(bool notify);
+	void CancelEvents();
+	void SetModemInput(uint8 mask, bool asserted, bool triggerIRQ);
+	void SetIRQ(uint8 source);
+	void UpdateIRQ();
+	bool IsReceiveIRQEnabled() const;
+	bool IsTransmitIRQEnabled() const;
+	bool IsTransmitEnabled() const;
+	bool IsEchoEnabled() const;
+	uint32 GetFrameCycles(double baudRate) const;
+	uint8 GetDataMask() const;
 
 	enum {
 		kEventId_Transmit = 1,
 		kEventId_Receive = 2,
-		kEventId_ReceivePoll = 3
+		kEventId_ReceivePoll = 3,
+		kEventId_Echo = 4
 	};
+	enum { kIRQ_Receive = 1, kIRQ_Transmit = 2, kIRQ_Modem = 4 };
 
-	uint8 mReceiveData;
-	uint8 mReceiveShift;
-	bool mbReceiveFramingError;
-	uint8 mTransmitData;
-	uint8 mTransmitShift;
-	bool mbTransmitShiftBusy;
-	bool mbControlLineChanged;
-	uint8 mBufferedStatus;
-	uint8 mStatus;
-	uint8 mControl;
-	uint8 mCommand;
-
-	uint32 mBaudRate;
-	uint32 mCyclesPerByte;
+	uint8 mReceiveData = 0;
+	uint8 mReceiveShift = 0;
+	uint8 mReceiveErrors = 0;
+	uint8 mTransmitData = 0;
+	uint8 mTransmitShift = 0;
+	bool mbTransmitShiftBusy = false;
+	bool mbCTS = true;
+	uint8 mModemState = 0x60;
+	uint8 mIRQSources = 0;
+	uint8 mStatus = 0x70;
+	uint8 mControl = 0;
+	uint8 mCommand = 0;
+	uint8 mEchoData = 0;
+	uint32 mEchoBaudRate = 0;
+	uint32 mReceiveEchoDelay = 0;
+	uint32 mTransmitShiftBaudRate = 0;
+	uint32 mReceiveShiftBaudRate = 0;
+	uint32 mExternalClockRate = 0;
+	uint32 mGeneration = 0;
+	uint32 mBaudRate = 0;
+	uint32 mReceiveBaudRate = 0;
+	uint32 mCyclesPerByte = 0;
+	uint32 mCyclesPerReceive = 0;
+	double mReceiveClockBaud = 0;
 
 	ATScheduler *mpScheduler;
 	ATScheduler *mpSlowScheduler;
 	ATEvent *mpEventTransmit;
 	ATEvent *mpEventReceive;
 	ATEvent *mpEventReceivePoll;
+	ATEvent *mpEventEcho = nullptr;
 	uint32 mPollRate;
 
 	vdfunction<void(bool)> mpInterruptFn;

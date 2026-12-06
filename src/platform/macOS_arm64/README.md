@@ -1276,3 +1276,50 @@ drive services pass ASan and UBSan with all 726 translation units instrumented.
 This verifies the shared component, not a booted Atari/BASIC system: stock
 firmware boot, the parent BlackBox, simulator/application assembly and native
 application integration remain unfinished.
+
+The shared ACIA 6551 (`acia.cpp`/`acia.h`) is now linked into the portable test
+runner. Thirty-seven groups cover register aliases, deterministic reset,
+two-stage transmit buffering, transmit-empty interrupt cadence, all internal
+baud selections including 3600, fractional 109.92/134.58 timing, receive-ready
+callbacks, polling backoff, overrun, framing and parity errors, independent
+status/data acknowledgement, DTR/RTS/CTS, modem-status latches, programmed reset,
+echo, and byte delivery while transmit BREAK is selected. Timing uses the
+configured scheduler rate, with 5/6/7/8-bit data masks, parity duration and the
+documented one/two/one-and-a-half stop-bit combinations. Separate external
+16x clocks can drive TX/RX; zero external frequency supplies no clock.
+
+The implementation initializes all state, preserves external modem inputs
+through reset, exposes framing failures in status, retains errors until the
+data register is read, and allows a new receive IRQ on overrun after the old
+IRQ was acknowledged. DCD/DSR status remains latched until status is read,
+then reports a subsequent physical change with another interrupt. DTR disables
+new reception and aborts TX while allowing an already-started RX frame to
+finish. CTS finishes the current TX character before holding a queued byte;
+RTS high alone does not inhibit TX. Echo returns decoded bytes half a bit after
+frame completion and stops on overrun. Tests exchange every byte value between
+two production ACIAs on shared schedulers and exercise simultaneous TX/RX.
+
+Serialized snapshots now preserve TX/RX shifters and remaining deadlines,
+latched errors/IRQ sources, transmit-empty timer phase, polling backoff and
+pending echo. Loading does not consume host input and retains externally
+supplied line/clock states. Tests compare uninterrupted execution against
+restoration at a different epoch, repeated loads and restoration over existing
+activity. Callback tests reset, shut down or queue more data from IRQ, receive
+and transmit callbacks, ensuring old event handlers cannot revive a stopped
+device. Shutdown cancels both schedulers and is safe to repeat.
+
+Register behavior follows the classic
+[Rockwell R6551 documentation](https://www.retrodocs.fr/wp-content/uploads/pdf/Rockwell-R6551.pdf#page=3),
+not the later WDC variant with permanently asserted TDRE. This remains the
+emulator's byte-level interface: each started frame retains its initial format
+and baud, and RX completion is represented at the end of the frame rather than
+the physical stop-bit sampling point. Optional parity metadata comes from a
+host decoder; bytes alone cannot reconstruct a stripped parity bit. TxD/RxD
+waveforms, continuous BREAK waveforms and subcycle start-bit detection are not
+modeled. Native physical serial-port integration and stock BlackBox firmware
+have not yet been verified.
+
+All 1030 native groups pass. All 128 selected ACIA, VIA, BlackBox Floppy and
+drive-service groups pass ASan and UBSan with all 728 translation units
+instrumented. The parent BlackBox, complete Atari/BASIC boot, simulator and
+native application assembly remain unfinished.

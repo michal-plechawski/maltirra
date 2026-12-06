@@ -402,6 +402,43 @@ bool ATTestEmulationVIASecondaryEdges(ATPortableTestContext& context);
 bool ATTestEmulationVIANoHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIAHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Reset(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551RegisterAliases(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Transmit(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551TransmitBuffer(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551TransmitIRQ(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Receive(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ReceiveIRQMask(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Acknowledge(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Overrun(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Framing(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551BaudRates(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Formats(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551FormatDuringFrame(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ControlLines(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551DTR(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ModemLatch(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ModemMask(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ProgramReset(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ReceiveBusy(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ReceiveQueue(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Poll(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Shutdown(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551CallbackReset(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Loopback(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotTX(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotRX(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotPoll(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotPins(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551CTS(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551ExternalClock(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Parity(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Echo(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Break(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotEcho(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551SnapshotModem(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551CallbackQueue(ATPortableTestContext& context);
+bool ATTestEmulationACIA6551Duplex(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Counter(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Interrupt(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer2Reload(ATPortableTestContext& context);
@@ -1400,6 +1437,43 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_VIANoHandshake", ATTestEmulationVIANoHandshake },
 		{ "Emulation_VIAHandshake", ATTestEmulationVIAHandshake },
 		{ "Emulation_VIATimer1", ATTestEmulationVIATimer1 },
+		{ "Emulation_ACIA6551Reset", ATTestEmulationACIA6551Reset },
+		{ "Emulation_ACIA6551RegisterAliases", ATTestEmulationACIA6551RegisterAliases },
+		{ "Emulation_ACIA6551Transmit", ATTestEmulationACIA6551Transmit },
+		{ "Emulation_ACIA6551TransmitBuffer", ATTestEmulationACIA6551TransmitBuffer },
+		{ "Emulation_ACIA6551TransmitIRQ", ATTestEmulationACIA6551TransmitIRQ },
+		{ "Emulation_ACIA6551Receive", ATTestEmulationACIA6551Receive },
+		{ "Emulation_ACIA6551ReceiveIRQMask", ATTestEmulationACIA6551ReceiveIRQMask },
+		{ "Emulation_ACIA6551Acknowledge", ATTestEmulationACIA6551Acknowledge },
+		{ "Emulation_ACIA6551Overrun", ATTestEmulationACIA6551Overrun },
+		{ "Emulation_ACIA6551Framing", ATTestEmulationACIA6551Framing },
+		{ "Emulation_ACIA6551BaudRates", ATTestEmulationACIA6551BaudRates },
+		{ "Emulation_ACIA6551Formats", ATTestEmulationACIA6551Formats },
+		{ "Emulation_ACIA6551FormatDuringFrame", ATTestEmulationACIA6551FormatDuringFrame },
+		{ "Emulation_ACIA6551ControlLines", ATTestEmulationACIA6551ControlLines },
+		{ "Emulation_ACIA6551DTR", ATTestEmulationACIA6551DTR },
+		{ "Emulation_ACIA6551ModemLatch", ATTestEmulationACIA6551ModemLatch },
+		{ "Emulation_ACIA6551ModemMask", ATTestEmulationACIA6551ModemMask },
+		{ "Emulation_ACIA6551ProgramReset", ATTestEmulationACIA6551ProgramReset },
+		{ "Emulation_ACIA6551ReceiveBusy", ATTestEmulationACIA6551ReceiveBusy },
+		{ "Emulation_ACIA6551ReceiveQueue", ATTestEmulationACIA6551ReceiveQueue },
+		{ "Emulation_ACIA6551Poll", ATTestEmulationACIA6551Poll },
+		{ "Emulation_ACIA6551Shutdown", ATTestEmulationACIA6551Shutdown },
+		{ "Emulation_ACIA6551CallbackReset", ATTestEmulationACIA6551CallbackReset },
+		{ "Emulation_ACIA6551Loopback", ATTestEmulationACIA6551Loopback },
+		{ "Emulation_ACIA6551SnapshotTX", ATTestEmulationACIA6551SnapshotTX },
+		{ "Emulation_ACIA6551SnapshotRX", ATTestEmulationACIA6551SnapshotRX },
+		{ "Emulation_ACIA6551SnapshotPoll", ATTestEmulationACIA6551SnapshotPoll },
+		{ "Emulation_ACIA6551SnapshotPins", ATTestEmulationACIA6551SnapshotPins },
+		{ "Emulation_ACIA6551CTS", ATTestEmulationACIA6551CTS },
+		{ "Emulation_ACIA6551ExternalClock", ATTestEmulationACIA6551ExternalClock },
+		{ "Emulation_ACIA6551Parity", ATTestEmulationACIA6551Parity },
+		{ "Emulation_ACIA6551Echo", ATTestEmulationACIA6551Echo },
+		{ "Emulation_ACIA6551Break", ATTestEmulationACIA6551Break },
+		{ "Emulation_ACIA6551SnapshotEcho", ATTestEmulationACIA6551SnapshotEcho },
+		{ "Emulation_ACIA6551SnapshotModem", ATTestEmulationACIA6551SnapshotModem },
+		{ "Emulation_ACIA6551CallbackQueue", ATTestEmulationACIA6551CallbackQueue },
+		{ "Emulation_ACIA6551Duplex", ATTestEmulationACIA6551Duplex },
 		{ "Emulation_VIATimer2Counter", ATTestEmulationVIATimer2Counter },
 		{ "Emulation_VIATimer2Interrupt", ATTestEmulationVIATimer2Interrupt },
 		{ "Emulation_VIATimer2Reload", ATTestEmulationVIATimer2Reload },
