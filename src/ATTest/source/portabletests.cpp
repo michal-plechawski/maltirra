@@ -402,6 +402,36 @@ bool ATTestEmulationVIASecondaryEdges(ATPortableTestContext& context);
 bool ATTestEmulationVIANoHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIAHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Counter(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Interrupt(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Reload(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Pulse(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2PulsePins(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Modes(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2InterruptOR(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Reset(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2Snapshot(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2SerialDivider(ATPortableTestContext& context);
+bool ATTestEmulationVIATimer2DividerModes(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftDisabled(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftExternalOutput(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftExternalInput(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftExternalContinuous(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftInternalOutput(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftInternalInput(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftSampleTiming(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftReadRestart(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftWriteRestart(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftFreeRun(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftPinOwnership(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftCB1Interrupt(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftLoopback(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftTimerIRQ(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftReset(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftSnapshot(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftPendingSample(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftClockChanges(ATPortableTestContext& context);
+bool ATTestEmulationVIAShiftDividerResume(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer1FreeRun(ATPortableTestContext& context);
 bool ATTestEmulationVIAResetShutdown(ATPortableTestContext& context);
 bool ATTestEmulationVIASnapshot(ATPortableTestContext& context);
@@ -1370,6 +1400,36 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_VIANoHandshake", ATTestEmulationVIANoHandshake },
 		{ "Emulation_VIAHandshake", ATTestEmulationVIAHandshake },
 		{ "Emulation_VIATimer1", ATTestEmulationVIATimer1 },
+		{ "Emulation_VIATimer2Counter", ATTestEmulationVIATimer2Counter },
+		{ "Emulation_VIATimer2Interrupt", ATTestEmulationVIATimer2Interrupt },
+		{ "Emulation_VIATimer2Reload", ATTestEmulationVIATimer2Reload },
+		{ "Emulation_VIATimer2Pulse", ATTestEmulationVIATimer2Pulse },
+		{ "Emulation_VIATimer2PulsePins", ATTestEmulationVIATimer2PulsePins },
+		{ "Emulation_VIATimer2Modes", ATTestEmulationVIATimer2Modes },
+		{ "Emulation_VIATimer2InterruptOR", ATTestEmulationVIATimer2InterruptOR },
+		{ "Emulation_VIATimer2Reset", ATTestEmulationVIATimer2Reset },
+		{ "Emulation_VIATimer2Snapshot", ATTestEmulationVIATimer2Snapshot },
+		{ "Emulation_VIATimer2SerialDivider", ATTestEmulationVIATimer2SerialDivider },
+		{ "Emulation_VIATimer2DividerModes", ATTestEmulationVIATimer2DividerModes },
+		{ "Emulation_VIAShiftDisabled", ATTestEmulationVIAShiftDisabled },
+		{ "Emulation_VIAShiftExternalOutput", ATTestEmulationVIAShiftExternalOutput },
+		{ "Emulation_VIAShiftExternalInput", ATTestEmulationVIAShiftExternalInput },
+		{ "Emulation_VIAShiftExternalContinuous", ATTestEmulationVIAShiftExternalContinuous },
+		{ "Emulation_VIAShiftInternalOutput", ATTestEmulationVIAShiftInternalOutput },
+		{ "Emulation_VIAShiftInternalInput", ATTestEmulationVIAShiftInternalInput },
+		{ "Emulation_VIAShiftSampleTiming", ATTestEmulationVIAShiftSampleTiming },
+		{ "Emulation_VIAShiftReadRestart", ATTestEmulationVIAShiftReadRestart },
+		{ "Emulation_VIAShiftWriteRestart", ATTestEmulationVIAShiftWriteRestart },
+		{ "Emulation_VIAShiftFreeRun", ATTestEmulationVIAShiftFreeRun },
+		{ "Emulation_VIAShiftPinOwnership", ATTestEmulationVIAShiftPinOwnership },
+		{ "Emulation_VIAShiftCB1Interrupt", ATTestEmulationVIAShiftCB1Interrupt },
+		{ "Emulation_VIAShiftLoopback", ATTestEmulationVIAShiftLoopback },
+		{ "Emulation_VIAShiftTimerIRQ", ATTestEmulationVIAShiftTimerIRQ },
+		{ "Emulation_VIAShiftReset", ATTestEmulationVIAShiftReset },
+		{ "Emulation_VIAShiftSnapshot", ATTestEmulationVIAShiftSnapshot },
+		{ "Emulation_VIAShiftPendingSample", ATTestEmulationVIAShiftPendingSample },
+		{ "Emulation_VIAShiftClockChanges", ATTestEmulationVIAShiftClockChanges },
+		{ "Emulation_VIAShiftDividerResume", ATTestEmulationVIAShiftDividerResume },
 		{ "Emulation_VIATimer1FreeRun", ATTestEmulationVIATimer1FreeRun },
 		{ "Emulation_VIAResetShutdown", ATTestEmulationVIAResetShutdown },
 		{ "Emulation_VIASnapshot", ATTestEmulationVIASnapshot },

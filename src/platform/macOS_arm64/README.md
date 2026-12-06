@@ -1226,11 +1226,53 @@ Snapshot tests compare continued counters, IRQs and pins with uninterrupted
 execution at a different scheduler epoch. GPIO and timer-mode behavior follows
 the [Rockwell 6522 documentation](https://www.commodore.ca/wp-content/uploads/2018/11/1981_Rockwell_Electronic_Devices_Division_Data_Book.pdf#page=73).
 The existing whole-cycle T1 model is retained: first underflow at N+1, then
-N+2-cycle reload periods. Upstream T2 and shift-register emulation remains
-incomplete and is outside this milestone's verified coverage.
+N+2-cycle reload periods. T2 and shift-register emulation were outside this
+milestone's verified coverage; the following milestone implements them.
 
 All 963 native groups pass. All 55 groups for BlackBox Floppy, VIA and the
 shared drive services pass ASan and UBSan with all 724 translation units
 instrumented. Tests use generated ROMs; stock CSS firmware boot, integration
 with the still-unported parent BlackBox, complete Atari/BASIC boot and native
 application assembly remain unverified.
+
+VIA T2 and the shift register now execute in the shared emulator. Thirty more
+portable groups exercise T2's N+2-cycle interval, N+1 falling PB6 pulses,
+one interrupt per high-byte load, live low/high counter reads, independent
+interrupt acknowledgement, masked flags, low-latch changes, clock-source
+changes, GPIO-driven PB6 transitions, reset/shutdown and snapshots. T2 keeps
+counting after its one-shot interrupt. In T2 serial modes its low byte reloads
+through $FF while borrowing from the high byte; the ordinary T2 interrupt and
+the serial interrupt remain independent.
+
+Serial tests cover all eight ACR settings: disabled, T2/PHI2/external input,
+T2 free-running output, and T2/PHI2/external output. Output is MSB first and
+recirculates through SR; input samples CB2 on the cycle after CB1 rises.
+Externally clocked modes continue across bytes, free-running mode does not
+raise a serial IRQ, and finite internal transfers park CB1 after eight bits.
+Tests inspect clock/data pins and IRQ timing, receive every byte value, and
+connect two production VIAs on one production scheduler to exchange all 256
+byte values. SR accesses acknowledge and restart the bit counter without
+moving a running clock; the T2 divider also retains its phase between bytes
+without scheduling idle events. Pin ownership prevents PCR handshakes from
+overriding serial CB2. Serialized snapshots preserve pending samples, divider
+phase, active clocks and counters across different scheduler epochs, including
+repeated loads and completed transfers.
+
+The serial-mode contract follows the R6522 section of the
+[1981 Rockwell databook](https://www.commodore.ca/wp-content/uploads/2018/11/1981_Rockwell_Electronic_Devices_Division_Data_Book.pdf#page=75).
+The PB6 pulse count also matches the
+[published hardware experiment](https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20%28Clean%29/Compute_Issue_002_1980_Jan_Feb.pdf#page=118).
+The implementation uses whole PHI2 cycles. T2/SR counter borrowing, retained
+divider phase and the simultaneous PB6-plus-serial setting use the
+[MAME VIA model](https://github.com/mamedev/mame/blob/master/src/devices/machine/6522via.cpp)
+as an additional implementation reference; the undocumented combined setting
+is a compatibility model, not independently calibrated silicon behavior.
+Changing serial ACR mode terminates the current transfer and cancels pending
+samples; the next SR access starts a transfer in the new mode. Revision-specific
+disabled-mode behavior and asynchronous subcycle clock glitches are not modeled.
+
+All 993 native groups pass. All 85 groups for VIA, BlackBox Floppy and shared
+drive services pass ASan and UBSan with all 726 translation units instrumented.
+This verifies the shared component, not a booted Atari/BASIC system: stock
+firmware boot, the parent BlackBox, simulator/application assembly and native
+application integration remain unfinished.

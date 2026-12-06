@@ -876,6 +876,12 @@
     <ClCompile Include="source\TestEmulation_VIAPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_VIATimer2Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestEmulation_VIAShiftPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_Printer820Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

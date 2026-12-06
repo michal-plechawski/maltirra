@@ -30,7 +30,8 @@ typedef void (*ATVIA6522OutputFn)(void *data, uint32 outputState);
 
 enum ATVIAOutputBit {
 	kATVIAOutputBit_CA2 = 0x10000,
-	kATVIAOutputBit_CB2 = 0x20000
+	kATVIAOutputBit_CB2 = 0x20000,
+	kATVIAOutputBit_CB1 = 0x40000
 };
 
 class ATVIA6522Emulator : public IATSchedulerCallback {
@@ -45,12 +46,13 @@ public:
 
 	void DumpStatus(ATConsoleOutput& out);
 
-	// Return the current output as a packed word: CB2 & CA2 & PB & PA.
+	// Return CB1 (when internally clocked), CB2, CA2, PB and PA as packed bits.
 	// Note that this does NOT include inputs, it only includes driven outputs.
 	// Undriven port A/B outputs are returned as 1.
 	uint32 GetOutput() const {
 		return mCurrentOutput;
 	}
+	bool IsCB1OutputEnabled() const;
 
 	void SetPortAInput(uint8 val, uint8 mask = 0xFF);
 	void SetPortBInput(uint8 val, uint8 mask = 0xFF);
@@ -95,6 +97,9 @@ protected:
 		kEventId_CB2Assert,
 		kEventId_CB2Deassert,
 		kEventId_T1Update,
+		kEventId_T2Update,
+		kEventId_ShiftClock,
+		kEventId_ShiftSample,
 	};
 
 	void SetIF(uint8 mask);
@@ -104,6 +109,22 @@ protected:
 	void UpdateT1Event();
 	void UpdateT1State();
 	uint16 GetT1Counter() const;
+	struct Timer2State {
+		uint16 counter;
+		bool reload;
+		bool loadDelay;
+		bool underflow;
+	};
+	Timer2State GetT2State() const;
+	void UpdateT2State();
+	void UpdateT2Event();
+	bool IsT2ShiftClock() const;
+	bool GetPB6Input() const;
+	void UpdatePB6(bool previous);
+	void RestartShift();
+	void StopShift();
+	void ClockShift(bool level);
+	uint32 GetShiftClockDelay() const;
 
 	uint8	mIRB;
 	uint8	mIRA;
@@ -124,6 +145,15 @@ protected:
 	uint8	mTimerPB7Mask;
 	bool	mbTimer1UnderflowInProgress = false;
 	bool	mbTimer1Started = false;
+	bool	mbTimer2Started = false;
+	bool	mbTimer2Armed = false;
+	bool	mbTimer2LoadDelay = false;
+	bool	mbTimer2UnderflowInProgress = false;
+	bool	mbShiftActive = false;
+	bool	mbShiftDividerStarted = false;
+	bool	mShiftClock = true;
+	bool	mShiftOutput = true;
+	uint8	mShiftCount = 0;
 	bool	mCA1Input;
 	bool	mCA2Input;
 	bool	mCB1Input;
@@ -137,11 +167,16 @@ protected:
 	uint32	mCurrentOutput = 0x3FFFF;
 
 	uint64	mT1LastUpdate = 0;
+	uint64	mT2LastUpdate = 0;
+	uint64	mShiftNextClock = 0;
 
 	ATScheduler *mpScheduler = nullptr;
 	ATEvent *mpEventCA2Update = nullptr;
 	ATEvent *mpEventCB2Update = nullptr;
 	ATEvent *mpEventT1Update = nullptr;
+	ATEvent *mpEventT2Update = nullptr;
+	ATEvent *mpEventShiftClock = nullptr;
+	ATEvent *mpEventShiftSample = nullptr;
 
 	ATVIA6522OutputFn mpOutputFn;
 	void *mpOutputFnData;

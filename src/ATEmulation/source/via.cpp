@@ -69,6 +69,9 @@ void ATVIA6522Emulator::Shutdown() {
 		mpScheduler->UnsetEvent(mpEventCA2Update);
 		mpScheduler->UnsetEvent(mpEventCB2Update);
 		mpScheduler->UnsetEvent(mpEventT1Update);
+		mpScheduler->UnsetEvent(mpEventT2Update);
+		mpScheduler->UnsetEvent(mpEventShiftClock);
+		mpScheduler->UnsetEvent(mpEventShiftSample);
 		mpScheduler = nullptr;
 	}
 }
@@ -148,10 +151,12 @@ void ATVIA6522Emulator::SetPortBInput(uint8 val, uint8 mask) {
 	if (mPortBInput == val)
 		return;
 
+	const bool previousPB6 = GetPB6Input();
 	mPortBInput = val;
 
 	if (!(mACR & 0x02))
 		mIRB = val;
+	UpdatePB6(previousPB6);
 }
 
 void ATVIA6522Emulator::SetCA1Input(bool state) {
@@ -208,6 +213,8 @@ void ATVIA6522Emulator::SetCB1Input(bool state) {
 		return;
 
 	mCB1Input = state;
+	if (IsCB1OutputEnabled())
+		return;
 
 	// check if we got the required transition to assert IRQ
 	if (bool(mPCR & 0x10) == state)
@@ -215,13 +222,18 @@ void ATVIA6522Emulator::SetCB1Input(bool state) {
 
 	// check for handshake mode on CB2 -- we need to deassert CB2 on CB1
 	// transition
-	if ((mPCR & 0xE0) == 0x80 && bool(mPCR & 0x10) == state)
+	if (!(mACR & 0x1C) && (mPCR & 0xE0) == 0x80 && bool(mPCR & 0x10) == state)
 		mpScheduler->SetEvent(1, this, kEventId_CB2Deassert, mpEventCB2Update);
+
+	if ((mACR & 0x1C) == 0x0C || (mACR & 0x1C) == 0x1C)
+		ClockShift(state);
 }
 
 void ATVIA6522Emulator::SetCB2Input(bool state) {
 	if (mCB2Input != state) {
 		mCB2Input = state;
+		if (mACR & 0x1C)
+			return;
 
 		//	000 = Input, IRQ on negative edge, clear IRQ on read/write
 		//	001 = Input, IRQ on negative edge
@@ -279,6 +291,15 @@ void ATVIA6522Emulator::Reset() {
 	mbIrqState = false;
 	mbTimer1UnderflowInProgress = false;
 	mbTimer1Started = false;
+	mbTimer2Started = false;
+	mbTimer2Armed = false;
+	mbTimer2LoadDelay = false;
+	mbTimer2UnderflowInProgress = false;
+	mbShiftActive = false;
+	mbShiftDividerStarted = false;
+	mShiftClock = true;
+	mShiftOutput = true;
+	mShiftCount = 0;
 
 	if (mInterruptFn)
 		mInterruptFn(false);
@@ -286,8 +307,12 @@ void ATVIA6522Emulator::Reset() {
 	mpScheduler->UnsetEvent(mpEventCA2Update);
 	mpScheduler->UnsetEvent(mpEventCB2Update);
 	mpScheduler->UnsetEvent(mpEventT1Update);
+	mpScheduler->UnsetEvent(mpEventT2Update);
+	mpScheduler->UnsetEvent(mpEventShiftClock);
+	mpScheduler->UnsetEvent(mpEventShiftSample);
 
 	mT1LastUpdate = mpScheduler->GetTick64();
+	mT2LastUpdate = mT1LastUpdate;
 
 	UpdateOutput();
 }
@@ -319,10 +344,10 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 			return (uint8)(mT1L >> 8);
 
 		case 8:
-			return (uint8)mT2L;
+			return (uint8)GetT2State().counter;
 
 		case 9:
-			return (uint8)(mT2C >> 8);
+			return (uint8)(GetT2State().counter >> 8);
 
 		case 10:
 			return mSR;
@@ -357,10 +382,11 @@ uint8 ATVIA6522Emulator::DebugReadByte(uint8 address) const {
 
 uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 	UpdateT1State();
+	UpdateT2State();
 	switch(address & 15) {
 		case 0:
 			// check for read-sensitive modes on CB2
-			switch(mPCR & 0xE0) {
+			switch((mACR & 0x1C) ? 0x100 : mPCR & 0xE0) {
 				case 0x00:	// input mode, negative transition - clear IFR0
 				case 0x40:	// input mode, positive transition - clear IFR0
 					ClearIF(kIF_CB2);
@@ -416,12 +442,13 @@ uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 
 		case 8:
 			ClearIF(kIF_T2);
-			return (uint8)mT2L;
+			return (uint8)mT2C;
 
 		case 9:
 			return (uint8)(mT2C >> 8);
 
 		case 10:
+			RestartShift();
 			return mSR;
 
 		case 11:
@@ -446,19 +473,22 @@ uint8 ATVIA6522Emulator::ReadByte(uint8 address) {
 
 void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 	UpdateT1State();
+	UpdateT2State();
 	switch(address & 15) {
 		case 0:
 			if (mORB != value) {
+				const bool previousPB6 = GetPB6Input();
 				uint8 delta = (mORB ^ value) & mDDRB;
 
 				mORB = value;
+				UpdatePB6(previousPB6);
 
 				if (delta)
 					UpdateOutput();
 			}
 
 			// check for write-sensitive modes on CB2
-			switch(mPCR & 0xE0) {
+			switch((mACR & 0x1C) ? 0x100 : mPCR & 0xE0) {
 				case 0x00:	// input mode, negative transition
 				case 0x40:	// input mode, positive transition
 					ClearIF(kIF_CB2);
@@ -503,9 +533,11 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 
 		case 2:
 			if (mDDRB != value) {
+				const bool previousPB6 = GetPB6Input();
 				uint8 delta = ~mORB & (mDDRB ^ value);
 
 				mDDRB = value;
+				UpdatePB6(previousPB6);
 
 				if (delta)
 					UpdateOutput();
@@ -546,16 +578,26 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 			break;
 
 		case 8:
-			mT2L = (uint16)((mT2L & 0xff00) + value);
+			if (mbShiftDividerStarted)
+				mShiftNextClock = mpScheduler->GetTick64() + GetShiftClockDelay();
+			mT2L = value;
+			UpdateT2Event();
 			break;
 
 		case 9:
 			mT2C = (uint16)(mT2L + ((uint32)value << 8));
+			mbTimer2Started = true;
+			mbTimer2Armed = true;
+			mbTimer2LoadDelay = !(mACR & 0x20);
+			mbTimer2UnderflowInProgress = false;
+			mT2LastUpdate = mpScheduler->GetTick64();
 			ClearIF(kIF_T2);
+			UpdateT2Event();
 			break;
 
 		case 10:
 			mSR = value;
+			RestartShift();
 			break;
 
 		case 11:
@@ -585,6 +627,17 @@ void ATVIA6522Emulator::WriteByte(uint8 address, uint8 value) {
 				}
 				if (delta & 0xC0)
 					UpdateT1Event();
+				if (delta & 0x1C) {
+					StopShift();
+					mpScheduler->UnsetEvent(mpEventCB2Update);
+					if (!(value & 0x1C)) ClearIF(kIF_SR);
+					UpdateOutput();
+				}
+				if (delta & 0x3C) {
+					if (value & 0x20) mbTimer2LoadDelay = false;
+					if ((value & 0x20) || !IsT2ShiftClock()) mbTimer2UnderflowInProgress = false;
+					UpdateT2Event();
+				}
 			}
 			break;
 
@@ -721,6 +774,18 @@ public:
 	bool mbTimer1Started = false;
 	bool mbTimer1Underflow = false;
 	uint8 mTimerPB7 = 0xFF;
+	bool mbTimer2Started = false;
+	bool mbTimer2Armed = false;
+	bool mbTimer2LoadDelay = false;
+	bool mbTimer2Underflow = false;
+	bool mbShiftActive = false;
+	bool mShiftClock = true;
+	bool mShiftOutput = true;
+	uint8 mShiftCount = 0;
+	bool mCB1Input = true;
+	bool mCB2Input = true;
+	uint32 mShiftClockDelay = 0;
+	uint32 mShiftSampleDelay = 0;
 };
 
 template<ATExchanger T>
@@ -747,6 +812,18 @@ void ATSaveStateVIA6522::Exchange(T& ex) {
 	ex.Transfer("timer1_started", &mbTimer1Started);
 	ex.Transfer("timer1_underflow", &mbTimer1Underflow);
 	ex.Transfer("timer1_pb7", &mTimerPB7);
+	ex.Transfer("timer2_started", &mbTimer2Started);
+	ex.Transfer("timer2_armed", &mbTimer2Armed);
+	ex.Transfer("timer2_load_delay", &mbTimer2LoadDelay);
+	ex.Transfer("timer2_underflow", &mbTimer2Underflow);
+	ex.Transfer("shift_active", &mbShiftActive);
+	ex.Transfer("shift_clock", &mShiftClock);
+	ex.Transfer("shift_output", &mShiftOutput);
+	ex.Transfer("shift_count", &mShiftCount);
+	ex.Transfer("shift_cb1_input", &mCB1Input);
+	ex.Transfer("shift_cb2_input", &mCB2Input);
+	ex.Transfer("shift_clock_delay", &mShiftClockDelay);
+	ex.Transfer("shift_sample_delay", &mShiftSampleDelay);
 }
 
 void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
@@ -773,6 +850,18 @@ void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
 	mbTimer1UnderflowInProgress = viastate.mbTimer1Underflow;
 	mTimerPB7 = viastate.mTimerPB7;
 	mTimerPB7Mask = mACR & 0x80;
+	mbTimer2Started = viastate.mbTimer2Started;
+	mbTimer2Armed = viastate.mbTimer2Armed;
+	mbTimer2LoadDelay = viastate.mbTimer2LoadDelay;
+	mbTimer2UnderflowInProgress = viastate.mbTimer2Underflow;
+	mbShiftActive = viastate.mbShiftActive && (mACR & 0x1C);
+	mShiftClock = viastate.mShiftClock;
+	mShiftOutput = viastate.mShiftOutput;
+	mShiftCount = viastate.mShiftCount <= 8 ? viastate.mShiftCount : 0;
+	mCB1Input = viastate.mCB1Input;
+	mCB2Input = viastate.mCB2Input;
+	mbShiftDividerStarted = IsT2ShiftClock() && viastate.mShiftClockDelay;
+	mShiftNextClock = mpScheduler->GetTick64() + viastate.mShiftClockDelay;
 
 	if (mACR & 0x01)
 		mIRA = viastate.mIRA;
@@ -791,12 +880,18 @@ void ATVIA6522Emulator::LoadState(const IATObjectState *state) {
 	WriteByte(14, viastate.mIER | 0x80);
 	WriteByte(14, ~viastate.mIER & 0x7F);
 	UpdateT1Event();
+	UpdateT2Event();
+	if (mbShiftActive && IsCB1OutputEnabled() && viastate.mShiftClockDelay)
+		mpScheduler->SetEvent(viastate.mShiftClockDelay, this, kEventId_ShiftClock, mpEventShiftClock);
+	if (viastate.mShiftSampleDelay && (mACR & 0x1C) && (mACR & 0x1C) < 0x10)
+		mpScheduler->SetEvent(viastate.mShiftSampleDelay, this, kEventId_ShiftSample, mpEventShiftSample);
 
 	UpdateOutput();
 }
 
 vdrefptr<IATObjectState> ATVIA6522Emulator::SaveState() {
 	UpdateT1State();
+	UpdateT2State();
 	vdrefptr viastate { new ATSaveStateVIA6522 };
 
 	viastate->mIRA = mIRA;
@@ -822,6 +917,18 @@ vdrefptr<IATObjectState> ATVIA6522Emulator::SaveState() {
 	viastate->mbTimer1Started = mbTimer1Started;
 	viastate->mbTimer1Underflow = mbTimer1UnderflowInProgress;
 	viastate->mTimerPB7 = mTimerPB7;
+	viastate->mbTimer2Started = mbTimer2Started;
+	viastate->mbTimer2Armed = mbTimer2Armed;
+	viastate->mbTimer2LoadDelay = mbTimer2LoadDelay;
+	viastate->mbTimer2Underflow = mbTimer2UnderflowInProgress;
+	viastate->mbShiftActive = mbShiftActive;
+	viastate->mShiftClock = mShiftClock;
+	viastate->mShiftOutput = mShiftOutput;
+	viastate->mShiftCount = mShiftCount;
+	viastate->mCB1Input = mCB1Input;
+	viastate->mCB2Input = mCB2Input;
+	viastate->mShiftClockDelay = mpEventShiftClock ? mpScheduler->GetTicksToEvent(mpEventShiftClock) : mbShiftDividerStarted ? GetShiftClockDelay() : 0;
+	viastate->mShiftSampleDelay = mpEventShiftSample ? mpScheduler->GetTicksToEvent(mpEventShiftSample) : 0;
 
 	return viastate;
 }
@@ -868,6 +975,28 @@ void ATVIA6522Emulator::OnScheduledEvent(uint32 id) {
 			mpEventT1Update = nullptr;
 
 			UpdateT1Event();
+			break;
+
+		case kEventId_T2Update:
+			mpEventT2Update = nullptr;
+			UpdateT2Event();
+			break;
+
+		case kEventId_ShiftClock:
+			mpEventShiftClock = nullptr;
+			mShiftNextClock = mpScheduler->GetTick64() + uint32(mT2L) + 2;
+			ClockShift(!mShiftClock);
+			if (mbShiftActive && IsCB1OutputEnabled())
+				mpScheduler->SetEvent(IsT2ShiftClock() ? uint32(mT2L) + 2 : 1, this, kEventId_ShiftClock, mpEventShiftClock);
+			break;
+
+		case kEventId_ShiftSample:
+			mpEventShiftSample = nullptr;
+			mSR = uint8((mSR << 1) | (mCB2Input ? 1 : 0));
+			if (++mShiftCount == 8) {
+				mShiftCount = 0;
+				SetIF(kIF_SR);
+			}
 			break;
 	}
 }
@@ -916,8 +1045,11 @@ uint32 ATVIA6522Emulator::ComputeOutput() const {
 	if (mCA2)
 		val |= kATVIAOutputBit_CA2;
 
-	if (mCB2)
+	const unsigned shiftMode = (mACR >> 2) & 7;
+	if (shiftMode ? shiftMode < 4 || mShiftOutput : mCB2)
 		val |= kATVIAOutputBit_CB2;
+	if (IsCB1OutputEnabled() && mShiftClock)
+		val |= kATVIAOutputBit_CB1;
 
 	return val;
 }
@@ -996,4 +1128,148 @@ void ATVIA6522Emulator::UpdateT1State() {
 		UpdateOutput();
 		SetIF(kIF_T1);
 	}
+}
+
+bool ATVIA6522Emulator::IsT2ShiftClock() const {
+	const unsigned mode = (mACR >> 2) & 7;
+	return mode == 1 || mode == 4 || mode == 5;
+}
+
+ATVIA6522Emulator::Timer2State ATVIA6522Emulator::GetT2State() const {
+	Timer2State state {mT2C, mbTimer2UnderflowInProgress, mbTimer2LoadDelay, false};
+	if (!mbTimer2Started || !mpScheduler || (mACR & 0x20))
+		return state;
+	uint64 dt = mpScheduler->GetTick64() - mT2LastUpdate;
+	// A high-byte write takes one complete cycle to transfer the latch.
+	if (state.loadDelay && dt) { --dt; state.loadDelay = false; }
+	if (!dt) return state;
+	if (!IsT2ShiftClock()) {
+		state.counter = uint16(mT2C - dt);
+		state.reload = false;
+		state.underflow = dt > mT2C;
+		return state;
+	}
+	// In serial T2 modes the low byte reloads via $FF; every low-byte borrow
+	// still decrements the high byte. Keep the reload cycle separate from a
+	// genuine loaded count of $FF, just as for T1.
+	const uint32 period = uint32(mT2L) + 2;
+	const uint32 first = state.reload ? period : uint32(mT2C & 255) + 1;
+	if (dt < first) {
+		state.counter = (mT2C & 0xFF00) | uint8(state.reload ? mT2L - (dt - 1) : mT2C - dt);
+		state.reload = false;
+		return state;
+	}
+	const uint64 borrows = 1 + (dt - first) / period;
+	const uint32 phase = uint32((dt - first) % period);
+	state.counter = (uint16(uint8((mT2C >> 8) - borrows)) << 8) | (phase ? uint8(mT2L - (phase - 1)) : 0xFF);
+	state.reload = !phase;
+	state.underflow = borrows > (mT2C >> 8);
+	return state;
+}
+
+void ATVIA6522Emulator::UpdateT2State() {
+	if (!mpScheduler) return;
+	const auto state = GetT2State();
+	mT2C = state.counter;
+	mbTimer2UnderflowInProgress = state.reload;
+	mbTimer2LoadDelay = state.loadDelay;
+	mT2LastUpdate = mpScheduler->GetTick64();
+	if (state.underflow && mbTimer2Armed) {
+		mbTimer2Armed = false;
+		SetIF(kIF_T2);
+	}
+}
+
+void ATVIA6522Emulator::UpdateT2Event() {
+	UpdateT2State();
+	if (!mbTimer2Armed || (mACR & 0x20)) {
+		mpScheduler->UnsetEvent(mpEventT2Update);
+		return;
+	}
+	uint32 delay = uint32(mT2C) + 1;
+	if (IsT2ShiftClock()) {
+		const uint32 period = uint32(mT2L) + 2;
+		delay = (mbTimer2UnderflowInProgress ? period : uint32(mT2C & 255) + 1) + (mT2C >> 8) * period;
+	}
+	mpScheduler->SetEvent(delay + (mbTimer2LoadDelay ? 1 : 0), this, kEventId_T2Update, mpEventT2Update);
+}
+
+bool ATVIA6522Emulator::GetPB6Input() const {
+	return ((mDDRB & 0x40) ? mORB : mPortBInput) & 0x40;
+}
+
+void ATVIA6522Emulator::UpdatePB6(bool previous) {
+	if (!previous || GetPB6Input() || !(mACR & 0x20) || !mbTimer2Started)
+		return;
+	if (!mT2C-- && mbTimer2Armed) {
+		mbTimer2Armed = false;
+		SetIF(kIF_T2);
+	}
+}
+
+bool ATVIA6522Emulator::IsCB1OutputEnabled() const {
+	const unsigned mode = (mACR >> 2) & 7;
+	return mode && mode != 3 && mode != 7;
+}
+
+void ATVIA6522Emulator::StopShift() {
+	mpScheduler->UnsetEvent(mpEventShiftClock);
+	mpScheduler->UnsetEvent(mpEventShiftSample);
+	mbShiftActive = false;
+	mbShiftDividerStarted = false;
+	mShiftClock = true;
+	mShiftCount = 0;
+}
+
+void ATVIA6522Emulator::RestartShift() {
+	ClearIF(kIF_SR);
+	mpScheduler->UnsetEvent(mpEventShiftSample);
+	mShiftCount = 0;
+	mbShiftActive = (mACR & 0x1C) != 0;
+	// An SR access rearms the bit counter without moving a running CB1 clock.
+	if (mbShiftActive && IsCB1OutputEnabled() && !mpEventShiftClock) {
+		mShiftClock = true;
+		const uint32 delay = IsT2ShiftClock() ? GetShiftClockDelay() : 2;
+		mbShiftDividerStarted = IsT2ShiftClock();
+		mShiftNextClock = mpScheduler->GetTick64() + delay;
+		mpScheduler->SetEvent(delay, this, kEventId_ShiftClock, mpEventShiftClock);
+	}
+	UpdateOutput();
+}
+
+uint32 ATVIA6522Emulator::GetShiftClockDelay() const {
+	const uint32 period = uint32(mT2L) + 2;
+	if (!mbShiftDividerStarted) return period;
+	const uint64 now = mpScheduler->GetTick64();
+	if (mShiftNextClock > now) return uint32(mShiftNextClock - now);
+	// The divider keeps its phase while CB1 parks after eight bits. Advance it
+	// arithmetically rather than queueing idle events on every low-byte period.
+	return period - uint32((now - mShiftNextClock) % period);
+}
+
+void ATVIA6522Emulator::ClockShift(bool level) {
+	const unsigned mode = (mACR >> 2) & 7;
+	if (IsCB1OutputEnabled()) {
+		mShiftClock = level;
+		if (bool(mPCR & 0x10) == level) SetIF(kIF_CB1);
+	}
+	if (!mbShiftActive) return;
+	if (mode >= 4) {
+		if (!level) {
+			mShiftOutput = (mSR & 0x80) != 0;
+			mSR = uint8((mSR << 1) | (mShiftOutput ? 1 : 0));
+			if (++mShiftCount == 8 && (mode == 4 || mode == 7)) {
+				mShiftCount = 0;
+				if (mode == 7) SetIF(kIF_SR);
+			}
+		} else if (mShiftCount == 8) {
+			mbShiftActive = false;
+			SetIF(kIF_SR);
+		}
+	} else if (mode && level && !mpEventShiftSample) {
+		// R6522 samples on the first PHI2 cycle following CB1's positive edge.
+		mpScheduler->SetEvent(1, this, kEventId_ShiftSample, mpEventShiftSample);
+		if (mode != 3 && mShiftCount == 7) mbShiftActive = false;
+	}
+	UpdateOutput();
 }

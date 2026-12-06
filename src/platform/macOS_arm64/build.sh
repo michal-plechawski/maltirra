@@ -207,6 +207,8 @@ portable_test_sources=(
 	src/ATTest/source/TestEmulation_CRTCPortable.cpp
 	src/ATTest/source/TestEmulation_RIOTPortable.cpp
 	src/ATTest/source/TestEmulation_VIAPortable.cpp
+	src/ATTest/source/TestEmulation_VIATimer2Portable.cpp
+	src/ATTest/source/TestEmulation_VIAShiftPortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
 	src/ATTest/source/TestAltirra_Printer1025BusPortable.cpp
