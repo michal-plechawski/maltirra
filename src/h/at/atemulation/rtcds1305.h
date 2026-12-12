@@ -18,6 +18,10 @@
 #ifndef f_AT_RTCDS1305_H
 #define f_AT_RTCDS1305_H
 
+#include <ctime>
+#include <vd2/system/function.h>
+#include <vd2/system/vdtypes.h>
+
 class ATConsoleOutput;
 
 /// DS1305 real-time clock emulator.
@@ -28,6 +32,9 @@ public:
 	void Init();
 
 	void ColdReset();
+
+	// An empty provider uses the host's current local calendar.
+	void SetTimeProvider(vdfunction<std::tm()> provider);
 
 	void Load(const uint8 data[0x72]);
 	void Save(uint8 data[0x72]) const;
@@ -43,15 +50,16 @@ protected:
 	void IncrementAddressRegister();
 	void UpdateClock();
 
-	uint8	mPhase;
-	uint8	mAddress;
-	uint8	mValue;
-	bool	mbState;
-	bool	mbChipEnable;
-	bool	mbSPIInitialClock;
-	bool	mbSPIClock;
-	uint8	mClockRAM[0x12];
-	uint8	mUserRAM[0x60];
+	vdfunction<std::tm()> mpTimeProvider;
+	uint8	mPhase = 0;
+	uint8	mAddress = 0;
+	uint8	mValue = 0;
+	bool	mbState = true;
+	bool	mbChipEnable = false;
+	bool	mbSPIInitialClock = false;
+	bool	mbSPIClock = false;
+	uint8	mClockRAM[0x12] {};
+	uint8	mUserRAM[0x60] {};
 };
 
 #endif

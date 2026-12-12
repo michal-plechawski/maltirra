@@ -440,6 +440,28 @@ bool ATTestAltirraRapidusHardwareProtect(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPU6502(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPU816(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPUFastSRAM(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
+bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
+bool ATTestEmulationDS1305BitOrder(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Burst(ATPortableTestContext& context);
+bool ATTestEmulationDS1305RAMWrap(ATPortableTestContext& context);
+bool ATTestEmulationDS1305ClockWrap(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Disabled(ATPortableTestContext& context);
+bool ATTestEmulationDS1305AddressAbort(ATPortableTestContext& context);
+bool ATTestEmulationDS1305DataAbort(ATPortableTestContext& context);
+bool ATTestEmulationDS1305NoClockEdge(ATPortableTestContext& context);
+bool ATTestEmulationDS1305ReadLine(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Clock24(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Clock12(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Calendar(ATPortableTestContext& context);
+bool ATTestEmulationDS1305ClockSnapshot(ATPortableTestContext& context);
+bool ATTestEmulationDS1305AlarmPreservation(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Registers(ATPortableTestContext& context);
+bool ATTestEmulationDS1305StatusReadOnly(ATPortableTestContext& context);
+bool ATTestEmulationDS1305ColdReset(ATPortableTestContext& context);
+bool ATTestEmulationDS1305HostClock(ATPortableTestContext& context);
+bool ATTestEmulationDS1305Diagnostics(ATPortableTestContext& context);
 bool ATTestCoreBusSignalAggregation(ATPortableTestContext& context);
 bool ATTestCoreBusSignalReconnect(ATPortableTestContext& context);
 bool ATTestCoreBusSignalLifetime(ATPortableTestContext& context);
@@ -1720,6 +1742,28 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_RapidusCPU6502", ATTestAltirraRapidusCPU6502 },
 		{ "Altirra_RapidusCPU816", ATTestAltirraRapidusCPU816 },
 		{ "Altirra_RapidusCPUFastSRAM", ATTestAltirraRapidusCPUFastSRAM },
+		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
+		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
+		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },
+		{ "Emulation_DS1305BitOrder", ATTestEmulationDS1305BitOrder },
+		{ "Emulation_DS1305Burst", ATTestEmulationDS1305Burst },
+		{ "Emulation_DS1305RAMWrap", ATTestEmulationDS1305RAMWrap },
+		{ "Emulation_DS1305ClockWrap", ATTestEmulationDS1305ClockWrap },
+		{ "Emulation_DS1305Disabled", ATTestEmulationDS1305Disabled },
+		{ "Emulation_DS1305AddressAbort", ATTestEmulationDS1305AddressAbort },
+		{ "Emulation_DS1305DataAbort", ATTestEmulationDS1305DataAbort },
+		{ "Emulation_DS1305NoClockEdge", ATTestEmulationDS1305NoClockEdge },
+		{ "Emulation_DS1305ReadLine", ATTestEmulationDS1305ReadLine },
+		{ "Emulation_DS1305Clock24", ATTestEmulationDS1305Clock24 },
+		{ "Emulation_DS1305Clock12", ATTestEmulationDS1305Clock12 },
+		{ "Emulation_DS1305Calendar", ATTestEmulationDS1305Calendar },
+		{ "Emulation_DS1305ClockSnapshot", ATTestEmulationDS1305ClockSnapshot },
+		{ "Emulation_DS1305AlarmPreservation", ATTestEmulationDS1305AlarmPreservation },
+		{ "Emulation_DS1305Registers", ATTestEmulationDS1305Registers },
+		{ "Emulation_DS1305StatusReadOnly", ATTestEmulationDS1305StatusReadOnly },
+		{ "Emulation_DS1305ColdReset", ATTestEmulationDS1305ColdReset },
+		{ "Emulation_DS1305HostClock", ATTestEmulationDS1305HostClock },
+		{ "Emulation_DS1305Diagnostics", ATTestEmulationDS1305Diagnostics },
 		{ "Core_BusSignalAggregation", ATTestCoreBusSignalAggregation },
 		{ "Core_BusSignalReconnect", ATTestCoreBusSignalReconnect },
 		{ "Core_BusSignalLifetime", ATTestCoreBusSignalLifetime },

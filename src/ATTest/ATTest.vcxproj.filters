@@ -918,6 +918,9 @@
     <ClCompile Include="source\TestAltirra_XELCFStatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestCore_DeviceServicesPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

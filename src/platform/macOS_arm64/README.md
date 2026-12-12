@@ -1541,3 +1541,27 @@ selected Rapidus, core-service, main-CPU, memory, MMU, PIA, PBI and device-manag
 groups pass ASan and UBSan with all 751 translation units instrumented.
 Complete Atari/BASIC boot, simulator and native application assembly remain
 unfinished.
+
+The shared DS1305 RTC (`rtcds1305.cpp`/`rtcds1305.h`), needed by Ultimate 1MB,
+is now built on macOS. Twenty-two portable groups drive its real serial pins
+with both SPI clock polarities. They cover byte order, single and burst RAM
+access, RTC/RAM address wrapping, CE gating, repeated clock levels, aborted
+address/data transfers, output-bit stability, register access and diagnostics.
+The existing 114-byte persistent image round-trips exactly, cold reset preserves
+stored data, and initialization clears it.
+
+An optional instance-local calendar provider makes time checks deterministic;
+the default still reads the host's current local calendar. Tests cover all 24
+hours in both formats, repeated 12-hour reads, midnight/noon, AM/PM, date/year
+encoding and a stable calendar throughout a burst. Regressions preserve the
+12-hour mode bit, correct the displayed hour, retain Alarm 0 seconds during
+calendar reads, and ignore writes to the read-only status register. Register
+semantics were checked against the
+[manufacturer's DS1305 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1305.pdf).
+
+The original host-clock model is retained: time/date writes are stored, while
+subsequent RTC reads use the host calendar. Oscillator-stop, write-protect and
+alarm-interrupt generation remain outside this model. All 1297 native groups
+pass, and all 22 DS1305 groups pass ASan and UBSan with all 752 translation
+units instrumented. Ultimate 1MB integration, complete Atari/BASIC boot and
+native application assembly remain unfinished.

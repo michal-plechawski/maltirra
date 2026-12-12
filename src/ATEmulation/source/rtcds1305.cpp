@@ -15,11 +15,12 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
-#include <time.h>
+#include <at/atemulation/rtcds1305.h>
+#include <cstring>
+#include <ctime>
+#include <utility>
 #include <at/atcore/consoleoutput.h>
 #include <at/atcore/logging.h>
-#include <at/atemulation/rtcds1305.h>
 
 ATLogChannel g_ATLCDS1305CRead(false, false, "DS1305CR", "DS1305 real time clock reads");
 ATLogChannel g_ATLCDS1305URead(false, false, "DS1305UR", "DS1305 real time clock user reads");
@@ -47,6 +48,10 @@ void ATRTCDS1305Emulator::ColdReset() {
 	mbState = true;
 	mbChipEnable = false;
 	mbSPIClock = false;
+}
+
+void ATRTCDS1305Emulator::SetTimeProvider(vdfunction<std::tm()> provider) {
+	mpTimeProvider = std::move(provider);
 }
 
 void ATRTCDS1305Emulator::Load(const uint8 data[0x72]) {
@@ -200,6 +205,10 @@ void ATRTCDS1305Emulator::ReadRegister() {
 void ATRTCDS1305Emulator::WriteRegister() {
 	g_ATLCDS1305Write("Write[$%02X] = $%02X\n", mAddress, mValue);
 
+	// The interrupt-status register has no write address.
+	if (mAddress == 0x90)
+		return;
+
 	if (mAddress < 0x92) {
 		static const uint8 kRegisterWriteMasks[0x12]={
 			0x7F, 0x7F, 0x7F, 0x0F, 0x3F, 0x3F, 0xFF, 0xFF,
@@ -224,25 +233,26 @@ void ATRTCDS1305Emulator::IncrementAddressRegister() {
 
 void ATRTCDS1305Emulator::UpdateClock() {
 	// copy clock to RAM
-	time_t t;
-
-	time(&t);
-	const tm *p = localtime(&t);
+	std::tm localTime {};
+	if (mpTimeProvider)
+		localTime = mpTimeProvider();
+	else {
+		const std::time_t t = std::time(nullptr);
+		const std::tm *hostTime = std::localtime(&t);
+		if (!hostTime)
+			return;
+		localTime = *hostTime;
+	}
+	const std::tm *p = &localTime;
 
 	mClockRAM[0] = ToBCD(p->tm_sec);
 	mClockRAM[1] = ToBCD(p->tm_min);
 
 	if (mClockRAM[2] & 0x40) {
 		// 12 hour mode
-		uint8 hr = p->tm_hour;
-
-		if (hr >= 12) {
-			// PM
-			mClockRAM[2] = ToBCD(hr - 11) + 0x20;
-		} else {
-			// AM
-			mClockRAM[2] = ToBCD(hr + 1);
-		}
+		const uint8 hr = p->tm_hour;
+		const uint8 hour12 = hr % 12;
+		mClockRAM[2] = 0x40 | (hr >= 12 ? 0x20 : 0) | ToBCD(hour12 ? hour12 : 12);
 	} else {
 		// 24 hour mode
 		mClockRAM[2] = ToBCD(p->tm_hour);
@@ -252,5 +262,4 @@ void ATRTCDS1305Emulator::UpdateClock() {
 	mClockRAM[4] = ToBCD(p->tm_mday);
 	mClockRAM[5] = ToBCD(p->tm_mon + 1);
 	mClockRAM[6] = ToBCD(p->tm_year % 100);
-	mClockRAM[7] = ToBCD(p->tm_mday);
 }

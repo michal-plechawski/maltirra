@@ -225,6 +225,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PBIDiskBridgePortable.cpp
 	src/ATTest/source/TestAltirra_RapidusPortable.cpp
 	src/ATTest/source/TestCore_DeviceServicesPortable.cpp
+	src/ATTest/source/TestEmulation_DS1305Portable.cpp
 	src/ATTest/source/TestAltirra_RapidusMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_RapidusStoragePortable.cpp
 	src/ATTest/source/TestEmulation_ACIA6551StatePortable.cpp
@@ -660,6 +661,7 @@ portable_test_sources=(
 	src/Altirra/source/pbidisk.cpp
 	src/Altirra/source/rapidus.cpp
 	src/ATEmulation/source/crtc.cpp
+	src/ATEmulation/source/rtcds1305.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp
