@@ -222,3 +222,22 @@ bool ATTestAltirraSCSIDisk(ATPortableTestContext& context) {
 	bus.Shutdown();
 	return true;
 }
+
+bool ATTestAltirraSCSIDiskMultiBlock(ATPortableTestContext& context) {
+	for(unsigned blockSize:{256,512}) {
+		ATScheduler scheduler; scheduler.SetRate(VDFraction(17897725,10));
+		ATSCSIBusEmulator bus; bus.Init(&scheduler);
+		vdrefptr<MemoryBlockDevice> disk {new MemoryBlockDevice(4)};
+		for(size_t i=0;i<disk->mData.size();++i) disk->mData[i]=uint8(i*13+i/512);
+		vdrefptr<IATSCSIDiskDevice> target; ATCreateSCSIDiskDevice(disk,~target);
+		target->SetBlockSize(blockSize); bus.AttachDevice(0,target); SCSIInitiator initiator(bus);
+		std::vector<uint8> data(3*blockSize); for(size_t i=0;i<data.size();++i) data[i]=uint8(i*17+i/blockSize);
+		auto expected=disk->mData; std::copy(data.begin(),data.end(),expected.begin()+blockSize);
+		auto result=initiator.Execute({0x0A,0,0,1,3,0},data);
+		AT_PORTABLE_TEST_ASSERT(context,HasStatus(result,0x80) && disk->mData==expected);
+		result=initiator.Execute({0x08,0,0,1,3,0});
+		AT_PORTABLE_TEST_ASSERT(context,HasStatus(result,0x80) && result.mData==data);
+		bus.Shutdown();
+	}
+	return true;
+}

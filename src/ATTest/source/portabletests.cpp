@@ -404,6 +404,53 @@ bool ATTestEmulationVIAHandshake(ATPortableTestContext& context);
 bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551Reset(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraMIOInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraMIOSettings(ATPortableTestContext& context);
+bool ATTestAltirraMIOMappedRanges(ATPortableTestContext& context);
+bool ATTestAltirraMIOFirmwareBanks(ATPortableTestContext& context);
+bool ATTestAltirraMIOFirmwareDecode(ATPortableTestContext& context);
+bool ATTestAltirraMIOFirmwareEPROM(ATPortableTestContext& context);
+bool ATTestAltirraMIOFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirraMIOFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirraMIORAM(ATPortableTestContext& context);
+bool ATTestAltirraMIORAMEnable(ATPortableTestContext& context);
+bool ATTestAltirraMIORAMReset(ATPortableTestContext& context);
+bool ATTestAltirraMIORegisterAliases(ATPortableTestContext& context);
+bool ATTestAltirraMIOPassThrough(ATPortableTestContext& context);
+bool ATTestAltirraMIOCPU(ATPortableTestContext& context);
+bool ATTestAltirraMIOShutdown(ATPortableTestContext& context);
+bool ATTestAltirraMIOUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialStatus(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialControls(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialTX(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialRX(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialReadReady(ATPortableTestContext& context);
+bool ATTestAltirraMIOSerialFrame(ATPortableTestContext& context);
+bool ATTestAltirraMIOPrinter(ATPortableTestContext& context);
+bool ATTestAltirraMIOPrinterFallback(ATPortableTestContext& context);
+bool ATTestAltirraMIOPrinterIRQ(ATPortableTestContext& context);
+bool ATTestAltirraMIOIRQOverlap(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSICapacity(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIMultiBlock(ATPortableTestContext& context);
+bool ATTestAltirraSCSIDiskMultiBlock(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIRemove(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIOwnership(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIReset(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIDebugReads(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIHotDetach(ATPortableTestContext& context);
+bool ATTestAltirraMIOSCSIDeferredHandshake(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotMemory(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotROM(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotRAMEnable(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotTX(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotRX(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotPrinterIRQ(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotPrinterLatch(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotSerialInputs(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotSCSIRecovery(ATPortableTestContext& context);
+bool ATTestAltirraMIOSnapshotNull(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxSettings(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxMappedRanges(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxFirmwareBanks(ATPortableTestContext& context);
@@ -1484,6 +1531,53 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_VIATimer1", ATTestEmulationVIATimer1 },
 		{ "Emulation_ACIA6551Reset", ATTestEmulationACIA6551Reset },
 		{ "Altirra_BlackBoxInterfaces", ATTestAltirraBlackBoxInterfaces },
+		{ "Altirra_MIOInterfaces", ATTestAltirraMIOInterfaces },
+		{ "Altirra_MIOSettings", ATTestAltirraMIOSettings },
+		{ "Altirra_MIOMappedRanges", ATTestAltirraMIOMappedRanges },
+		{ "Altirra_MIOFirmwareBanks", ATTestAltirraMIOFirmwareBanks },
+		{ "Altirra_MIOFirmwareDecode", ATTestAltirraMIOFirmwareDecode },
+		{ "Altirra_MIOFirmwareEPROM", ATTestAltirraMIOFirmwareEPROM },
+		{ "Altirra_MIOFirmwareReload", ATTestAltirraMIOFirmwareReload },
+		{ "Altirra_MIOFirmwareMissing", ATTestAltirraMIOFirmwareMissing },
+		{ "Altirra_MIORAM", ATTestAltirraMIORAM },
+		{ "Altirra_MIORAMEnable", ATTestAltirraMIORAMEnable },
+		{ "Altirra_MIORAMReset", ATTestAltirraMIORAMReset },
+		{ "Altirra_MIORegisterAliases", ATTestAltirraMIORegisterAliases },
+		{ "Altirra_MIOPassThrough", ATTestAltirraMIOPassThrough },
+		{ "Altirra_MIOCPU", ATTestAltirraMIOCPU },
+		{ "Altirra_MIOShutdown", ATTestAltirraMIOShutdown },
+		{ "Altirra_MIOUninitialized", ATTestAltirraMIOUninitialized },
+		{ "Altirra_MIOSerialStatus", ATTestAltirraMIOSerialStatus },
+		{ "Altirra_MIOSerialControls", ATTestAltirraMIOSerialControls },
+		{ "Altirra_MIOSerialTX", ATTestAltirraMIOSerialTX },
+		{ "Altirra_MIOSerialRX", ATTestAltirraMIOSerialRX },
+		{ "Altirra_MIOSerialReadReady", ATTestAltirraMIOSerialReadReady },
+		{ "Altirra_MIOSerialFrame", ATTestAltirraMIOSerialFrame },
+		{ "Altirra_MIOPrinter", ATTestAltirraMIOPrinter },
+		{ "Altirra_MIOPrinterFallback", ATTestAltirraMIOPrinterFallback },
+		{ "Altirra_MIOPrinterIRQ", ATTestAltirraMIOPrinterIRQ },
+		{ "Altirra_MIOIRQOverlap", ATTestAltirraMIOIRQOverlap },
+		{ "Altirra_MIOSCSICapacity", ATTestAltirraMIOSCSICapacity },
+		{ "Altirra_MIOSCSIReadWrite", ATTestAltirraMIOSCSIReadWrite },
+		{ "Altirra_MIOSCSIMultiBlock", ATTestAltirraMIOSCSIMultiBlock },
+		{ "Altirra_SCSIDiskMultiBlock", ATTestAltirraSCSIDiskMultiBlock },
+		{ "Altirra_MIOSCSIReadOnly", ATTestAltirraMIOSCSIReadOnly },
+		{ "Altirra_MIOSCSIRemove", ATTestAltirraMIOSCSIRemove },
+		{ "Altirra_MIOSCSIOwnership", ATTestAltirraMIOSCSIOwnership },
+		{ "Altirra_MIOSCSIReset", ATTestAltirraMIOSCSIReset },
+		{ "Altirra_MIOSCSIDebugReads", ATTestAltirraMIOSCSIDebugReads },
+		{ "Altirra_MIOSCSIHotDetach", ATTestAltirraMIOSCSIHotDetach },
+		{ "Altirra_MIOSCSIDeferredHandshake", ATTestAltirraMIOSCSIDeferredHandshake },
+		{ "Altirra_MIOSnapshotMemory", ATTestAltirraMIOSnapshotMemory },
+		{ "Altirra_MIOSnapshotROM", ATTestAltirraMIOSnapshotROM },
+		{ "Altirra_MIOSnapshotRAMEnable", ATTestAltirraMIOSnapshotRAMEnable },
+		{ "Altirra_MIOSnapshotTX", ATTestAltirraMIOSnapshotTX },
+		{ "Altirra_MIOSnapshotRX", ATTestAltirraMIOSnapshotRX },
+		{ "Altirra_MIOSnapshotPrinterIRQ", ATTestAltirraMIOSnapshotPrinterIRQ },
+		{ "Altirra_MIOSnapshotPrinterLatch", ATTestAltirraMIOSnapshotPrinterLatch },
+		{ "Altirra_MIOSnapshotSerialInputs", ATTestAltirraMIOSnapshotSerialInputs },
+		{ "Altirra_MIOSnapshotSCSIRecovery", ATTestAltirraMIOSnapshotSCSIRecovery },
+		{ "Altirra_MIOSnapshotNull", ATTestAltirraMIOSnapshotNull },
 		{ "Altirra_BlackBoxSettings", ATTestAltirraBlackBoxSettings },
 		{ "Altirra_BlackBoxMappedRanges", ATTestAltirraBlackBoxMappedRanges },
 		{ "Altirra_BlackBoxFirmwareBanks", ATTestAltirraBlackBoxFirmwareBanks },

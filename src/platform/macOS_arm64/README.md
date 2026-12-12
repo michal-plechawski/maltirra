@@ -1366,3 +1366,46 @@ drive-service groups pass ASan and UBSan with all 732 translation units
 instrumented. Tests use generated ROMs and VHDs. Stock CSS firmware boot,
 physical serial-port integration, complete Atari/BASIC boot, simulator and
 native application assembly remain unfinished.
+
+The complete MIO device (`mio.cpp`/`mio.h`) is shared. Forty-six portable groups
+run it behind the production memory manager, main CPU, schedulers, firmware
+manager and device manager. Coverage includes all 4096 RAM pages (1MB), RAM
+enable/pass-through and reset, four ROM banks and the bank-select gate logic,
+8KB/16KB EPROM layouts, firmware reload and built-in NoFirmware fallback,
+register aliases, mapped ranges, ROM protection and actual 6502 ROM reads.
+The ROM range report now includes D800-DFFF, and snapshots encode the bank
+selection in the register's actual bit positions.
+
+Serial tests check attachment status, status changes, terminal controls,
+read-ready notifications, all transmitted byte values, receive IRQ acknowledgement,
+and frame formats. Printer tests check every byte, rising strobe edges, lazy
+fallback output, child replacement and IRQ overlap with the ACIA. Attaching a
+serial child samples its current status and installs both status and read-ready
+callbacks; detach removes both. Shutdown cancels pending serial and SCSI events,
+detaches children, removes memory layers and releases IRQs, including when
+repeated or called before initialization. Removing a SCSI child stops iterating
+after erasing its vector entry, and duplicate or already-parented disks are rejected.
+
+SCSI tests issue commands through the mapped MIO registers against production
+file-backed VHDs. They verify capacity, inverted data, deferred ACK release,
+256-byte reads/writes, preservation of adjacent half-sectors, multiblock
+transfers, write protection, request sense, reset, debug reads without bus side
+effects, active detach and compacted target IDs. A multiblock test exposed a
+shared SCSI bus deadlock: replacing a transfer buffer while retaining DATAIN
+or DATAOUT phase did not start the next REQ/data byte. New transfers now start
+their handshake even when the phase is unchanged. A direct SCSI disk test checks
+three-block reads/writes for both 256-byte and 512-byte sectors.
+
+MIO ZIP snapshots preserve the full RAM, selected and disabled memory windows,
+ACIA transmit/receive deadlines, printer IRQ and output latch without emitting
+another strobe or consuming a host serial byte. Host modem inputs retain the
+attached child's current status. Loading aborts old SCSI buffers and delays
+before applying restored host pins. Active SCSI transfers still report partial
+snapshot accuracy; snapshots do not resume an interrupted command or roll back
+VHD storage. Tests use generated ROMs and VHDs. Stock MIO firmware boot, physical
+serial-port integration, complete Atari/BASIC boot, simulator and native
+application assembly remain unfinished.
+
+All 1122 native groups pass. All 221 selected MIO, BlackBox, SCSI disk, VIA,
+ACIA and drive-service groups pass ASan and UBSan with all 736 translation
+units instrumented.

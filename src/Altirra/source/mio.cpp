@@ -20,16 +20,16 @@
 #include <vd2/system/int128.h>
 #include <at/atcore/blockdevice.h>
 #include <at/atcore/deviceserial.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/snapshotimpl.h>
 #include "mio.h"
-#include "debuggerlog.h"
 #include "memorymanager.h"
 #include "firmwaremanager.h"
 #include "irqcontroller.h"
 #include "scsidisk.h"
 
-extern ATDebuggerLogChannel g_ATLCParPrint;
+extern ATLogChannel g_ATLCParPrint;
 
 void ATCreateDeviceMIOEmulator(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATMIOEmulator> p(new ATMIOEmulator);
@@ -52,6 +52,7 @@ ATMIOEmulator::ATMIOEmulator() {
 }
 
 ATMIOEmulator::~ATMIOEmulator() {
+	Shutdown();
 }
 
 void *ATMIOEmulator::AsInterface(uint32 iid) {
@@ -80,6 +81,7 @@ bool ATMIOEmulator::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATMIOEmulator::Init() {
+	mbShuttingDown = false;
 	mSerialBus.Init(this, 0, IATDeviceSerial::kTypeID, "serial", L"Serial Port", "serport");
 	mParallelBus.Init(this, 2, IATPrinterOutput::kTypeID, "parallel", L"Parallel Printer Port", "parport");
 
@@ -95,7 +97,11 @@ void ATMIOEmulator::Init() {
 					serdev->AddRef();
 				mpSerialDevice = serdev;
 				mpSerialDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
+				mpSerialDevice->SetOnReadReady([this] {
+					if (!mbRestoringState && !mbShuttingDown && mACIA.IsReceiveReady()) OnACIAReceiveReady();
+				});
 
+				UpdateControlState();
 				UpdateSerialControlLines();
 			}
 		}
@@ -105,11 +111,12 @@ void ATMIOEmulator::Init() {
 		[this] {
 			if (mpSerialDevice) {
 				mpSerialDevice->SetOnStatusChange(nullptr);
+				mpSerialDevice->SetOnReadReady(nullptr);
 				vdpoly_cast<IATDevice *>(mpSerialDevice)->SetParent(nullptr, 0);
 				vdsaferelease <<= mpSerialDevice;
 			}
 
-			mSerialCtlInputs = 0;
+			UpdateControlState();
 		}
 	);
 
@@ -121,6 +128,7 @@ void ATMIOEmulator::Init() {
 }
 
 void ATMIOEmulator::Shutdown() {
+	mbShuttingDown = true;
 	mpPrinterOutput = nullptr;
 
 	mParallelBus.Shutdown();
@@ -174,12 +182,16 @@ void ATMIOEmulator::Shutdown() {
 
 	mACIA.Shutdown();
 
+	mpMemMan = nullptr;
 	mpUIRenderer = nullptr;
 }
 
 void ATMIOEmulator::WarmReset() {
+	if (mpScheduler) mpScheduler->UnsetEvent(mpEventUpdateSCSIBus);
 	mDataIn = 0xFF;
 	mDataOut = 0xFF;
+	mStatus1 = 0xBF;		// printer never BUSY; the other status bits are SCSI inputs
+	mbSCSISelAsserted = false;
 	mSCSIBus.SetControl(0, 0xFF | kATSCSICtrlState_RST, kATSCSICtrlState_All | 0xFF);
 	mPrevSCSIState = mSCSIBus.GetBusState();
 
@@ -193,17 +205,15 @@ void ATMIOEmulator::WarmReset() {
 	SetRAMPAGE(0);
 
 	mbRAMEnabled = false;
-	mpMemMan->EnableLayer(mpMemLayerRAM, false);
+	if (mpMemLayerRAM) mpMemMan->EnableLayer(mpMemLayerRAM, false);
 
 	mbLastPrinterStrobe = true;
 
 	mACIA.Reset();
 
-	mStatus2 = 0x07;
-	mpIRQController->Negate(mIRQBit, false);
-
 	UpdateControlState();
 	OnSCSIControlStateChanged(mSCSIBus.GetBusState());
+	UpdateIRQOutput();
 }
 
 void ATMIOEmulator::ColdReset() {
@@ -231,12 +241,13 @@ void ATMIOEmulator::InitMemMap(ATMemoryManager *memmap) {
 	mpMemMan->SetLayerName(mpMemLayerPBI, "MIO I/O");
 	mpMemMan->EnableLayer(mpMemLayerPBI, true);
 
-	mpMemLayerRAM = mpMemMan->CreateLayer(kATMemoryPri_PBI, mRAM, 0xD6, 0x01, false);
+	mpMemLayerRAM = mpMemMan->CreateLayer(kATMemoryPri_PBI, mRAM + (mRAMPAGE << 8), 0xD6, 0x01, false);
 	mpMemMan->SetLayerName(mpMemLayerRAM, "MIO RAM");
+	mpMemMan->EnableLayer(mpMemLayerRAM, mbRAMEnabled);
 
-	mpMemLayerFirmware = mpMemMan->CreateLayer(kATMemoryPri_PBI, mFirmware, 0xD8, 0x08, true);
+	mpMemLayerFirmware = mpMemMan->CreateLayer(kATMemoryPri_PBI, mFirmware + (mPBIBANK >= 0 ? mPBIBANK << 11 : 0), 0xD8, 0x08, true);
 	mpMemMan->SetLayerName(mpMemLayerFirmware, "MIO ROM");
-	mpMemMan->EnableLayer(mpMemLayerFirmware, true);
+	mpMemMan->EnableLayer(mpMemLayerFirmware, mPBIBANK >= 0);
 }
 
 bool ATMIOEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
@@ -249,6 +260,11 @@ bool ATMIOEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
 	case 1:
 		lo = 0xD600;
 		hi = 0xD6FF;
+		return true;
+
+	case 2:
+		lo = 0xD800;
+		hi = 0xDFFF;
 		return true;
 
 	default:
@@ -272,7 +288,11 @@ bool ATMIOEmulator::ReloadFirmware() {
 	memset(tmp.data(), 0xFF, kMaxSize);
 
 	uint32 actual = 0;
-	mpFwMan->LoadFirmware(mpFwMan->GetCompatibleFirmware(kATFirmwareType_MIO), tmp.data(), 0, kMaxSize, nullptr, &actual, nullptr, nullptr, &mbFirmwareUsable);
+	mbFirmwareUsable = false;
+	if (mpFwMan) {
+		const uint64 id = mpFwMan->GetCompatibleFirmware(kATFirmwareType_MIO);
+		if (id) mpFwMan->LoadFirmware(id, tmp.data(), 0, kMaxSize, nullptr, &actual, nullptr, nullptr, &mbFirmwareUsable);
+	}
 
 	// check if the first 8K is blank
 	bool first8KBlank = true;
@@ -301,6 +321,7 @@ ATDeviceFirmwareStatus ATMIOEmulator::GetFirmwareStatus() const {
 void ATMIOEmulator::InitIRQSource(ATIRQController *irqc) {
 	mpIRQController = irqc;
 	mIRQBit = irqc->AllocateIRQ();
+	UpdateIRQOutput();
 }
 
 void ATMIOEmulator::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
@@ -347,50 +368,44 @@ void ATSaveStateMIO::Exchange(T& ex) {
 
 void ATMIOEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
 	if (!state) {
-		const ATSaveStateMIO kDefaultState {};
-
-		return LoadState(&kDefaultState, ctx);
+		mSCSIBus.LoadState(nullptr, ctx);
+		ColdReset();
+		return;
 	}
 
 	const ATSaveStateMIO& mstate = atser_cast<const ATSaveStateMIO&>(*state);
-	
-	// we need to update the SCSI bus output, but only if the data bus is being driven
-	// from the incoming SCSI I/O line, and without the ACK side effects of the normal
-	// update.
-	mDataOut = mstate.mArchDataOut;
-
-	if (mStatus1 & 0x04)
-		mSCSIBus.SetControl(0, (~mDataOut & 0xff), 0xff);
-
-	// Restore $D1FE. We do need to dodge the side effect if strobe gets pulled low, so
-	// pre-assert strobe so a trailing edge is not possible.
-	mbLastPrinterStrobe = true;
-	OnWrite(this, 0xD1FE, mstate.mArchControl1);
-
-	// apply PBI ROM bank to $D1FF -- no side effects so reuse the write path
-	OnWrite(this, 0xD1FF, mstate.mArchControl2);
-
-	// restore lower 8 bits of RAM bank
-	SetRAMPAGE(mstate.mArchRAMPage + (mRAMPAGE & 0xF00));
-
-	mACIA.LoadState(mstate.mpACIAState);
-
-	memset(mRAM, 0xFF, sizeof mRAM);
-
-	if (mstate.mpRAM) {
-		const auto& readBuffer = mstate.mpRAM->GetReadBuffer();
-		
-		if (!readBuffer.empty())
-			memcpy(mRAM, readBuffer.data(), std::min<size_t>(readBuffer.size(), sizeof mRAM));
+	{
+		struct RestoreScope {
+			bool& flag;
+			explicit RestoreScope(bool& f) : flag(f) { flag = true; }
+			~RestoreScope() { flag = false; }
+		} restoring(mbRestoringState);
+		if (mpScheduler) mpScheduler->UnsetEvent(mpEventUpdateSCSIBus);
+		// SCSI reports active transfers as partial snapshots. Discard old target
+		// buffers and delays before restoring the host pins; do not resume them.
+		mSCSIBus.LoadState(nullptr, ctx);
+		mDataOut = mstate.mArchDataOut;
+		OnWrite(this, 0xD1FE, mstate.mArchControl1);
+		OnWrite(this, 0xD1FF, mstate.mArchControl2);
+		SetRAMPAGE(mstate.mArchRAMPage + (mRAMPAGE & 0xF00));
+		mACIA.LoadState(mstate.mpACIAState);
+		memset(mRAM, 0xFF, sizeof mRAM);
+		if (mstate.mpRAM) {
+			const auto& readBuffer = mstate.mpRAM->GetReadBuffer();
+			if (!readBuffer.empty())
+				memcpy(mRAM, readBuffer.data(), std::min<size_t>(readBuffer.size(), sizeof mRAM));
+		}
 	}
+	mSCSIBus.SetControl(0, (~mDataOut & 0xFF) | (mbSCSISelAsserted ? kATSCSICtrlState_SEL : 0), 0xFF | kATSCSICtrlState_All);
+	OnSCSIControlStateChanged(mSCSIBus.GetBusState());
+	UpdateControlState();
+	UpdateIRQOutput();
 }
 
 vdrefptr<IATObjectState> ATMIOEmulator::SaveState(ATSnapshotContext& ctx) const {
 	vdrefptr state { new ATSaveStateMIO };
 
 	// Memory state
-	state->mArchRAMPage = mRAMPAGE;
-
 	// SCSI port state
 	state->mArchDataOut = mDataOut;
 
@@ -404,7 +419,7 @@ vdrefptr<IATObjectState> ATMIOEmulator::SaveState(ATSnapshotContext& ctx) const 
 		+ (mbSCSISelAsserted ? 0x10 : 0x00)
 		+ ((mRAMPAGE >> 8) & 0x0F);
 
-	state->mArchControl2 = mPBIBANK >= 0 ? 1 << mPBIBANK : 0;
+	state->mArchControl2 = mPBIBANK >= 0 ? 4 << mPBIBANK : 0;
 
 	state->mpACIAState = mACIA.SaveState();
 
@@ -464,6 +479,7 @@ void ATMIOEmulator::GetChildDevicePrefix(uint32 index, VDStringW& s) {
 }
 
 void ATMIOEmulator::AddChildDevice(IATDevice *dev) {
+	if (!dev || dev->GetParent()) return;
 	IATBlockDevice *disk = vdpoly_cast<IATBlockDevice *>(dev);
 	if (disk) {
 		VDASSERT(vdpoly_cast<IATDevice *>(disk));
@@ -491,6 +507,7 @@ void ATMIOEmulator::AddChildDevice(IATDevice *dev) {
 }
 
 void ATMIOEmulator::RemoveChildDevice(IATDevice *dev) {
+	if (!dev) return;
 	IATBlockDevice *disk = vdpoly_cast<IATBlockDevice *>(dev);
 
 	if (!disk)
@@ -514,6 +531,7 @@ void ATMIOEmulator::RemoveChildDevice(IATDevice *dev) {
 
 			for(uint32 i=eraseIndex; i<7; ++i)
 				mSCSIBus.SwapDevices(i, i+1);
+			return;
 		}
 	}
 }
@@ -525,7 +543,8 @@ void ATMIOEmulator::OnSCSIControlStateChanged(uint32 state) {
 	//
 	// Note that we must NOT issue control changes from here. It will screw up the
 	// SCSI bus!
-	if (((mPrevSCSIState ^ state) & kATSCSICtrlState_IO) || (mPrevSCSIState & ~state & kATSCSICtrlState_REQ))
+	if (mpScheduler && !mbRestoringState && !mbShuttingDown
+		&& (((mPrevSCSIState ^ state) & kATSCSICtrlState_IO) || (mPrevSCSIState & ~state & kATSCSICtrlState_REQ)))
 		mpScheduler->SetEvent(1, this, 1, mpEventUpdateSCSIBus);
 
 	mPrevSCSIState = state;
@@ -552,6 +571,7 @@ void ATMIOEmulator::OnSCSIControlStateChanged(uint32 state) {
 
 void ATMIOEmulator::OnScheduledEvent(uint32 id) {
 	mpEventUpdateSCSIBus = nullptr;
+	if (mbRestoringState || mbShuttingDown) return;
 
 	// IO controls data bus driver
 	uint32 newState = 0;
@@ -689,18 +709,19 @@ bool ATMIOEmulator::OnWrite(void *thisptr0, uint32 addr, uint8 value) {
 
 				// D4 controls SCSI SEL
 				thisptr->mbSCSISelAsserted = (value & 0x10) != 0;
-				thisptr->mSCSIBus.SetControl(0, thisptr->mbSCSISelAsserted ? kATSCSICtrlState_SEL : 0, kATSCSICtrlState_SEL);
+				if (!thisptr->mbRestoringState && !thisptr->mbShuttingDown)
+					thisptr->mSCSIBus.SetControl(0, thisptr->mbSCSISelAsserted ? kATSCSICtrlState_SEL : 0, kATSCSICtrlState_SEL);
 
 				// D5=1 enables RAM access
 				thisptr->mbRAMEnabled = (value & 0x20) != 0;
-				thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRAM, thisptr->mbRAMEnabled);
+				if (thisptr->mpMemLayerRAM) thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRAM, thisptr->mbRAMEnabled);
 
 				// D7 controls printer BUSY IRQ
 				thisptr->SetPrinterIRQEnabled((value & 0x80) != 0);
 
 				// D6 controls printer STROBE
 				if (value & 0x40) {
-					if (!thisptr->mbLastPrinterStrobe) {
+					if (!thisptr->mbLastPrinterStrobe && !thisptr->mbRestoringState && !thisptr->mbShuttingDown) {
 						uint8 c = thisptr->mDataOut;
 
 						g_ATLCParPrint("Sending byte to printer: $%02X\n", c);
@@ -748,27 +769,12 @@ void ATMIOEmulator::OnACIAControlStateChanged(bool rts, bool dtr) {
 }
 
 void ATMIOEmulator::OnACIAIRQStateChanged(bool active) {
-	if (mbACIAIRQActive == active)
-		return;
-
 	mbACIAIRQActive = active;
-
-	if (active) {
-		if (!(mStatus2 & 0x08)) {
-			mStatus2 |= 0x10;
-			mpIRQController->Assert(mIRQBit, false);
-		}
-
-	} else {
-		if (!(mStatus2 & 0x08)) {
-			mStatus2 &= ~0x10;
-			mpIRQController->Negate(mIRQBit, false);
-		}
-	}
+	UpdateIRQOutput();
 }
 
 void ATMIOEmulator::OnACIAReceiveReady() {
-	if (mpSerialDevice) {
+	if (mpSerialDevice && !mbRestoringState && !mbShuttingDown) {
 		uint32 baudRate;
 		uint8 c;
 		if (mpSerialDevice->Read(baudRate, c))
@@ -796,6 +802,7 @@ void ATMIOEmulator::SetPBIBANK(sint8 value) {
 		return;
 
 	mPBIBANK = value;
+	if (!mpMemLayerFirmware) return;
 
 	if (value >= 0) {
 		uint32 offset = value << 11;
@@ -815,32 +822,20 @@ void ATMIOEmulator::SetRAMPAGE(uint32 page) {
 
 	mRAMPAGE = page;
 
-	mpMemMan->SetLayerMemory(mpMemLayerRAM, mRAM + ((uint32)page << 8));
+	if (mpMemLayerRAM) mpMemMan->SetLayerMemory(mpMemLayerRAM, mRAM + ((uint32)page << 8));
 }
 
 void ATMIOEmulator::SetPrinterIRQEnabled(bool enabled) {
-	if (mbPrinterIRQEnabled == enabled)
-		return;
-
 	mbPrinterIRQEnabled = enabled;
+	UpdateIRQOutput();
+}
 
-	if (mbPrinterIRQEnabled) {
-		// Currently the printer never goes BUSY, so if the IRQ is enabled, it is
-		// active.
-		if (!(mStatus2 & 0x08)) {
-			mStatus2 |= 0x18;
-
-			if (!mbACIAIRQActive)
-				mpIRQController->Assert(mIRQBit, false);
-		}
-	} else {
-		if (mStatus2 & 0x08) {
-			mStatus2 &= ~0x08;
-
-			if (!mbACIAIRQActive) {
-				mStatus2 &= ~0x10;
-				mpIRQController->Negate(mIRQBit, false);
-			}
-		}
-	}
+void ATMIOEmulator::UpdateIRQOutput() {
+	// The emulated printer never goes BUSY, so enabling its IRQ asserts it.
+	mStatus2 &= ~0x18;
+	if (mbPrinterIRQEnabled) mStatus2 |= 0x08;
+	if (mbPrinterIRQEnabled || mbACIAIRQActive) mStatus2 |= 0x10;
+	if (!mpIRQController || !mIRQBit || mbRestoringState || mbShuttingDown) return;
+	if (mStatus2 & 0x10) mpIRQController->Assert(mIRQBit, false);
+	else mpIRQController->Negate(mIRQBit, false);
 }

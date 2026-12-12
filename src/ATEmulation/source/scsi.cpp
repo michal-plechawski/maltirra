@@ -141,11 +141,11 @@ void ATSCSIBusEmulator::CommandSendData(SendMode mode, const void *data, uint32 
 
 	switch(mode) {
 		case kSendMode_DataIn:
-			SetBusPhase(kBusPhase_DataIn);
+			SetBusPhase(kBusPhase_DataIn, true);
 			break;
 
 		case kSendMode_Status:
-			SetBusPhase(kBusPhase_Status);
+			SetBusPhase(kBusPhase_Status, true);
 			break;
 
 		case kSendMode_MessageIn:
@@ -164,7 +164,7 @@ void ATSCSIBusEmulator::CommandReceiveData(ReceiveMode mode, void *buf, uint32 l
 
 	switch(mode) {
 		case kReceiveMode_DataOut:
-			SetBusPhase(kBusPhase_DataOut);
+			SetBusPhase(kBusPhase_DataOut, true);
 			break;
 
 		case kReceiveMode_MessageOut:
@@ -438,8 +438,10 @@ void ATSCSIBusEmulator::UpdateBusState() {
 	AdvanceCommand();
 }
 
-void ATSCSIBusEmulator::SetBusPhase(BusPhase phase) {
-	if (mBusPhase == phase)
+void ATSCSIBusEmulator::SetBusPhase(BusPhase phase, bool restartTransfer) {
+	// Adjacent disk sectors can retain the same bus phase. A fresh buffer still
+	// needs its first REQ/data byte; waiting for a phase edge deadlocks the host.
+	if (mBusPhase == phase && !restartTransfer)
 		return;
 
 	mBusPhase = phase;
@@ -471,7 +473,7 @@ void ATSCSIBusEmulator::SetBusPhase(BusPhase phase) {
 		case kBusPhase_DataOut:
 			mTransferIndex = 0;
 			g_ATLCSCSIBus <<= "Entering state: DATAOUT\n";
-			SetControl(1, kATSCSICtrlState_BSY);
+			SetControl(1, kATSCSICtrlState_BSY | kATSCSICtrlState_REQ);
 			break;
 
 		case kBusPhase_Status:

@@ -26,7 +26,6 @@
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/devicesnapshot.h>
 #include <at/atcore/scheduler.h>
-#include "pia.h"
 #include <at/atemulation/acia.h>
 #include <at/atemulation/scsi.h>
 
@@ -121,8 +120,9 @@ private:
 	void SetPBIBANK(sint8 bank);
 	void SetRAMPAGE(uint32 page);
 	void SetPrinterIRQEnabled(bool enabled);
+	void UpdateIRQOutput();
 
-	sint8	mPBIBANK = 0;
+	sint8	mPBIBANK = -1;
 	uint32	mRAMPAGE = 0;
 	uint8	mDataIn = 0;		// SCSI data bus input latch
 	uint8	mDataOut = 0;		// SCSI data bus output latch
@@ -134,6 +134,8 @@ private:
 	bool	mbPrinterIRQEnabled = false;
 	bool	mbACIAIRQActive = false;
 	bool	mbFirmwareUsable = false;
+	bool	mbRestoringState = false;
+	bool	mbShuttingDown = false;
 
 	ATFirmwareManager *mpFwMan = nullptr;
 	IATDeviceIndicatorManager *mpUIRenderer = nullptr;
@@ -161,8 +163,7 @@ private:
 	IATDeviceSerial *mpSerialDevice = nullptr;
 	bool mbRTS = false;
 	bool mbDTR = false;
-	uint8 mSerialCtlInputs = 0;
-	bool mbLastPrinterStrobe = false;
+	bool mbLastPrinterStrobe = true;
 
 	ATACIA6551Emulator mACIA;
 	ATSCSIBusEmulator mSCSIBus;

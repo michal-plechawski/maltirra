@@ -523,7 +523,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\idediskdevices.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\mio.cpp">
+    <ClCompile Include="source\mio.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uisettingswindow.cpp">
@@ -1518,7 +1518,7 @@
 	<ClInclude Include="h\rverter.h">
 	  <Filter>Header Files</Filter>
 	</ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\mio.h">
+    <ClInclude Include="h\mio.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uisettingswindow.h">

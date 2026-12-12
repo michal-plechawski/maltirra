@@ -101,7 +101,7 @@ protected:
 	};
 
 	void UpdateBusState();
-	void SetBusPhase(BusPhase phase);
+	void SetBusPhase(BusPhase phase, bool restartTransfer = false);
 	void AdvanceCommand();
 
 	IATSCSIBusMonitor *mpBusMonitor = nullptr;

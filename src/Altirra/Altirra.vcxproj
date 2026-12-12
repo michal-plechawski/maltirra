@@ -469,7 +469,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\midimate.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\mio.cpp" />
+    <ClCompile Include="source\mio.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\misccvars.cpp" />
     <ClCompile Include="source\mmu.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -851,7 +853,7 @@
     <ClInclude Include="h\kerneldb.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\kmkjzide.h" />
     <ClInclude Include="h\memorymanager.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\mio.h" />
+    <ClInclude Include="h\mio.h" />
     <ClInclude Include="h\mmu.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\modem.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\modemtcp.h" />
