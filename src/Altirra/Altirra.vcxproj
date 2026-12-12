@@ -758,7 +758,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uifullscreenmode.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uivideooutputmenu.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uivideorecording.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\ultimate1mb.cpp" />
+    <ClCompile Include="source\ultimate1mb.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\updatecheck.cpp" />
     <ClCompile Include="source\updatefeed.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -965,7 +967,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uirender.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\ultimate1mb.h" />
+    <ClInclude Include="h\ultimate1mb.h" />
     <ClInclude Include="h\vbxe.h" />
     <ClInclude Include="h\verifier.h" />
     <ClInclude Include="h\cpumode.h" />

@@ -1773,7 +1773,11 @@ void ATSimulator::SetUltimate1MBEnabled(bool enable) {
 
 		mpUltimate1MB = new ATUltimate1MBEmulator;
 		InitDevice(*mpUltimate1MB);
-		mpUltimate1MB->Init(mpPrivateData->mMemory, mpMMU, mpPBIManager, mpMemMan, mpUIRenderer, &mScheduler, mpCPUHookManager, mpDeviceManager);
+		const ATFlashType u1mbFlashType = g_ATOptions.mU1MBFlashChip == "BM29F040" ? kATFlashType_BM29F040
+			: g_ATOptions.mU1MBFlashChip == "Am29F040B" ? kATFlashType_Am29F040B
+			: g_ATOptions.mU1MBFlashChip == "SST39SF040" ? kATFlashType_SST39SF040
+			: kATFlashType_A29040;
+		mpUltimate1MB->Init(mpPrivateData->mMemory, mpMMU, mpPBIManager, mpMemMan, mpUIRenderer, &mScheduler, mpCPUHookManager, mpDeviceManager, u1mbFlashType);
 		mpUltimate1MB->SetVBXEPageCallback(ATBINDCALLBACK(this, &ATSimulator::UpdateVBXEPage));
 		mpUltimate1MB->SetSBPageCallback(ATBINDCALLBACK(this, &ATSimulator::UpdateSoundBoardPage));
 

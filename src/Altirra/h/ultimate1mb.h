@@ -34,7 +34,8 @@ class ATPBIManager;
 class ATMemoryManager;
 class ATMemoryLayer;
 class ATScheduler;
-class IATUIRenderer;
+class IATDeviceIndicatorManager;
+class IATDeviceManager;
 class ATCPUHookManager;
 class ATFirmwareManager;
 
@@ -57,10 +58,11 @@ public:
 		ATMMUEmulator *mmu,
 		ATPBIManager *pbi,
 		ATMemoryManager *memman,
-		IATUIRenderer *uir,
+		IATDeviceIndicatorManager *indicators,
 		ATScheduler *sched,
 		ATCPUHookManager *hookmgr,
-		IATDeviceManager *devicemgr
+		IATDeviceManager *devicemgr,
+		ATFlashType flashType
 		);
 	void Shutdown();
 
@@ -97,6 +99,7 @@ public:
 
 	void LoadState(const IATObjectState *state, ATSnapshotContext& ctx) override;
 	vdrefptr<IATObjectState> SaveState(ATSnapshotContext& ctx) const override;
+	void GetSnapshotStatus(ATSnapshotStatus& status) const override;
 
 public:		// IATDeviceCartridge
 	void InitCartridge(IATDeviceCartridgePort *cartPort) override;
@@ -139,6 +142,7 @@ protected:
 	static bool WriteByteFlash(void *thisptr, uint32 addr, uint8 value);
 
 	uint32 GetOSFlashOffset(uint32 addr);
+	static sint32 DebugReadByteOSFlash(void *thisptr, uint32 addr);
 	static sint32 ReadByteOSFlash(void *thisptr, uint32 addr);
 	static bool WriteByteOSFlash(void *thisptr, uint32 addr, uint8 value);
 
@@ -154,6 +158,7 @@ protected:
 	uint8 mKernelBank = 0;
 	uint8 mBasicBank = 0;
 	uint8 mGameBank = 0;
+	uint8 mPBIBank = 0;
 	sint8 mCurrentPBIID = 0;
 	uint8 mSelectedPBIID = 0;
 	uint8 mColdFlag = 0;
@@ -175,7 +180,7 @@ protected:
 	uint8 *mpMemory = nullptr;
 	ATMMUEmulator *mpMMU = nullptr;
 	ATPBIManager *mpPBIManager = nullptr;
-	IATUIRenderer *mpUIRenderer = nullptr;
+	IATDeviceIndicatorManager *mpIndicators = nullptr;
 	ATCPUHookManager *mpHookMgr = nullptr;
 	IATSystemController *mpSystemController = nullptr;
 	IATDeviceManager *mpDeviceMgr = nullptr;
@@ -193,11 +198,11 @@ protected:
 	ATMemoryLayer *mpLayerPBIFirmware = nullptr;	// $D800-DFFF
 
 	// externally provided layers
-	ATMemoryLayer *mpMemLayerLowerKernelROM;	// $C000-CFFF
-	ATMemoryLayer *mpMemLayerUpperKernelROM;	// $D800-FFFF
-	ATMemoryLayer *mpMemLayerBASICROM;			// $A000-BFFF
-	ATMemoryLayer *mpMemLayerSelfTestROM;		// $5000-57FF
-	ATMemoryLayer *mpMemLayerGameROM;			// $A000-BFFF
+	ATMemoryLayer *mpMemLayerLowerKernelROM = nullptr;	// $C000-CFFF
+	ATMemoryLayer *mpMemLayerUpperKernelROM = nullptr;	// $D800-FFFF
+	ATMemoryLayer *mpMemLayerBASICROM = nullptr;			// $A000-BFFF
+	ATMemoryLayer *mpMemLayerSelfTestROM = nullptr;		// $5000-57FF
+	ATMemoryLayer *mpMemLayerGameROM = nullptr;			// $A000-BFFF
 
 	// shadows
 	ATMemoryLayer *mpMemLayerLowerKernelFlash = nullptr;

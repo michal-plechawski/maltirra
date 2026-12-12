@@ -1565,3 +1565,40 @@ alarm-interrupt generation remain outside this model. All 1297 native groups
 pass, and all 22 DS1305 groups pass ASan and UBSan with all 752 translation
 units instrumented. Ultimate 1MB integration, complete Atari/BASIC boot and
 native application assembly remain unfinished.
+
+Ultimate 1MB (`ultimate1mb.cpp`/`ultimate1mb.h`) is now shared. Its flash-write
+notification uses the portable indicator interface; the Windows caller still
+resolves the existing flash-chip option and passes the chosen type explicitly.
+Fifty-five portable groups exercise the complete production component on the
+real CPU, MMU, PIA, PBI manager, cartridge port, flash, DS1305 and device storage.
+They cover all four RAM configurations and PORTB values, all SDX/kernel/BASIC/
+game/PBI banks, configuration lock, I/O RAM, external-cartridge pass-through and
+sense, PBI-button mode, stereo/Covox signals and VBXE/SoundBoard notifications.
+Flash tests include identification/programming for all four configured chips,
+write protection, saving, erase, kernel/self-test/BASIC/game shadows, pre-lock
+mapping and debugger peeks during erase. RTC tests use the actual D3E2 bridge
+for both SPI polarities, burst/wrapped RAM access, aborted transfers, operation
+after config lock and profile persistence. A real 6502 program changes the SDX
+bank, locks configuration and reads both cartridge and kernel ROM.
+
+Regressions correct pre-lock flash writes to target the visible ROM bank,
+keep debugger reads from advancing erase status, initialize cartridge gating,
+and remove hooks/PBI membership before deleting layers. Destruction and repeated
+shutdown release the component's resources; pre-initialization resets are safe.
+State loading now disables stale OS hooks when the restored kernel is invalid.
+
+Version-1 architectural snapshots retain PBI enable and firmware bank, SDX module
+enable separately from cartridge enable, and the correct external-cartridge
+gate. JSON round trips verify those fields, signals, ROM selection and config
+lock. Legacy files without a version are accepted with their old cart encoding
+translated and recoverable PBI state restored. The old format omitted module
+enable and the enabled/default-ID-1 PBI distinction, so those lost values cannot
+be recovered exactly. Missing state invokes cold reset as required by the
+snapshot interface; unsupported future versions reject before changing state.
+The component reports partial snapshot accuracy: firmware contents, RTC NVRAM
+and active flash/SPI transactions remain outside this register snapshot.
+
+All 1352 native groups pass. All 170 selected U1MB, DS1305, core-service,
+Rapidus, MMU, memory-manager, cartridge-port and PBI groups pass ASan and UBSan
+with all 757 translation units instrumented. Full simulator/application wiring,
+complete Atari/BASIC boot and native application assembly remain unfinished.

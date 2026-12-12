@@ -440,6 +440,61 @@ bool ATTestAltirraRapidusHardwareProtect(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPU6502(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPU816(ATPortableTestContext& context);
 bool ATTestAltirraRapidusCPUFastSRAM(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateRegisters(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStatePBIEnable(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStatePBIBank(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateSDXModule(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateHooks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateMissing(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateColdFlag(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateLegacy(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateVersion(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateAccuracy(ATPortableTestContext& context);
+bool ATTestAltirraU1MBStateExternalCart(ATPortableTestContext& context);
+bool ATTestAltirraU1MBInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraU1MBResetDefaults(ATPortableTestContext& context);
+bool ATTestAltirraU1MBSdxBanks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBMemoryModes(ATPortableTestContext& context);
+bool ATTestAltirraU1MBKernelBanks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBBasicBanks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBGameBanks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBPreLockBanks(ATPortableTestContext& context);
+bool ATTestAltirraU1MBConfigLock(ATPortableTestContext& context);
+bool ATTestAltirraU1MBColdFlag(ATPortableTestContext& context);
+bool ATTestAltirraU1MBSignalsAndPages(ATPortableTestContext& context);
+bool ATTestAltirraU1MBIORAM(ATPortableTestContext& context);
+bool ATTestAltirraU1MBPIADecode(ATPortableTestContext& context);
+bool ATTestAltirraU1MBPBIMapping(ATPortableTestContext& context);
+bool ATTestAltirraU1MBPBIRAM(ATPortableTestContext& context);
+bool ATTestAltirraU1MBExternalCart(ATPortableTestContext& context);
+bool ATTestAltirraU1MBPBIButton(ATPortableTestContext& context);
+bool ATTestAltirraU1MBWarmReset(ATPortableTestContext& context);
+bool ATTestAltirraU1MBCPU(ATPortableTestContext& context);
+bool ATTestAltirraU1MBShutdown(ATPortableTestContext& context);
+bool ATTestAltirraU1MBUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraU1MBDestruction(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFirmwareLoad(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFirmwareManager(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashIdentification(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashProgram(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashProtect(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashSave(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashErase(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashKernelWindows(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashBasicGame(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashPreLockKernel(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashPreLockBasicGame(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashControlShadows(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashDebugPeek(ATPortableTestContext& context);
+bool ATTestAltirraU1MBFlashColdReset(ATPortableTestContext& context);
+bool ATTestAltirraU1MBNoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCSerialPolarities(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCNVRAMRangeAndWrap(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCAbortedTransfers(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCAccessAfterConfigLock(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCProfilePersistence(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCResetPreservesUserRAM(ATPortableTestContext& context);
+bool ATTestAltirraU1MBRTCDiagnostics(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
 bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
@@ -1742,6 +1797,61 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_RapidusCPU6502", ATTestAltirraRapidusCPU6502 },
 		{ "Altirra_RapidusCPU816", ATTestAltirraRapidusCPU816 },
 		{ "Altirra_RapidusCPUFastSRAM", ATTestAltirraRapidusCPUFastSRAM },
+		{ "Altirra_U1MBStateRegisters", ATTestAltirraU1MBStateRegisters },
+		{ "Altirra_U1MBStatePBIEnable", ATTestAltirraU1MBStatePBIEnable },
+		{ "Altirra_U1MBStatePBIBank", ATTestAltirraU1MBStatePBIBank },
+		{ "Altirra_U1MBStateSDXModule", ATTestAltirraU1MBStateSDXModule },
+		{ "Altirra_U1MBStateHooks", ATTestAltirraU1MBStateHooks },
+		{ "Altirra_U1MBStateMissing", ATTestAltirraU1MBStateMissing },
+		{ "Altirra_U1MBStateColdFlag", ATTestAltirraU1MBStateColdFlag },
+		{ "Altirra_U1MBStateLegacy", ATTestAltirraU1MBStateLegacy },
+		{ "Altirra_U1MBStateVersion", ATTestAltirraU1MBStateVersion },
+		{ "Altirra_U1MBStateAccuracy", ATTestAltirraU1MBStateAccuracy },
+		{ "Altirra_U1MBStateExternalCart", ATTestAltirraU1MBStateExternalCart },
+		{ "Altirra_U1MBInterfaces", ATTestAltirraU1MBInterfaces },
+		{ "Altirra_U1MBResetDefaults", ATTestAltirraU1MBResetDefaults },
+		{ "Altirra_U1MBSdxBanks", ATTestAltirraU1MBSdxBanks },
+		{ "Altirra_U1MBMemoryModes", ATTestAltirraU1MBMemoryModes },
+		{ "Altirra_U1MBKernelBanks", ATTestAltirraU1MBKernelBanks },
+		{ "Altirra_U1MBBasicBanks", ATTestAltirraU1MBBasicBanks },
+		{ "Altirra_U1MBGameBanks", ATTestAltirraU1MBGameBanks },
+		{ "Altirra_U1MBPreLockBanks", ATTestAltirraU1MBPreLockBanks },
+		{ "Altirra_U1MBConfigLock", ATTestAltirraU1MBConfigLock },
+		{ "Altirra_U1MBColdFlag", ATTestAltirraU1MBColdFlag },
+		{ "Altirra_U1MBSignalsAndPages", ATTestAltirraU1MBSignalsAndPages },
+		{ "Altirra_U1MBIORAM", ATTestAltirraU1MBIORAM },
+		{ "Altirra_U1MBPIADecode", ATTestAltirraU1MBPIADecode },
+		{ "Altirra_U1MBPBIMapping", ATTestAltirraU1MBPBIMapping },
+		{ "Altirra_U1MBPBIRAM", ATTestAltirraU1MBPBIRAM },
+		{ "Altirra_U1MBExternalCart", ATTestAltirraU1MBExternalCart },
+		{ "Altirra_U1MBPBIButton", ATTestAltirraU1MBPBIButton },
+		{ "Altirra_U1MBWarmReset", ATTestAltirraU1MBWarmReset },
+		{ "Altirra_U1MBCPU", ATTestAltirraU1MBCPU },
+		{ "Altirra_U1MBShutdown", ATTestAltirraU1MBShutdown },
+		{ "Altirra_U1MBUninitialized", ATTestAltirraU1MBUninitialized },
+		{ "Altirra_U1MBDestruction", ATTestAltirraU1MBDestruction },
+		{ "Altirra_U1MBFirmwareLoad", ATTestAltirraU1MBFirmwareLoad },
+		{ "Altirra_U1MBFirmwareManager", ATTestAltirraU1MBFirmwareManager },
+		{ "Altirra_U1MBFlashIdentification", ATTestAltirraU1MBFlashIdentification },
+		{ "Altirra_U1MBFlashProgram", ATTestAltirraU1MBFlashProgram },
+		{ "Altirra_U1MBFlashProtect", ATTestAltirraU1MBFlashProtect },
+		{ "Altirra_U1MBFlashSave", ATTestAltirraU1MBFlashSave },
+		{ "Altirra_U1MBFlashErase", ATTestAltirraU1MBFlashErase },
+		{ "Altirra_U1MBFlashKernelWindows", ATTestAltirraU1MBFlashKernelWindows },
+		{ "Altirra_U1MBFlashBasicGame", ATTestAltirraU1MBFlashBasicGame },
+		{ "Altirra_U1MBFlashPreLockKernel", ATTestAltirraU1MBFlashPreLockKernel },
+		{ "Altirra_U1MBFlashPreLockBasicGame", ATTestAltirraU1MBFlashPreLockBasicGame },
+		{ "Altirra_U1MBFlashControlShadows", ATTestAltirraU1MBFlashControlShadows },
+		{ "Altirra_U1MBFlashDebugPeek", ATTestAltirraU1MBFlashDebugPeek },
+		{ "Altirra_U1MBFlashColdReset", ATTestAltirraU1MBFlashColdReset },
+		{ "Altirra_U1MBNoIndicators", ATTestAltirraU1MBNoIndicators },
+		{ "Altirra_U1MBRTCSerialPolarities", ATTestAltirraU1MBRTCSerialPolarities },
+		{ "Altirra_U1MBRTCNVRAMRangeAndWrap", ATTestAltirraU1MBRTCNVRAMRangeAndWrap },
+		{ "Altirra_U1MBRTCAbortedTransfers", ATTestAltirraU1MBRTCAbortedTransfers },
+		{ "Altirra_U1MBRTCAccessAfterConfigLock", ATTestAltirraU1MBRTCAccessAfterConfigLock },
+		{ "Altirra_U1MBRTCProfilePersistence", ATTestAltirraU1MBRTCProfilePersistence },
+		{ "Altirra_U1MBRTCResetPreservesUserRAM", ATTestAltirraU1MBRTCResetPreservesUserRAM },
+		{ "Altirra_U1MBRTCDiagnostics", ATTestAltirraU1MBRTCDiagnostics },
 		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
 		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
 		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },

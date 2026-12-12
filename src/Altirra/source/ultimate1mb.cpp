@@ -15,24 +15,23 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include "ultimate1mb.h"
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <vd2/system/file.h>
-#include <vd2/system/registry.h>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <at/atcore/consoleoutput.h>
+#include <at/atcore/device.h>
+#include <at/atcore/deviceindicators.h>
 #include <at/atcore/devicestorage.h>
+#include <at/atcore/savestate.h>
 #include <at/atcore/snapshotimpl.h>
-#include "ultimate1mb.h"
 #include "mmu.h"
+#include "constants.h"
 #include "pbi.h"
 #include "memorymanager.h"
-#include "console.h"
-#include "uirender.h"
-#include "simulator.h"
 #include "cpuhookmanager.h"
-#include "options.h"
 #include "firmwaremanager.h"
 
 ATUltimate1MBEmulator::ATUltimate1MBEmulator() {
@@ -40,12 +39,14 @@ ATUltimate1MBEmulator::ATUltimate1MBEmulator() {
 }
 
 ATUltimate1MBEmulator::~ATUltimate1MBEmulator() {
+	Shutdown();
 }
 
 void *ATUltimate1MBEmulator::AsInterface(uint32 iid) {
 	switch(iid) {
 		case IATDeviceCartridge::kTypeID: return static_cast<IATDeviceCartridge *>(this);
 		case IATDeviceSystemControl::kTypeID: return static_cast<IATDeviceSystemControl *>(this);
+		case IATDeviceSnapshot::kTypeID: return static_cast<IATDeviceSnapshot *>(this);
 	}
 	
 	return nullptr;
@@ -56,15 +57,16 @@ void ATUltimate1MBEmulator::Init(
 		ATMMUEmulator *mmu,
 		ATPBIManager *pbi,
 		ATMemoryManager *memman,
-		IATUIRenderer *uir,
+		IATDeviceIndicatorManager *indicators,
 		ATScheduler *sched,
 		ATCPUHookManager *hookmgr,
-		IATDeviceManager *devicemgr
+		IATDeviceManager *devicemgr,
+		ATFlashType flashType
 	)
 {
 	mpMemory = (uint8 *)memory;
 	mpMMU = mmu;
-	mpUIRenderer = uir;
+	mpIndicators = indicators;
 	mpPBIManager = pbi;
 	mpMemMan = memman;
 	mpHookMgr = hookmgr;
@@ -77,14 +79,7 @@ void ATUltimate1MBEmulator::Init(
 		[this](IATDeviceStorageManager&) { SaveNVRAM(); }
 	);
 
-	if (g_ATOptions.mU1MBFlashChip == "BM29F040")
-		mFlashEmu.Init(mFirmware, kATFlashType_BM29F040, sched);
-	else if (g_ATOptions.mU1MBFlashChip == "Am29F040B")
-		mFlashEmu.Init(mFirmware, kATFlashType_Am29F040B, sched);
-	else if (g_ATOptions.mU1MBFlashChip == "SST39SF040")
-		mFlashEmu.Init(mFirmware, kATFlashType_SST39SF040, sched);
-	else
-		mFlashEmu.Init(mFirmware, kATFlashType_A29040, sched);
+	mFlashEmu.Init(mFirmware, flashType, sched);
 
 	mCurrentPBIID = 0;
 
@@ -129,7 +124,7 @@ void ATUltimate1MBEmulator::Init(
 	handlers.mbPassAnticReads = false;
 	handlers.mbPassReads = false;
 	handlers.mbPassWrites = false;
-	handlers.mpDebugReadHandler = ReadByteOSFlash;
+	handlers.mpDebugReadHandler = DebugReadByteOSFlash;
 	handlers.mpReadHandler = ReadByteOSFlash;
 	handlers.mpWriteHandler = WriteByteOSFlash;
 
@@ -167,6 +162,7 @@ void ATUltimate1MBEmulator::Init(
 	mStereoEnableOutput.Connect(mpSystemController->GetStereoEnableSignal());
 	mCovoxEnableOutput.SetValue(true);
 	mCovoxEnableOutput.Connect(mpSystemController->GetCovoxEnableSignal());
+	mpCartridgePort->EnablePassThrough(mCartId, mbExternalCartEnabledRD5, mbExternalCartEnabledRD4, true);
 }
 
 void ATUltimate1MBEmulator::Shutdown() {
@@ -177,6 +173,13 @@ void ATUltimate1MBEmulator::Shutdown() {
 		// must happen before we clear the layers
 		mpMMU->RemoveROMMappingHook(&mROMChangeMappingFn);
 	}
+	if (mpPBIManager) {
+		if (mCurrentPBIID > 0)
+			mpPBIManager->RemoveDevice(this);
+		mCurrentPBIID = 0;
+		mpPBIManager = nullptr;
+	}
+	mbPBISelected = false;
 
 	if (mpMemMan) {
 		for(ATMemoryLayer **layerPtr : {
@@ -192,8 +195,7 @@ void ATUltimate1MBEmulator::Shutdown() {
 			&mpMemLayerBASICGameFlash,
 			&mpMemLayerSelfTestFlash,
 		}) {
-			mpMemMan->DeleteLayer(*layerPtr);
-			*layerPtr = nullptr;
+			mpMemMan->DeleteLayerPtr(layerPtr);
 		}
 
 		mpMemMan = nullptr;
@@ -201,16 +203,7 @@ void ATUltimate1MBEmulator::Shutdown() {
 
 	mRTCStorage.Shutdown();
 
-	if (mpPBIManager) {
-		if (mCurrentPBIID >= 0) {
-			mpPBIManager->RemoveDevice(this);
-			mCurrentPBIID = -1;
-		}
-
-		mpPBIManager = nullptr;
-	}
-
-	mpUIRenderer = nullptr;
+	mpIndicators = nullptr;
 
 	if (mpMMU) {
 		mpMMU->ClearModeOverrides();
@@ -218,7 +211,9 @@ void ATUltimate1MBEmulator::Shutdown() {
 	}
 
 	if (mpCartridgePort) {
-		mpCartridgePort->RemoveCartridge(mCartId, this);
+		if (mCartId)
+			mpCartridgePort->RemoveCartridge(mCartId, this);
+		mCartId = 0;
 		mpCartridgePort = nullptr;
 	}
 
@@ -301,6 +296,8 @@ void ATUltimate1MBEmulator::ColdReset() {
 	mFlashEmu.ColdReset();
 
 	mColdFlag = 0x80;		// ONLY set by cold reset, not warm reset.
+	if (!mpMemMan)
+		return;
 
 	// The SDX module is enabled on warm reset, but the cart enables and bank
 	// are only affected by cold reset.
@@ -327,6 +324,8 @@ void ATUltimate1MBEmulator::ColdReset() {
 
 void ATUltimate1MBEmulator::WarmReset() {
 	mClockEmu.ColdReset();
+	if (!mpMemMan)
+		return;
 
 	mMemoryMode = 3;
 	UpdateMemoryMode();
@@ -408,6 +407,8 @@ public:
 	uint8 mUPBI = 0;
 	uint8 mCOLDF = 0;
 	uint8 mSDXCTL = 0;
+	uint8 mPBIBank = 0;
+	uint32 mVersion = 0;
 };
 
 template<ATExchanger T>
@@ -417,12 +418,14 @@ void ATSaveStateUltimate1MB::Exchange(T& ex) {
 	ex.Transfer("upbi", &mUPBI);
 	ex.Transfer("coldf", &mCOLDF);
 	ex.Transfer("sdxctl", &mSDXCTL);
+	ex.Transfer("pbi_bank", &mPBIBank);
+	ex.Transfer("version", &mVersion);
 }
 
 void ATUltimate1MBEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
 	if (!state) {
-		const ATSaveStateUltimate1MB defaultState;
-		return LoadState(&defaultState, ctx);
+		ColdReset();
+		return;
 	}
 
 	// Unpack architectural register state.
@@ -432,12 +435,16 @@ void ATUltimate1MBEmulator::LoadState(const IATObjectState *state, ATSnapshotCon
 	// bypass config lock here.
 
 	const ATSaveStateUltimate1MB& u1state = atser_cast<const ATSaveStateUltimate1MB&>(*state);
+	if (u1state.mVersion > 1)
+		throw ATInvalidSaveStateException();
+	// Legacy files conflated SDX/module enable and inverted cart pass-through.
+	// Their missing module and default-ID PBI enable fields cannot be recovered.
 
 	mMemoryMode = u1state.mUCTL & 3;
 	UpdateMemoryMode();
 
 	SetKernelBank((u1state.mUCTL >> 2) & 3);
-	SetSDXEnabled((u1state.mUCTL & 0x10) == 0);
+	SetSDXModuleEnabled(!u1state.mVersion || (u1state.mUCTL & 0x10) == 0);
 	SetIORAMEnabled((u1state.mUCTL & 0x40) != 0);
 	mbControlLocked = (u1state.mUCTL & 0x80) != 0;
 
@@ -445,12 +452,14 @@ void ATUltimate1MBEmulator::LoadState(const IATObjectState *state, ATSnapshotCon
 	mCovoxEnableOutput.SetValue((u1state.mUAUX & 0x02) != 0);
 
 	SetUAUX(u1state.mUAUX);
-	SetUPBI(u1state.mUPBI);
+	const uint8 upbi = u1state.mUPBI | (!u1state.mVersion && (u1state.mUPBI & 3) ? 4 : 0);
+	SetUPBI(upbi);
 
 	mColdFlag = u1state.mCOLDF & 0x80;
 
 	// update SDX bank and cart enables - must be after control lock is loaded
-	SetSDXCTL(u1state.mSDXCTL);
+	const uint8 sdxctl = u1state.mSDXCTL ^ (!u1state.mVersion && (u1state.mSDXCTL & 0x80) ? 0x40 : 0);
+	SetSDXCTL(sdxctl);
 
 	// update PBI control layer state as it is sensitive to config lock
 	mpMemMan->EnableLayer(mpLayerPBIControl, !mbControlLocked || mbPBISelected);
@@ -459,17 +468,20 @@ void ATUltimate1MBEmulator::LoadState(const IATObjectState *state, ATSnapshotCon
 	UpdateKernelBank();
 	UpdatePBIDevice();
 	UpdateHooks();
+	SetPBIBank(u1state.mPBIBank & 3);
 
 	mpSystemController->OnU1MBConfigPreLocked(!mbControlLocked);
 }
 
 vdrefptr<IATObjectState> ATUltimate1MBEmulator::SaveState(ATSnapshotContext& ctx) const {
 	vdrefptr state { new ATSaveStateUltimate1MB };
+	state->mVersion = 1;
+	state->mPBIBank = mPBIBank;
 
 	// reconstruct architectural register state
 	state->mUCTL += mMemoryMode;
 	state->mUCTL += mKernelBank << 2;
-	state->mUCTL += mbSDXEnabled ? 0x00 : 0x10;
+	state->mUCTL += mbSDXModuleEnabled ? 0x00 : 0x10;
 	state->mUCTL += mbIORAMEnabled ? 0x40 : 0x00;
 	state->mUCTL += mbControlLocked ? 0x80 : 0x00;
 
@@ -485,6 +497,7 @@ vdrefptr<IATObjectState> ATUltimate1MBEmulator::SaveState(ATSnapshotContext& ctx
 	state->mUAUX += mbFlashWriteEnabled ? 0x00 : 0x80;
 
 	if (mbPBIEnabled) {
+		state->mUPBI |= 0x04;
 		switch(mSelectedPBIID) {
 			case 0x01:
 			default:
@@ -514,13 +527,19 @@ vdrefptr<IATObjectState> ATUltimate1MBEmulator::SaveState(ATSnapshotContext& ctx
 	state->mSDXCTL = (mCartBankOffset >> 13) & 0x3F;
 
 	if (!mbSDXEnabled) {
-		if (!mbExternalCartEnabled)
+		if (mbExternalCartEnabled)
 			state->mSDXCTL += 0x80;
 		else
 			state->mSDXCTL += 0xC0;
 	}
 
 	return state;
+}
+
+void ATUltimate1MBEmulator::GetSnapshotStatus(ATSnapshotStatus& status) const {
+	// Flash contents, RTC NVRAM and active serial/flash transactions are external
+	// to this architectural-register snapshot.
+	status.mbPartialAccuracy = true;
 }
 
 void ATUltimate1MBEmulator::InitCartridge(IATDeviceCartridgePort *cartPort) {
@@ -678,11 +697,11 @@ void ATUltimate1MBEmulator::UpdateHooks() {
 		}
 	}
 					
-	if (validOS)
-		mpHookMgr->EnableOSHooks(validOS);
+	mpHookMgr->EnableOSHooks(validOS);
 }
 
 void ATUltimate1MBEmulator::SetPBIBank(uint8 bank) {
+	mPBIBank = bank;
 	if (mpLayerPBIFirmware)
 		mpMemMan->SetLayerMemory(mpLayerPBIFirmware, mFirmware + 0x59800 + ((uint32)bank << 13));
 }
@@ -832,8 +851,8 @@ bool ATUltimate1MBEmulator::WriteByteFlash(void *thisptr0, uint32 addr, uint8 va
 
 	if (thisptr->mFlashEmu.WriteByte(thisptr->mCartBankOffset + (addr - 0xA000), value)) {
 		// check for write activity
-		if (thisptr->mFlashEmu.CheckForWriteActivity())
-			thisptr->mpUIRenderer->SetFlashWriteActivity();
+		if (thisptr->mFlashEmu.CheckForWriteActivity() && thisptr->mpIndicators)
+			thisptr->mpIndicators->SetFlashWriteActivity();
 
 		// reconfigure banking
 		thisptr->UpdateCartLayers();
@@ -844,19 +863,33 @@ bool ATUltimate1MBEmulator::WriteByteFlash(void *thisptr0, uint32 addr, uint8 va
 }
 
 uint32 ATUltimate1MBEmulator::GetOSFlashOffset(uint32 addr) {
+	const uint32 kernelOffset = (uint32)(GetKernelBase() - mFirmware);
 	if (addr < 0x5800) {
 		// self-test kernel ROM
-		return 0x70000 + ((uint32)mKernelBank << 14) + (addr - 0x4000);
+		return kernelOffset + (addr - 0x4000);
 	} else if (addr < 0xC000) {
 		// BASIC or Game ROM (BASIC has priority)
+		if (!mbControlLocked)
+			return mCartBankOffset + (addr - 0xA000);
+
 		if (mpMMU->IsBASICROMEnabled())
 			return 0x60000 + ((uint32)mBasicBank << 13) + (addr - 0xA000);
 		else
 			return 0x68000 + ((uint32)mGameBank << 13) + (addr - 0xA000);
 	} else {
 		// lower/upper kernel ROM
-		return 0x70000 + ((uint32)mKernelBank << 14) + (addr - 0xC000);
+		return kernelOffset + (addr - 0xC000);
 	}
+}
+
+sint32 ATUltimate1MBEmulator::DebugReadByteOSFlash(void *thisptr0, uint32 addr) {
+	auto *thisptr = static_cast<ATUltimate1MBEmulator *>(thisptr0);
+	uint8 value;
+	if (thisptr->mFlashEmu.DebugReadByte(thisptr->GetOSFlashOffset(addr), value)) {
+		thisptr->UpdateCartLayers();
+		thisptr->UpdateFlashShadows();
+	}
+	return value;
 }
 
 sint32 ATUltimate1MBEmulator::ReadByteOSFlash(void *thisptr0, uint32 addr) {
@@ -878,8 +911,8 @@ bool ATUltimate1MBEmulator::WriteByteOSFlash(void *thisptr0, uint32 addr, uint8 
 
 	if (thisptr->mFlashEmu.WriteByte(flashOffset, value)) {
 		// check for write activity
-		if (thisptr->mFlashEmu.CheckForWriteActivity())
-			thisptr->mpUIRenderer->SetFlashWriteActivity();
+		if (thisptr->mFlashEmu.CheckForWriteActivity() && thisptr->mpIndicators)
+			thisptr->mpIndicators->SetFlashWriteActivity();
 
 		// reconfigure banking
 		thisptr->UpdateCartLayers();

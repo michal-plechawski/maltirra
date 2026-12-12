@@ -487,7 +487,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uivideorecording.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\ultimate1mb.cpp">
+    <ClCompile Include="source\ultimate1mb.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\vbxe.cpp">
@@ -1482,7 +1482,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\ultimate1mb.h">
+    <ClInclude Include="h\ultimate1mb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\vbxe.h">
