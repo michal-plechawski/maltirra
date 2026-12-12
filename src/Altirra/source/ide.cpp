@@ -21,22 +21,18 @@
 #include <vd2/system/hash.h>
 #include <vd2/system/math.h>
 #include <vd2/system/strutil.h>
+#include <at/atcore/blockdevice.h>
+#include <at/atcore/deviceindicators.h>
+#include <at/atcore/logging.h>
+#include <at/atcore/savestate.h>
 #include <at/atcore/devicesnapshot.h>
 #include <at/atcore/snapshotimpl.h>
 #include <at/atcore/scheduler.h>
 #include "ide.h"
-#include "idephysdisk.h"
-#include "iderawimage.h"
-#include "idevhdimage.h"
-#include "console.h"
-#include "uirender.h"
-#include "simulator.h"
-#include "debuggerlog.h"
+#include "consoletext.h"
 
-ATDebuggerLogChannel g_ATLCIDE(false, false, "IDE", "IDE activity");
-ATDebuggerLogChannel g_ATLCIDEError(false, false, "IDEERROR", "IDE interface errors");
-
-extern ATSimulator g_sim;
+ATLogChannel g_ATLCIDE(false, false, "IDE", "IDE activity");
+ATLogChannel g_ATLCIDEError(false, false, "IDEERROR", "IDE interface errors");
 
 namespace {
 	enum {
@@ -73,20 +69,7 @@ struct ATIDEEmulator::DecodedCHS {
 	char buf[64];
 };
 
-ATIDEEmulator::ATIDEEmulator()
-	: mpDisk(NULL)
-{
-	mbHardwareReset = false;
-	mbSoftwareReset = false;
-	mTransferLength = 0;
-	mTransferIndex = 0;
-	mSectorCount = 0;
-	mMaxSectorTransferCount = 256;
-	mSectorsPerTrack = 0;
-	mHeadCount = 0;
-	mCylinderCount = 0;
-	mIODelaySetting = 0;
-
+ATIDEEmulator::ATIDEEmulator() {
 	mTransferBuffer.resize(512 * mMaxSectorTransferCount);
 
 	ColdReset();
@@ -173,8 +156,12 @@ void ATIDEEmulator::OpenImage(IATBlockDevice *dev) {
 
 void ATIDEEmulator::CloseImage() {
 	mFlushTimer.Stop();
+	if (mbFlushPending) TimerCallback();
+	mbFlushPending = false;
 
 	vdsaferelease <<= mpDisk;
+	mbWriteEnabled = false;
+	mbFastDevice = false;
 
 	mSectorCount = 0;
 	mCylinderCount = 0;
@@ -368,7 +355,6 @@ void ATIDEEmulator::WriteByte(uint8 address, uint8 value) {
 
 			if (mRFile.mStatus & kATIDEStatus_BSY) {
 				g_ATLCIDEError("IDE: Attempted write of $%02x to register file index $%02x while drive is busy.\n", value, idx);
-//				g_sim.PostInterruptingEvent(kATSimEvent_VerifierFailure);
 			} else {
 				// bits 7 and 5 in the drive/head register are always 1
 				if (idx == 6)
@@ -460,6 +446,7 @@ void ATIDEEmulator::DebugWriteSector(uint32 lba, const void *dst, uint32 len) {
 		throw MyError("The disk image is write protected.");
 
 	mpDisk->WriteSectors(dst, lba, 1);
+	ScheduleLazyFlush();
 }
 
 class ATSaveStateIDE final : public ATSnapExchangeObject<ATSaveStateIDE, "ATSaveStateIDE"> {
@@ -471,6 +458,14 @@ public:
 	bool mbArchSoftReset = false;
 	bool mbInt8BitXfers = false;
 	uint8 mIntSectorsPerBlock = 0;
+	uint32 mFullStateVersion = 0;
+	bool mbArchHardReset = false;
+	uint8 mFeatures = 0, mCommand = 0, mCommandState = 0;
+	uint32 mCommandDelay = 0;
+	uint32 mCurrentCylinders = 0, mCurrentHeads = 0, mCurrentSectors = 0;
+	uint32 mTransferIndex = 0, mTransferLength = 0, mTransferLBA = 0, mTransferSectors = 0;
+	bool mbTransferAsWrites = false, mbWriteInProgress = false, mbFlushPending = false;
+	vdrefptr<ATSaveStateMemoryBuffer> mpTransferBuffer;
 };
 
 template<ATExchanger T>
@@ -480,22 +475,64 @@ void ATSaveStateIDE::Exchange(T& ex) {
 
 	ex.Transfer("int_8bit_xfers", &mbInt8BitXfers);
 	ex.Transfer("int_sectors_per_block", &mIntSectorsPerBlock);
+	ex.Transfer("full_state_version", &mFullStateVersion);
+	ex.Transfer("arch_hard_reset", &mbArchHardReset);
+	ex.Transfer("features", &mFeatures);
+	ex.Transfer("command", &mCommand);
+	ex.Transfer("command_state", &mCommandState);
+	ex.Transfer("command_delay", &mCommandDelay);
+	ex.Transfer("current_cylinders", &mCurrentCylinders);
+	ex.Transfer("current_heads", &mCurrentHeads);
+	ex.Transfer("current_sectors", &mCurrentSectors);
+	ex.Transfer("transfer_index", &mTransferIndex);
+	ex.Transfer("transfer_length", &mTransferLength);
+	ex.Transfer("transfer_lba", &mTransferLBA);
+	ex.Transfer("transfer_sectors", &mTransferSectors);
+	ex.Transfer("transfer_as_writes", &mbTransferAsWrites);
+	ex.Transfer("write_in_progress", &mbWriteInProgress);
+	ex.Transfer("flush_pending", &mbFlushPending);
+	ex.Transfer("transfer_buffer", &mpTransferBuffer);
 }
 
 void ATIDEEmulator::GetSnapshotStatus(ATSnapshotStatus& status) const {
-	if (mActiveCommandState) {
+	if (mActiveCommandState || mTransferIndex < mTransferLength) {
 		status.mbInDiskTransfer = true;
 		status.mbPartialAccuracy = true;
 	}
 }
 
 void ATIDEEmulator::LoadState(const IATObjectState *state) {
-	ResetDevice();
-
-	if (!state)
+	if (!state) {
+		ColdReset();
 		return;
+	}
 
 	const auto& idestate = atser_cast<const ATSaveStateIDE&>(*state);
+	if (idestate.mFullStateVersion > 1) throw ATInvalidSaveStateException();
+	if (idestate.mFullStateVersion) {
+		const uint8 cmd = idestate.mCommand;
+		const bool write = cmd == 0x30 || cmd == 0x31 || cmd == 0xC5;
+		const bool known = (cmd >= 0x10 && cmd <= 0x1F) || cmd == 0x20 || cmd == 0x21 || write
+			|| cmd == 0x40 || cmd == 0x41 || (cmd >= 0x70 && cmd <= 0x7F)
+			|| cmd == 0x90 || cmd == 0x91 || cmd == 0xC4 || cmd == 0xC6 || cmd == 0xEC || cmd == 0xEF;
+		if ((cmd && !known) || (idestate.mCommandState && !cmd)
+			|| idestate.mCommandState > (write ? 4 : 2) || idestate.mCommandDelay > 100000
+			|| idestate.mTransferIndex > idestate.mTransferLength || idestate.mTransferLength > mTransferBuffer.size()
+			|| idestate.mTransferSectors > mMaxSectorTransferCount
+			|| (!idestate.mbInt8BitXfers && ((idestate.mTransferIndex | idestate.mTransferLength) & 1))
+			|| (idestate.mCommandState && (!mpScheduler || !mpDisk))
+			|| (idestate.mTransferLength && (!mpDisk || !idestate.mpTransferBuffer
+				|| idestate.mpTransferBuffer->GetReadBuffer().size() != idestate.mTransferLength))
+			|| ((idestate.mbArchHardReset || idestate.mbArchSoftReset) && (idestate.mCommandState || idestate.mTransferLength))
+			|| idestate.mCurrentCylinders > 65535 || idestate.mCurrentHeads > 16 || idestate.mCurrentSectors > 255
+			|| (mpDisk && (!idestate.mCurrentHeads || !idestate.mCurrentSectors))
+			|| (write && idestate.mCommandState == 3 && (idestate.mTransferLBA >= mSectorCount
+				|| !idestate.mbTransferAsWrites || !idestate.mTransferSectors
+				|| idestate.mTransferLength != idestate.mTransferSectors * 512
+				|| idestate.mTransferSectors > mSectorCount - idestate.mTransferLBA)))
+			throw ATInvalidSaveStateException();
+	}
+	ResetDevice();
 
 	memcpy(mRegisters, idestate.mArchReg, sizeof(mRegisters));
 
@@ -509,7 +546,28 @@ void ATIDEEmulator::LoadState(const IATObjectState *state) {
 		mSectorsPerBlock = 32;
 
 	mbSoftwareReset = idestate.mbArchSoftReset;
-
+	mbHardwareReset = idestate.mbArchHardReset;
+	if (!idestate.mFullStateVersion) {
+		// Old snapshots contain no pending command/buffer. Keep their idle
+		// architectural state without advertising an unresumable BSY/DRQ.
+		mRFile.mStatus &= ~(kATIDEStatus_BSY | kATIDEStatus_DRQ);
+		return;
+	}
+	mFeatures = idestate.mFeatures;
+	mCurrentCylinderCount = idestate.mCurrentCylinders;
+	mCurrentHeadCount = idestate.mCurrentHeads;
+	mCurrentSectorsPerTrack = idestate.mCurrentSectors;
+	mActiveCommand = idestate.mCommand;
+	mActiveCommandState = idestate.mCommandState;
+	mActiveCommandNextTime = (mpScheduler ? ATSCHEDULER_GETTIME(mpScheduler) : 0) + idestate.mCommandDelay;
+	mTransferIndex = idestate.mTransferIndex;
+	mTransferLength = idestate.mTransferLength;
+	mTransferLBA = idestate.mTransferLBA;
+	mTransferSectorCount = idestate.mTransferSectors;
+	mbTransferAsWrites = idestate.mbTransferAsWrites;
+	mbWriteInProgress = idestate.mbWriteInProgress;
+	if (mTransferLength) memcpy(mTransferBuffer.data(), idestate.mpTransferBuffer->GetReadBuffer().data(), mTransferLength);
+	if (idestate.mbFlushPending) ScheduleLazyFlush();
 }
 
 vdrefptr<IATObjectState> ATIDEEmulator::SaveState() const {
@@ -521,6 +579,30 @@ vdrefptr<IATObjectState> ATIDEEmulator::SaveState() const {
 	state->mbInt8BitXfers = !mbTransfer16Bit;
 	state->mIntSectorsPerBlock = mSectorsPerBlock;
 	state->mbArchSoftReset = mbSoftwareReset;
+	state->mFullStateVersion = 1;
+	state->mbArchHardReset = mbHardwareReset;
+	state->mFeatures = mFeatures;
+	state->mCommand = mActiveCommand;
+	state->mCommandState = mActiveCommandState;
+	if (mActiveCommandState && mpScheduler) {
+		const sint32 delay = sint32(mActiveCommandNextTime - ATSCHEDULER_GETTIME(mpScheduler));
+		state->mCommandDelay = delay > 0 ? uint32(delay) : 0;
+	}
+	state->mCurrentCylinders = mCurrentCylinderCount;
+	state->mCurrentHeads = mCurrentHeadCount;
+	state->mCurrentSectors = mCurrentSectorsPerTrack;
+	state->mTransferIndex = mTransferIndex;
+	state->mTransferLength = mTransferLength;
+	state->mTransferLBA = mTransferLBA;
+	state->mTransferSectors = mTransferSectorCount;
+	state->mbTransferAsWrites = mbTransferAsWrites;
+	state->mbWriteInProgress = mbWriteInProgress;
+	state->mbFlushPending = mbFlushPending;
+	if (mTransferLength) {
+		state->mpTransferBuffer = new ATSaveStateMemoryBuffer;
+		state->mpTransferBuffer->mpDirectName = L"ide-transfer.bin";
+		state->mpTransferBuffer->GetWriteBuffer().assign(mTransferBuffer.begin(), mTransferBuffer.begin() + mTransferLength);
+	}
 
 	return state;
 }
@@ -529,6 +611,7 @@ void ATIDEEmulator::TimerCallback() {
 	if (mpDisk) {
 		try {
 			mpDisk->Flush();
+			mbFlushPending = false;
 		} catch(const VDException& e) {
 			g_ATLCIDEError("IDE: I/O ERROR ON DELAYED FLUSH: %ls\n", e.wc_str());
 		}
@@ -539,6 +622,8 @@ void ATIDEEmulator::ResetDevice() {
 	mActiveCommand = 0;
 	mActiveCommandNextTime = 0;
 	mActiveCommandState = 0;
+	mTransferIndex = mTransferLength = mTransferSectorCount = mTransferLBA = 0;
+	mbTransferAsWrites = false;
 
 	// ATA-1 8.1 Reset Response / ATA-4 9.1 Signature and persistence
 	mRFile.mData			= 0x00;
@@ -626,7 +711,7 @@ void ATIDEEmulator::UpdateStatus() {
 
 						g_ATLCIDE("IDE: Reading %u sectors starting at LBA %u (CHS %s).\n", nsecs, lba, DecodeCHS(lba).c_str());
 
-						mpUIRenderer->SetIDEActivity(false, lba);
+						if (mpUIRenderer) mpUIRenderer->SetIDEActivity(false, lba);
 
 						if (lba >= mSectorCount || mSectorCount - lba < nsecs || nsecs > mMaxSectorTransferCount) {
 							mRFile.mStatus |= kATIDEStatus_ERR;
@@ -692,11 +777,12 @@ void ATIDEEmulator::UpdateStatus() {
 						if (!mbWriteEnabled) {
 							g_ATLCIDEError("IDE: Write blocked due to read-only status.\n");
 							AbortCommand(0);
+							return;
 						}
 
-						mpUIRenderer->SetIDEActivity(true, lba);
+						if (mpUIRenderer) mpUIRenderer->SetIDEActivity(true, lba);
 
-						if (lba >= mSectorCount || mSectorCount - lba < nsecs || nsecs >= mMaxSectorTransferCount) {
+						if (lba >= mSectorCount || mSectorCount - lba < nsecs || nsecs > mMaxSectorTransferCount) {
 							ATConsoleWrite("IDE: Returning error due to invalid command parameters.\n");
 							mRFile.mStatus |= kATIDEStatus_ERR;
 							CompleteCommand();
@@ -714,6 +800,12 @@ void ATIDEEmulator::UpdateStatus() {
 				case 3:
 					if (mTransferIndex < mTransferLength)
 						break;
+					// The attached host medium can be read-only after restoring a
+					// buffered write made with a different host configuration.
+					if (!mbWriteEnabled) {
+						AbortCommand(0);
+						return;
+					}
 
 					try {
 						mpDisk->WriteSectors(mTransferBuffer.data(), mTransferLBA, mTransferSectorCount);
@@ -772,9 +864,9 @@ void ATIDEEmulator::UpdateStatus() {
 
 						g_ATLCIDE("IDE: Verifying %u sectors starting at LBA %u (CHS %s).\n", nsecs, lba, DecodeCHS(lba).c_str());
 
-						mpUIRenderer->SetIDEActivity(false, lba);
+						if (mpUIRenderer) mpUIRenderer->SetIDEActivity(false, lba);
 
-						if (lba >= mSectorCount || mSectorCount - lba < nsecs || nsecs >= mMaxSectorTransferCount)
+						if (lba >= mSectorCount || mSectorCount - lba < nsecs || nsecs > mMaxSectorTransferCount)
 							mRFile.mStatus |= kATIDEStatus_ERR;
 
 						CompleteCommand();
@@ -985,8 +1077,8 @@ void ATIDEEmulator::UpdateStatus() {
 						dst[55*2+0] = (uint8)(mCurrentHeadCount     );
 
 						// word 56: number of current logical sectors per track
-						dst[55*2+1] = (uint8)(mCurrentSectorsPerTrack >> 8);
-						dst[55*2+0] = (uint8)(mCurrentSectorsPerTrack     );
+						dst[56*2+1] = (uint8)(mCurrentSectorsPerTrack >> 8);
+						dst[56*2+0] = (uint8)(mCurrentSectorsPerTrack     );
 
 						// words 57-58: current capacity in sectors
 						VDWriteUnalignedLEU32(&dst[57*2], mCurrentCylinderCount * mCurrentHeadCount * mCurrentSectorsPerTrack);
@@ -1130,6 +1222,9 @@ void ATIDEEmulator::UpdateStatus() {
 }
 
 void ATIDEEmulator::StartCommand(uint8 cmd) {
+	if (!mpScheduler) return;
+	mTransferIndex = mTransferLength = mTransferSectorCount = mTransferLBA = 0;
+	mbTransferAsWrites = false;
 	mRFile.mStatus &= ~kATIDEStatus_ERR;
 
 	// BOGUS: This is unfortunately necessary to get FDISK.BAS to work, but it shouldn't
@@ -1177,6 +1272,7 @@ void ATIDEEmulator::CompleteCommand() {
 	mActiveCommand = 0;
 	mActiveCommandState = 0;
 	mbWriteInProgress = false;
+	mTransferIndex = mTransferLength = 0;
 }
 
 void ATIDEEmulator::AbortCommand(uint8 error) {
@@ -1187,6 +1283,7 @@ void ATIDEEmulator::AbortCommand(uint8 error) {
 	mActiveCommand = 0;
 	mActiveCommandState = 0;
 	mbWriteInProgress = false;
+	mTransferIndex = mTransferLength = 0;
 }
 
 bool ATIDEEmulator::ReadLBA(uint32& lba) {
@@ -1209,7 +1306,7 @@ bool ATIDEEmulator::ReadLBA(uint32& lba) {
 		uint32 sector = mRFile.mSectorNumber;
 		uint32 cylinder = ((uint32)mRFile.mCylinderHigh << 8) + mRFile.mCylinderLow;
 
-		if (!sector || sector > mCurrentSectorsPerTrack) {
+		if (!sector || sector > mCurrentSectorsPerTrack || head >= mCurrentHeadCount) {
 			g_ATLCIDEError("IDE: Invalid CHS %u/%u/%u (bad sector number)\n", cylinder, head, sector);
 			return false;
 		}
@@ -1294,5 +1391,6 @@ ATIDEEmulator::DecodedCHS ATIDEEmulator::DecodeCHS(uint32 lba) {
 }
 
 void ATIDEEmulator::ScheduleLazyFlush() {
+	mbFlushPending = true;
 	mFlushTimer.SetOneShot(this, 3000);
 }

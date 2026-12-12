@@ -2,10 +2,12 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <at/attest/portabletest.h>
 #include <vd2/system/cpuaccel.h>
 
 void ATPortableTestPumpMessages() {
+	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.001, true);
 }
 
 int main(int argc, char **argv) {

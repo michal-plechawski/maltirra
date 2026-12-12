@@ -405,6 +405,46 @@ bool ATTestEmulationVIATimer1(ATPortableTestContext& context);
 bool ATTestEmulationACIA6551Reset(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraMIOInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraIDEGeometry(ATPortableTestContext& context);
+bool ATTestAltirraIDEIdentify(ATPortableTestContext& context);
+bool ATTestAltirraIDEIdentifyStrings(ATPortableTestContext& context);
+bool ATTestAltirraIDEGeometryLarge(ATPortableTestContext& context);
+bool ATTestAltirraIDEResetSignature(ATPortableTestContext& context);
+bool ATTestAltirraIDEHardwareReset(ATPortableTestContext& context);
+bool ATTestAltirraIDESoftwareReset(ATPortableTestContext& context);
+bool ATTestAltirraIDEBusyRegisters(ATPortableTestContext& context);
+bool ATTestAltirraIDEReadTiming(ATPortableTestContext& context);
+bool ATTestAltirraIDEMasterSlave(ATPortableTestContext& context);
+bool ATTestAltirraIDEDataPeek(ATPortableTestContext& context);
+bool ATTestAltirraIDEClose(ATPortableTestContext& context);
+bool ATTestAltirraIDENoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraIDEUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraIDEReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraIDECount256(ATPortableTestContext& context);
+bool ATTestAltirraIDEMultiSector(ATPortableTestContext& context);
+bool ATTestAltirraIDEReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraIDEOutOfRange(ATPortableTestContext& context);
+bool ATTestAltirraIDEReadFailure(ATPortableTestContext& context);
+bool ATTestAltirraIDEWriteFailure(ATPortableTestContext& context);
+bool ATTestAltirraIDECHS(ATPortableTestContext& context);
+bool ATTestAltirraIDECHSInvalid(ATPortableTestContext& context);
+bool ATTestAltirraIDEMultipleMode(ATPortableTestContext& context);
+bool ATTestAltirraIDEFeatures(ATPortableTestContext& context);
+bool ATTestAltirraIDEDiagnostics(ATPortableTestContext& context);
+bool ATTestAltirraIDEDebugSectors(ATPortableTestContext& context);
+bool ATTestAltirraIDEFlushTimer(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotRegisters(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotGeometry(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotReadBuffer(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotWriteBuffer(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotMalformed(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotReadBusy(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotWriteBusy(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotStatus(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotSoftReset(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotHardwareReset(ATPortableTestContext& context);
+bool ATTestAltirraIDESnapshotNull(ATPortableTestContext& context);
 bool ATTestAltirraMIOSettings(ATPortableTestContext& context);
 bool ATTestAltirraMIOMappedRanges(ATPortableTestContext& context);
 bool ATTestAltirraMIOFirmwareBanks(ATPortableTestContext& context);
@@ -1532,6 +1572,46 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Emulation_ACIA6551Reset", ATTestEmulationACIA6551Reset },
 		{ "Altirra_BlackBoxInterfaces", ATTestAltirraBlackBoxInterfaces },
 		{ "Altirra_MIOInterfaces", ATTestAltirraMIOInterfaces },
+		{ "Altirra_IDEGeometry", ATTestAltirraIDEGeometry },
+		{ "Altirra_IDEIdentify", ATTestAltirraIDEIdentify },
+		{ "Altirra_IDEIdentifyStrings", ATTestAltirraIDEIdentifyStrings },
+		{ "Altirra_IDEGeometryLarge", ATTestAltirraIDEGeometryLarge },
+		{ "Altirra_IDEResetSignature", ATTestAltirraIDEResetSignature },
+		{ "Altirra_IDEHardwareReset", ATTestAltirraIDEHardwareReset },
+		{ "Altirra_IDESoftwareReset", ATTestAltirraIDESoftwareReset },
+		{ "Altirra_IDEBusyRegisters", ATTestAltirraIDEBusyRegisters },
+		{ "Altirra_IDEReadTiming", ATTestAltirraIDEReadTiming },
+		{ "Altirra_IDEMasterSlave", ATTestAltirraIDEMasterSlave },
+		{ "Altirra_IDEDataPeek", ATTestAltirraIDEDataPeek },
+		{ "Altirra_IDEClose", ATTestAltirraIDEClose },
+		{ "Altirra_IDENoIndicators", ATTestAltirraIDENoIndicators },
+		{ "Altirra_IDEUninitialized", ATTestAltirraIDEUninitialized },
+		{ "Altirra_IDEReadWrite", ATTestAltirraIDEReadWrite },
+		{ "Altirra_IDECount256", ATTestAltirraIDECount256 },
+		{ "Altirra_IDEMultiSector", ATTestAltirraIDEMultiSector },
+		{ "Altirra_IDEReadOnly", ATTestAltirraIDEReadOnly },
+		{ "Altirra_IDEOutOfRange", ATTestAltirraIDEOutOfRange },
+		{ "Altirra_IDEReadFailure", ATTestAltirraIDEReadFailure },
+		{ "Altirra_IDEWriteFailure", ATTestAltirraIDEWriteFailure },
+		{ "Altirra_IDECHS", ATTestAltirraIDECHS },
+		{ "Altirra_IDECHSInvalid", ATTestAltirraIDECHSInvalid },
+		{ "Altirra_IDEMultipleMode", ATTestAltirraIDEMultipleMode },
+		{ "Altirra_IDEFeatures", ATTestAltirraIDEFeatures },
+		{ "Altirra_IDEDiagnostics", ATTestAltirraIDEDiagnostics },
+		{ "Altirra_IDEDebugSectors", ATTestAltirraIDEDebugSectors },
+		{ "Altirra_IDEFlushTimer", ATTestAltirraIDEFlushTimer },
+		{ "Altirra_IDESnapshotRegisters", ATTestAltirraIDESnapshotRegisters },
+		{ "Altirra_IDESnapshotGeometry", ATTestAltirraIDESnapshotGeometry },
+		{ "Altirra_IDESnapshotReadBuffer", ATTestAltirraIDESnapshotReadBuffer },
+		{ "Altirra_IDESnapshotWriteBuffer", ATTestAltirraIDESnapshotWriteBuffer },
+		{ "Altirra_IDESnapshotReadOnly", ATTestAltirraIDESnapshotReadOnly },
+		{ "Altirra_IDESnapshotMalformed", ATTestAltirraIDESnapshotMalformed },
+		{ "Altirra_IDESnapshotReadBusy", ATTestAltirraIDESnapshotReadBusy },
+		{ "Altirra_IDESnapshotWriteBusy", ATTestAltirraIDESnapshotWriteBusy },
+		{ "Altirra_IDESnapshotStatus", ATTestAltirraIDESnapshotStatus },
+		{ "Altirra_IDESnapshotSoftReset", ATTestAltirraIDESnapshotSoftReset },
+		{ "Altirra_IDESnapshotHardwareReset", ATTestAltirraIDESnapshotHardwareReset },
+		{ "Altirra_IDESnapshotNull", ATTestAltirraIDESnapshotNull },
 		{ "Altirra_MIOSettings", ATTestAltirraMIOSettings },
 		{ "Altirra_MIOMappedRanges", ATTestAltirraMIOMappedRanges },
 		{ "Altirra_MIOFirmwareBanks", ATTestAltirraMIOFirmwareBanks },

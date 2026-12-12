@@ -232,7 +232,7 @@
     <ClCompile Include="source\hostdeviceutils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\ide.cpp">
+    <ClCompile Include="source\ide.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\idephysdisk.cpp">
@@ -1314,7 +1314,7 @@
     <ClInclude Include="h\hostdeviceutils.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\ide.h">
+    <ClInclude Include="h\ide.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\idephysdisk.h">

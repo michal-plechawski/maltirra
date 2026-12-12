@@ -435,7 +435,9 @@
     <ClCompile Include="source\hostdeviceutils.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\ide.cpp" />
+    <ClCompile Include="source\ide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\idediskdevices.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\idephysdisk.cpp" />
     <ClCompile Include="source\iderawimage.cpp">
@@ -840,7 +842,7 @@
     <ClInclude Include="h\hleutils.h" />
     <ClInclude Include="h\hostdevice.h" />
     <ClInclude Include="h\hostdeviceutils.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\ide.h" />
+    <ClInclude Include="h\ide.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\idephysdisk.h" />
     <ClInclude Include="h\iderawimage.h" />
     <ClInclude Include="h\idevhdimage.h" />

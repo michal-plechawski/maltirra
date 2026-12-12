@@ -19,7 +19,7 @@
 #define f_AT_IDE_H
 
 #include <vd2/system/vdstl.h>
-#include <vd2/system/VDString.h>
+#include <vd2/system/vdstring.h>
 #include <vd2/system/time.h>
 
 class ATScheduler;
@@ -106,7 +106,7 @@ protected:
 	void ScheduleLazyFlush();
 
 	union {
-		uint8	mRegisters[8];
+		uint8	mRegisters[8] {};
 		struct {
 			uint8 mData;
 			uint8 mErrors;
@@ -119,41 +119,42 @@ protected:
 		} mRFile;
 	};
 
-	uint8 mFeatures;
+	uint8 mFeatures = 0;
 
-	ATScheduler *mpScheduler;
-	IATDeviceIndicatorManager *mpUIRenderer;
+	ATScheduler *mpScheduler = nullptr;
+	IATDeviceIndicatorManager *mpUIRenderer = nullptr;
 
-	uint32 mMaxSectorTransferCount;
-	uint32 mSectorCount;
-	uint32 mSectorsPerTrack;
-	uint32 mHeadCount;
-	uint32 mCylinderCount;
-	uint32 mCurrentSectorsPerTrack;
-	uint32 mCurrentHeadCount;
-	uint32 mCurrentCylinderCount;
-	uint32 mSectorsPerBlock;
-	uint32 mIODelaySetting;
-	uint32 mTransferIndex;
-	uint32 mTransferLength;
-	uint32 mTransferSectorCount;
-	uint32 mTransferLBA;
-	uint32 mActiveCommandNextTime;
-	uint8 mActiveCommand;
-	uint8 mActiveCommandState;
-	bool mbTransferAsWrites;
-	bool mbTransfer16Bit;
-	bool mbWriteEnabled;
-	bool mbWriteInProgress;
-	bool mbIsSingle;
-	bool mbIsSlave;
-	bool mbFastDevice;
-	bool mbHardwareReset;
-	bool mbSoftwareReset;
+	uint32 mMaxSectorTransferCount = 256;
+	uint32 mSectorCount = 0;
+	uint32 mSectorsPerTrack = 0;
+	uint32 mHeadCount = 0;
+	uint32 mCylinderCount = 0;
+	uint32 mCurrentSectorsPerTrack = 0;
+	uint32 mCurrentHeadCount = 0;
+	uint32 mCurrentCylinderCount = 0;
+	uint32 mSectorsPerBlock = 32;
+	uint32 mIODelaySetting = 0;
+	uint32 mTransferIndex = 0;
+	uint32 mTransferLength = 0;
+	uint32 mTransferSectorCount = 0;
+	uint32 mTransferLBA = 0;
+	uint32 mActiveCommandNextTime = 0;
+	uint8 mActiveCommand = 0;
+	uint8 mActiveCommandState = 0;
+	bool mbTransferAsWrites = false;
+	bool mbTransfer16Bit = true;
+	bool mbWriteEnabled = false;
+	bool mbWriteInProgress = false;
+	bool mbIsSingle = true;
+	bool mbIsSlave = false;
+	bool mbFastDevice = false;
+	bool mbHardwareReset = false;
+	bool mbSoftwareReset = false;
+	bool mbFlushPending = false;
 
 	vdfastvector<uint8> mTransferBuffer;
 
-	IATBlockDevice *mpDisk;
+	IATBlockDevice *mpDisk = nullptr;
 
 	VDLazyTimer mFlushTimer;
 };

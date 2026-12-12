@@ -1409,3 +1409,44 @@ application assembly remain unfinished.
 All 1122 native groups pass. All 221 selected MIO, BlackBox, SCSI disk, VIA,
 ACIA and drive-service groups pass ASan and UBSan with all 736 translation
 units instrumented.
+
+The IDE task-file/PIO core (`ide.cpp`/`ide.h`) is shared. Forty portable groups
+exercise it against production file-backed VHDs, with an observable host-device
+adapter for geometry and IO failures. Tests cover register/reset signatures,
+busy register reads and ignored writes, master/slave selection, data-latch peeks,
+8-bit/16-bit transfers, single/multisector LBA and CHS reads/writes, encoded-zero
+256-sector requests, media bounds, read-only media, host IO failures, diagnostics,
+seek/recalibrate, multiple-mode settings, transfer features and debug sector IO.
+The existing polled PIO transfer model is retained; this does not add a DMA
+engine or claim full ATA command/timing conformance.
+
+IDENTIFY now reports current heads and sectors/track in separate words 55 and
+56 instead of overwriting word 55. WRITE and READ VERIFY accept the supported
+256-sector maximum, matching READ and the count-register encoding. These field
+and count contracts follow the [ATA-3 working draft, sections 5.2.11 and
+7.7.23-25](https://www.scs.stanford.edu/10wi-cs140/pintos/specs/ata-3-std.pdf).
+Rejected read-only writes stop before exposing a data transfer, and a restored
+buffered write rechecks write permission before reaching the host disk. Invalid
+CHS heads are rejected. Standalone instances initialize all state, an absent
+indicator manager is supported, reset discards the old transfer, and closing an
+image flushes pending writes before releasing it. Debug writes also schedule a
+flush. The flush timer test checks actual delivery and cancellation; the macOS
+portable runner now pumps its Core Foundation run loop through the common
+`ATPortableTestPumpMessages()` entry point.
+
+IDE ZIP snapshots now retain registers, features, CHS translation, hardware and
+software reset, multiple/8-bit modes, command phase and relative deadline,
+buffer contents and position, and write-completion status. A read or partially
+buffered write can continue after repeated restoration at another scheduler
+epoch; loading post-commit write latency does not submit the write again.
+Malformed snapshots reject inconsistent write lengths/directions, oversized
+buffers, invalid positions/geometry, excessive delays and unknown versions.
+Older snapshots without command/buffer state load without stale BSY/DRQ flags.
+Active transfers, including pending read data, continue to report partial
+snapshot accuracy because the host disk contents are external and are not
+rolled back by a snapshot. Integration with the remaining IDE devices, complete
+Atari/BASIC boot, simulator and native application assembly remain unfinished.
+
+All 1162 native groups pass. All 263 selected IDE/image, MIO, BlackBox, SCSI,
+VIA, ACIA and drive-service groups pass ASan and UBSan with all 740 translation
+units instrumented.
