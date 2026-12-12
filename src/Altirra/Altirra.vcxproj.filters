@@ -757,7 +757,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uihistoryview.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\xelcf.cpp">
+    <ClCompile Include="source\xelcf.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\tracetape.cpp">
@@ -1632,7 +1632,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uihistoryview.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\xelcf.h">
+    <ClInclude Include="h\xelcf.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\tracetape.h">

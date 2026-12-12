@@ -406,6 +406,35 @@ bool ATTestEmulationACIA6551Reset(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraMIOInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraIDEGeometry(ATPortableTestContext& context);
+bool ATTestAltirraIDESoloSlave(ATPortableTestContext& context);
+bool ATTestAltirraXELCFInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraXELCFMappedRanges(ATPortableTestContext& context);
+bool ATTestAltirraXELCFEmptyBus(ATPortableTestContext& context);
+bool ATTestAltirraXELCFChildren(ATPortableTestContext& context);
+bool ATTestAltirraXELCFOwnership(ATPortableTestContext& context);
+bool ATTestAltirraXELCFReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraXELCFMultiSector(ATPortableTestContext& context);
+bool ATTestAltirraXELCFReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraXELCFMasterSlave(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSlaveOnly(ATPortableTestContext& context);
+bool ATTestAltirraXELCFDebugPeek(ATPortableTestContext& context);
+bool ATTestAltirraXELCFResetRead(ATPortableTestContext& context);
+bool ATTestAltirraXELCFResetWrite(ATPortableTestContext& context);
+bool ATTestAltirraXELCFResetSelection(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSwapLatch(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSwapHeld(ATPortableTestContext& context);
+bool ATTestAltirraXELCFCPU(ATPortableTestContext& context);
+bool ATTestAltirraXELCFPassThrough(ATPortableTestContext& context);
+bool ATTestAltirraXELCFShutdown(ATPortableTestContext& context);
+bool ATTestAltirraXELCFUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraXELCFNoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotSelection(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotRead(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotWrite(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotBoth(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotButton(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotStatus(ATPortableTestContext& context);
+bool ATTestAltirraXELCFSnapshotNull(ATPortableTestContext& context);
 bool ATTestAltirraIDEIdentify(ATPortableTestContext& context);
 bool ATTestAltirraIDEIdentifyStrings(ATPortableTestContext& context);
 bool ATTestAltirraIDEGeometryLarge(ATPortableTestContext& context);
@@ -1573,6 +1602,35 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_BlackBoxInterfaces", ATTestAltirraBlackBoxInterfaces },
 		{ "Altirra_MIOInterfaces", ATTestAltirraMIOInterfaces },
 		{ "Altirra_IDEGeometry", ATTestAltirraIDEGeometry },
+		{ "Altirra_IDESoloSlave", ATTestAltirraIDESoloSlave },
+		{ "Altirra_XELCFInterfaces", ATTestAltirraXELCFInterfaces },
+		{ "Altirra_XELCFMappedRanges", ATTestAltirraXELCFMappedRanges },
+		{ "Altirra_XELCFEmptyBus", ATTestAltirraXELCFEmptyBus },
+		{ "Altirra_XELCFChildren", ATTestAltirraXELCFChildren },
+		{ "Altirra_XELCFOwnership", ATTestAltirraXELCFOwnership },
+		{ "Altirra_XELCFReadWrite", ATTestAltirraXELCFReadWrite },
+		{ "Altirra_XELCFMultiSector", ATTestAltirraXELCFMultiSector },
+		{ "Altirra_XELCFReadOnly", ATTestAltirraXELCFReadOnly },
+		{ "Altirra_XELCFMasterSlave", ATTestAltirraXELCFMasterSlave },
+		{ "Altirra_XELCFSlaveOnly", ATTestAltirraXELCFSlaveOnly },
+		{ "Altirra_XELCFDebugPeek", ATTestAltirraXELCFDebugPeek },
+		{ "Altirra_XELCFResetRead", ATTestAltirraXELCFResetRead },
+		{ "Altirra_XELCFResetWrite", ATTestAltirraXELCFResetWrite },
+		{ "Altirra_XELCFResetSelection", ATTestAltirraXELCFResetSelection },
+		{ "Altirra_XELCFSwapLatch", ATTestAltirraXELCFSwapLatch },
+		{ "Altirra_XELCFSwapHeld", ATTestAltirraXELCFSwapHeld },
+		{ "Altirra_XELCFCPU", ATTestAltirraXELCFCPU },
+		{ "Altirra_XELCFPassThrough", ATTestAltirraXELCFPassThrough },
+		{ "Altirra_XELCFShutdown", ATTestAltirraXELCFShutdown },
+		{ "Altirra_XELCFUninitialized", ATTestAltirraXELCFUninitialized },
+		{ "Altirra_XELCFNoIndicators", ATTestAltirraXELCFNoIndicators },
+		{ "Altirra_XELCFSnapshotSelection", ATTestAltirraXELCFSnapshotSelection },
+		{ "Altirra_XELCFSnapshotRead", ATTestAltirraXELCFSnapshotRead },
+		{ "Altirra_XELCFSnapshotWrite", ATTestAltirraXELCFSnapshotWrite },
+		{ "Altirra_XELCFSnapshotBoth", ATTestAltirraXELCFSnapshotBoth },
+		{ "Altirra_XELCFSnapshotButton", ATTestAltirraXELCFSnapshotButton },
+		{ "Altirra_XELCFSnapshotStatus", ATTestAltirraXELCFSnapshotStatus },
+		{ "Altirra_XELCFSnapshotNull", ATTestAltirraXELCFSnapshotNull },
 		{ "Altirra_IDEIdentify", ATTestAltirraIDEIdentify },
 		{ "Altirra_IDEIdentifyStrings", ATTestAltirraIDEIdentifyStrings },
 		{ "Altirra_IDEGeometryLarge", ATTestAltirraIDEGeometryLarge },

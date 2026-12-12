@@ -24,6 +24,8 @@
 
 #include <vd2/system/unknown.h>
 
+class VDStringW;
+
 struct ATBlockDeviceGeometry {
 	uint32 mSectorsPerTrack;
 	uint32 mHeads;

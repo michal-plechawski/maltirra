@@ -57,6 +57,10 @@ bool ATTestAltirraIDEMasterSlave(ATPortableTestContext& context) {
 	Config c; c.single=false; c.slave=true; Machine s(c); s.LBA(1); AT_PORTABLE_TEST_ASSERT(context,s.Command(0x20)&kDRQ);
 	AT_PORTABLE_TEST_ASSERT(context,s.Data(512)==Pattern(1)); return true;
 }
+bool ATTestAltirraIDESoloSlave(ATPortableTestContext& context) {
+	Config c; c.slave=true; Machine f(c); f.LBA(1); AT_PORTABLE_TEST_ASSERT(context,f.Command(0x20)&kDRQ);
+	AT_PORTABLE_TEST_ASSERT(context,(f.ide.DebugReadByte(7)&kDRQ) && (f.ide.ReadByteAlt(6)&kDRQ) && f.Data(512)==Pattern(1)); return true;
+}
 bool ATTestAltirraIDEDataPeek(ATPortableTestContext& context) {
 	Machine f; f.LBA(1); f.Command(0x20); const auto word=f.ide.ReadDataLatch(false);
 	for(unsigned i=0;i<10;++i) AT_PORTABLE_TEST_ASSERT(context,f.ide.ReadDataLatch(false)==word && f.ide.DebugReadByte(0)==uint8(word));

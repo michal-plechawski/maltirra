@@ -784,7 +784,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\warpos.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\xelcf.cpp" />
+    <ClCompile Include="source\xelcf.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\xep80.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
@@ -927,7 +929,7 @@
     <ClInclude Include="h\videomanager.h" />
     <ClInclude Include="h\videostillimage.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\warpos.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\xelcf.h" />
+    <ClInclude Include="h\xelcf.h" />
     <ClInclude Include="res\resource.h" />
     <ClInclude Include="..\platform\Windows_x64\ATNativeUI\res\resource.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\rs232.h" />

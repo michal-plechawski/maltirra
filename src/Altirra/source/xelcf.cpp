@@ -16,14 +16,10 @@
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include <stdafx.h>
-#include <vd2/system/file.h>
-#include <vd2/system/hash.h>
-#include <vd2/system/int128.h>
-#include <vd2/system/registry.h>
+#include <at/atcore/snapshotimpl.h>
 #include "xelcf.h"
 #include "memorymanager.h"
 #include "ide.h"
-#include "uirender.h"
 
 template<bool V3>
 void ATCreateDeviceXELCF(const ATPropertySet& pset, IATDevice **dev) {
@@ -41,6 +37,7 @@ ATXELCFEmulator::ATXELCFEmulator(bool isV3)
 }
 
 ATXELCFEmulator::~ATXELCFEmulator() {
+	Shutdown();
 }
 
 void *ATXELCFEmulator::AsInterface(uint32 id) {
@@ -49,6 +46,7 @@ void *ATXELCFEmulator::AsInterface(uint32 id) {
 		case IATDeviceMemMap::kTypeID:		return static_cast<IATDeviceMemMap *>(this);
 		case IATDeviceIndicators::kTypeID:	return static_cast<IATDeviceIndicators *>(this);
 		case IATDeviceParent::kTypeID:		return static_cast<IATDeviceParent *>(this);
+		case IATDeviceSnapshot::kTypeID:	return static_cast<IATDeviceSnapshot *>(this);
 
 		case IATDeviceButtons::kTypeID:
 			if (mbIsV3)
@@ -99,6 +97,7 @@ void ATXELCFEmulator::Shutdown() {
 	mpScheduler = nullptr;
 	mpMemMan = nullptr;
 	mpUIRenderer = nullptr;
+	mbSelectSlave = mbSwapActive = mbSwapDepressed = false;
 }
 
 
@@ -107,6 +106,10 @@ void ATXELCFEmulator::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void ATXELCFEmulator::ColdReset() {
+	ResetIDE();
+}
+
+void ATXELCFEmulator::ResetIDE() {
 	for(size_t i=0; i<2; ++i)
 		mIDE[i].ColdReset();
 
@@ -144,15 +147,15 @@ IATDeviceBus *ATXELCFEmulator::GetDeviceBus(uint32 index) {
 }
 
 uint32 ATXELCFEmulator::GetSupportedButtons() const {
-	return UINT32_C(1) << kATDeviceButton_XELCFSwap;
+	return mbIsV3 ? UINT32_C(1) << kATDeviceButton_XELCFSwap : 0;
 }
 
 bool ATXELCFEmulator::IsButtonDepressed(ATDeviceButton idx) const {
-	return idx == kATDeviceButton_XELCFSwap && mbSwapDepressed;
+	return mbIsV3 && idx == kATDeviceButton_XELCFSwap && mbSwapDepressed;
 }
 
 void ATXELCFEmulator::ActivateButton(ATDeviceButton idx, bool state) {
-	if (idx == kATDeviceButton_XELCFSwap) {
+	if (mbIsV3 && idx == kATDeviceButton_XELCFSwap) {
 		if (mbSwapDepressed != state) {
 			mbSwapDepressed = state;
 
@@ -179,7 +182,7 @@ const char *ATXELCFEmulator::GetSupportedType(uint32 index) {
 
 void ATXELCFEmulator::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 	for(const auto& blockDev : mpBlockDevices) {
-		auto *cdev = vdpoly_cast<IATDevice *>(&*blockDev);
+		auto *cdev = blockDev ? vdpoly_cast<IATDevice *>(blockDev.get()) : nullptr;
 
 		if (cdev)
 			devs.push_back(cdev);
@@ -187,6 +190,7 @@ void ATXELCFEmulator::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 }
 
 void ATXELCFEmulator::AddChildDevice(IATDevice *dev) {
+	if (!dev || dev->GetParent()) return;
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
 
 	if (!blockDevice)
@@ -205,6 +209,7 @@ void ATXELCFEmulator::AddChildDevice(IATDevice *dev) {
 }
 
 void ATXELCFEmulator::RemoveChildDevice(IATDevice *dev) {
+	if (!dev) return;
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
 
 	if (!blockDevice)
@@ -251,13 +256,8 @@ sint32 ATXELCFEmulator::OnReadByte(void *thisptr0, uint32 addr) {
 
 	switch(addr & 0xFFF8) {
 		case 0xD1C0:
-			// XEL-CF2 does a reset on any access to $D1C0-D1DF. XEL-CF3 only does so on writes.
-			if (!thisptr->mbIsV3) {
-				for(int i=0; i<2; ++i) {
-					if (thisptr->mpBlockDevices[i])
-						thisptr->mIDE[i].ColdReset();
-				}
-			}
+			// The decoded reset registers reset XEL-CF2 on reads as well.
+			if (!thisptr->mbIsV3) thisptr->ResetIDE();
 
 			return OnDebugReadByte(thisptr0, addr);
 
@@ -284,10 +284,7 @@ bool ATXELCFEmulator::OnWriteByte(void *thisptr0, uint32 addr, uint8 value) {
 			// XEL-CF2: Always reset device
 			// XEL-CF3: Always reset swap latch, also reset device if D0=0
 			if (!thisptr->mbIsV3 || !(value & 0x01)) {
-				for(int i=0; i<2; ++i) {
-					if (thisptr->mpBlockDevices[i])
-						thisptr->mIDE[i].ColdReset();
-				}
+				thisptr->ResetIDE();
 			}
 
 			// The XEL-CF3's swap latch is a classic S-R latch, with the Q output
@@ -313,4 +310,38 @@ bool ATXELCFEmulator::OnWriteByte(void *thisptr0, uint32 addr, uint8 value) {
 	}
 
 	return false;
+}
+
+struct ATSaveStateXELCF final : ATSnapExchangeObject<ATSaveStateXELCF, "ATSaveStateXELCF"> {
+	template<ATExchanger T> void Exchange(T& ex) {
+		ex.Transfer("master", &mpIDE[0]);
+		ex.Transfer("slave", &mpIDE[1]);
+		ex.Transfer("select_slave", &mbSelectSlave);
+		ex.Transfer("swap_active", &mbSwapActive);
+		ex.Transfer("swap_depressed", &mbSwapDepressed);
+	}
+	vdrefptr<IATObjectState> mpIDE[2];
+	bool mbSelectSlave=false, mbSwapActive=false, mbSwapDepressed=false;
+};
+
+void ATXELCFEmulator::GetSnapshotStatus(ATSnapshotStatus& status) const {
+	for(const auto& ide : mIDE) ide.GetSnapshotStatus(status);
+}
+
+void ATXELCFEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
+	if (!state) { ColdReset(); return; }
+	const auto& saved = atser_cast<const ATSaveStateXELCF&>(*state);
+	for(unsigned i=0; i<2; ++i) mIDE[i].LoadState(saved.mpIDE[i]);
+	mbSelectSlave = saved.mbSelectSlave;
+	mbSwapActive = mbIsV3 && saved.mbSwapActive;
+	mbSwapDepressed = mbIsV3 && saved.mbSwapDepressed;
+}
+
+vdrefptr<IATObjectState> ATXELCFEmulator::SaveState(ATSnapshotContext& ctx) const {
+	vdrefptr state {new ATSaveStateXELCF};
+	for(unsigned i=0; i<2; ++i) state->mpIDE[i] = mIDE[i].SaveState();
+	state->mbSelectSlave = mbSelectSlave;
+	state->mbSwapActive = mbSwapActive;
+	state->mbSwapDepressed = mbSwapDepressed;
+	return state;
 }

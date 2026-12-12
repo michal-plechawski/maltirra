@@ -1450,3 +1450,37 @@ Atari/BASIC boot, simulator and native application assembly remain unfinished.
 All 1162 native groups pass. All 263 selected IDE/image, MIO, BlackBox, SCSI,
 VIA, ACIA and drive-service groups pass ASan and UBSan with all 740 translation
 units instrumented.
+
+The XEL-CF and XEL-CF3 device (`xelcf.cpp`/`xelcf.h`) is shared. Twenty-eight
+portable groups run its mapped registers through the production memory manager,
+main CPU and schedulers against real file-backed VHDs. They cover the existing
+decoded register ranges, bus pull-ups/signature, child enumeration and ownership,
+two-disk capacity, master/slave selection, 8-bit PIO sector and multisector
+reads/writes, write protection, debug reads without reset/data advancement,
+variant-specific reset reads/writes, reset selection and the XEL-CF3 swap latch.
+A real 6502 program issues an IDE command, polls BSY and reads a disk byte through
+the mapped registers. Empty and full buses, replacement, a lone slave, optional
+indicators, pass-through accesses and repeated/pre-initialization shutdown are
+also checked. Duplicate or already-parented disks are rejected, enumeration no
+longer dereferences empty slots, and destruction cleans up layers and children.
+
+Resetting the IDE devices also resets the wrapper's cached drive selection to
+match their reset task files. The shared IDE core no longer hides status for an
+existing lone slave; its absent-slave special case applies to the master device.
+A separate IDE test checks normal/debug/alternate status and actual data in
+that configuration. XEL-CF2 no longer advertises the XEL-CF3-only swap button.
+The existing reset-register decoding and swap-latch behavior are retained;
+these tests verify the emulator's model rather than a physical board schematic.
+
+The device now implements snapshots for both IDE cores, selected drive and swap
+button/latch state. ZIP round trips resume partial reads and writes at another
+scheduler epoch, preserve a held button, reset missing state, and serialize both
+pending disk buffers in the same archive with distinct payload names. Transfer
+accuracy flags propagate from both cores. Host disk contents remain external
+and snapshots do not roll them back. Stock boot firmware, complete Atari/BASIC
+boot, simulator and native application assembly remain unfinished.
+
+All 1191 native groups pass. All 292 selected XEL-CF, IDE/image, MIO, BlackBox,
+SCSI, VIA, ACIA and drive-service groups pass ASan and UBSan with all 743
+translation units instrumented. The block-device interface header also compiles
+standalone after declaring its wide-string return type.

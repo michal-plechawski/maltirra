@@ -21,6 +21,7 @@
 #include <at/atcore/blockdevice.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceparentimpl.h>
+#include <at/atcore/devicesnapshot.h>
 #include "ide.h"
 
 class IATDeviceIndicatorManager;
@@ -38,6 +39,7 @@ class ATXELCFEmulator final
 	, public IATDeviceButtons
 	, public IATDeviceParent
 	, public ATDeviceBus
+	, public IATDeviceSnapshot
 {
 	ATXELCFEmulator(const ATXELCFEmulator&) = delete;
 	ATXELCFEmulator& operator=(const ATXELCFEmulator&) = delete;
@@ -78,7 +80,13 @@ public:		// IATDeviceParent
 	void AddChildDevice(IATDevice *dev) override;
 	void RemoveChildDevice(IATDevice *dev) override;
 
+public:
+	void GetSnapshotStatus(ATSnapshotStatus& status) const override;
+	void LoadState(const IATObjectState *state, ATSnapshotContext& ctx) override;
+	vdrefptr<IATObjectState> SaveState(ATSnapshotContext& ctx) const override;
+
 protected:
+	void ResetIDE();
 	static sint32 OnDebugReadByte(void *thisptr, uint32 addr);
 	static sint32 OnReadByte(void *thisptr, uint32 addr);
 	static bool OnWriteByte(void *thisptr, uint32 addr, uint8 value);
