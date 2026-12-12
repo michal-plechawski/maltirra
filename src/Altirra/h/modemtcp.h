@@ -18,6 +18,7 @@
 #ifndef f_AT_MODEMTCP_H
 #define f_AT_MODEMTCP_H
 
+#include <vd2/system/vdtypes.h>
 #include <vd2/system/VDString.h>
 
 class IATModemDriverCallback;
@@ -48,6 +49,9 @@ enum ATModemPhase {
 
 class IATModemDriver {
 public:
+	// Init starts the worker; lookup/listen/connect results arrive asynchronously.
+	// Callbacks are serialized on the worker. Shutdown joins it and must be
+	// called by the owner, outside those callbacks.
 	virtual ~IATModemDriver() {}
 
 	virtual bool Init(const char *address, const char *service, uint32 port, bool loggingEnabled, IATModemDriverCallback *callback) = 0;

@@ -534,6 +534,30 @@ bool ATTestAltirraVGMDestruction(ATPortableTestContext& context);
 bool ATTestAltirraVGMUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraVGMControlCPU(ATPortableTestContext& context);
 bool ATTestAltirraVGMCompressedMedia(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPOutboundTransfer(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPOutboundFailure(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPInboundPeerAddress(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPReadBufferBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPTelnetWriteCapacity(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPTelnetNegotiation(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPTelnetEscapingAndCRLF(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPConfigAndShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPIACBoundary(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPNVTBoundary(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPCRLFBoundary(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPDrainOnClose(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPListenerShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPATASCII(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPBinaryMode(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPListenTelnet(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPUnknownOptions(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPConfigDuringSubnegotiation(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPUrgentData(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPInboundIPv6(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPListenConflict(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPLogging(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPLocalhostLookup(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
 bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
@@ -1930,6 +1954,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VGMUninitialized", ATTestAltirraVGMUninitialized },
 		{ "Altirra_VGMControlCPU", ATTestAltirraVGMControlCPU },
 		{ "Altirra_VGMCompressedMedia", ATTestAltirraVGMCompressedMedia },
+		{ "Altirra_ModemTCPOutboundTransfer", ATTestAltirraModemTCPOutboundTransfer },
+		{ "Altirra_ModemTCPOutboundFailure", ATTestAltirraModemTCPOutboundFailure },
+		{ "Altirra_ModemTCPInboundPeerAddress", ATTestAltirraModemTCPInboundPeerAddress },
+		{ "Altirra_ModemTCPReadBufferBackpressure", ATTestAltirraModemTCPReadBufferBackpressure },
+		{ "Altirra_ModemTCPTelnetWriteCapacity", ATTestAltirraModemTCPTelnetWriteCapacity },
+		{ "Altirra_ModemTCPTelnetNegotiation", ATTestAltirraModemTCPTelnetNegotiation },
+		{ "Altirra_ModemTCPTelnetEscapingAndCRLF", ATTestAltirraModemTCPTelnetEscapingAndCRLF },
+		{ "Altirra_ModemTCPConfigAndShutdown", ATTestAltirraModemTCPConfigAndShutdown },
+		{ "Altirra_ModemTCPIACBoundary", ATTestAltirraModemTCPIACBoundary },
+		{ "Altirra_ModemTCPNVTBoundary", ATTestAltirraModemTCPNVTBoundary },
+		{ "Altirra_ModemTCPCRLFBoundary", ATTestAltirraModemTCPCRLFBoundary },
+		{ "Altirra_ModemTCPDrainOnClose", ATTestAltirraModemTCPDrainOnClose },
+		{ "Altirra_ModemTCPReinitialize", ATTestAltirraModemTCPReinitialize },
+		{ "Altirra_ModemTCPListenerShutdown", ATTestAltirraModemTCPListenerShutdown },
+		{ "Altirra_ModemTCPATASCII", ATTestAltirraModemTCPATASCII },
+		{ "Altirra_ModemTCPBinaryMode", ATTestAltirraModemTCPBinaryMode },
+		{ "Altirra_ModemTCPListenTelnet", ATTestAltirraModemTCPListenTelnet },
+		{ "Altirra_ModemTCPUnknownOptions", ATTestAltirraModemTCPUnknownOptions },
+		{ "Altirra_ModemTCPConfigDuringSubnegotiation", ATTestAltirraModemTCPConfigDuringSubnegotiation },
+		{ "Altirra_ModemTCPUrgentData", ATTestAltirraModemTCPUrgentData },
+		{ "Altirra_ModemTCPInboundIPv6", ATTestAltirraModemTCPInboundIPv6 },
+		{ "Altirra_ModemTCPListenConflict", ATTestAltirraModemTCPListenConflict },
+		{ "Altirra_ModemTCPLogging", ATTestAltirraModemTCPLogging },
+		{ "Altirra_ModemTCPLocalhostLookup", ATTestAltirraModemTCPLocalhostLookup },
 		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
 		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
 		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },

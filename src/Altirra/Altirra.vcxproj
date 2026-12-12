@@ -481,7 +481,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\modem.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modemtcp.cpp" />
+    <ClCompile Include="source\modemtcp.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modemtcp_windows.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\mpp1000e.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\multiplexer.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\myide.cpp" />
@@ -870,7 +875,8 @@
     <ClInclude Include="h\mio.h" />
     <ClInclude Include="h\mmu.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\modem.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\modemtcp.h" />
+    <ClInclude Include="h\modemtcp.h" />
+    <ClInclude Include="h\modemtcptransport.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\myide.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\options.h" />
     <ClInclude Include="h\oshelper.h" />
@@ -942,7 +948,7 @@
     <ClInclude Include="h\xelcf.h" />
     <ClInclude Include="res\resource.h" />
     <ClInclude Include="..\platform\Windows_x64\ATNativeUI\res\resource.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\rs232.h" />
+    <ClInclude Include="h\rs232.h" />
     <ClInclude Include="h\rtime8.h" />
     <ClInclude Include="h\savestate.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side.h" />

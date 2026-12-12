@@ -1638,3 +1638,39 @@ All 1391 native groups pass. All 43 selected audio-monitor, VGM, POKEY hardware,
 trace and legacy-save groups pass ASan and UBSan with all 761 translation units
 instrumented. Full simulator/application wiring, complete Atari/BASIC boot and
 native application assembly, including native waveform views, remain unfinished.
+
+The TCP modem worker (`modemtcp.cpp`/`modemtcp.h`) is now shared, together with
+the RS-232 configuration header. Native transports preserve Winsock events on
+Windows and use nonblocking sockets, `poll` and a wake pipe on macOS. Both
+provide IPv4/IPv6 incoming and outgoing connections, hostname/service lookup,
+numeric incoming peer addresses, TCP_NODELAY and inline TCP urgent data.
+The public driver API is retained; callbacks run serially on its worker,
+and owner-thread shutdown wakes and joins it before releasing resources.
+
+Twenty-four portable groups use real local TCP peers. They cover bidirectional
+transfer, refusal/bind-conflict errors, IPv4/IPv6 listening and peer addresses,
+localhost lookup with address fallback, 4096-byte buffers and backpressure,
+draining received bytes before a single dropped event, rebinding and stopping
+an idle listener. Telnet coverage includes IAC escaping, NVT CR-NUL and CR-LF,
+ATASCII detection, binary-mode and terminal-type negotiation, incoming line-mode
+requests, repeated unsupported options, runtime configuration and log-only
+notifications. Matching native peers send real MSG_OOB data; the same portable
+test checks raw byte order and Telnet command filtering on both platforms.
+
+Regressions reject an input byte unless its full wire encoding fits, without
+advancing its consumed count or CR state. Toggling Telnet clears unfinished
+negotiation state. The macOS adapter preserves exclusive initial listener bind
+semantics and tries the next resolved address after a failed connection.
+Received bytes remain available until drained on remote close. Protocol state
+and configuration changes share the buffer mutex, and the wake handle remains
+alive until the worker has joined. DNS resolution retains the original
+worker-synchronous `getaddrinfo` behavior, so shutdown waits for an active
+resolver call to return.
+
+All 1415 native groups pass. All 26 selected modem and native-socket/worker
+groups pass ASan and UBSan with all 765 translation units instrumented.
+The same 26 groups pass a separate ThreadSanitizer build with all 765
+translation units instrumented, without reported data races.
+The higher-level modem emulator, its phone/modem-sound integration, 1400XL,
+full simulator/application assembly and complete Atari/BASIC boot remain
+unfinished.

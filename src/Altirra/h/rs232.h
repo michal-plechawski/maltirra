@@ -18,6 +18,7 @@
 #ifndef f_AT_RS232_H
 #define f_AT_RS232_H
 
+#include <vd2/system/vdtypes.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/unknown.h>
 #include <vd2/system/VDString.h>

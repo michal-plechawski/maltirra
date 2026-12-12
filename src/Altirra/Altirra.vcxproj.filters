@@ -280,7 +280,10 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\modem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modemtcp.cpp">
+    <ClCompile Include="source\modemtcp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modemtcp_windows.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\myide.cpp">
@@ -1359,7 +1362,10 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\modem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\modemtcp.h">
+    <ClInclude Include="h\modemtcp.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\modemtcptransport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\myide.h">
@@ -1395,7 +1401,7 @@
     <ClInclude Include="res\resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\rs232.h">
+    <ClInclude Include="h\rs232.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\rtime8.h">
