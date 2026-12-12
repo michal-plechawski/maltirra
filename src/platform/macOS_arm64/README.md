@@ -1507,3 +1507,37 @@ instrumented. The firmware-poll test reproduces the former DCE6 hang and now
 returns through the real 6502 firmware with the expected byte and stack pointer.
 Complete Atari/BASIC boot, simulator and native application assembly remain
 unfinished.
+
+Rapidus (`rapidus.cpp`/`rapidus.h`) is now shared. Fifty-three portable groups
+exercise the production device with the real CPU, memory manager, MMU, PIA,
+PBI manager, firmware manager and persistent device storage. Coverage includes
+FPGA configuration and all sixteen low flash banks, both PBI firmware images,
+6502/65C816 switching and both acceleration multipliers, SRAM/write-through
+windows, PORTB/BASIC/self-test gating, linear and four-bank SDRAM, bank-zero
+wrapping, RapidOS kernel overrides and U1MB pre-lock priority. Hardware-mirror
+access bypasses Rapidus overlays and protection; protected CPU reads execute
+the real 65C816 ABORT handler. Flash tests cover identification through both
+windows, programming, sector/chip erase, dirty state, saving and cold reset.
+EEPROM tests cover byte/address wrapping, invalid device addresses, reset and
+profile persistence through the real storage manager.
+
+CPU tests also load the built-in Rapidus bootstrap firmware and execute its
+EEPROM initialization, default reset, byte reads, checksum and hardware-config
+entry points with native 65C816 calls and a balanced stack. The firmware comes
+from `src/Kernel/source/Rapidus`; these are component-level firmware calls and
+do not establish a complete Atari/BASIC boot.
+
+Regressions fix the missing PB4 mapping notification, synchronize flash control
+reads across both windows when entering/leaving identification mode, reset the
+EEPROM transaction state, and discard unfinished flash commands on cold reset.
+Shutdown/destruction remove memory layers, PBI membership, PIA callbacks and
+storage registration, and pre-initialization reset/selection are safe.
+
+The shared virtual-storage helper and bus-signal implementation are also built
+on macOS, with seven additional portable groups for profile load/save,
+unregistration, reconnection, aggregation and lifetime. Bus-signal shutdown now
+clears its aggregate counts before reuse. All 1275 native groups pass. All 118
+selected Rapidus, core-service, main-CPU, memory, MMU, PIA, PBI and device-manager
+groups pass ASan and UBSan with all 751 translation units instrumented.
+Complete Atari/BASIC boot, simulator and native application assembly remain
+unfinished.

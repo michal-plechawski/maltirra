@@ -118,7 +118,7 @@
     <ClInclude Include="h\printerttfencoder.h" />
     <ClInclude Include="h\printertypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\profilerui.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\rapidus.h" />
+    <ClInclude Include="h\rapidus.h" />
     <ClInclude Include="h\sapconverter.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\sapwriter.h" />
     <ClInclude Include="h\savestateio.h" />
@@ -553,7 +553,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\profilerui.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\rapidus.cpp" />
+    <ClCompile Include="source\rapidus.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\rs232.cpp" />
     <ClCompile Include="source\rtime8.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

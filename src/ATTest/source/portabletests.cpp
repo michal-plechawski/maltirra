@@ -408,6 +408,66 @@ bool ATTestAltirraMIOInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraIDEGeometry(ATPortableTestContext& context);
 bool ATTestAltirraIDESoloSlave(ATPortableTestContext& context);
 bool ATTestAltirraXELCFInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashHighRead(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashID(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashLowID(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashCrossWindow(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashHighProgram(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashLowProgram(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashErase(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareDirty(ATPortableTestContext& context);
+bool ATTestAltirraRapidusNoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraRapidusEEPROMReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraRapidusEEPROMWrap(ATPortableTestContext& context);
+bool ATTestAltirraRapidusEEPROMIgnore(ATPortableTestContext& context);
+bool ATTestAltirraRapidusEEPROMPersistence(ATPortableTestContext& context);
+bool ATTestAltirraRapidusEEPROMReset(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAM(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAMWriteThrough(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFastMem0(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAMHardwareWindow(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAMPB4(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAMBasic(ATPortableTestContext& context);
+bool ATTestAltirraRapidusSRAMSelfTest(ATPortableTestContext& context);
+bool ATTestAltirraRapidusExtendedSRAM(ATPortableTestContext& context);
+bool ATTestAltirraRapidusLinearSDRAM(ATPortableTestContext& context);
+bool ATTestAltirraRapidusBankedSDRAM(ATPortableTestContext& context);
+bool ATTestAltirraRapidusBankZeroWrap(ATPortableTestContext& context);
+bool ATTestAltirraRapidusKernelOverride(ATPortableTestContext& context);
+bool ATTestAltirraRapidusKernelPreLock(ATPortableTestContext& context);
+bool ATTestAltirraRapidusHardwareMirror(ATPortableTestContext& context);
+bool ATTestAltirraRapidusHardwareProtect(ATPortableTestContext& context);
+bool ATTestAltirraRapidusCPU6502(ATPortableTestContext& context);
+bool ATTestAltirraRapidusCPU816(ATPortableTestContext& context);
+bool ATTestAltirraRapidusCPUFastSRAM(ATPortableTestContext& context);
+bool ATTestCoreBusSignalAggregation(ATPortableTestContext& context);
+bool ATTestCoreBusSignalReconnect(ATPortableTestContext& context);
+bool ATTestCoreBusSignalLifetime(ATPortableTestContext& context);
+bool ATTestCoreBusSignalShutdown(ATPortableTestContext& context);
+bool ATTestCoreVirtualStorageLoadSave(ATPortableTestContext& context);
+bool ATTestCoreVirtualStorageShutdown(ATPortableTestContext& context);
+bool ATTestCoreVirtualStorageReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraRapidusClock40MHz(ATPortableTestContext& context);
+bool ATTestAltirraRapidusDestruction(ATPortableTestContext& context);
+bool ATTestAltirraRapidusCPUAbort(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFlashColdReset(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareEEPROM(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareConfig(ATPortableTestContext& context);
+bool ATTestAltirraRapidusInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraRapidusMappedRange(ATPortableTestContext& context);
+bool ATTestAltirraRapidusColdReset(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFPGAConfig(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFPGABank(ATPortableTestContext& context);
+bool ATTestAltirraRapidusPBIFirmware(ATPortableTestContext& context);
+bool ATTestAltirraRapidusPBIDeselect(ATPortableTestContext& context);
+bool ATTestAltirraRapidusReturn6502(ATPortableTestContext& context);
+bool ATTestAltirraRapidusPBIStatus(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirraRapidusFirmwareSave(ATPortableTestContext& context);
+bool ATTestAltirraRapidusDiagnostics(ATPortableTestContext& context);
+bool ATTestAltirraRapidusShutdown(ATPortableTestContext& context);
+bool ATTestAltirraRapidusUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraPBIDiskInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraPBIDiskFirmware(ATPortableTestContext& context);
 bool ATTestAltirraPBIDiskMappedRange(ATPortableTestContext& context);
@@ -1628,6 +1688,66 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_IDEGeometry", ATTestAltirraIDEGeometry },
 		{ "Altirra_IDESoloSlave", ATTestAltirraIDESoloSlave },
 		{ "Altirra_XELCFInterfaces", ATTestAltirraXELCFInterfaces },
+		{ "Altirra_RapidusFlashHighRead", ATTestAltirraRapidusFlashHighRead },
+		{ "Altirra_RapidusFlashID", ATTestAltirraRapidusFlashID },
+		{ "Altirra_RapidusFlashLowID", ATTestAltirraRapidusFlashLowID },
+		{ "Altirra_RapidusFlashCrossWindow", ATTestAltirraRapidusFlashCrossWindow },
+		{ "Altirra_RapidusFlashHighProgram", ATTestAltirraRapidusFlashHighProgram },
+		{ "Altirra_RapidusFlashLowProgram", ATTestAltirraRapidusFlashLowProgram },
+		{ "Altirra_RapidusFlashErase", ATTestAltirraRapidusFlashErase },
+		{ "Altirra_RapidusFirmwareDirty", ATTestAltirraRapidusFirmwareDirty },
+		{ "Altirra_RapidusNoIndicators", ATTestAltirraRapidusNoIndicators },
+		{ "Altirra_RapidusEEPROMReadWrite", ATTestAltirraRapidusEEPROMReadWrite },
+		{ "Altirra_RapidusEEPROMWrap", ATTestAltirraRapidusEEPROMWrap },
+		{ "Altirra_RapidusEEPROMIgnore", ATTestAltirraRapidusEEPROMIgnore },
+		{ "Altirra_RapidusEEPROMPersistence", ATTestAltirraRapidusEEPROMPersistence },
+		{ "Altirra_RapidusEEPROMReset", ATTestAltirraRapidusEEPROMReset },
+		{ "Altirra_RapidusSRAM", ATTestAltirraRapidusSRAM },
+		{ "Altirra_RapidusSRAMWriteThrough", ATTestAltirraRapidusSRAMWriteThrough },
+		{ "Altirra_RapidusFastMem0", ATTestAltirraRapidusFastMem0 },
+		{ "Altirra_RapidusSRAMHardwareWindow", ATTestAltirraRapidusSRAMHardwareWindow },
+		{ "Altirra_RapidusSRAMPB4", ATTestAltirraRapidusSRAMPB4 },
+		{ "Altirra_RapidusSRAMBasic", ATTestAltirraRapidusSRAMBasic },
+		{ "Altirra_RapidusSRAMSelfTest", ATTestAltirraRapidusSRAMSelfTest },
+		{ "Altirra_RapidusExtendedSRAM", ATTestAltirraRapidusExtendedSRAM },
+		{ "Altirra_RapidusLinearSDRAM", ATTestAltirraRapidusLinearSDRAM },
+		{ "Altirra_RapidusBankedSDRAM", ATTestAltirraRapidusBankedSDRAM },
+		{ "Altirra_RapidusBankZeroWrap", ATTestAltirraRapidusBankZeroWrap },
+		{ "Altirra_RapidusKernelOverride", ATTestAltirraRapidusKernelOverride },
+		{ "Altirra_RapidusKernelPreLock", ATTestAltirraRapidusKernelPreLock },
+		{ "Altirra_RapidusHardwareMirror", ATTestAltirraRapidusHardwareMirror },
+		{ "Altirra_RapidusHardwareProtect", ATTestAltirraRapidusHardwareProtect },
+		{ "Altirra_RapidusCPU6502", ATTestAltirraRapidusCPU6502 },
+		{ "Altirra_RapidusCPU816", ATTestAltirraRapidusCPU816 },
+		{ "Altirra_RapidusCPUFastSRAM", ATTestAltirraRapidusCPUFastSRAM },
+		{ "Core_BusSignalAggregation", ATTestCoreBusSignalAggregation },
+		{ "Core_BusSignalReconnect", ATTestCoreBusSignalReconnect },
+		{ "Core_BusSignalLifetime", ATTestCoreBusSignalLifetime },
+		{ "Core_BusSignalShutdown", ATTestCoreBusSignalShutdown },
+		{ "Core_VirtualStorageLoadSave", ATTestCoreVirtualStorageLoadSave },
+		{ "Core_VirtualStorageShutdown", ATTestCoreVirtualStorageShutdown },
+		{ "Core_VirtualStorageReinitialize", ATTestCoreVirtualStorageReinitialize },
+		{ "Altirra_RapidusClock40MHz", ATTestAltirraRapidusClock40MHz },
+		{ "Altirra_RapidusDestruction", ATTestAltirraRapidusDestruction },
+		{ "Altirra_RapidusCPUAbort", ATTestAltirraRapidusCPUAbort },
+		{ "Altirra_RapidusFlashColdReset", ATTestAltirraRapidusFlashColdReset },
+		{ "Altirra_RapidusFirmwareEEPROM", ATTestAltirraRapidusFirmwareEEPROM },
+		{ "Altirra_RapidusFirmwareConfig", ATTestAltirraRapidusFirmwareConfig },
+		{ "Altirra_RapidusInterfaces", ATTestAltirraRapidusInterfaces },
+		{ "Altirra_RapidusMappedRange", ATTestAltirraRapidusMappedRange },
+		{ "Altirra_RapidusColdReset", ATTestAltirraRapidusColdReset },
+		{ "Altirra_RapidusFPGAConfig", ATTestAltirraRapidusFPGAConfig },
+		{ "Altirra_RapidusFPGABank", ATTestAltirraRapidusFPGABank },
+		{ "Altirra_RapidusPBIFirmware", ATTestAltirraRapidusPBIFirmware },
+		{ "Altirra_RapidusPBIDeselect", ATTestAltirraRapidusPBIDeselect },
+		{ "Altirra_RapidusReturn6502", ATTestAltirraRapidusReturn6502 },
+		{ "Altirra_RapidusPBIStatus", ATTestAltirraRapidusPBIStatus },
+		{ "Altirra_RapidusFirmwareMissing", ATTestAltirraRapidusFirmwareMissing },
+		{ "Altirra_RapidusFirmwareReload", ATTestAltirraRapidusFirmwareReload },
+		{ "Altirra_RapidusFirmwareSave", ATTestAltirraRapidusFirmwareSave },
+		{ "Altirra_RapidusDiagnostics", ATTestAltirraRapidusDiagnostics },
+		{ "Altirra_RapidusShutdown", ATTestAltirraRapidusShutdown },
+		{ "Altirra_RapidusUninitialized", ATTestAltirraRapidusUninitialized },
 		{ "Altirra_PBIDiskInterfaces", ATTestAltirraPBIDiskInterfaces },
 		{ "Altirra_PBIDiskFirmware", ATTestAltirraPBIDiskFirmware },
 		{ "Altirra_PBIDiskMappedRange", ATTestAltirraPBIDiskMappedRange },

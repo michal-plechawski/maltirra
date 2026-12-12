@@ -15,9 +15,8 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-#include "stdafx.h"
+#include <cstring>
 #include <vd2/system/file.h>
-#include <vd2/system/registry.h>
 #include <at/atcore/configvar.h>
 #include <at/atcore/consoleoutput.h>
 #include <at/atcore/deviceindicators.h>
@@ -26,7 +25,6 @@
 #include "firmwaremanager.h"
 #include "memorymanager.h"
 #include "rapidus.h"
-#include "cpu.h"
 
 extern ATLogChannel g_ATLCEEPROMRead;
 extern ATLogChannel g_ATLCEEPROMWrite;
@@ -40,6 +38,10 @@ extern const ATDeviceDefinition g_ATDeviceDefRapidus = { "rapidus", nullptr, L"R
 ///////////////////////////////////////////////////////////////////////////
 
 ATRapidusDevice::ATRapidusDevice() {
+}
+
+ATRapidusDevice::~ATRapidusDevice() {
+	Shutdown();
 }
 
 void *ATRapidusDevice::AsInterface(uint32 iid) {
@@ -68,7 +70,7 @@ void ATRapidusDevice::Init() {
 			((ATRapidusDevice *)data)->UpdateSRAMWindows(0xE);
 		},
 		this,
-		IATDevicePIA::kMask_PB0 | IATDevicePIA::kMask_PB1 | IATDevicePIA::kMask_PB7
+		IATDevicePIA::kMask_PB0 | IATDevicePIA::kMask_PB1 | IATDevicePIA::kMask_PB4 | IATDevicePIA::kMask_PB7
 	);
 
 	ReloadFirmware();
@@ -224,6 +226,8 @@ void ATRapidusDevice::Init() {
 	mpMemMan->SetLayerModes(mpLayerHardwareMirror, kATMemoryAccessMode_RW);
 
 	mpPBIManager->AddDevice(this);
+	mpMemMan->EnableLayer(mpLayerLoRegisters, mbPBIDeviceActive);
+	mpMemMan->EnableLayer(mpLayerPBIFirmware, mbPBIDeviceActive);
 	UpdateKernelROM();
 }
 
@@ -266,6 +270,9 @@ void ATRapidusDevice::Shutdown() {
 	}
 
 	mpFwMgr = nullptr;
+	mpSystemController = nullptr;
+	mpIndicatorMgr = nullptr;
+	mbPBIDeviceActive = false;
 
 	if (mpPIA) {
 		mpPIA->FreeOutput(mPIAOutput);
@@ -276,6 +283,8 @@ void ATRapidusDevice::Shutdown() {
 }
 
 void ATRapidusDevice::ColdReset() {
+	mFlashEmu.ColdReset();
+
 	// reset FPGA, force boot on 6502
 	mFPGAConfigReg = 0x40;
 
@@ -293,14 +302,18 @@ void ATRapidusDevice::WarmReset() {
 	mHPCR = 0;
 	mI2CDataReg = 0;
 	mEEPROMAddress = 0;
+	mI2CState = kI2CState_Address;
 
-	UpdatePBIFirmware();
-	UpdateLoFlashWindow();
-	UpdateSRAMWindows();
-	UpdateSDRAMWindow();
-	UpdateHMA();
-	UpdateKernelROM();
-	UpdateHardwareProtect();
+	if (mpMemMan && mpLayerPBIFirmware) {
+		UpdatePBIFirmware();
+		UpdateLoFlashWindow();
+		UpdateFlashControl();
+		UpdateSRAMWindows();
+		UpdateSDRAMWindow();
+		UpdateHMA();
+		UpdateKernelROM();
+		UpdateHardwareProtect();
+	}
 	ResetCPU();
 }
 
@@ -389,6 +402,9 @@ void ATRapidusDevice::SelectPBIDevice(bool enable) {
 		return;
 
 	mbPBIDeviceActive = enable;
+	if (!mpMemMan || !mpLayerLoRegisters)
+		return;
+
 	mpMemMan->EnableLayer(mpLayerLoRegisters, enable);
 	mpMemMan->EnableLayer(mpLayerPBIFirmware, enable);
 
@@ -481,7 +497,7 @@ sint32 ATRapidusDevice::DebugReadLoFlash(uint32 address) const {
 	uint8 v;
 
 	if (mFlashEmu.DebugReadByte(address - 0x4000 + mLoFlashOffset + 0x40000, v)) {
-		mpMemMan->EnableLayer(mpLayerLoFlashControl, kATMemoryAccessMode_AR, false);
+		UpdateFlashControl();
 	}
 
 	return v;
@@ -491,7 +507,7 @@ sint32 ATRapidusDevice::ReadLoFlash(uint32 address) {
 	uint8 v;
 
 	if (mFlashEmu.ReadByte(address - 0x4000 + mLoFlashOffset + 0x40000, v)) {
-		mpMemMan->EnableLayer(mpLayerLoFlashControl, kATMemoryAccessMode_AR, false);
+		UpdateFlashControl();
 	}
 
 	return v;
@@ -499,7 +515,7 @@ sint32 ATRapidusDevice::ReadLoFlash(uint32 address) {
 
 bool ATRapidusDevice::WriteLoFlash(uint32 address, uint8 value) {
 	if (mFlashEmu.WriteByte(address - 0x4000 + mLoFlashOffset + 0x40000, value)) {
-		mpMemMan->EnableLayer(mpLayerLoFlashControl, kATMemoryAccessMode_AR, false);
+		UpdateFlashControl();
 	}
 
 	if (mFlashEmu.CheckForWriteActivity()) {
@@ -516,7 +532,7 @@ sint32 ATRapidusDevice::DebugReadHiFlash(uint32 address) const {
 	uint8 v;
 
 	if (mFlashEmu.DebugReadByte(address & 0x7FFFF, v)) {
-		mpMemMan->EnableLayer(mpLayerHiFlashControl, kATMemoryAccessMode_R, false);
+		UpdateFlashControl();
 	}
 
 	return v;
@@ -526,7 +542,7 @@ sint32 ATRapidusDevice::ReadHiFlash(uint32 address) {
 	uint8 v;
 
 	if (mFlashEmu.ReadByte(address & 0x7FFFF, v)) {
-		mpMemMan->EnableLayer(mpLayerHiFlashControl, kATMemoryAccessMode_R, false);
+		UpdateFlashControl();
 	}
 
 	return v;
@@ -534,7 +550,7 @@ sint32 ATRapidusDevice::ReadHiFlash(uint32 address) {
 
 bool ATRapidusDevice::WriteHiFlash(uint32 address, uint8 value) {
 	if (mFlashEmu.WriteByte(address & 0x7FFFF, value)) {
-		mpMemMan->EnableLayer(mpLayerHiFlashControl, kATMemoryAccessMode_R, false);
+		UpdateFlashControl();
 	}
 
 	if (mFlashEmu.CheckForWriteActivity()) {
@@ -792,6 +808,9 @@ void ATRapidusDevice::SwitchCPU() {
 }
 
 void ATRapidusDevice::ResetCPU() {
+	if (!mpSystemController)
+		return;
+
 	if (mFPGAConfigReg & 0x40) {
 		mpSystemController->OverrideCPUMode(this, false, 1);
 	} else {
@@ -876,6 +895,13 @@ void ATRapidusDevice::WriteI2CCommand(uint8 value) {
 
 		g_ATLCEEPROMRead("Read[$%02X] = $%02X\n", (mEEPROMAddress - 1) & 0xFF, mI2CDataReg);
 	}
+}
+
+void ATRapidusDevice::UpdateFlashControl() const {
+	const bool controlRead = mFlashEmu.IsControlReadEnabled();
+	const bool loWindow = (mFPGABankReg & 0x10) && (mFPGAConfigReg & 0x40) && mbPBIDeviceActive;
+	mpMemMan->EnableLayer(mpLayerLoFlashControl, kATMemoryAccessMode_AR, controlRead && loWindow);
+	mpMemMan->EnableLayer(mpLayerHiFlashControl, kATMemoryAccessMode_R, controlRead);
 }
 
 void ATRapidusDevice::UpdateLoFlashWindow() {

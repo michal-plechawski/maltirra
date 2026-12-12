@@ -44,6 +44,7 @@ public:
 	enum : uint32 { kTypeID = 'rapi' };
 
 	ATRapidusDevice();
+	~ATRapidusDevice();
 
 public:
 	void *AsInterface(uint32 iid) override;
@@ -128,6 +129,7 @@ private:
 	void SetCMCR(uint8 v);
 	void SetHPCR(uint8 v);
 	void UpdateLoFlashWindow();
+	void UpdateFlashControl() const;
 	void UpdatePBIFirmware();
 	void UpdateSRAMWindows(uint8 windowMask = 0xFF);
 	void UpdateSDRAMWindow();

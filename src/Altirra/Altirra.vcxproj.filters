@@ -763,7 +763,7 @@
     <ClCompile Include="source\tracetape.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\rapidus.cpp">
+    <ClCompile Include="source\rapidus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\cpuheatmapadapter.cpp">
@@ -1638,7 +1638,7 @@
     <ClInclude Include="h\tracetape.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\rapidus.h">
+    <ClInclude Include="h\rapidus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\profilerui.h">

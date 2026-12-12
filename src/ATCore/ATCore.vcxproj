@@ -75,7 +75,9 @@
     <ClCompile Include="source\address.cpp" />
     <ClCompile Include="source\asyncdispatcherimpl.cpp" />
     <ClCompile Include="source\atascii.cpp" />
-    <ClCompile Include="source\bussignal.cpp" />
+    <ClCompile Include="source\bussignal.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\checksum.cpp" />
     <ClCompile Include="source\checksum_arm64.cpp" />
     <ClCompile Include="..\platform\Windows_x64\ATCore\source\checksum_intrin.cpp" />
@@ -86,7 +88,9 @@
     <ClCompile Include="source\deferredevent.cpp" />
     <ClCompile Include="source\deviceimpl.cpp" />
     <ClCompile Include="source\deviceparentimpl.cpp" />
-    <ClCompile Include="source\devicestorageimpl.cpp" />
+    <ClCompile Include="source\devicestorageimpl.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\enumparse.cpp" />
     <ClCompile Include="source\fft.cpp" />
     <ClCompile Include="..\platform\Windows_x64\ATCore\source\fft_avx2.cpp" />

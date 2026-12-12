@@ -223,6 +223,10 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_XELCFStatePortable.cpp
 	src/ATTest/source/TestAltirra_PBIDiskPortable.cpp
 	src/ATTest/source/TestAltirra_PBIDiskBridgePortable.cpp
+	src/ATTest/source/TestAltirra_RapidusPortable.cpp
+	src/ATTest/source/TestCore_DeviceServicesPortable.cpp
+	src/ATTest/source/TestAltirra_RapidusMemoryPortable.cpp
+	src/ATTest/source/TestAltirra_RapidusStoragePortable.cpp
 	src/ATTest/source/TestEmulation_ACIA6551StatePortable.cpp
 	src/ATTest/source/TestAltirra_Printer1029BusPortable.cpp
 	src/ATTest/source/TestCoProc_8048Portable.cpp
@@ -501,6 +505,8 @@ portable_test_sources=(
 	src/ATCore/source/configvar.cpp
 	src/ATCore/source/consoleoutput.cpp
 	src/ATCore/source/deviceimpl.cpp
+	src/ATCore/source/devicestorageimpl.cpp
+	src/ATCore/source/bussignal.cpp
 	src/ATCore/source/deviceparentimpl.cpp
 	src/ATCore/source/devicesioimpl.cpp
 	src/ATCore/source/enumparse.cpp
@@ -652,6 +658,7 @@ portable_test_sources=(
 	src/Altirra/source/ide.cpp
 	src/Altirra/source/xelcf.cpp
 	src/Altirra/source/pbidisk.cpp
+	src/Altirra/source/rapidus.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp

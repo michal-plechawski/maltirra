@@ -18,7 +18,8 @@
 //	modified under an alternate license. See COPYING.RMT in the same source
 //	archive for details.
 
-#include <stdafx.h>
+#include <utility>
+#include <vd2/system/debug.h>
 #include <at/atcore/devicestorageimpl.h>
 
 ATDeviceVirtualStorage::~ATDeviceVirtualStorage() {

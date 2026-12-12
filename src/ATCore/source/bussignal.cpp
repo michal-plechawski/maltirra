@@ -19,7 +19,9 @@
 //	modified under an alternate license. See COPYING.RMT in the same source
 //	archive for details.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <utility>
+#include <vd2/system/debug.h>
 #include <at/atcore/bussignal.h>
 
 ATBusSignal::~ATBusSignal() {
@@ -32,6 +34,8 @@ void ATBusSignal::Shutdown() {
 	}
 
 	mOutputs.clear();
+	mHighCount = 0;
+	mLowCount = 0;
 
 	mpUpdateFn = nullptr;
 }
