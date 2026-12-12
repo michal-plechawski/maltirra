@@ -112,6 +112,7 @@
 #include "pokeytrace.h"
 #include "portmanager.h"
 #include "settings.h"
+#include "options.h"
 #include "encode_png.h"
 #include "1400xl.h"
 #include "1450xld.h"
