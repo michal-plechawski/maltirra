@@ -495,6 +495,45 @@ bool ATTestAltirraU1MBRTCAccessAfterConfigLock(ATPortableTestContext& context);
 bool ATTestAltirraU1MBRTCProfilePersistence(ATPortableTestContext& context);
 bool ATTestAltirraU1MBRTCResetPreservesUserRAM(ATPortableTestContext& context);
 bool ATTestAltirraU1MBRTCDiagnostics(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorAttach(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorRegisters(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorChannels(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorNTSC(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorPAL(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorOverflow(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorTone(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorMixedBuffer(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorMixedRetrigger(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorPreconfigured(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorRebind(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorRebindBackend(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorStereo(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorShutdown(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorDestruction(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorHeadless(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorReentrantDetach(ATPortableTestContext& context);
+bool ATTestAltirraAudioMonitorInactive(ATPortableTestContext& context);
+bool ATTestAltirraVGMHeaderAndClock(ATPortableTestContext& context);
+bool ATTestAltirraVGMRejectsInvalidHeader(ATPortableTestContext& context);
+bool ATTestAltirraVGMPlaybackTiming(ATPortableTestContext& context);
+bool ATTestAltirraVGMStereoTiming(ATPortableTestContext& context);
+bool ATTestAltirraVGMControlAndDuration(ATPortableTestContext& context);
+bool ATTestAltirraVGMTruncatedCommand(ATPortableTestContext& context);
+bool ATTestAltirraVGMWaitCodesAndSkippedCommands(ATPortableTestContext& context);
+bool ATTestAltirraVGMPCMRAMSkip(ATPortableTestContext& context);
+bool ATTestAltirraVGMDACWait(ATPortableTestContext& context);
+bool ATTestAltirraVGMReservedCommands(ATPortableTestContext& context);
+bool ATTestAltirraVGMReloadResetAndShutdown(ATPortableTestContext& context);
+bool ATTestAltirraVGMEqualTimeOrder(ATPortableTestContext& context);
+bool ATTestAltirraVGMDurationHours(ATPortableTestContext& context);
+bool ATTestAltirraVGMLongDuration(ATPortableTestContext& context);
+bool ATTestAltirraVGMTrailingWait(ATPortableTestContext& context);
+bool ATTestAltirraVGMReloadWhilePlaying(ATPortableTestContext& context);
+bool ATTestAltirraVGMFailedLoad(ATPortableTestContext& context);
+bool ATTestAltirraVGMDestruction(ATPortableTestContext& context);
+bool ATTestAltirraVGMUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraVGMControlCPU(ATPortableTestContext& context);
+bool ATTestAltirraVGMCompressedMedia(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
 bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
@@ -1852,6 +1891,45 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_U1MBRTCProfilePersistence", ATTestAltirraU1MBRTCProfilePersistence },
 		{ "Altirra_U1MBRTCResetPreservesUserRAM", ATTestAltirraU1MBRTCResetPreservesUserRAM },
 		{ "Altirra_U1MBRTCDiagnostics", ATTestAltirraU1MBRTCDiagnostics },
+		{ "Altirra_AudioMonitorAttach", ATTestAltirraAudioMonitorAttach },
+		{ "Altirra_AudioMonitorRegisters", ATTestAltirraAudioMonitorRegisters },
+		{ "Altirra_AudioMonitorChannels", ATTestAltirraAudioMonitorChannels },
+		{ "Altirra_AudioMonitorNTSC", ATTestAltirraAudioMonitorNTSC },
+		{ "Altirra_AudioMonitorPAL", ATTestAltirraAudioMonitorPAL },
+		{ "Altirra_AudioMonitorOverflow", ATTestAltirraAudioMonitorOverflow },
+		{ "Altirra_AudioMonitorTone", ATTestAltirraAudioMonitorTone },
+		{ "Altirra_AudioMonitorMixedBuffer", ATTestAltirraAudioMonitorMixedBuffer },
+		{ "Altirra_AudioMonitorMixedRetrigger", ATTestAltirraAudioMonitorMixedRetrigger },
+		{ "Altirra_AudioMonitorPreconfigured", ATTestAltirraAudioMonitorPreconfigured },
+		{ "Altirra_AudioMonitorRebind", ATTestAltirraAudioMonitorRebind },
+		{ "Altirra_AudioMonitorRebindBackend", ATTestAltirraAudioMonitorRebindBackend },
+		{ "Altirra_AudioMonitorStereo", ATTestAltirraAudioMonitorStereo },
+		{ "Altirra_AudioMonitorShutdown", ATTestAltirraAudioMonitorShutdown },
+		{ "Altirra_AudioMonitorDestruction", ATTestAltirraAudioMonitorDestruction },
+		{ "Altirra_AudioMonitorHeadless", ATTestAltirraAudioMonitorHeadless },
+		{ "Altirra_AudioMonitorReentrantDetach", ATTestAltirraAudioMonitorReentrantDetach },
+		{ "Altirra_AudioMonitorInactive", ATTestAltirraAudioMonitorInactive },
+		{ "Altirra_VGMHeaderAndClock", ATTestAltirraVGMHeaderAndClock },
+		{ "Altirra_VGMRejectsInvalidHeader", ATTestAltirraVGMRejectsInvalidHeader },
+		{ "Altirra_VGMPlaybackTiming", ATTestAltirraVGMPlaybackTiming },
+		{ "Altirra_VGMStereoTiming", ATTestAltirraVGMStereoTiming },
+		{ "Altirra_VGMControlAndDuration", ATTestAltirraVGMControlAndDuration },
+		{ "Altirra_VGMTruncatedCommand", ATTestAltirraVGMTruncatedCommand },
+		{ "Altirra_VGMWaitCodesAndSkippedCommands", ATTestAltirraVGMWaitCodesAndSkippedCommands },
+		{ "Altirra_VGMPCMRAMSkip", ATTestAltirraVGMPCMRAMSkip },
+		{ "Altirra_VGMDACWait", ATTestAltirraVGMDACWait },
+		{ "Altirra_VGMReservedCommands", ATTestAltirraVGMReservedCommands },
+		{ "Altirra_VGMReloadResetAndShutdown", ATTestAltirraVGMReloadResetAndShutdown },
+		{ "Altirra_VGMEqualTimeOrder", ATTestAltirraVGMEqualTimeOrder },
+		{ "Altirra_VGMDurationHours", ATTestAltirraVGMDurationHours },
+		{ "Altirra_VGMLongDuration", ATTestAltirraVGMLongDuration },
+		{ "Altirra_VGMTrailingWait", ATTestAltirraVGMTrailingWait },
+		{ "Altirra_VGMReloadWhilePlaying", ATTestAltirraVGMReloadWhilePlaying },
+		{ "Altirra_VGMFailedLoad", ATTestAltirraVGMFailedLoad },
+		{ "Altirra_VGMDestruction", ATTestAltirraVGMDestruction },
+		{ "Altirra_VGMUninitialized", ATTestAltirraVGMUninitialized },
+		{ "Altirra_VGMControlCPU", ATTestAltirraVGMControlCPU },
+		{ "Altirra_VGMCompressedMedia", ATTestAltirraVGMCompressedMedia },
 		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
 		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
 		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },

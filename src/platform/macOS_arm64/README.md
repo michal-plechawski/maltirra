@@ -1602,3 +1602,39 @@ All 1352 native groups pass. All 170 selected U1MB, DS1305, core-service,
 Rapidus, MMU, memory-manager, cartridge-port and PBI groups pass ASan and UBSan
 with all 757 translation units instrumented. Full simulator/application wiring,
 complete Atari/BASIC boot and native application assembly remain unfinished.
+
+The POKEY audio monitor (`audiomonitor.cpp`/`audiomonitor.h`) is now shared.
+Its view attachment uses an optional callback, with the Windows simulator
+forwarding that callback to its existing renderer. Eighteen portable groups
+exercise the production POKEY and audio renderer: register snapshots, all
+channel masks, NTSC/PAL and bounded oversized frames, a generated tone,
+mixed-sample capture/retrigger/resize and independent stereo buffers. Lifecycle
+regressions retain preconfigured capture capacity, detach the previous POKEY
+and view on rebinding, tolerate repeated/reentrant shutdown, and allow querying
+an inactive monitor. Destruction detaches the audio engine before freeing its
+buffers; view detachment can release the scope buffer safely.
+
+The VGM player (`vgmplayer.cpp`/`vgmplayer.h`) is also shared. Twenty-one portable
+groups use real POKEYs, schedulers, device services and the memory manager.
+They cover PAL/NTSC clocks, stereo timing, waits and command skipping, control
+ports, reset, malformed/truncated input and replacement of a playing song.
+A real 6502 program reads the device's identification through its mapped
+ports. A compressed-media test uses the production Deflate encoder and
+`ATImageLoadAuto` to unpack VGZ, load the resulting VGM image and play it.
+
+Successful loading atomically replaces the song and stops its old timer;
+failed loading preserves the previous track. Shutdown/destruction remove
+memory and timer callbacks. Equal-time writes keep file order, the sample
+counter supports tracks longer than 2^32 samples, BCD timestamps retain hours,
+and final waits contribute to duration and playback status. Parsing now skips
+the fixed PCM-RAM-copy command without consuming subsequent commands, retains
+DAC-command waits, and skips both operands of A1-AF commands. These details
+were checked against the
+[VGMRips VGM specification mirror](https://vgmrips.theclassicgamer.net/VGM_Specification).
+The original player scope remains single-pass POKEY audio/SKCTL playback;
+loop replay and sound synthesis for other chips are not implemented.
+
+All 1391 native groups pass. All 43 selected audio-monitor, VGM, POKEY hardware,
+trace and legacy-save groups pass ASan and UBSan with all 761 translation units
+instrumented. Full simulator/application wiring, complete Atari/BASIC boot and
+native application assembly, including native waveform views, remain unfinished.

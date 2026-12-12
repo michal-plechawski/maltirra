@@ -17,11 +17,16 @@
 #ifndef f_AT_VGMPLAYER_H
 #define f_AT_VGMPLAYER_H
 
+#include <cstddef>
+#include <vd2/system/vdtypes.h>
+#include <vd2/system/vdstl_fastvector.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/scheduler.h>
 
 class ATMemoryLayer;
+class ATMemoryManager;
 class ATPokeyEmulator;
+class IVDStream;
 
 class ATDeviceVGMPlayer final
 	: public ATDevice
@@ -66,6 +71,7 @@ private:
 	ATScheduler *mpScheduler = nullptr;
 	ATEvent *mpPlayEvent = nullptr;
 	uint64 mPlayStartCycle = 0;
+	uint64 mDurationCycles = 0;
 	size_t mEventIndex = 0;
 	uint32 mReadIndex = 0;
 	uint32 mReadLength = 0;

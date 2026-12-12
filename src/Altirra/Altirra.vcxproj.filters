@@ -82,7 +82,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\assembler.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\audiomonitor.cpp">
+    <ClCompile Include="source\audiomonitor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\audiowriter.cpp">
@@ -1147,7 +1147,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\vgmwriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\vgmplayer.cpp">
+    <ClCompile Include="source\vgmplayer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1020.cpp">
@@ -1194,7 +1194,7 @@
     <ClInclude Include="h\artifacting_pal.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiomonitor.h">
+    <ClInclude Include="h\audiomonitor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiowriter.h">
@@ -1920,7 +1920,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmwriter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmplayer.h">
+    <ClInclude Include="h\vgmplayer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\multiplexer.h">

@@ -201,7 +201,9 @@
       <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\assembler.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\audiomonitor.cpp" />
+    <ClCompile Include="source\audiomonitor.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\audiorawsource.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -777,7 +779,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\veronica.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\vgmplayer.cpp" />
+    <ClCompile Include="source\vgmplayer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\vgmwriter.cpp" />
     <ClCompile Include="source\videostillimage.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -807,7 +811,7 @@
     <ClInclude Include="h\artifacting_filters.h" />
     <ClInclude Include="h\artifacting_neon.h" />
     <ClInclude Include="h\artifacting_pal.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiomonitor.h" />
+    <ClInclude Include="h\audiomonitor.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiosampleplayer.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\audiowriter.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\aviwriter.h" />
@@ -930,7 +934,7 @@
     <ClInclude Include="h\updatefeed.h" />
     <ClInclude Include="h\vbxestate.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\veronica.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmplayer.h" />
+    <ClInclude Include="h\vgmplayer.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmwriter.h" />
     <ClInclude Include="h\videomanager.h" />
     <ClInclude Include="h\videostillimage.h" />

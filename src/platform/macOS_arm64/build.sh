@@ -230,6 +230,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_U1MBFlashPortable.cpp
 	src/ATTest/source/TestAltirra_U1MBStatePortable.cpp
 	src/ATTest/source/TestAltirra_U1MBRTCPortable.cpp
+	src/ATTest/source/TestAltirra_AudioMonitorPortable.cpp
+	src/ATTest/source/TestAltirra_VGMPortable.cpp
 	src/ATTest/source/TestAltirra_RapidusMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_RapidusStoragePortable.cpp
 	src/ATTest/source/TestEmulation_ACIA6551StatePortable.cpp
@@ -665,6 +667,8 @@ portable_test_sources=(
 	src/Altirra/source/pbidisk.cpp
 	src/Altirra/source/rapidus.cpp
 	src/Altirra/source/ultimate1mb.cpp
+	src/Altirra/source/audiomonitor.cpp
+	src/Altirra/source/vgmplayer.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp
 	src/ATCPU/source/co8051.cpp

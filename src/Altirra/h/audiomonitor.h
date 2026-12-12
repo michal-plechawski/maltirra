@@ -19,33 +19,38 @@
 #ifndef f_AT_AUDIOMONITOR_H
 #define f_AT_AUDIOMONITOR_H
 
+#include <vd2/system/function.h>
+#include <vd2/system/vdstl_fastvector.h>
 #include <at/ataudio/pokey.h>
-
-class IATUIRenderer;
 
 class ATAudioMonitor {
 	ATAudioMonitor(const ATAudioMonitor&) = delete;
 	ATAudioMonitor& operator=(const ATAudioMonitor&) = delete;
 public:
+	// Publish an initialized monitor on attachment, or nullptr on detachment.
+	// The POKEY must outlive the monitor's attachment. A publisher is optional.
+	using PublishFn = vdfunction<void(bool secondary, ATAudioMonitor *monitor)>;
+
 	ATAudioMonitor();
 	~ATAudioMonitor();
 
-	void Init(ATPokeyEmulator *pokey, IATUIRenderer *uir, bool secondary);
+	void Init(ATPokeyEmulator *pokey, PublishFn publish, bool secondary);
 	void Shutdown();
 
 	void SetMixedSampleCount(uint32 len);
 
+	// Returns no enabled channels while detached; buffer pointers remain valid.
 	uint8 Update(ATPokeyAudioLog **log, ATPokeyRegisterState **rstate);
 
 protected:
 	ATPokeyEmulator		*mpPokey;
-	IATUIRenderer		*mpUIRenderer;
+	PublishFn			mpPublish;
 	bool				mbSecondary;
 
-	ATPokeyAudioLog		mLog;
-	ATPokeyRegisterState	mRegisterState;
+	ATPokeyAudioLog		mLog {};
+	ATPokeyRegisterState	mRegisterState {};
 
-	ATPokeyAudioState	mAudioStates[312];
+	ATPokeyAudioState	mAudioStates[312] {};
 
 	vdfastvector<float>	mMixedSampleBuffer;
 };

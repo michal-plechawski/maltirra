@@ -6060,14 +6060,19 @@ bool ATSimulator::SupportsInternalBasic() const {
 
 void ATSimulator::UpdateAudioMonitors() {
 	if (mbAudioMonitorEnabled || mbAudioScopeEnabled) {
+		const auto publish = [uir = mpUIRenderer](bool secondary, ATAudioMonitor *monitor) {
+			if (uir)
+				uir->SetAudioMonitor(secondary, monitor);
+		};
+
 		if (!mpAudioMonitors[0]) {
 			mpAudioMonitors[0] = new ATAudioMonitor;
-			mpAudioMonitors[0]->Init(&mPokey, mpUIRenderer, false);
+			mpAudioMonitors[0]->Init(&mPokey, publish, false);
 		}
 
 		if (mbDualPokeys && !mpAudioMonitors[1]) {
 			mpAudioMonitors[1] = new ATAudioMonitor;
-			mpAudioMonitors[1]->Init(&mPokey2, mpUIRenderer, true);
+			mpAudioMonitors[1]->Init(&mPokey2, publish, true);
 		}
 	} else {
 		vdsafedelete <<= mpAudioMonitors;

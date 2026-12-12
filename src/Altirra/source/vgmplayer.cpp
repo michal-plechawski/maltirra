@@ -14,16 +14,18 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include "vgmplayer.h"
+#include <algorithm>
+#include <at/atcore/deviceimpl.h>
+#include <at/atcore/scheduler.h>
+#include <at/ataudio/pokey.h>
 #include <vd2/system/binary.h>
-#include <vd2/system/constexpr.h>
 #include <vd2/system/error.h>
 #include <vd2/system/file.h>
 #include <vd2/system/vdalloc.h>
-#include <vd2/system/zip.h>
-#include <at/ataudio/pokey.h>
+#include <vd2/system/constexpr.h>
+#include <vd2/system/vdstl.h>
 #include "memorymanager.h"
-#include "vgmplayer.h"
 
 
 void ATCreateDeviceVGMPlayer(const ATPropertySet& pset, IATDevice **dev) {
@@ -38,11 +40,10 @@ ATDeviceVGMPlayer::ATDeviceVGMPlayer() {
 }
 
 ATDeviceVGMPlayer::~ATDeviceVGMPlayer() {
+	Shutdown();
 }
 
 void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVDStream& stream) {
-	mpPokey = &pokey;
-
 	VDBufferedStream bs(&stream, 4096);
 	uint8 header[256] {};
 
@@ -96,11 +97,12 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 	if (!isNTSC && !isPAL)
 		throw VDException(L"The VGM file contains POKEY commands, but the clock rate is too far out of range (%u Hz).", pokeyClock);
 
-	mbPAL = isPAL;
-	mbStereo = (pokeyInfo & 0x40000000) != 0;
+	const bool stereo = (pokeyInfo & 0x40000000) != 0;
 
 	// fetch eof position
-	sint64 eofPos = VDReadUnalignedLEU32(header + 0x04) + 4;
+	const sint64 eofPos = (sint64)VDReadUnalignedLEU32(header + 0x04) + 4;
+	if (eofPos < bs.Pos())
+		throwInvalidVgm();
 
 	// process commands
 	static constexpr auto kBaseCommandArgLenTable = []() -> VDCxArray<uint8, 256> {
@@ -115,7 +117,7 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 		table.v[0x61] = 2;
 		// 62..66 is single byte
 		table.v[0x67] = 6;	// data block
-		table.v[0x68] = 11; // PCM RAM write
+		table.v[0x68] = 11; // PCM RAM copy from a data block; no inline payload
 		// 69..6F not defined in spec
 		// 70..7F is single byte
 		// 80..8F is single byte
@@ -125,8 +127,7 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 		table.v[0x93] = 10;
 		table.v[0x94] = 1;
 		table.v[0x95] = 4;
-		table.v[0xA0] = 2;
-		// A1..AF not defined in spec
+		for(uint32 i = 0xA0; i <= 0xAF; ++i) table.v[i] = 2;
 		for(uint32 i = 0xB0; i <= 0xBF; ++i) table.v[i] = 2;
 		for(uint32 i = 0xC0; i <= 0xCF; ++i) table.v[i] = 3;
 		for(uint32 i = 0xD0; i <= 0xDF; ++i) table.v[i] = 3;
@@ -136,7 +137,8 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 	}();
 
 	uint8 simpleCmd[16] {};
-	uint32 sampleCounter = 0;
+	vdfastvector<Event> events;
+	uint64 sampleCounter = 0;
 	double cyclesPerSample = cyclesPerSecond / 44100.0;
 
 	for(;;) {
@@ -187,19 +189,12 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 
 				bs.Skip(dataLen);
 			}
-		} else if (simpleCmd[0] == 0x68) {
-			// PCM RAM write
-			const uint32 dataLen = VDReadUnalignedLEU32(simpleCmd + 8) & 0xFFFFFF;
-
-			if (dataLen) {
-				if (eofPos - pos < dataLen)
-					break;
-
-				bs.Skip(dataLen);
-			}
 		} else if (simpleCmd[0] >= 0x70 && simpleCmd[0] <= 0x7F) {
 			// wait 1-16 samples
 			sampleCounter += simpleCmd[0] - 0x6F;
+		} else if (simpleCmd[0] >= 0x80 && simpleCmd[0] <= 0x8F) {
+			// Ignore the YM2612 DAC write, but retain its 0-15 sample wait.
+			sampleCounter += simpleCmd[0] - 0x80;
 		} else if (simpleCmd[0] == 0xBB) {
 			// POKEY write -- skip anything but audio and SKCTL
 			switch(simpleCmd[1] & 0xF) {
@@ -220,9 +215,9 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 					// The player also attempts to displace the second POKEY's init, but that only
 					// applies if the VGM itself doesn't reset POKEY.
 					{
-						const bool secondaryWrite = mbStereo && (simpleCmd[1] & 0x80);
+						const bool secondaryWrite = stereo && (simpleCmd[1] & 0x80);
 
-						mEvents.emplace_back(
+						events.emplace_back(
 							Event {
 								(uint64)(0.5 + ((double)sampleCounter + (secondaryWrite ? 0.5 : 0.0)) * cyclesPerSample),
 								(uint8)((simpleCmd[1] & 0x0F) + (secondaryWrite ? 0x10 : 0x00)),
@@ -237,13 +232,24 @@ void ATDeviceVGMPlayer::Load(ATPokeyEmulator& pokey, double cyclesPerSecond, IVD
 
 	// We need to re-sort the events since we may have exchanged some out of order due to
 	// the secondary POKEY offset.
-	std::sort(
-		mEvents.begin(),
-		mEvents.end(),
+	std::stable_sort(
+		events.begin(),
+		events.end(),
 		[](const Event& x, const Event& y) {
 			return x.mCycleOffset < y.mCycleOffset;
 		}
 	);
+
+	// Commit only after parsing succeeds. Replacing a song stops the old timer;
+	// a failed load keeps the previous song and its POKEY connection intact.
+	WarmReset();
+	mpPokey = &pokey;
+	mbPAL = isPAL;
+	mbStereo = stereo;
+	mDurationCycles = (uint64)(0.5 + (double)sampleCounter * cyclesPerSample);
+	if (!events.empty())
+		mDurationCycles = std::max(mDurationCycles, events.back().mCycleOffset);
+	mEvents.swap(events);
 }
 
 void ATDeviceVGMPlayer::GetDeviceInfo(ATDeviceInfo& info) {
@@ -282,8 +288,10 @@ void ATDeviceVGMPlayer::Shutdown() {
 }
 
 void ATDeviceVGMPlayer::WarmReset() {
-	mpScheduler->UnsetEvent(mpPlayEvent);
+	if (mpScheduler)
+		mpScheduler->UnsetEvent(mpPlayEvent);
 
+	mEventIndex = 0;
 	mReadIndex = 0;
 	mReadLength = 0;
 }
@@ -309,6 +317,9 @@ void ATDeviceVGMPlayer::OnScheduledEvent(uint32 id) {
 		++mEventIndex;
 
 		mpPlayEvent = mpScheduler->AddEvent(1, this, 1);
+	} else if (offset < mDurationCycles) {
+		// A final wait is part of the track even when there are no more writes.
+		mpPlayEvent = mpScheduler->AddEvent((uint32)std::clamp<uint64>(mDurationCycles - offset, 1, 1000000), this, 1);
 	}
 }
 
@@ -388,12 +399,7 @@ bool ATDeviceVGMPlayer::WriteByte(uint32 addr, uint8 value) {
 
 			ReplyWithDurationCyclesAsTimestamp(cycles);
 		} else if (value == 0xA4) {
-			double cycles = 0;
-
-			if (!mEvents.empty())
-				cycles = mEvents.back().mCycleOffset;
-
-			ReplyWithDurationCyclesAsTimestamp(cycles);
+			ReplyWithDurationCyclesAsTimestamp((double)mDurationCycles);
 		}
 	} else if (addr == 0xD241) {
 		// data write port
@@ -405,14 +411,14 @@ bool ATDeviceVGMPlayer::WriteByte(uint32 addr, uint8 value) {
 void ATDeviceVGMPlayer::ReplyWithDurationCyclesAsTimestamp(double cycles) {
 	mReadLength = 4;
 
-	int t = (int)(0.5 + 100.0 * cycles * mpScheduler->GetRate().AsInverseDouble());
-	int csecs = t % 100;
+	uint64 t = (uint64)(0.5 + 100.0 * cycles * mpScheduler->GetRate().AsInverseDouble());
+	const uint32 csecs = (uint32)(t % 100);
 	t /= 100;
-	int secs = t % 60;
+	const uint32 secs = (uint32)(t % 60);
 	t /= 60;
-	int mins = t % 60;
+	const uint32 mins = (uint32)(t % 60);
 	t /= 60;
-	int hrs = (t / 24) % 100;
+	const uint32 hrs = (uint32)(t % 100);
 
 	mReadBuffer[0] = (hrs / 10)*16 + (hrs % 10);
 	mReadBuffer[1] = (mins / 10)*16 + (mins % 10);

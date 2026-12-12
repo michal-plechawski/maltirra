@@ -930,6 +930,12 @@
     <ClCompile Include="source\TestAltirra_U1MBRTCPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_AudioMonitorPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_VGMPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -16,13 +16,12 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
 #include "audiomonitor.h"
-#include "uirender.h"
+#include <cstring>
+#include <utility>
 
 ATAudioMonitor::ATAudioMonitor()
 	: mpPokey(NULL)
-	, mpUIRenderer(NULL)
 	, mbSecondary(false)
 {
 }
@@ -31,33 +30,39 @@ ATAudioMonitor::~ATAudioMonitor() {
 	Shutdown();
 }
 
-void ATAudioMonitor::Init(ATPokeyEmulator *pokey, IATUIRenderer *uir, bool secondary) {
+void ATAudioMonitor::Init(ATPokeyEmulator *pokey, PublishFn publish, bool secondary) {
+	Shutdown();
+
 	mpPokey = pokey;
-	mpUIRenderer = uir;
+	mpPublish = std::move(publish);
 	mbSecondary = secondary;
 
-	memset(mAudioStates, 0, sizeof mAudioStates);
+	std::memset(mAudioStates, 0, sizeof mAudioStates);
 
 	mLog = {};
 	mLog.mpStates = mAudioStates;
 	mLog.mMaxSamples = vdcountof(mAudioStates);
 	mLog.mCyclesPerSample = 114;
+	SetMixedSampleCount((uint32)mMixedSampleBuffer.size());
 
 	pokey->SetAudioLog(&mLog);
-	uir->SetAudioMonitor(mbSecondary, this);
+	if (mpPublish)
+		mpPublish(mbSecondary, this);
 }
 
 void ATAudioMonitor::Shutdown() {
+	// Clear ownership before notifying the view: detachment may reenter Shutdown
+	// and the Windows scope releases its mixed-sample buffer from this callback.
+	auto publish = std::move(mpPublish);
+	const bool secondary = mbSecondary;
+
 	if (mpPokey) {
 		mpPokey->SetAudioLog(NULL);
 		mpPokey = NULL;
 	}
 
-	if (mpUIRenderer) {
-		mpUIRenderer->SetAudioMonitor(mbSecondary, NULL);
-		mpUIRenderer = NULL;
-
-	}
+	if (publish)
+		publish(secondary, nullptr);
 }
 
 void ATAudioMonitor::SetMixedSampleCount(uint32 len) {
@@ -72,10 +77,13 @@ void ATAudioMonitor::SetMixedSampleCount(uint32 len) {
 }
 
 uint8 ATAudioMonitor::Update(ATPokeyAudioLog **log, ATPokeyRegisterState **rstate) {
-	mpPokey->GetRegisterState(mRegisterState);
-
 	*log = &mLog;
 	*rstate = &mRegisterState;
+
+	if (!mpPokey)
+		return 0;
+
+	mpPokey->GetRegisterState(mRegisterState);
 
 	uint8 chanMask = 0;
 
