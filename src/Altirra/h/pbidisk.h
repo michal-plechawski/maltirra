@@ -22,6 +22,8 @@
 #include <at/atcore/devicepbi.h>
 #include <at/atcore/devicesioimpl.h>
 
+class IATDeviceCIOManager;
+
 class ATMemoryLayer;
 
 class ATPBIDiskEmulator final : public ATDevice
@@ -32,6 +34,7 @@ class ATPBIDiskEmulator final : public ATDevice
 {
 public:
 	ATPBIDiskEmulator();
+	~ATPBIDiskEmulator();
 
 	void *AsInterface(uint32 iid) override;
 

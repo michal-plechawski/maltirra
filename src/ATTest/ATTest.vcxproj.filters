@@ -918,6 +918,12 @@
     <ClCompile Include="source\TestAltirra_XELCFStatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_PBIDiskPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_PBIDiskBridgePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_ACIA6551StatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -104,7 +104,7 @@
     <ClInclude Include="h\ostracing.h" />
     <ClInclude Include="h\palettegenerator.h" />
     <ClInclude Include="h\palettesolver.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\pbidisk.h" />
+    <ClInclude Include="h\pbidisk.h" />
     <ClInclude Include="h\pokeysavecompat.h" />
     <ClInclude Include="h\pokeytrace.h" />
     <ClInclude Include="h\portmanager.h" />
@@ -498,7 +498,9 @@
     <ClCompile Include="source\pbi.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pbidisk.cpp" />
+    <ClCompile Include="source\pbidisk.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\pclink.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

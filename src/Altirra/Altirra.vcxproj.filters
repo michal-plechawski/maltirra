@@ -661,7 +661,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uisetupwizard.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pbidisk.cpp">
+    <ClCompile Include="source\pbidisk.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp">
@@ -1563,7 +1563,7 @@
     <ClInclude Include="h\cartridgeport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\pbidisk.h">
+    <ClInclude Include="h\pbidisk.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\compatedb.h">

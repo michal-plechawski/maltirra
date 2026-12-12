@@ -1484,3 +1484,26 @@ All 1191 native groups pass. All 292 selected XEL-CF, IDE/image, MIO, BlackBox,
 SCSI, VIA, ACIA and drive-service groups pass ASan and UBSan with all 743
 translation units instrumented. The block-device interface header also compiles
 standalone after declaring its wide-string return type.
+
+The PBI Disk Patch (`pbidisk.cpp`/`pbidisk.h`) is now shared.
+Twenty-four portable groups exercise its production PBI manager, memory map,
+CPU, CIO and SIO managers. They cover ROM signatures/vectors and padding,
+selection and reset, register-write interception, ROM protection, missing
+services, initialization order and repeated shutdown. Bridge tests call all
+six CIO entry points, asynchronous continuation, native-device fallback, SIO
+read/write acceleration and its enable/interrupt guards. CPU tests execute the
+included PBI firmware's initialization, IRQ, CIO, SIO and polling routines.
+
+The device now dispatches DCE6 to the CIO continuation used by the firmware's
+CIODoPoll loop, reports its D800-DFFF mapping, applies an early PBI selection
+after memory-map initialization and releases resources on destruction.
+Selection and writes tolerate missing layers/services during initialization.
+The existing save-state-agnostic policy is retained: PBI selection and CIO/SIO
+operation state belong to their respective managers.
+
+All 1215 native groups pass. All 72 selected PBI, CIO, SIO, MMU, memory-manager
+and device-manager groups pass ASan and UBSan with all 746 translation units
+instrumented. The firmware-poll test reproduces the former DCE6 hang and now
+returns through the real 6502 firmware with the expected byte and stack pointer.
+Complete Atari/BASIC boot, simulator and native application assembly remain
+unfinished.

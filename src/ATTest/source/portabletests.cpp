@@ -408,6 +408,30 @@ bool ATTestAltirraMIOInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraIDEGeometry(ATPortableTestContext& context);
 bool ATTestAltirraIDESoloSlave(ATPortableTestContext& context);
 bool ATTestAltirraXELCFInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskFirmware(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskMappedRange(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskStatus(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSelection(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskControlWrites(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskReset(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskShutdown(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskInitOrder(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskCIOEntries(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskCIOMissing(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskCIOPoll(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskFirmwareCIO(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskFirmwarePoll(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskFirmwareInit(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskFirmwareIRQ(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSIOEnable(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSIORead(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSIOWrite(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSIOFirmware(ATPortableTestContext& context);
+bool ATTestAltirraPBIDiskSIOGuard(ATPortableTestContext& context);
 bool ATTestAltirraXELCFMappedRanges(ATPortableTestContext& context);
 bool ATTestAltirraXELCFEmptyBus(ATPortableTestContext& context);
 bool ATTestAltirraXELCFChildren(ATPortableTestContext& context);
@@ -1604,6 +1628,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_IDEGeometry", ATTestAltirraIDEGeometry },
 		{ "Altirra_IDESoloSlave", ATTestAltirraIDESoloSlave },
 		{ "Altirra_XELCFInterfaces", ATTestAltirraXELCFInterfaces },
+		{ "Altirra_PBIDiskInterfaces", ATTestAltirraPBIDiskInterfaces },
+		{ "Altirra_PBIDiskFirmware", ATTestAltirraPBIDiskFirmware },
+		{ "Altirra_PBIDiskMappedRange", ATTestAltirraPBIDiskMappedRange },
+		{ "Altirra_PBIDiskStatus", ATTestAltirraPBIDiskStatus },
+		{ "Altirra_PBIDiskSelection", ATTestAltirraPBIDiskSelection },
+		{ "Altirra_PBIDiskControlWrites", ATTestAltirraPBIDiskControlWrites },
+		{ "Altirra_PBIDiskReadOnly", ATTestAltirraPBIDiskReadOnly },
+		{ "Altirra_PBIDiskReset", ATTestAltirraPBIDiskReset },
+		{ "Altirra_PBIDiskMissingServices", ATTestAltirraPBIDiskMissingServices },
+		{ "Altirra_PBIDiskShutdown", ATTestAltirraPBIDiskShutdown },
+		{ "Altirra_PBIDiskUninitialized", ATTestAltirraPBIDiskUninitialized },
+		{ "Altirra_PBIDiskInitOrder", ATTestAltirraPBIDiskInitOrder },
+		{ "Altirra_PBIDiskCIOEntries", ATTestAltirraPBIDiskCIOEntries },
+		{ "Altirra_PBIDiskCIOMissing", ATTestAltirraPBIDiskCIOMissing },
+		{ "Altirra_PBIDiskCIOPoll", ATTestAltirraPBIDiskCIOPoll },
+		{ "Altirra_PBIDiskFirmwareCIO", ATTestAltirraPBIDiskFirmwareCIO },
+		{ "Altirra_PBIDiskFirmwarePoll", ATTestAltirraPBIDiskFirmwarePoll },
+		{ "Altirra_PBIDiskFirmwareInit", ATTestAltirraPBIDiskFirmwareInit },
+		{ "Altirra_PBIDiskFirmwareIRQ", ATTestAltirraPBIDiskFirmwareIRQ },
+		{ "Altirra_PBIDiskSIOEnable", ATTestAltirraPBIDiskSIOEnable },
+		{ "Altirra_PBIDiskSIORead", ATTestAltirraPBIDiskSIORead },
+		{ "Altirra_PBIDiskSIOWrite", ATTestAltirraPBIDiskSIOWrite },
+		{ "Altirra_PBIDiskSIOFirmware", ATTestAltirraPBIDiskSIOFirmware },
+		{ "Altirra_PBIDiskSIOGuard", ATTestAltirraPBIDiskSIOGuard },
 		{ "Altirra_XELCFMappedRanges", ATTestAltirraXELCFMappedRanges },
 		{ "Altirra_XELCFEmptyBus", ATTestAltirraXELCFEmptyBus },
 		{ "Altirra_XELCFChildren", ATTestAltirraXELCFChildren },

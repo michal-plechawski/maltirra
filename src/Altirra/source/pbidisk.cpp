@@ -45,6 +45,10 @@ ATPBIDiskEmulator::ATPBIDiskEmulator() {
 	SetSaveStateAgnostic();
 }
 
+ATPBIDiskEmulator::~ATPBIDiskEmulator() {
+	Shutdown();
+}
+
 void *ATPBIDiskEmulator::AsInterface(uint32 iid) {
 	switch(iid) {
 		case IATDeviceMemMap::kTypeID: return static_cast<IATDeviceMemMap *>(this);
@@ -83,6 +87,7 @@ void ATPBIDiskEmulator::Shutdown() {
 	}
 
 	mpMemMan = nullptr;
+	mbSelected = false;
 }
 
 void ATPBIDiskEmulator::SetSIOHookEnabled(bool enabled) {
@@ -108,15 +113,21 @@ void ATPBIDiskEmulator::InitMemMap(ATMemoryManager *memmap) {
 	mpMemLayerControl = mpMemMan->CreateLayer(kATMemoryPri_PBI + 1, handlers, 0xDC, 0x04);
 	mpMemMan->SetLayerName(mpMemLayerControl, "PBIHook control registers");
 	mpMemMan->SetLayerFastBus(mpMemLayerControl, true);
+	SelectPBIDevice(mbSelected);
 }
 
 bool ATPBIDiskEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
-	return false;
+	if (index) return false;
+	lo = 0xD800;
+	hi = 0xDFFF;
+	return true;
 }
 
 void ATPBIDiskEmulator::InitPBI(IATDevicePBIManager *pbiman) {
+	if (mpPBIManager == pbiman) return;
+	if (mpPBIManager) mpPBIManager->RemoveDevice(this);
 	mpPBIManager = pbiman;
-	mpPBIManager->AddDevice(this);
+	if (mpPBIManager) mpPBIManager->AddDevice(this);
 }
 
 void ATPBIDiskEmulator::GetPBIDeviceInfo(ATPBIDeviceInfo& devInfo) const {
@@ -125,12 +136,9 @@ void ATPBIDiskEmulator::GetPBIDeviceInfo(ATPBIDeviceInfo& devInfo) const {
 }
 
 void ATPBIDiskEmulator::SelectPBIDevice(bool enable) {
-	if (mbSelected != enable) {
-		mbSelected = enable;
-
-		mpMemMan->EnableLayer(mpMemLayerFirmware, enable);
-		mpMemMan->SetLayerModes(mpMemLayerControl, enable ? kATMemoryAccessMode_W : kATMemoryAccessMode_0);
-	}
+	mbSelected = enable;
+	if (mpMemLayerFirmware) mpMemMan->EnableLayer(mpMemLayerFirmware, enable);
+	if (mpMemLayerControl) mpMemMan->SetLayerModes(mpMemLayerControl, enable ? kATMemoryAccessMode_W : kATMemoryAccessMode_0);
 }
 
 bool ATPBIDiskEmulator::IsPBIOverlayActive() const {
@@ -153,11 +161,12 @@ bool ATPBIDiskEmulator::OnWriteByte(uint32 address, uint8 value) {
 		case 0xDCE3:
 		case 0xDCE4:
 		case 0xDCE5:
-			ATGetHLECIOHook(mpCIOManager)->TryAccelPBIRequest(address & 7);
+		case 0xDCE6:	// continuation used by the firmware's CIODoPoll loop
+			if (mpCIOManager) ATGetHLECIOHook(mpCIOManager)->TryAccelPBIRequest(address & 7);
 			break;
 		case 0xDCEF:
 			// Time to cheat.
-			static_cast<ATSIOManager *>(mpSIOManager)->TryAccelPBIRequest(mbSIOHookEnabled);
+			if (mpSIOManager) static_cast<ATSIOManager *>(mpSIOManager)->TryAccelPBIRequest(mbSIOHookEnabled);
 			break;
 	}
 
