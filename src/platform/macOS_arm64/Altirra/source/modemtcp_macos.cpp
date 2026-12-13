@@ -209,6 +209,9 @@ namespace {
 			phase = kATModemPhase_Listen;
 			error = kATModemEvent_GenericError;
 			const int yes = 1;
+			// A new listener must be able to bind while the previous connection
+			// is completing its close handshake, including FIN_WAIT/TIME_WAIT.
+			::setsockopt(mListeners[0], SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
 			sockaddr_in address {};
 			address.sin_len = sizeof address;
 			address.sin_family = AF_INET;
@@ -216,9 +219,6 @@ namespace {
 			address.sin_addr.s_addr = htonl(INADDR_ANY);
 			if (!Nonblocking(mListeners[0]) || ::bind(mListeners[0], (sockaddr *)&address, sizeof address))
 				return false;
-			// Match the Windows listener's exclusive initial bind. Enabling reuse
-			// before bind on BSD can overlap an existing interface-specific listener.
-			::setsockopt(mListeners[0], SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
 			if (::listen(mListeners[0], 1)) {
 				error = errno == EADDRINUSE ? kATModemEvent_LineInUse
 					: errno == ENETDOWN ? kATModemEvent_NoDialTone : kATModemEvent_GenericError;
@@ -227,6 +227,7 @@ namespace {
 			if (ipv6) {
 				mListeners[1] = ::socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
 				if (mListeners[1] >= 0) {
+					::setsockopt(mListeners[1], SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
 					::setsockopt(mListeners[1], IPPROTO_IPV6, IPV6_V6ONLY, &yes, sizeof yes);
 					sockaddr_in6 address6 {};
 					address6.sin6_len = sizeof address6;
@@ -240,7 +241,6 @@ namespace {
 					if (!Nonblocking(mListeners[1]) || ::bind(mListeners[1], (sockaddr *)&address6, sizeof address6))
 						CloseSocket(mListeners[1]);
 					else {
-						::setsockopt(mListeners[1], SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
 						if (::listen(mListeners[1], 1))
 							CloseSocket(mListeners[1]);
 					}

@@ -836,6 +836,7 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\modemtcpnativefixture_windows.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClInclude Include="source\modemtcpnativefixture.h" />
     <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">

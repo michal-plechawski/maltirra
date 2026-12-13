@@ -558,6 +558,7 @@ bool ATTestAltirraModemTCPInboundIPv6(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPListenConflict(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPLogging(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPLocalhostLookup(ATPortableTestContext& context);
+bool ATTestAltirraModemTCPListenerRestart(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
 bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
@@ -1978,6 +1979,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ModemTCPListenConflict", ATTestAltirraModemTCPListenConflict },
 		{ "Altirra_ModemTCPLogging", ATTestAltirraModemTCPLogging },
 		{ "Altirra_ModemTCPLocalhostLookup", ATTestAltirraModemTCPLocalhostLookup },
+		{ "Altirra_ModemTCPListenerRestart", ATTestAltirraModemTCPListenerRestart },
 		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
 		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
 		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },

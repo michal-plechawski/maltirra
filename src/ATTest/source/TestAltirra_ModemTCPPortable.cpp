@@ -77,6 +77,11 @@ namespace {
 			std::lock_guard lock(mMutex);
 			return std::find(mEvents.begin(), mEvents.end(), std::make_pair(phase, event)) != mEvents.end();
 		}
+		bool HasEventAfter(uint32 index, ATModemPhase phase, ATModemEvent event) const {
+			std::lock_guard lock(mMutex);
+			return index < mEvents.size()
+				&& std::find(mEvents.begin() + index, mEvents.end(), std::make_pair(phase, event)) != mEvents.end();
+		}
 		uint32 ReadNotificationCount() const { std::lock_guard lock(mMutex); return (uint32)mReadSizes.size(); }
 		uint32 ReadNotificationSize(uint32 i) const { std::lock_guard lock(mMutex); return i < mReadSizes.size() ? mReadSizes[i] : 0; }
 		uint32 WriteNotificationCount() const { std::lock_guard lock(mMutex); return mWriteNotifications; }
@@ -125,10 +130,10 @@ namespace {
 			}, timeoutMs) && mbClientObserved && !mClientStatus.mbConnecting && mClientStatus.mError == ATSocketError::None;
 		}
 
-		bool MakeListener(ATSocketAddressType type = ATSocketAddressType::IPv4) {
+		bool MakeListener(ATSocketAddressType type = ATSocketAddressType::IPv4, bool any = false) {
 			const ATSocketAddress bindAddress = type == ATSocketAddressType::IPv6
 				? ATSocketAddress::CreateLocalhostIPv6(0)
-				: ATSocketAddress::CreateLocalhostIPv4(0);
+				: any ? ATSocketAddress::CreateIPv4() : ATSocketAddress::CreateLocalhostIPv4(0);
 			mpListener = ATNetListen(bindAddress);
 			if (!mpListener)
 				return false;
@@ -244,7 +249,12 @@ namespace {
 			std::this_thread::sleep_for(2ms);
 		const uint16 port = socket->GetLocalAddress().mPort;
 		socket->CloseSocket(true);
-		return port;
+		// Releasing a native socket is asynchronous. Wait for the worker to
+		// close its OS handle before using this as an unused/refused port.
+		const uint32 closeDeadline = VDGetCurrentTick() + 2000;
+		while (!socket->GetSocketStatus().mbClosed && (sint32)(closeDeadline - VDGetCurrentTick()) > 0)
+			std::this_thread::sleep_for(1ms);
+		return socket->GetSocketStatus().mbClosed ? port : 0;
 	}
 
 	bool WaitForDriverRead(ModemCallback& callback, uint32 previousCount, uint32 timeoutMs = 3000) {
@@ -811,7 +821,8 @@ bool ATTestAltirraModemTCPListenConflict(ATPortableTestContext& context) {
 	SocketSystemScope sockets;
 	AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);
 	NativePeer peer;
-	AT_PORTABLE_TEST_ASSERT(context, peer.MakeListener());
+	// Reserve the same wildcard endpoint that the modem binds on both hosts.
+	AT_PORTABLE_TEST_ASSERT(context, peer.MakeListener(ATSocketAddressType::IPv4, true));
 	ModemCallback callback;
 	DriverLease driver;
 	AT_PORTABLE_TEST_ASSERT(context, driver->Init(nullptr, nullptr, peer.mpListener->GetLocalAddress().mPort, false, &callback));
@@ -868,5 +879,45 @@ bool ATTestAltirraModemTCPLocalhostLookup(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, peer.SendServer(&value, 1));
 	uint8 received;
 	AT_PORTABLE_TEST_ASSERT(context, ReadDriverExact(*driver.mpDriver, &received, 1) && received == value);
+	return true;
+}
+
+bool ATTestAltirraModemTCPListenerRestart(ATPortableTestContext& context) {
+	SocketSystemScope sockets;
+	AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);
+	NativePeer firstPeer, secondPeer;
+	ModemCallback callback;
+	DriverLease driver;
+	uint16 port;
+	AT_PORTABLE_TEST_ASSERT(context, StartInbound(driver, callback, firstPeer, port));
+	const uint8 first = '1';
+	AT_PORTABLE_TEST_ASSERT(context, firstPeer.SendClient(&first, 1));
+	uint8 received;
+	AT_PORTABLE_TEST_ASSERT(context, ReadDriverExact(*driver.mpDriver, &received, 1) && received == first);
+	driver->Shutdown();
+	// The old remote endpoint stays alive: returning to listen must not depend
+	// on that peer completing its side of the previous TCP close handshake.
+	ATRS232Config config;
+	config.mbTelnetEmulation = false;
+	config.mbListenForIPv6 = false;
+	driver->SetConfig(config);
+	const uint32 eventStart = (uint32)callback.Events().size();
+	AT_PORTABLE_TEST_ASSERT(context, driver->Init(nullptr, nullptr, port, false, &callback));
+	// Init acknowledges worker startup before bind/listen. Retry the client
+	// while the same listener starts; a bind error is a separate failure.
+	bool connected = false;
+	for (unsigned attempt = 0; attempt < 8 && !connected; ++attempt) {
+		AT_PORTABLE_TEST_ASSERT(context, !callback.HasEventAfter(eventStart, kATModemPhase_Listen, kATModemEvent_GenericError));
+		AT_PORTABLE_TEST_ASSERT(context, !callback.HasEventAfter(eventStart, kATModemPhase_Listen, kATModemEvent_LineInUse));
+		connected = secondPeer.Connect(ATSocketAddressType::IPv4, port, 250);
+		if (!connected)
+			std::this_thread::sleep_for(2ms);
+	}
+	AT_PORTABLE_TEST_ASSERT(context, !callback.HasEventAfter(eventStart, kATModemPhase_Listen, kATModemEvent_GenericError));
+	AT_PORTABLE_TEST_ASSERT(context, connected);
+	AT_PORTABLE_TEST_ASSERT(context, callback.Wait([eventStart](const auto& cb) { return cb.HasEventAfter(eventStart, kATModemPhase_Connected, kATModemEvent_Connected); }));
+	const uint8 second = '2';
+	AT_PORTABLE_TEST_ASSERT(context, secondPeer.SendClient(&second, 1));
+	AT_PORTABLE_TEST_ASSERT(context, ReadDriverExact(*driver.mpDriver, &received, 1) && received == second);
 	return true;
 }
