@@ -209,9 +209,16 @@ namespace {
 			uint32 offset = 0;
 			while (offset < size) {
 				const sint32 n = socket.Send((const uint8 *)data + offset, size - offset);
-				if (n < 0)
-					return false;
-				offset += (uint32)n;
+				if (n > 0)
+					offset += (uint32)n;
+				else {
+					// An accepted Windows socket may still await worker activation.
+					// Retry transient rejection only while the socket reports no
+					// permanent error/close, without losing the unsent prefix.
+					const auto status = socket.GetSocketStatus();
+					if (status.mError != ATSocketError::None || status.mbClosed)
+						return false;
+				}
 				if (offset == size)
 					return true;
 				if ((sint32)(deadline - VDGetCurrentTick()) <= 0)
@@ -315,15 +322,25 @@ namespace {
 			config.mbListenForIPv6 = type == ATSocketAddressType::IPv6;
 			driver.mpDriver.reset(ATCreateModemDriverTCP());
 			driver->SetConfig(config);
+			const uint32 eventStart = (uint32)callback.Events().size();
 			if (!driver->Init(nullptr, nullptr, port, false, &callback))
 				continue;
 
-			const uint32 eventStart = (uint32)callback.Events().size();
-			if (peer.Connect(type, port, 500)
-				&& callback.Wait([eventStart](const auto& cb) {
-					return cb.HasEventAfter(eventStart, kATModemPhase_Connected, kATModemEvent_Connected);
-				}, 500))
-				return true;
+			// Startup is acknowledged before either listening socket is bound.
+			// Keep the same healthy listener while IPv4/IPv6 activation completes.
+			const uint32 deadline = VDGetCurrentTick() + 2000;
+			while ((sint32)(deadline - VDGetCurrentTick()) > 0) {
+				if (callback.HasEventAfter(eventStart, kATModemPhase_Listen, kATModemEvent_GenericError)
+					|| callback.HasEventAfter(eventStart, kATModemPhase_Listen, kATModemEvent_LineInUse)
+					|| callback.HasEventAfter(eventStart, kATModemPhase_Init, kATModemEvent_AllocFail))
+					break;
+				if (peer.Connect(type, port, 250)
+					&& callback.Wait([eventStart](const auto& cb) {
+						return cb.HasEventAfter(eventStart, kATModemPhase_Connected, kATModemEvent_Connected);
+					}, 500))
+					return true;
+				std::this_thread::sleep_for(2ms);
+			}
 			driver->Shutdown();
 			peer.Close();
 		}
