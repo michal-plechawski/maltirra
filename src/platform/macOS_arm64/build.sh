@@ -226,6 +226,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_RapidusPortable.cpp
 	src/ATTest/source/TestCore_DeviceServicesPortable.cpp
 	src/ATTest/source/TestEmulation_DS1305Portable.cpp
+	src/ATTest/source/TestEmulation_PhonePortable.cpp
+	src/ATTest/source/TestDevices_ModemSoundPortable.cpp
 	src/ATTest/source/TestAltirra_U1MBPortable.cpp
 	src/ATTest/source/TestAltirra_U1MBFlashPortable.cpp
 	src/ATTest/source/TestAltirra_U1MBStatePortable.cpp
@@ -675,6 +677,8 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/modemtcp_macos.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp
+	src/ATEmulation/source/phone.cpp
+	src/ATDevices/source/modemsound.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp

@@ -17,6 +17,7 @@
 #ifndef f_AT_ATEMULATION_PHONE_H
 #define f_AT_ATEMULATION_PHONE_H
 
+#include <vd2/system/function.h>
 #include <at/atcore/audiomixer.h>
 #include <at/atcore/scheduler.h>
 
@@ -78,7 +79,10 @@ private:
 	ATScheduler *mpScheduler = nullptr;
 	ATEvent *mpEventTimeout = nullptr;
 	uint64 mLastTransitionTime = 0;
+	uint64 mLastPulseStartTime = 0;
 	bool mbOffHook = false;
+	bool mbPulsePending = false;
+	bool mbInvalidDigit = false;
 	bool mbInvalidNumber = false;
 	uint8 mDigitCount = 0;
 	uint8 mPulseCount = 0;
@@ -133,6 +137,7 @@ private:
 	bool mbEnabled = false;
 	bool mbDialing = false;
 	uint32 mSampleCount = 0;
+	uint32 mResetGeneration = 0;
 	bool mbInvalidNumber = false;
 	uint8 mDigitCount = 0;
 
@@ -141,6 +146,8 @@ private:
 
 	sint8 mLastTone = kNoTone;
 	uint32 mLastToneRepeatCount = 0;
+	static constexpr uint32 kMinGapBlocks = 5; // ~40ms at the half-overlapped 8kHz analysis rate.
+	uint32 mQuietBlockCount = kMinGapBlocks;
 
 	static constexpr uint8 kMaxDigits = 31;
 	char mDialNumber[kMaxDigits + 1] {};

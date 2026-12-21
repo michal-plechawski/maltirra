@@ -19,6 +19,7 @@
 #ifndef f_AT_ATDEVICES_MODEMSOUND_H
 #define f_AT_ATDEVICES_MODEMSOUND_H
 
+#include <vd2/system/refcount.h>
 #include <at/atcore/audiosource.h>
 #include <at/atcore/device.h>
 

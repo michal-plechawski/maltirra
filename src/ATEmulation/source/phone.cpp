@@ -26,33 +26,40 @@ ATPhonePulseDialDetector::~ATPhonePulseDialDetector() {
 }
 
 void ATPhonePulseDialDetector::Init(ATScheduler *sch) {
+	Shutdown();
 	mpScheduler = sch;
+	mLastTransitionTime = sch ? sch->GetTick64() : 0;
 }
 
 void ATPhonePulseDialDetector::Shutdown() {
 	Reset();
 
 	mpScheduler = nullptr;
+	mbOffHook = false;
 }
 
 void ATPhonePulseDialDetector::Reset() {
 	mDigitCount = 0;
 	mPulseCount = 0;
 	mbInvalidNumber = false;
-	mLastTransitionTime = 0;
+	mbInvalidDigit = false;
+	mbPulsePending = false;
+	mLastPulseStartTime = 0;
+	mLastTransitionTime = mpScheduler ? mpScheduler->GetTick64() : 0;
 
 	if (mpEventTimeout)
 		mpScheduler->UnsetEvent(mpEventTimeout);
 }
 
 void ATPhonePulseDialDetector::OnHook() {
-	if (!mbOffHook)
+	if (!mpScheduler || !mbOffHook)
 		return;
 
 	mbOffHook = false;
+	mbPulsePending = true;
 
 	const uint64 t = mpScheduler->GetTick64();
-	const float delay = t - std::exchange(mLastTransitionTime, t);
+	const uint64 delay = t - std::exchange(mLastTransitionTime, t);
 
 	if (mpEventTimeout)
 		mpScheduler->UnsetEvent(mpEventTimeout);
@@ -62,18 +69,23 @@ void ATPhonePulseDialDetector::OnHook() {
 	// interdigit time isn't checked here as that is done by event to trigger
 	// dialing.
 
-	if (delay > ATSecondsToDefaultCycles(ATPhoneConstants::kMinPulseInterdigitTime))
+	if (delay >= ATSecondsToDefaultCycles(ATPhoneConstants::kMinPulseInterdigitTime))
 		EndDigit();
 }
 
 void ATPhonePulseDialDetector::OffHook() {
-	if (mbOffHook)
+	if (!mpScheduler || mbOffHook)
 		return;
 
 	mbOffHook = true;
 
 	const uint64 t = mpScheduler->GetTick64();
-	const float delay = t - std::exchange(mLastTransitionTime, t);
+	const uint64 pulseStart = std::exchange(mLastTransitionTime, t);
+	const uint64 delay = t - pulseStart;
+
+	// Picking up the line (or resetting while it is on-hook) is not a pulse.
+	if (!std::exchange(mbPulsePending, false))
+		return;
 
 	// If the phone has been on-hook for too long, treat it as a hang-up
 	// instead of a pulse and clear the accumulated number.
@@ -81,6 +93,22 @@ void ATPhonePulseDialDetector::OffHook() {
 		Reset();
 		return;
 	}
+
+	// Reject contact bounce without counting it as a digit. Restore the dial
+	// timeout if a short break interrupted a number already in progress.
+	if (delay < ATSecondsToDefaultCycles(ATPhoneConstants::kMinBreakTime)) {
+		if (IsDialing())
+			mpScheduler->SetEvent(ATSecondsToDefaultCycles(ATPhoneConstants::kMaxPulseInterdigitTime), this, 1, mpEventTimeout);
+		return;
+	}
+
+	if (mPulseCount) {
+		const uint64 period = pulseStart - mLastPulseStartTime;
+		if (period < ATSecondsToDefaultCycles(ATPhoneConstants::kMinPulseTime)
+			|| period > ATSecondsToDefaultCycles(ATPhoneConstants::kMaxPulseTime))
+			mbInvalidDigit = true;
+	}
+	mLastPulseStartTime = pulseStart;
 
 	// Otherwise, the phone is going off-hook as the trailing edge of a pulse.
 	// Increment the pulse counter for the current digit, and arm the timeout
@@ -94,7 +122,7 @@ void ATPhonePulseDialDetector::OffHook() {
 }
 
 bool ATPhonePulseDialDetector::IsDialing() const {
-	return mPulseCount > 0 || mDigitCount > 0;
+	return mPulseCount > 0 || mDigitCount > 0 || mbInvalidNumber;
 }
 
 void ATPhonePulseDialDetector::SetOnEvent(vdfunction<void(EventType, const char *)> fn) {
@@ -110,7 +138,7 @@ void ATPhonePulseDialDetector::OnScheduledEvent(uint32 id) {
 	auto invalid = mbInvalidNumber;
 	Reset();
 
-	if (digitCount && mpOnEvent) {
+	if ((digitCount || invalid) && mpOnEvent) {
 		if (invalid)
 			mpOnEvent(EventType::InvalidDial, nullptr);
 		else
@@ -122,20 +150,14 @@ void ATPhonePulseDialDetector::EndDigit() {
 	if (!mPulseCount)
 		return;
 
-	if (mpOnEvent) {
-		if (mPulseCount > 10) {
-			mpOnEvent(EventType::InvalidDigit, nullptr);
-			mbInvalidNumber = true;
-		} else {
-			const char ch[2] { (char)('0' + mPulseCount % 10), 0 };
-
-			mpOnEvent(EventType::ValidDigit, ch);
-		}
-	}
+	const bool invalid = mPulseCount > 10 || mbInvalidDigit;
+	const char ch[2] { (char)('0' + mPulseCount % 10), 0 };
+	if (invalid)
+		mbInvalidNumber = true;
 
 	if (!mbInvalidNumber) {
 		if (mDigitCount < kMaxDigits) {
-			mDialNumber[mDigitCount++] = (char)('0' + mPulseCount % 10);
+			mDialNumber[mDigitCount++] = ch[0];
 			mDialNumber[mDigitCount] = 0;
 		} else {
 			mbInvalidNumber = true;
@@ -143,6 +165,9 @@ void ATPhonePulseDialDetector::EndDigit() {
 	}
 
 	mPulseCount = 0;
+	mbInvalidDigit = false;
+	if (mpOnEvent)
+		mpOnEvent(invalid ? EventType::InvalidDigit : EventType::ValidDigit, invalid ? nullptr : ch);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -155,12 +180,14 @@ ATPhoneToneDialDetector::~ATPhoneToneDialDetector() {
 }
 
 void ATPhoneToneDialDetector::Init(ATScheduler *sch, IATAudioMixer *mixer) {
+	Shutdown();
 	mpSlowScheduler = sch;
 	mpMixer = mixer;
 }
 
 void ATPhoneToneDialDetector::Shutdown() {
 	SetEnabled(false);
+	Reset();
 
 	mpMixer = nullptr;
 
@@ -171,15 +198,23 @@ void ATPhoneToneDialDetector::Shutdown() {
 }
 
 void ATPhoneToneDialDetector::Reset() {
+	++mResetGeneration;
 	mDigitCount = 0;
 	mbInvalidNumber = false;
 	mbDialing = false;
 	mLastTone = -1;
+	mLastToneRepeatCount = 0;
+	mQuietBlockCount = kMinGapBlocks;
+	mSampleCount = 0;
+	mDialNumber[0] = 0;
 
-	mpSlowScheduler->UnsetEvent(mpEventTimeout);
+	if (mpSlowScheduler)
+		mpSlowScheduler->UnsetEvent(mpEventTimeout);
 }
 
 void ATPhoneToneDialDetector::SetEnabled(bool enable) {
+	if (enable && (!mpMixer || !mpSlowScheduler))
+		return;
 	if (mbEnabled != enable) {
 		mbEnabled = enable;
 
@@ -210,7 +245,7 @@ void ATPhoneToneDialDetector::OnScheduledEvent(uint32) {
 
 void ATPhoneToneDialDetector::WriteInternalAudio(const float *samples, uint32 count, uint32 timestamp) {
 	// If we have started dialing, we are done -- no need to process any more audio
-	if (mbDialing)
+	if (mbDialing || !mpSlowScheduler)
 		return;
 
 	while(count) {
@@ -224,7 +259,10 @@ void ATPhoneToneDialDetector::WriteInternalAudio(const float *samples, uint32 co
 		if (mSampleCount >= kInputBlockSize) {
 			mSampleCount = kInputBlockSize / 2;
 
+			const uint32 generation = mResetGeneration;
 			ProcessBlock();
+			if (mbDialing || generation != mResetGeneration)
+				return;
 
 			memmove(mInputBuffer, mInputBuffer + (kInputBlockSize / 2), sizeof(float) * (kInputBlockSize / 2));
 		}
@@ -395,7 +433,23 @@ void ATPhoneToneDialDetector::ProcessBlock() {
 	// little conservative, we want to see three good blocks in a row before
 	// we consider being in a tone.
 	
-	static constexpr float kBlockDuration = (fs / (float)N) / 2;
+	const sint8 detectedTone = dtmfTone;
+	// A direct tone transition (including a short classifier dropout) must
+	// stay rejected until a full interdigit gap has been observed.
+	if (mLastTone == kInvalidTone) {
+		if (dtmfTone == kNoTone)
+			mQuietBlockCount = std::min(mQuietBlockCount + 1, kMinGapBlocks);
+		else
+			mQuietBlockCount = 0;
+		dtmfTone = mQuietBlockCount >= kMinGapBlocks ? kNoTone : kInvalidTone;
+	} else if (mLastTone == kNoTone) {
+		if (dtmfTone == kNoTone)
+			mQuietBlockCount = std::min(mQuietBlockCount + 1, kMinGapBlocks);
+		else if (mQuietBlockCount < kMinGapBlocks) {
+			dtmfTone = kInvalidTone;
+			mQuietBlockCount = 0;
+		}
+	}
 
 	if (dtmfTone != mLastTone) {
 		if (mLastTone >= 0) {
@@ -405,17 +459,21 @@ void ATPhoneToneDialDetector::ProcessBlock() {
 					mDialNumber[mDigitCount++] = kDTMFDecode[mLastTone & 15];
 					mDialNumber[mDigitCount] = 0;
 
+					const uint32 generation = mResetGeneration;
 					if (mpOnEvent)
 						mpOnEvent(EventType::ValidDigit, &mDialNumber[mDigitCount - 1]);
+					if (generation != mResetGeneration)
+						return;
 
 					// If we still have a valid number and dialed #, begin dialing ASAP
-					if (dtmfTone == 15) {
+					if (mLastTone == 15) {
 						mbDialing = true;
 
 						// remove # from the number to dial
 						mDialNumber[--mDigitCount] = 0;
 
 						mpSlowScheduler->SetEvent(1, this, 1, mpEventTimeout);
+						return;
 					}
 				} else {
 					mbInvalidNumber = true;
@@ -426,6 +484,7 @@ void ATPhoneToneDialDetector::ProcessBlock() {
 			// if so, mark the tone as invalid and wait until all tones cease
 			if (dtmfTone != kNoTone)
 				dtmfTone = kInvalidTone;
+			mQuietBlockCount = dtmfTone == kNoTone ? 1 : 0;
 		}
 
 		mLastToneRepeatCount = 0;
@@ -437,7 +496,7 @@ void ATPhoneToneDialDetector::ProcessBlock() {
 	
 	mLastTone = dtmfTone;
 
-	if (dtmfTone != kNoTone) {
+	if (detectedTone != kNoTone) {
 		// we have a tone, even if invalid -- disarm the timeout
 		mpSlowScheduler->UnsetEvent(mpEventTimeout);
 	} else {

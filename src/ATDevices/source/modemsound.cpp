@@ -17,6 +17,7 @@
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include "stdafx.h"
+#include <cmath>
 #include <vd2/system/refcount.h>
 #include <vd2/system/math.h>
 #include <at/atcore/audiomixer.h>
@@ -116,157 +117,138 @@ void ATSoundSourceDualTone::MixAudio(float *dst, uint32 len, float volume, uint6
 
 ///////////////////////////////////////////////////////////////////////////
 
-// Data sound source for V.22 1200 baud.
-//
-// V.22 sends dibits by PSK at 600 baud with the originating carrier at
-// 1200Hz and the answering carrier at 2400Hz.
-//
-class ATSoundSourceModemDataV22 final : public IATAudioSampleSource, public vdrefcounted<IVDRefCount> {
+// PSK sample sources use absolute sample offsets. The audio player may ask
+// twice for a window (left/right) or skip a window, so modulation state cannot
+// depend on how many MixAudio calls have occurred.
+class ATModemSoundPSKSequence {
 public:
-	void SetPitch(float pitch) {
-		mPitch = pitch;
-	}
+	explicit ATModemSoundPSKSequence(bool v22) : mbV22(v22) {}
 
 	void SetScrambled(bool scrambled) {
-		if (scrambled) {
-			mScramblerLFSR = 1;
-		} else {
-			// Yes, we are intentionally locking up the LFSR here to
-			// produce zeroes, which will then select a phase shift of
-			// 270d for the unscrambled '1'.
-			mScramblerLFSR = 0;
-		}
+		mInitialLFSR = scrambled ? 1 : 0;
+		mState = {};
+		mState.mLFSR = mInitialLFSR;
+		mNextOffset = 0;
+		mbLastValid = false;
 	}
 
-	void MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate);
+	void MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate, float pitch, float baud) {
+		if (!len || !std::isfinite(mixingRate) || mixingRate <= baud)
+			return;
 
-	float mPitch = 1;
-	uint32 mPhaseOffset = 0;
-	uint32 mBitAccum = 0;
-	uint32 mScramblerLFSR = 1;
+		const uint32 increment = (uint32)(0.5 + double(baud) / mixingRate * 2147483648.0);
+		if (increment != mIncrement) {
+			mIncrement = increment;
+			mState = {};
+			mState.mLFSR = mInitialLFSR;
+			mNextOffset = 0;
+			mbLastValid = false;
+		}
+
+		Position(offset);
+		mLastOffset = offset;
+		mLastState = mState;
+		mbLastValid = true;
+
+		const double angleStep = nsVDMath::krTwoPi * pitch / mixingRate;
+		const double angle = double(offset) * angleStep
+			+ ((mState.mPhase + (mbV22 ? 3 : 0)) & 3) * (nsVDMath::krTwoPi * 0.25);
+		const float shiftR = (float)cos(angleStep);
+		const float shiftI = (float)sin(angleStep);
+		volume *= 0.5f;
+		float vecR = (float)cos(angle) * volume;
+		float vecI = (float)sin(angle) * volume;
+
+		static constexpr float kStepR[4] = {1, 0, -1, 0};
+		static constexpr float kStepI[4] = {0, 1, 0, -1};
+		for (uint32 i = 0; i < len; ++i) {
+			dst[i] += vecR;
+			float nextR = vecR * shiftR - vecI * shiftI;
+			vecI = vecR * shiftI + vecI * shiftR;
+			vecR = nextR;
+
+			mState.mFraction += mIncrement;
+			if (mState.mFraction >= 0x80000000U) {
+				mState.mFraction &= 0x7FFFFFFFU;
+				const uint32 step = AdvanceSymbol();
+				nextR = vecR * kStepR[step] - vecI * kStepI[step];
+				vecI = vecR * kStepI[step] + vecI * kStepR[step];
+				vecR = nextR;
+			}
+		}
+		mNextOffset = offset + len;
+	}
+
+private:
+	struct State {
+		uint32 mPhase = 0;
+		uint32 mFraction = 0;
+		uint32 mLFSR = 1;
+	};
+
+	uint32 AdvanceSymbol() {
+		const uint32 bits = mState.mLFSR & (mbV22 ? 3U : 31U);
+		mState.mLFSR ^= bits << (mbV22 ? 14 : 18);
+		mState.mLFSR ^= bits << (mbV22 ? 17 : 23);
+		mState.mLFSR >>= mbV22 ? 2 : 5;
+		// In V.22 an unscrambled dibit of ones has a 270-degree shift.
+		const uint32 step = ((bits & 3) + (mbV22 ? 3 : 0)) & 3;
+		mState.mPhase = (mState.mPhase + step) & 3;
+		return step;
+	}
+
+	void Position(uint64 offset) {
+		if (mbLastValid && offset == mLastOffset) {
+			mState = mLastState;
+			mNextOffset = offset;
+			return;
+		}
+		if (offset < mNextOffset) {
+			mState = {};
+			mState.mLFSR = mInitialLFSR;
+			mNextOffset = 0;
+		}
+
+		const uint64 delta = offset - mNextOffset;
+		// Split the multiplication so a 64-bit sample offset cannot overflow
+		// before the fixed-point division by 2^31.
+		const uint64 fraction = uint64(mState.mFraction) + (delta & 0x7FFFFFFFULL) * mIncrement;
+		uint64 symbols = (delta >> 31) * mIncrement + (fraction >> 31);
+		mState.mFraction = (uint32)fraction & 0x7FFFFFFFU;
+		while (symbols--)
+			AdvanceSymbol();
+		mNextOffset = offset;
+	}
+
+	const bool mbV22;
+	uint32 mInitialLFSR = 1;
+	uint32 mIncrement = 0;
+	State mState, mLastState;
+	uint64 mNextOffset = 0, mLastOffset = 0;
+	bool mbLastValid = false;
 };
 
-void ATSoundSourceModemDataV22::MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate) {
-	static constexpr uint32 kBitInc = (uint32)(0.5 + 600.0 / 63920.0 * (double)(1ULL << 31));
-
-	// compute phase offsets
-	const double invMixingRate2PI = nsVDMath::krTwoPi / (double)mixingRate;
-
-	// compute initial vectors and phase shifts per sample
-	const float shiftR = cosf(mPitch * (float)invMixingRate2PI);
-	const float shiftI = sinf(mPitch * (float)invMixingRate2PI);
-
-	volume *= 0.5f;
-	
-	// Note that these are shifted as we need phase[0] to be a shift of
-	// 270 degrees for the unscrambled 1 bit case. That's the only case
-	// we really care about accuracy wise as the scrambled data sounds
-	// like noise, and we're not actually sending data here.
-	static constexpr float kPhaseR[4]={0,1,0,-1};
-	static constexpr float kPhaseI[4]={-1,0,1,0};
-
-	float vecR = kPhaseR[mPhaseOffset & 3] * volume;
-	float vecI = kPhaseI[mPhaseOffset & 3] * volume;
-
-
-	// generate samples
-	while(len--) {
-		*dst++ += vecR;
-
-		float vecRNext = vecR * shiftR - vecI * shiftI;
-		float vecINext = vecR * shiftI + vecI * shiftR;
-		vecR = vecRNext;
-		vecI = vecINext;
-
-		// check if we've passed a bit
-		mBitAccum += kBitInc;
-		if (mBitAccum >= (1U << 31)) {
-			mBitAccum &= 0x7FFFFFFFU;
-
-			// advance scrambler LFSR by two bits
-			uint32 shiftBits = mScramblerLFSR & 3;
-			mScramblerLFSR ^= (shiftBits << 14);
-			mScramblerLFSR ^= (shiftBits << 17);
-			mScramblerLFSR >>= 2;
-
-			// update phase and amplitude
-			mPhaseOffset += shiftBits;
-
-			const float stepR = kPhaseR[shiftBits & 3];
-			const float stepI = kPhaseI[shiftBits & 3];
-
-			vecRNext = vecR * stepR - vecI * stepI;
-			vecINext = vecR * stepI + vecI * stepR;
-			vecR = vecRNext;
-			vecI = vecINext;
-		}
+// V.22: 600 symbols/s, with 1200Hz originating and 2400Hz answering carriers.
+class ATSoundSourceModemDataV22 final : public IATAudioSampleSource, public vdrefcounted<IVDRefCount> {
+public:
+	void SetPitch(float pitch) { mPitch = pitch; }
+	void SetScrambled(bool scrambled) { mSequence.SetScrambled(scrambled); }
+	void MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate) override {
+		mSequence.MixAudio(dst, len, volume, offset, mixingRate, mPitch, 600);
 	}
-}
-
-///////////////////////////////////////////////////////////////////////////
+private:
+	float mPitch = 1;
+	ATModemSoundPSKSequence mSequence {true};
+};
 
 class ATSoundSourceModemData final : public IATAudioSampleSource, public vdrefcounted<IVDRefCount> {
 public:
-	void MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate);
-
-	uint32 mPhaseOffset = 0;
-	uint32 mBitAccum = 0;
-	uint32 mScramblerLFSR = 1;
-};
-
-void ATSoundSourceModemData::MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate) {
-	static constexpr float pitch = 1800.0f;
-	static constexpr uint32 kBitInc = (uint32)(0.5 + 2400.0 / 63920.0 * (double)(1ULL << 31));
-
-	// compute phase offsets
-	const double invMixingRate2PI = nsVDMath::krTwoPi / (double)mixingRate;
-
-	// compute initial vectors and phase shifts per sample
-	const float shiftR = cosf(pitch * (float)invMixingRate2PI);
-	const float shiftI = sinf(pitch * (float)invMixingRate2PI);
-
-	volume *= 0.5f;
-	
-	static const float kPhaseR[4]={1,0,-1,0};
-	static const float kPhaseI[4]={0,1,0,-1};
-
-	float vecR = kPhaseR[mPhaseOffset & 3] * volume;
-	float vecI = kPhaseI[mPhaseOffset & 3] * volume;
-
-
-	// generate samples
-	while(len--) {
-		*dst++ += vecR;
-
-		float vecRNext = vecR * shiftR - vecI * shiftI;
-		float vecINext = vecR * shiftI + vecI * shiftR;
-		vecR = vecRNext;
-		vecI = vecINext;
-
-		// check if we've passed a bit
-		mBitAccum += kBitInc;
-		if (mBitAccum >= (1U << 31)) {
-			mBitAccum &= 0x7FFFFFFFU;
-
-			// advance scrambler LFSR by 5 bits (1 + x^-18 + x^-23)
-			uint32 shiftBits = mScramblerLFSR & 31;
-			mScramblerLFSR ^= (shiftBits << 18);
-			mScramblerLFSR ^= (shiftBits << 23);
-			mScramblerLFSR >>= 5;
-
-			// update phase and amplitude
-			mPhaseOffset += (shiftBits & 3);
-
-			const float stepR = kPhaseR[shiftBits & 3];
-			const float stepI = kPhaseI[shiftBits & 3];
-
-			vecRNext = vecR * stepR - vecI * stepI;
-			vecINext = vecR * stepI + vecI * stepR;
-			vecR = vecRNext;
-			vecI = vecINext;
-		}
+	void MixAudio(float *dst, uint32 len, float volume, uint64 offset, float mixingRate) override {
+		mSequence.MixAudio(dst, len, volume, offset, mixingRate, 1800, 2400);
 	}
-}
+private:
+	ATModemSoundPSKSequence mSequence {false};
+};
 
 ///////////////////////////////////////////////////////////////////////////
 
@@ -291,6 +273,7 @@ ATModemSoundEngine::ATModemSoundEngine() {
 }
 
 ATModemSoundEngine::~ATModemSoundEngine() {
+	Shutdown();
 }
 
 void ATModemSoundEngine::Reset() {
@@ -302,6 +285,7 @@ void ATModemSoundEngine::Shutdown() {
 
 	mpSoundGroup = nullptr;
 	mpAudioMixer = nullptr;
+	mbAudioEnabled = false;
 }
 
 void ATModemSoundEngine::SetAudioEnabledByPhase(bool enabled) {
@@ -341,7 +325,7 @@ void ATModemSoundEngine::PlayDialTone() {
 }
 
 void ATModemSoundEngine::PlayDTMFTone(uint32 index) {
-	if (!mbAudioEnabled)
+	if (!mbAudioEnabled || index >= 12)
 		return;
 
 	Stop();
@@ -424,7 +408,7 @@ void ATModemSoundEngine::PlayOriginatingToneV32() {
 		return;
 
 	if (mSoundId2 != ATSoundId::Invalid) {
-		mpAudioMixer->GetSamplePlayer().StopSound(mSoundId);
+		mpAudioMixer->GetSamplePlayer().StopSound(mSoundId2);
 		mSoundId2 = ATSoundId::Invalid;
 	}
 
@@ -500,6 +484,8 @@ void ATModemSoundEngine::WriteAudio(const ATSyncAudioMixInfo& mixInfo) {
 }
 
 void ATModemSoundEngine::InitAudioOutput(IATAudioMixer *mixer) {
+	// Retire old IDs through the mixer that created them before rebinding.
+	Shutdown();
 	mpAudioMixer = mixer;
 
 	if (mixer)

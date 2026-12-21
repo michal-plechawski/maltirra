@@ -842,6 +842,14 @@
     <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_PhonePortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\phoneportablefixture.h" />
+    <ClCompile Include="source\TestDevices_ModemSoundPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\modemsoundportablefixture.h" />
     <ClCompile Include="source\TestCore_DeviceServicesPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

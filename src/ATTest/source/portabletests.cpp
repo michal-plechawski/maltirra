@@ -535,6 +535,54 @@ bool ATTestAltirraVGMUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraVGMControlCPU(ATPortableTestContext& context);
 bool ATTestAltirraVGMCompressedMedia(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPOutboundTransfer(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseDigits(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDialAndRing(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundKeypad(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundSingleTones(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundTrainingAndStop1(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundSecondaryReplacement(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundSpeakerAndPhase(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundReset(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundShutdown(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundRebind(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDetach(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDestruction(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundHookAndRelay(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundMixBus(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundInvalidKey(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDataModes(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDataChunking(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDataStereo(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDataSkippedWindow(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundUnscrambledPhase(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseNumberAndDeadline(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseInvalidDigit(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseCallbackIndependentValidation(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseGlitch(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseGlitchDuringNumber(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseFirstPickup(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseRate(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseHangup(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseNumberLimit(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseResetAndShutdown(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseReinitialize(ATPortableTestContext& context);
+bool ATTestEmulationPhonePulseClockWrap(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneKeypad(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneNumberAndDeadline(ATPortableTestContext& context);
+bool ATTestEmulationPhoneTonePoundTerminates(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneAfterDial(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneNoiseRejection(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneShortAndHeld(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneRepeatedDigit(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneNoGap(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneChunking(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneNumberLimit(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneDisablePreservesTimeout(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneResetAndHistory(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneReinitialize(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneDestruction(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneCallbackReset(ATPortableTestContext& context);
+bool ATTestEmulationPhoneToneUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPOutboundFailure(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPInboundPeerAddress(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPReadBufferBackpressure(ATPortableTestContext& context);
@@ -1956,6 +2004,54 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VGMControlCPU", ATTestAltirraVGMControlCPU },
 		{ "Altirra_VGMCompressedMedia", ATTestAltirraVGMCompressedMedia },
 		{ "Altirra_ModemTCPOutboundTransfer", ATTestAltirraModemTCPOutboundTransfer },
+		{ "Emulation_PhonePulseDigits", ATTestEmulationPhonePulseDigits },
+		{ "Devices_ModemSoundDialAndRing", ATTestDevicesModemSoundDialAndRing },
+		{ "Devices_ModemSoundKeypad", ATTestDevicesModemSoundKeypad },
+		{ "Devices_ModemSoundSingleTones", ATTestDevicesModemSoundSingleTones },
+		{ "Devices_ModemSoundTrainingAndStop1", ATTestDevicesModemSoundTrainingAndStop1 },
+		{ "Devices_ModemSoundSecondaryReplacement", ATTestDevicesModemSoundSecondaryReplacement },
+		{ "Devices_ModemSoundSpeakerAndPhase", ATTestDevicesModemSoundSpeakerAndPhase },
+		{ "Devices_ModemSoundReset", ATTestDevicesModemSoundReset },
+		{ "Devices_ModemSoundShutdown", ATTestDevicesModemSoundShutdown },
+		{ "Devices_ModemSoundRebind", ATTestDevicesModemSoundRebind },
+		{ "Devices_ModemSoundDetach", ATTestDevicesModemSoundDetach },
+		{ "Devices_ModemSoundDestruction", ATTestDevicesModemSoundDestruction },
+		{ "Devices_ModemSoundHookAndRelay", ATTestDevicesModemSoundHookAndRelay },
+		{ "Devices_ModemSoundMixBus", ATTestDevicesModemSoundMixBus },
+		{ "Devices_ModemSoundInvalidKey", ATTestDevicesModemSoundInvalidKey },
+		{ "Devices_ModemSoundDataModes", ATTestDevicesModemSoundDataModes },
+		{ "Devices_ModemSoundDataChunking", ATTestDevicesModemSoundDataChunking },
+		{ "Devices_ModemSoundDataStereo", ATTestDevicesModemSoundDataStereo },
+		{ "Devices_ModemSoundDataSkippedWindow", ATTestDevicesModemSoundDataSkippedWindow },
+		{ "Devices_ModemSoundUnscrambledPhase", ATTestDevicesModemSoundUnscrambledPhase },
+		{ "Emulation_PhonePulseNumberAndDeadline", ATTestEmulationPhonePulseNumberAndDeadline },
+		{ "Emulation_PhonePulseInvalidDigit", ATTestEmulationPhonePulseInvalidDigit },
+		{ "Emulation_PhonePulseCallbackIndependentValidation", ATTestEmulationPhonePulseCallbackIndependentValidation },
+		{ "Emulation_PhonePulseGlitch", ATTestEmulationPhonePulseGlitch },
+		{ "Emulation_PhonePulseGlitchDuringNumber", ATTestEmulationPhonePulseGlitchDuringNumber },
+		{ "Emulation_PhonePulseFirstPickup", ATTestEmulationPhonePulseFirstPickup },
+		{ "Emulation_PhonePulseRate", ATTestEmulationPhonePulseRate },
+		{ "Emulation_PhonePulseHangup", ATTestEmulationPhonePulseHangup },
+		{ "Emulation_PhonePulseNumberLimit", ATTestEmulationPhonePulseNumberLimit },
+		{ "Emulation_PhonePulseResetAndShutdown", ATTestEmulationPhonePulseResetAndShutdown },
+		{ "Emulation_PhonePulseReinitialize", ATTestEmulationPhonePulseReinitialize },
+		{ "Emulation_PhonePulseClockWrap", ATTestEmulationPhonePulseClockWrap },
+		{ "Emulation_PhoneToneKeypad", ATTestEmulationPhoneToneKeypad },
+		{ "Emulation_PhoneToneNumberAndDeadline", ATTestEmulationPhoneToneNumberAndDeadline },
+		{ "Emulation_PhoneTonePoundTerminates", ATTestEmulationPhoneTonePoundTerminates },
+		{ "Emulation_PhoneToneAfterDial", ATTestEmulationPhoneToneAfterDial },
+		{ "Emulation_PhoneToneNoiseRejection", ATTestEmulationPhoneToneNoiseRejection },
+		{ "Emulation_PhoneToneShortAndHeld", ATTestEmulationPhoneToneShortAndHeld },
+		{ "Emulation_PhoneToneRepeatedDigit", ATTestEmulationPhoneToneRepeatedDigit },
+		{ "Emulation_PhoneToneNoGap", ATTestEmulationPhoneToneNoGap },
+		{ "Emulation_PhoneToneChunking", ATTestEmulationPhoneToneChunking },
+		{ "Emulation_PhoneToneNumberLimit", ATTestEmulationPhoneToneNumberLimit },
+		{ "Emulation_PhoneToneDisablePreservesTimeout", ATTestEmulationPhoneToneDisablePreservesTimeout },
+		{ "Emulation_PhoneToneResetAndHistory", ATTestEmulationPhoneToneResetAndHistory },
+		{ "Emulation_PhoneToneReinitialize", ATTestEmulationPhoneToneReinitialize },
+		{ "Emulation_PhoneToneDestruction", ATTestEmulationPhoneToneDestruction },
+		{ "Emulation_PhoneToneCallbackReset", ATTestEmulationPhoneToneCallbackReset },
+		{ "Emulation_PhoneToneUninitialized", ATTestEmulationPhoneToneUninitialized },
 		{ "Altirra_ModemTCPOutboundFailure", ATTestAltirraModemTCPOutboundFailure },
 		{ "Altirra_ModemTCPInboundPeerAddress", ATTestAltirraModemTCPInboundPeerAddress },
 		{ "Altirra_ModemTCPReadBufferBackpressure", ATTestAltirraModemTCPReadBufferBackpressure },

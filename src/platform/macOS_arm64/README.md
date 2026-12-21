@@ -1678,3 +1678,40 @@ translation units instrumented, without reported data races.
 The higher-level modem emulator, its phone/modem-sound integration, 1400XL,
 full simulator/application assembly and complete Atari/BASIC boot remain
 unfinished.
+
+The production telephone detectors (`ATEmulation/source/phone.cpp`) and modem
+sound engine (`ATDevices/source/modemsound.cpp`) are now linked into the native
+portable runner. Twenty-nine telephone groups drive real schedulers and PCM
+input: pulse digits and rates, contact bounce, initial pickup, number limits,
+dial deadlines, clock wrap, all sixteen DTMF keys, noise rejection and missing
+interdigit gaps. They also cover cancellation, audio-tap ownership, reinitializing
+with another host and resetting/shutting down from a digit callback.
+
+Pulse validation now uses the existing minimum break and pulse-period limits,
+keeps invalid-number state without an event subscriber and reports a completely
+invalid first digit. Picking up the line no longer contributes a pulse. The
+tone detector handles a terminating pound key without including it in the dialed
+number, waits for a quiet gap after an invalid transition and discards buffered
+input after dialing or a callback reset. Reset clears partial audio history;
+reinitialization retires the previous host's timer and audio tap.
+
+Nineteen sound groups use the real sample pool and sample player. Analytic
+cosine references check all twelve generated DTMF keys, dial/ring/answer,
+originating, training and echo-suppression tones. Other groups verify the
+on/off-hook one-shot and built-in 1030 relay sample, modem mix-bus levels,
+speaker/phase gates, primary/secondary stop and replacement, invalid keypad
+indices, reset, destruction and host rebinding without stopping another
+engine's sound.
+
+V.32 replacement now stops the secondary sound ID. Detaching/rebinding retires
+IDs through their original mixer, and shutdown clears the effective audio-enable
+state. The existing approximate data-sound synthesis retains its phase and
+symbol state across buffer boundaries, repeated stereo requests and skipped
+audio windows. Symbol timing uses the actual mixing rate; unscrambled V.22
+phase steps are also checked against an independent 600-symbol/s reference.
+
+All 1464 native groups pass. All 50 selected telephone, modem-sound, raw-audio
+and stock-sample groups pass ASan and UBSan, with all 767 translation units
+instrumented. The higher-level modem emulator and 1400XL still need their own
+port and integration tests. Full simulator/application assembly, complete
+Atari/BASIC boot and native application UI remain unfinished.
