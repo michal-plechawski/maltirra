@@ -235,6 +235,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_AudioMonitorPortable.cpp
 	src/ATTest/source/TestAltirra_VGMPortable.cpp
 	src/ATTest/source/TestAltirra_ModemTCPPortable.cpp
+	src/ATTest/source/TestAltirra_ModemPortable.cpp
+	src/ATTest/source/TestAltirra_ModemNetworkPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/modemtcpnativefixture_macos.cpp
 	src/ATTest/source/TestAltirra_RapidusMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_RapidusStoragePortable.cpp
@@ -674,6 +676,7 @@ portable_test_sources=(
 	src/Altirra/source/audiomonitor.cpp
 	src/Altirra/source/vgmplayer.cpp
 	src/Altirra/source/modemtcp.cpp
+	src/Altirra/source/modem.cpp
 	src/platform/macOS_arm64/Altirra/source/modemtcp_macos.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp

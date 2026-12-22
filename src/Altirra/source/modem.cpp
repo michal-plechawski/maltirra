@@ -15,7 +15,11 @@
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
 #include <stdafx.h>
+#include <cstdio>
+#include <vd2/system/error.h>
 #include <at/atcore/asyncdispatcher.h>
+#include <at/atcore/deviceindicators.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/consoleoutput.h>
 #include <at/atcore/deviceserial.h>
@@ -25,13 +29,10 @@
 #include <at/atdevices/modemsound.h>
 #include <at/atemulation/phone.h>
 #include "modem.h"
-#include "uirender.h"
-#include "console.h"
-#include "debuggerlog.h"
 
-ATDebuggerLogChannel g_ATLCModem(false, false, "MODEM", "Modem activity");
-ATDebuggerLogChannel g_ATLCModemTCP(false, false, "MODEMTCP", "Modem TCP/IP activity");
-ATDebuggerLogChannel g_ATLCModemDial(false, false, "MODEMDIAL", "Modem pulse/dial detection");
+ATLogChannel g_ATLCModem(false, false, "MODEM", "Modem activity");
+ATLogChannel g_ATLCModemTCP(false, false, "MODEMTCP", "Modem TCP/IP activity");
+ATLogChannel g_ATLCModemDial(false, false, "MODEMDIAL", "Modem pulse/dial detection");
 
 AT_DEFINE_ENUM_TABLE_BEGIN(ATModemNetworkMode)
 	{ ATModemNetworkMode::None, "none" },
@@ -143,7 +144,7 @@ void *ATModemEmulator::AsInterface(uint32 iid) {
 			return static_cast<IATDeviceSerial *>(this);
 
 		case IATDeviceAudioOutput::kTypeID:
-			return static_cast<IATDeviceAudioOutput *>(mpModemSound);
+			return static_cast<IATDeviceAudioOutput *>(this);
 
 		case IATDeviceDiagnostics::kTypeID:
 			return static_cast<IATDeviceDiagnostics *>(this);
@@ -227,18 +228,37 @@ void ATModemEmulator::InitIndicators(IATDeviceIndicatorManager *r) {
 	mpUIRenderer = r;
 }
 
+void ATModemEmulator::InitAudioOutput(IATAudioMixer *mixer) {
+	mpAudioMixer = mixer;
+	if (!mpModemSound)
+		mpModemSound = new ATModemSoundEngine;
+	mpModemSound->InitAudioOutput(mixer);
+	if (mpToneDialDetector) {
+		mpToneDialDetector->Init(mpSlowScheduler, mixer);
+		mpToneDialDetector->SetEnabled(mbOffHook && mbAudioToPhoneEnabled);
+	}
+}
+
 void ATModemEmulator::Init(ATScheduler *sched, ATScheduler *slowsched, IATDeviceIndicatorManager *uir, IATAudioMixer *mixer, IATAsyncDispatcher *asyncDispatcher) {
+	if (mbInitialized)
+		Shutdown();
 	InitScheduling(sched, slowsched);
 	InitIndicators(uir);
-	mpAudioMixer = mixer;
-	mpModemSound->InitAudioOutput(mixer);
+	InitAudioOutput(mixer);
 	mpAsyncDispatcher = asyncDispatcher;
 	Init();
 }
 
 void ATModemEmulator::Init() {
+	if (mbInitialized)
+		return;
 	if (!mpAsyncDispatcher)
 		mpAsyncDispatcher = GetService<IATAsyncDispatcher>();
+	if (!mpScheduler || !mpSlowScheduler || !mpAsyncDispatcher)
+		throw MyError("Modem requires scheduling and async dispatcher services.");
+	if (!mpModemSound)
+		InitAudioOutput(mpAudioMixer);
+	UpdateConfig();
 
 	if (mConfig.mDeviceMode == kATRS232DeviceMode_1030) {
 		mpPulseDialDetector = new ATPhonePulseDialDetector;
@@ -308,6 +328,14 @@ void ATModemEmulator::Init() {
 	mbDeviceTransmitUnderflow = true;
 
 	mCommandLength = 0;
+	mbCommandOverflow = false;
+	mbLastCommandOverflow = false;
+	mLastCommand.clear();
+	mGuardCharCounter = 0;
+	mCommandState = kCommandState_Idle;
+	mbReadReadySignaled = false;
+	mbOffHook = false;
+	mbRinging = false;
 	mbCommandMode = true;
 	mConnectionState = kConnectionState_NotConnected;
 	mbListening = false;
@@ -320,6 +348,7 @@ void ATModemEmulator::Init() {
 	mRegisters = mSavedRegisters;
 	UpdateDerivedRegisters();
 
+	mbInitialized = true;
 	mpEventPoll = mpSlowScheduler->AddEvent(100, this, 3);
 
 	UpdateControlState();
@@ -327,7 +356,10 @@ void ATModemEmulator::Init() {
 }
 
 void ATModemEmulator::Shutdown() {
+	mbInitialized = false;
 	mpCB = nullptr;
+	mpOnReadReady = nullptr;
+	mbReadReadySignaled = false;
 
 	TerminateCall();
 
@@ -371,19 +403,31 @@ void ATModemEmulator::Shutdown() {
 }
 
 void ATModemEmulator::ColdReset() {
-	mpScheduler->UnsetEvent(mpEventCommandTermDelay);
-	mpScheduler->UnsetEvent(mpEventEnterCommandMode);
-	mpScheduler->UnsetEvent(mpEventCommandModeTimeout);
-	mpScheduler->UnsetEvent(mpEventConnectionStateMachine);
+	if (mpScheduler) {
+		mpScheduler->UnsetEvent(mpEventCommandTermDelay);
+		mpScheduler->UnsetEvent(mpEventEnterCommandMode);
+		mpScheduler->UnsetEvent(mpEventCommandModeTimeout);
+		mpScheduler->UnsetEvent(mpEventConnectionStateMachine);
+	}
 
 	TerminateCall();
-	mpModemSound->Reset();
+	if (mpModemSound) {
+		mpModemSound->Reset();
+		mpModemSound->SetAudioEnabledByPhase(false);
+	}
+	FlushBuffers();
+	mLastCommand.clear();
+	mbCommandOverflow = false;
+	mbLastCommandOverflow = false;
+	mbOffHook = false;
 	
 	if (mpPulseDialDetector)
 		mpPulseDialDetector->Reset();
 
-	if (mpToneDialDetector)
+	if (mpToneDialDetector) {
+		mpToneDialDetector->SetEnabled(false);
 		mpToneDialDetector->Reset();
+	}
 
 	mCommandRate = 9600;
 	mLastRegister = 0;
@@ -486,10 +530,15 @@ void ATModemEmulator::UpdateConfig() {
 	}
 
 	mbListenEnabled = (mConfig.mListenPort != 0);
+	// Settings are also supplied by the factory before host services exist.
+	if (!mbInitialized)
+		return;
 
-	if (mbListening && !mbListenEnabled)
+	if (mbListening && (!mbListenEnabled || mActiveListenPort != mConfig.mListenPort || mbActiveListenIPv6 != mConfig.mbListenForIPv6)) {
 		TerminateCall();
-	else if (!mbListening && mbListenEnabled && !mConnectionState)
+		if (mbListenEnabled)
+			RestoreListeningState();
+	} else if (!mbListening && mbListenEnabled && !mConnectionState)
 		RestoreListeningState();
 
 	if (mpDriver)
@@ -570,7 +619,8 @@ bool ATModemEmulator::Read(uint32 baudRate, uint8& c, bool& framingError) {
 		return false;
 
 	// check for more than a 5% discrepancy in baud rates between modem and serial port
-	if (mConfig.mbRequireMatchedDTERate && abs((int)baudRate - (int)transmitRate) * 20 > (int)transmitRate) {
+	const uint64 rateDifference = baudRate > transmitRate ? uint64(baudRate) - transmitRate : uint64(transmitRate) - baudRate;
+	if (mConfig.mbRequireMatchedDTERate && rateDifference * 20 > transmitRate) {
 		// baud rate mismatch -- return some bogus character and flag a framing error
 		c = 'U';
 		framingError = true;
@@ -619,6 +669,7 @@ void ATModemEmulator::Write(uint32 baudRate, uint8 c) {
 				else if (c == '/') {
 					mCommandState = kCommandState_AT;
 					mCommandLength = mLastCommand.size();
+					mbCommandOverflow = mbLastCommandOverflow;
 					mLastCommand.copy((char *)mCommandBuffer, mCommandLength);
 
 					mpScheduler->SetEvent(kCommandTermDelay, this, 4, mpEventCommandTermDelay);
@@ -652,6 +703,8 @@ void ATModemEmulator::Write(uint32 baudRate, uint8 c) {
 				} else {
 					if (mCommandLength < sizeof mCommandBuffer)
 						mCommandBuffer[mCommandLength++] = c;
+					else
+						mbCommandOverflow = true;
 
 					mpScheduler->SetEvent(kCommandTimeout, this, 2, mpEventCommandModeTimeout);
 				}
@@ -738,7 +791,8 @@ void ATModemEmulator::HangUp() {
 		mCommandState = kCommandState_Idle;
 	}
 	
-	mpModemSound->Reset();
+	if (mpModemSound)
+		mpModemSound->Reset();
 
 	mbSuppressNoCarrier = true;
 
@@ -746,9 +800,15 @@ void ATModemEmulator::HangUp() {
 
 	mbConnectionFailed = false;
 	RestoreListeningState();
+	if (mbInitialized)
+		EnterCommandMode(false, true);
 }
 
 void ATModemEmulator::Dial(const char *address, const char *service, const char *desc, const char *number) {
+	if (!mConfig.mbAllowOutbound) {
+		SendResponse(kResponseNoDialtone);
+		return;
+	}
 	TerminateCall();
 
 	mbConnectionFailed = false;
@@ -887,6 +947,7 @@ void ATModemEmulator::SetPhoneToAudioEnabled(bool enabled) {
 void ATModemEmulator::FlushBuffers() {
 	mTransmitIndex = 0;
 	mTransmitLength = 0;
+	mbReadReadySignaled = false;
 }
 
 void ATModemEmulator::Poll() {
@@ -1011,6 +1072,11 @@ void ATModemEmulator::Poll() {
 					}
 					break;
 
+				case kConnectionState_Dialing:
+				case kConnectionState_Handshaking:
+					// These phases are advanced by their fast-scheduler event.
+					break;
+
 				case kConnectionState_Ringing:
 					if (nowConnected) {
 						SetConnectRate();
@@ -1028,6 +1094,8 @@ void ATModemEmulator::Poll() {
 						mConnectionState = kConnectionState_Connected;
 
 						SendConnectResponse();
+						// The 1030 has no CONNECT banner to wake its serial parent.
+						SignalReadReady();
 
 						mbSuppressNoCarrier = false;
 
@@ -1083,6 +1151,14 @@ void ATModemEmulator::ParseCommand() {
 	uint32 len = mCommandLength;
 	mCommandLength = 0;
 	mCommandState = kCommandState_Idle;
+	const bool overflow = mbCommandOverflow;
+	mbCommandOverflow = false;
+	if (overflow) {
+		mLastCommand.assign((const char *)mCommandBuffer, len);
+		mbLastCommandOverflow = true;
+		SendResponse(kResponseError);
+		return;
+	}
 
 	if (!len) {
 		SendResponse(kResponseOK);
@@ -1092,6 +1168,7 @@ void ATModemEmulator::ParseCommand() {
 	// store last command for A/; note that this happens even if there is an error,
 	// in which case A/ also replays the error
 	mLastCommand.assign((const char *)mCommandBuffer, (const char *)mCommandBuffer + len);
+	mbLastCommandOverflow = false;
 
 	g_ATLCModem("Executing command: [%s]\n", mLastCommand.c_str());
 
@@ -1136,8 +1213,13 @@ void ATModemEmulator::ParseCommand() {
 				hasNumber = true;
 
 				do {
+					const uint32 digit = (uint8)(*s - '0');
+					if (number > (0xFFFFFFFFU - digit) / 10) {
+						SendResponse(kResponseError);
+						return;
+					}
 					number *= 10;
-					number += (*s - '0');
+					number += digit;
 
 					++s;
 					if (s == t)
@@ -1417,8 +1499,9 @@ void ATModemEmulator::ParseCommand() {
 				if (!mConnectionState)
 					SendResponse(kResponseError);
 				else {
-					SendConnectResponse();
 					mbCommandMode = false;
+					SendConnectResponse();
+					SignalReadReady();
 					UpdateUIStatus();
 				}
 				return;
@@ -1509,23 +1592,21 @@ void ATModemEmulator::ParseCommand() {
 							SignalReadReady();
 						}
 					} else if (set) {
-						if (s == t && (uint8)(*s - '0') >= 10) {
+						if (s == t || (uint8)(*s - '0') >= 10) {
 							SendResponse(kResponseError);
 							return;
 						}
 
-						uint32 value = (*s++ - '0');
-
-						while(s != t) {
-							c = (uint8)(*s - '0');
-
-							if (c >= 10)
-								break;
-
+						uint32 value = 0;
+						do {
+							const uint32 digit = (uint8)(*s - '0');
+							if (value > (255U - digit) / 10) {
+								SendResponse(kResponseError);
+								return;
+							}
+							value = value * 10 + digit;
 							++s;
-
-							value = (value * 10) + c;
-						}
+						} while (s != t && (uint8)(*s - '0') < 10);
 
 						if (!SetRegisterValue(mLastRegister, value)) {
 							SendResponse(kResponseError);
@@ -1584,8 +1665,9 @@ void ATModemEmulator::SignalReadReady() {
 	if (!mbReadReadySignaled) {
 		mbReadReadySignaled = true;
 
-		if (mpOnReadReady)
-			mpOnReadReady();
+		auto callback = mpOnReadReady;
+		if (callback)
+			callback();
 	}
 }
 
@@ -1743,7 +1825,7 @@ void ATModemEmulator::SendResponseF(const char *format, ...) {
 	va_list val;
 
 	va_start(val, format);
-	int n = _vsnprintf(buf, 512, format, val);
+	int n = vsnprintf(buf, sizeof buf, format, val);
 	va_end(val);
 
 	if ((unsigned)n >= 511)
@@ -1800,6 +1882,8 @@ void ATModemEmulator::ReportRegisters(const ATModemRegisters& reg, bool stored) 
 }
 
 void ATModemEmulator::TerminateCall() {
+	if (mpScheduler)
+		mpScheduler->UnsetEvent(mpEventConnectionStateMachine);
 	if (mpDriver) {
 		mpDriver->Shutdown();
 		delete mpDriver;
@@ -1810,6 +1894,9 @@ void ATModemEmulator::TerminateCall() {
 
 	mConnectionState = kConnectionState_NotConnected;
 	mbListening = false;
+	mActiveListenPort = 0;
+	mbIncomingConnection = false;
+	mbRinging = false;
 	mbDeviceTransmitUnderflow = true;
 	mDeviceTransmitReadOffset = 0;
 	mDeviceTransmitWriteOffset = 0;
@@ -1822,7 +1909,7 @@ void ATModemEmulator::TerminateCall() {
 void ATModemEmulator::RestoreListeningState() {
 	TerminateCall();
 
-	if (!mbListenEnabled)
+	if (!mbInitialized || !mbListenEnabled)
 		return;
 
 	mpDriver = ATCreateModemDriverTCP();
@@ -1833,6 +1920,8 @@ void ATModemEmulator::RestoreListeningState() {
 	}
 
 	mbListening = true;
+	mActiveListenPort = mConfig.mListenPort;
+	mbActiveListenIPv6 = mConfig.mbListenForIPv6;
 
 	UpdateUIStatus();
 }
@@ -1887,7 +1976,7 @@ void ATModemEmulator::UpdateUIStatus() {
 
 		case kConnectionState_Connecting:
 		case kConnectionState_Connected:
-			str.sprintf("%s to %s"
+			str.sprintf("%s to %s%s"
 				, mConnectionState == kConnectionState_Connecting ? "Establishing connection" : "Connected"
 				, mRemoteName.c_str()
 				, mbCommandMode ? " (in command mode)" : "");
@@ -2401,6 +2490,8 @@ void ATModemEmulator::AdvanceConnectionStateMachine() {
 					if (mConfig.mNetworkMode != ATModemNetworkMode::Full)
 						nextDelayCycles = 1;
 					break;
+				default:
+					break;
 			}
 
 			if (nextDelayCycles) {
@@ -2444,6 +2535,7 @@ void ATModemEmulator::SetRemoteNameFromAddress() {
 }
 
 void ATModemEmulator::OnScheduledEvent(uint32 id) {
+	vdrefptr<ATModemEmulator> keepAlive(this);
 	if (id == 1) {
 		mpEventEnterCommandMode = NULL;
 
@@ -2456,6 +2548,8 @@ void ATModemEmulator::OnScheduledEvent(uint32 id) {
 
 		if (mbCommandMode && mCommandLength > 0) {
 			mCommandLength = 0;
+			mCommandState = kCommandState_Idle;
+			mbCommandOverflow = false;
 
 			SendResponse(kResponseError);
 		}
@@ -2476,6 +2570,7 @@ void ATModemEmulator::OnScheduledEvent(uint32 id) {
 void ATModemEmulator::OnReadAvail(IATModemDriver *sender, uint32 len) {
 	mpAsyncDispatcher->Queue(&mAsyncCallback,
 		[this] {
+			vdrefptr<ATModemEmulator> keepAlive(this);
 			SignalReadReady();
 		}
 	);

@@ -1712,6 +1712,52 @@ phase steps are also checked against an independent 600-symbol/s reference.
 
 All 1464 native groups pass. All 50 selected telephone, modem-sound, raw-audio
 and stock-sample groups pass ASan and UBSan, with all 767 translation units
-instrumented. The higher-level modem emulator and 1400XL still need their own
-port and integration tests. Full simulator/application assembly, complete
-Atari/BASIC boot and native application UI remain unfinished.
+instrumented. At that checkpoint, the higher-level modem emulator and 1400XL
+still needed their own port and integration tests.
+
+The complete modem emulator (`modem.cpp`/`modem.h`) is now shared. Its command
+parser, serial buffers, flow control, ringing, dial/answer and handshake state
+machine use the production TCP driver, sound engine and telephone detectors.
+Status presentation uses `IATDeviceIndicatorManager`; the shared implementation
+does not depend on the Windows renderer, console or debugger headers.
+
+Thirty-five serial/device groups exercise real fast/slow schedulers, the async
+dispatcher, audio sample player, production factory and device manager. Coverage
+includes attention/echo/editing, numeric and quiet responses, S-register defaults,
+queries and writes, custom terminators, invalid numbers and capacity limits,
+last-command replay, stored profiles, warm/cold reset, command deadlines,
+RTS/CTS, DTR/carrier control, read-ready notifications, baud mismatch and SX212
+status. Initialization, shutdown, audio-host rebinding and the 1030 audio tap
+are checked through the public interfaces.
+
+Twenty-three additional groups use real localhost TCP peers. They cover binary
+transfer across the 4096-byte buffers, fourteen connection rates and numeric
+banners, IP dialing, outbound restrictions, refusal, IPv4/IPv6 incoming calls,
+manual/automatic answer with DTR gating, guarded escape/resume and draining data
+before NO CARRIER. The 1030 tests dial using physical hook pulses and PCM from
+the production DTMF sound generator. All three network-simulation modes complete
+their real connection flow; audio is sampled while ringing and after connection.
+
+Regressions reject missing/out-of-range S-register values, overflowing numeric
+parameters and overlong command lines. Timeouts return the parser to its idle
+state, and cold reset discards old responses. Listeners start after host services
+are installed and restart after a port/address-family change. The audio-output
+interface now binds the modem's input tap as well as its sound engine, including
+device-manager initialization and rebinding to another host.
+
+The 1030 signals queued input after connection even without a CONNECT banner;
+returning from online command mode also makes held input readable to an
+event-driven serial parent. Tests exercise callbacks on the owner thread,
+canceling a queued notification before destruction, and shutdown from the
+notification itself. Scheduler/dispatched callbacks retain the device while
+running, and a copied read-ready callback can safely clear its subscription.
+
+A sound regression additionally mixes a window containing two successive tones.
+Each queued tone retains its pitches until mixing, so a later tone cannot change
+the preceding portion of an unrendered audio buffer.
+
+All 1523 native groups pass. All 105 selected full-modem, modem-sound, TCP-driver
+and native-socket/worker groups pass ASan and UBSan with all 770 translation units
+instrumented. The same 105 groups pass a separately instrumented ThreadSanitizer
+build without reported data races. 1400XL and 1450XLD integration, full simulator
+assembly, complete Atari/BASIC boot and the native application UI remain unfinished.

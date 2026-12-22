@@ -19,6 +19,7 @@
 #define f_AT_MODEM_H
 
 #include <vd2/system/refcount.h>
+#include <vd2/system/vdalloc.h>
 #include <vd2/system/thread.h>
 #include <vd2/system/VDString.h>
 #include <at/atcore/deviceimpl.h>
@@ -28,7 +29,6 @@
 #include "rs232.h"
 #include "modemtcp.h"
 
-class IATUIRenderer;
 class IATAsyncDispatcher;
 class ATModemSoundEngine;
 class ATPhonePulseDialDetector;
@@ -77,6 +77,7 @@ class ATModemEmulator final : public ATDevice
 					, public IATSchedulerCallback
 					, public IATDeviceScheduling
 					, public IATDeviceIndicators
+					, public IATDeviceAudioOutput
 					, public IATDeviceSerial
 					, public IATDeviceDiagnostics
 {
@@ -104,6 +105,7 @@ public:
 
 public:
 	virtual void InitIndicators(IATDeviceIndicatorManager *r) override;
+	void InitAudioOutput(IATAudioMixer *mixer) override;
 
 public:
 	virtual void SetOnStatusChange(const vdfunction<void(const ATDeviceSerialStatus&)>& fn) override;
@@ -211,9 +213,10 @@ protected:
 	ATEvent *mpEventCommandTermDelay = nullptr;
 	ATEvent *mpEventPoll = nullptr;
 	ATEvent *mpEventConnectionStateMachine = nullptr;
-	uint8	mGuardCharCounter;
+	uint8	mGuardCharCounter = 0;
 	uint8	mLastRegister = 0;
 	bool	mbCommandMode = false;
+	bool	mbInitialized = false;
 
 	IATAsyncDispatcher *mpAsyncDispatcher = nullptr;
 	uint64 mAsyncCallback = 0;
@@ -237,13 +240,15 @@ protected:
 	uint32	mConnectionSubState = 0;
 
 	uint32	mConnectStartTime = 0;
-	uint32	mLostCarrierTime;
+	uint32	mLostCarrierTime = 0;
 	uint32	mLostCarrierDelayCycles;
 
-	bool	mbIncomingConnection;
-	bool	mbSuppressNoCarrier;
+	bool	mbIncomingConnection = false;
+	bool	mbSuppressNoCarrier = false;
 	bool	mbListenEnabled;				///< True if listening for incoming calls is enabled (not necessarily right now).
 	bool	mbListening;					///< True if we are currently listening for a call (not dialing or connected).
+	uint32	mActiveListenPort = 0;
+	bool	mbActiveListenIPv6 = false;
 	bool	mbLoggingState;
 	bool	mbHighSpeed;
 	bool	mbOffHook = false;
@@ -267,12 +272,12 @@ protected:
 		Connected
 	};
 
-	VDAtomicInt mDriverConnectionState;
+	VDAtomicInt mDriverConnectionState = 0;
 
-	VDAtomicBool mbConnectionFailed;
-	uint32	mLastWriteTime;
-	uint32	mLastRingTime;
-	uint32	mConnectRate;
+	VDAtomicBool mbConnectionFailed = false;
+	uint32	mLastWriteTime = 0;
+	uint32	mLastRingTime = 0;
+	uint32	mConnectRate = 0;
 	uint32	mCommandRate;
 
 	VDStringA	mAddress;
@@ -289,19 +294,21 @@ protected:
 	vdautoptr<ATPhonePulseDialDetector> mpPulseDialDetector;
 	vdautoptr<ATPhoneToneDialDetector> mpToneDialDetector;
 
-	uint32	mTransmitIndex;
-	uint32	mTransmitLength;
+	uint32	mTransmitIndex = 0;
+	uint32	mTransmitLength = 0;
 	uint8	mTransmitBuffer[512];
 
 	VDStringA	mLastCommand;
 	uint8	mCommandBuffer[128];
-	uint32	mCommandLength;
+	uint32	mCommandLength = 0;
+	bool	mbCommandOverflow = false;
+	bool	mbLastCommandOverflow = false;
 
 	VDCriticalSection mMutex;
-	uint32	mDeviceTransmitReadOffset;
-	uint32	mDeviceTransmitWriteOffset;
-	uint32	mDeviceTransmitLevel;
-	bool	mbDeviceTransmitUnderflow;
+	uint32	mDeviceTransmitReadOffset = 0;
+	uint32	mDeviceTransmitWriteOffset = 0;
+	uint32	mDeviceTransmitLevel = 0;
+	bool	mbDeviceTransmitUnderflow = true;
 	uint8	mDeviceTransmitBuffer[4096];
 };
 

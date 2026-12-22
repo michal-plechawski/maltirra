@@ -1,5 +1,6 @@
 // Audible modem contracts through the production sample engine, without a sound device.
 #include <at/attest/portabletest.h>
+#include <cstdio>
 #include "modemsoundportablefixture.h"
 using namespace ModemSoundPortable;
 
@@ -187,6 +188,26 @@ bool ATTestDevicesModemSoundUnscrambledPhase(ATPortableTestContext& context) {
 				- 1.5707963267948966192 * (symbols + 1);
 			AT_PORTABLE_TEST_ASSERT(context, std::abs(audio[i] - .25 * std::cos(phase)) < .002);
 		}
+	}
+	return true;
+}
+
+bool ATTestDevicesModemSoundDeferredToneChange(ATPortableTestContext& context) {
+	Rig f; const uint64 start = f.clock.GetTick64();
+	f.engine.PlayDialTone(); Advance(f.clock, 256 * 28);
+	f.engine.PlayRingingTone(); Advance(f.clock, 256 * 28);
+	std::vector<float> output(512); std::array<float, kATAudioMixCount> levels; levels.fill(1);
+	ATSyncAudioMixInfo info {};
+	info.mStartTime = start; info.mNumCycles = 512 * 28; info.mCount = 512; info.mMixingRate = Mixer::kRate;
+	info.mpLeft = output.data(); info.mpMixLevels = levels.data();
+	f.mixer.player.WriteAudio(info);
+	for (size_t i = 0; i < output.size(); ++i) {
+		const double time = double(i < 256 ? i : i - 256) / Mixer::kRate;
+		const double first = i < 256 ? 350 : 440, second = i < 256 ? 440 : 480;
+		const double expected = .5 * (std::cos(6.2831853071795864769 * first * time) + std::cos(6.2831853071795864769 * second * time));
+		if (std::abs(output[i] - expected) >= .002)
+			fprintf(stderr, "Deferred modem tone sample %zu: got %.9g, expected %.9g\n", i, double(output[i]), expected);
+		AT_PORTABLE_TEST_ASSERT(context, std::abs(output[i] - expected) < .002);
 	}
 	return true;
 }

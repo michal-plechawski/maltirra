@@ -480,7 +480,7 @@
     <ClCompile Include="source\mmu.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modem.cpp" />
+    <ClCompile Include="source\modem.cpp" />
     <ClCompile Include="source\modemtcp.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -874,7 +874,7 @@
     <ClInclude Include="h\memorymanager.h" />
     <ClInclude Include="h\mio.h" />
     <ClInclude Include="h\mmu.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\modem.h" />
+    <ClInclude Include="h\modem.h" />
     <ClInclude Include="h\modemtcp.h" />
     <ClInclude Include="h\modemtcptransport.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\myide.h" />

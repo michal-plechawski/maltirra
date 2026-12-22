@@ -535,6 +535,65 @@ bool ATTestAltirraVGMUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraVGMControlCPU(ATPortableTestContext& context);
 bool ATTestAltirraVGMCompressedMedia(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPOutboundTransfer(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Audio(ATPortableTestContext& context);
+bool ATTestAltirraModem1030AudioRebind(ATPortableTestContext& context);
+bool ATTestAltirraModemInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraModemFactoryServices(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkBinaryTransfer(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkBaudBanners(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkNumericBanner(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkIPCommand(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkOutboundDisabled(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkRefusal(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkEscapeAndResume(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkInterruptedEscape(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkDTRHangup(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkIncomingAnswer(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkAutoAnswerDTR(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkIncomingIPv6(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkDrainOnClose(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkReadReadyOwner(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkReadReadyShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkListenBeforeInit(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkListenerRebind(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkResumeQueuedRead(ATPortableTestContext& context);
+bool ATTestAltirraModemNetwork1030EarlyRead(ATPortableTestContext& context);
+bool ATTestAltirraModemNetwork1030Pulse(ATPortableTestContext& context);
+bool ATTestAltirraModemNetwork1030Tone(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkFullHandshake(ATPortableTestContext& context);
+bool ATTestDevicesModemSoundDeferredToneChange(ATPortableTestContext& context);
+bool ATTestAltirraModemRegisters(ATPortableTestContext& context);
+bool ATTestAltirraModemInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraModemSettings(ATPortableTestContext& context);
+bool ATTestAltirraModemSettingsClamp(ATPortableTestContext& context);
+bool ATTestAltirraModemAttention(ATPortableTestContext& context);
+bool ATTestAltirraModemCommandDeadline(ATPortableTestContext& context);
+bool ATTestAltirraModemEchoAndEditing(ATPortableTestContext& context);
+bool ATTestAltirraModemQuietAndNumeric(ATPortableTestContext& context);
+bool ATTestAltirraModemErrors(ATPortableTestContext& context);
+bool ATTestAltirraModemRegisterQueries(ATPortableTestContext& context);
+bool ATTestAltirraModemRegisterWrites(ATPortableTestContext& context);
+bool ATTestAltirraModemRegisterFormatting(ATPortableTestContext& context);
+bool ATTestAltirraModemInvalidRegisterValues(ATPortableTestContext& context);
+bool ATTestAltirraModemNumericOverflow(ATPortableTestContext& context);
+bool ATTestAltirraModemCommandCapacity(ATPortableTestContext& context);
+bool ATTestAltirraModemRepeatCommand(ATPortableTestContext& context);
+bool ATTestAltirraModemSavedProfile(ATPortableTestContext& context);
+bool ATTestAltirraModemProfileReport(ATPortableTestContext& context);
+bool ATTestAltirraModemColdReset(ATPortableTestContext& context);
+bool ATTestAltirraModemWarmReset(ATPortableTestContext& context);
+bool ATTestAltirraModemCommandTimeout(ATPortableTestContext& context);
+bool ATTestAltirraModemCarrierControl(ATPortableTestContext& context);
+bool ATTestAltirraModemRTSFlowControl(ATPortableTestContext& context);
+bool ATTestAltirraModemFlush(ATPortableTestContext& context);
+bool ATTestAltirraModemReadReady(ATPortableTestContext& context);
+bool ATTestAltirraModemFraming(ATPortableTestContext& context);
+bool ATTestAltirraModemSX212(ATPortableTestContext& context);
+bool ATTestAltirraModem1030(ATPortableTestContext& context);
+bool ATTestAltirraModemLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraModemReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraModemDiagnostics(ATPortableTestContext& context);
 bool ATTestEmulationPhonePulseDigits(ATPortableTestContext& context);
 bool ATTestDevicesModemSoundDialAndRing(ATPortableTestContext& context);
 bool ATTestDevicesModemSoundKeypad(ATPortableTestContext& context);
@@ -2004,6 +2063,65 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VGMControlCPU", ATTestAltirraVGMControlCPU },
 		{ "Altirra_VGMCompressedMedia", ATTestAltirraVGMCompressedMedia },
 		{ "Altirra_ModemTCPOutboundTransfer", ATTestAltirraModemTCPOutboundTransfer },
+		{ "Altirra_Modem1030Audio", ATTestAltirraModem1030Audio },
+		{ "Altirra_Modem1030AudioRebind", ATTestAltirraModem1030AudioRebind },
+		{ "Altirra_ModemInitIdempotent", ATTestAltirraModemInitIdempotent },
+		{ "Altirra_ModemFactoryServices", ATTestAltirraModemFactoryServices },
+		{ "Altirra_ModemNetworkBinaryTransfer", ATTestAltirraModemNetworkBinaryTransfer },
+		{ "Altirra_ModemNetworkBaudBanners", ATTestAltirraModemNetworkBaudBanners },
+		{ "Altirra_ModemNetworkNumericBanner", ATTestAltirraModemNetworkNumericBanner },
+		{ "Altirra_ModemNetworkIPCommand", ATTestAltirraModemNetworkIPCommand },
+		{ "Altirra_ModemNetworkOutboundDisabled", ATTestAltirraModemNetworkOutboundDisabled },
+		{ "Altirra_ModemNetworkRefusal", ATTestAltirraModemNetworkRefusal },
+		{ "Altirra_ModemNetworkEscapeAndResume", ATTestAltirraModemNetworkEscapeAndResume },
+		{ "Altirra_ModemNetworkInterruptedEscape", ATTestAltirraModemNetworkInterruptedEscape },
+		{ "Altirra_ModemNetworkDTRHangup", ATTestAltirraModemNetworkDTRHangup },
+		{ "Altirra_ModemNetworkIncomingAnswer", ATTestAltirraModemNetworkIncomingAnswer },
+		{ "Altirra_ModemNetworkAutoAnswerDTR", ATTestAltirraModemNetworkAutoAnswerDTR },
+		{ "Altirra_ModemNetworkIncomingIPv6", ATTestAltirraModemNetworkIncomingIPv6 },
+		{ "Altirra_ModemNetworkDrainOnClose", ATTestAltirraModemNetworkDrainOnClose },
+		{ "Altirra_ModemNetworkQueuedShutdown", ATTestAltirraModemNetworkQueuedShutdown },
+		{ "Altirra_ModemNetworkReadReadyOwner", ATTestAltirraModemNetworkReadReadyOwner },
+		{ "Altirra_ModemNetworkReadReadyShutdown", ATTestAltirraModemNetworkReadReadyShutdown },
+		{ "Altirra_ModemNetworkListenBeforeInit", ATTestAltirraModemNetworkListenBeforeInit },
+		{ "Altirra_ModemNetworkListenerRebind", ATTestAltirraModemNetworkListenerRebind },
+		{ "Altirra_ModemNetworkResumeQueuedRead", ATTestAltirraModemNetworkResumeQueuedRead },
+		{ "Altirra_ModemNetwork1030EarlyRead", ATTestAltirraModemNetwork1030EarlyRead },
+		{ "Altirra_ModemNetwork1030Pulse", ATTestAltirraModemNetwork1030Pulse },
+		{ "Altirra_ModemNetwork1030Tone", ATTestAltirraModemNetwork1030Tone },
+		{ "Altirra_ModemNetworkFullHandshake", ATTestAltirraModemNetworkFullHandshake },
+		{ "Devices_ModemSoundDeferredToneChange", ATTestDevicesModemSoundDeferredToneChange },
+		{ "Altirra_ModemRegisters", ATTestAltirraModemRegisters },
+		{ "Altirra_ModemInterfaces", ATTestAltirraModemInterfaces },
+		{ "Altirra_ModemSettings", ATTestAltirraModemSettings },
+		{ "Altirra_ModemSettingsClamp", ATTestAltirraModemSettingsClamp },
+		{ "Altirra_ModemAttention", ATTestAltirraModemAttention },
+		{ "Altirra_ModemCommandDeadline", ATTestAltirraModemCommandDeadline },
+		{ "Altirra_ModemEchoAndEditing", ATTestAltirraModemEchoAndEditing },
+		{ "Altirra_ModemQuietAndNumeric", ATTestAltirraModemQuietAndNumeric },
+		{ "Altirra_ModemErrors", ATTestAltirraModemErrors },
+		{ "Altirra_ModemRegisterQueries", ATTestAltirraModemRegisterQueries },
+		{ "Altirra_ModemRegisterWrites", ATTestAltirraModemRegisterWrites },
+		{ "Altirra_ModemRegisterFormatting", ATTestAltirraModemRegisterFormatting },
+		{ "Altirra_ModemInvalidRegisterValues", ATTestAltirraModemInvalidRegisterValues },
+		{ "Altirra_ModemNumericOverflow", ATTestAltirraModemNumericOverflow },
+		{ "Altirra_ModemCommandCapacity", ATTestAltirraModemCommandCapacity },
+		{ "Altirra_ModemRepeatCommand", ATTestAltirraModemRepeatCommand },
+		{ "Altirra_ModemSavedProfile", ATTestAltirraModemSavedProfile },
+		{ "Altirra_ModemProfileReport", ATTestAltirraModemProfileReport },
+		{ "Altirra_ModemColdReset", ATTestAltirraModemColdReset },
+		{ "Altirra_ModemWarmReset", ATTestAltirraModemWarmReset },
+		{ "Altirra_ModemCommandTimeout", ATTestAltirraModemCommandTimeout },
+		{ "Altirra_ModemCarrierControl", ATTestAltirraModemCarrierControl },
+		{ "Altirra_ModemRTSFlowControl", ATTestAltirraModemRTSFlowControl },
+		{ "Altirra_ModemFlush", ATTestAltirraModemFlush },
+		{ "Altirra_ModemReadReady", ATTestAltirraModemReadReady },
+		{ "Altirra_ModemFraming", ATTestAltirraModemFraming },
+		{ "Altirra_ModemSX212", ATTestAltirraModemSX212 },
+		{ "Altirra_Modem1030", ATTestAltirraModem1030 },
+		{ "Altirra_ModemLifecycle", ATTestAltirraModemLifecycle },
+		{ "Altirra_ModemReinitialize", ATTestAltirraModemReinitialize },
+		{ "Altirra_ModemDiagnostics", ATTestAltirraModemDiagnostics },
 		{ "Emulation_PhonePulseDigits", ATTestEmulationPhonePulseDigits },
 		{ "Devices_ModemSoundDialAndRing", ATTestDevicesModemSoundDialAndRing },
 		{ "Devices_ModemSoundKeypad", ATTestDevicesModemSoundKeypad },

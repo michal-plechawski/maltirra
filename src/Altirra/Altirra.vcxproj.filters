@@ -277,7 +277,7 @@
     <ClCompile Include="source\mmu.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\modem.cpp">
+    <ClCompile Include="source\modem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\modemtcp.cpp">
@@ -1359,7 +1359,7 @@
     <ClInclude Include="h\mmu.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\modem.h">
+    <ClInclude Include="h\modem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\modemtcp.h">

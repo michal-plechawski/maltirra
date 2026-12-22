@@ -268,7 +268,6 @@ void ATSoundSourceOnOffHook::MixAudio(float *dst, uint32 len, float volume, uint
 
 ATModemSoundEngine::ATModemSoundEngine() {
 	mpSingleToneSource = new ATSoundSourceSingleTone;
-	mpDualToneSource = new ATSoundSourceDualTone;
 	mpOnOffHookSource = new ATSoundSourceOnOffHook;
 }
 
@@ -320,6 +319,8 @@ void ATModemSoundEngine::PlayDialTone() {
 
 	Stop();
 
+	// Earlier ranges can still be queued for mixing; keep their pitches intact.
+	mpDualToneSource = new ATSoundSourceDualTone;
 	mpDualToneSource->SetTones(350.0f, 440.0f);
 	mSoundId = mpAudioMixer->GetSamplePlayer().AddLoopingSound(*mpSoundGroup, 0, mpDualToneSource, mpDualToneSource, 1.0f);
 }
@@ -349,6 +350,7 @@ void ATModemSoundEngine::PlayDTMFTone(uint32 index) {
 		{ 941.0f, 1477.0f },
 	};
 
+	mpDualToneSource = new ATSoundSourceDualTone;
 	mpDualToneSource->SetTones(kTones[index][0], kTones[index][1]);
 	mSoundId = mpAudioMixer->GetSamplePlayer().AddLoopingSound(*mpSoundGroup, 0, mpDualToneSource, mpDualToneSource, 1.0f);
 }
@@ -359,6 +361,7 @@ void ATModemSoundEngine::PlayRingingTone() {
 
 	Stop();
 
+	mpDualToneSource = new ATSoundSourceDualTone;
 	mpDualToneSource->SetTones(440.0f, 480.0f);
 	mSoundId = mpAudioMixer->GetSamplePlayer().AddLoopingSound(*mpSoundGroup, 0, mpDualToneSource, mpDualToneSource, 1.0f);
 }
