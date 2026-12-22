@@ -969,6 +969,12 @@
     <ClCompile Include="source\TestAltirra_PocketModemNetworkPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_MPP1000EPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_MPP1000ENetworkPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_1450XLDFullPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

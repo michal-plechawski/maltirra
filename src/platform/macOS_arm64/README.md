@@ -1962,3 +1962,35 @@ groups pass ASan/UBSan and a separate ThreadSanitizer build without reported dat
 races. All 787 translation units are instrumented in both sanitizer builds.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete MPP-1000E adapter (`mpp1000e.cpp`) is now shared. Its original
+300-baud bit shifters connect the production serial modem to joystick port 2,
+including inverted transmit/receive data, hook control, carrier and ringing.
+
+Twenty-four portable groups use actual CPU memory, PIA, GTIA, controller ports,
+machine clocks, the modem, audio player and async dispatcher. Sixteen groups
+use real localhost TCP peers. They check consecutive binary bytes and stop bits,
+bad framing and recovery, false starts and the half-bit acceptance boundary,
+exact PAL receive timing, NTSC-to-PAL reset, initially asserted hook control,
+reset during transmit/receive, reinitialization, idempotent initialization,
+ring/trigger isolation, hang-up, queued shutdown and physical pulse dialing.
+Other contracts cover settings, missing host services, uninitialized shutdown,
+shared-port ownership and direct destruction with a pending transmit event.
+
+The factory applies its settings, initialization validates services and shutdown
+retains configuration for a later restart. Restart restores the read-ready
+callback. Reset restores the idle receive pin, recomputes timing from the current
+machine clock and reapplies the actual hook level even without a GPIO edge.
+Shutdown detaches the port callback and cancels both bit timers before releasing
+the controller port. Pocket Modem incoming-call diagnostics now identify TCP,
+ring-indication and carrier failures, including elapsed model cycles.
+
+All 1760 native groups pass. All 260 selected MPP-1000E, controller-port,
+Pocket Modem, 835/1030/XM301, 1400XL serial-bridge, serial-modem, modem-sound,
+TCP-driver and native-socket/worker groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported data races. All 790 translation units
+are instrumented in both sanitizer builds. The Pocket Modem initialization
+network test also passes thirty consecutive native executions after an earlier
+incoming-call failure in the first full run; the full native rerun then passes.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

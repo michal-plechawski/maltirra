@@ -5,9 +5,11 @@ using namespace PocketModemPortable;
 using namespace ModemTCPPortable;
 namespace {
 	bool Incoming(Machine& f,NativePeer& peer,uint16 port) {
-		if (!f.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) return false;
-		if (!f.Wait([&] { return f.indicators.value.find("Incoming connection")!=std::string::npos; })) return false;
-		f.Shift(7); return f.Wait([&] { return f.Carrier(); });
+		const uint64 start=f.Time();
+		auto failed=[&](const char *stage) { std::fprintf(stderr,"FAILED: Pocket Modem %s on port %u: %s; model cycles %llu\n",stage,unsigned(port),f.indicators.value.c_str(),(unsigned long long)(f.Time()-start)); return false; };
+		if (!f.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) return failed("TCP connect");
+		if (!f.Wait([&] { return f.indicators.value.find("Incoming connection")!=std::string::npos; })) return failed("ring indication");
+		f.Shift(7); return f.Wait([&] { return f.Carrier(); }) || failed("carrier");
 	}
 	bool ReadByte(NativePeer& peer,uint8 expected,bool server=false) {
 		uint8 value=0; return ReadNativeExact(peer,server,&value,1) && value==expected;

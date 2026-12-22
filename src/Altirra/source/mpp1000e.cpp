@@ -14,7 +14,7 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <vd2/system/error.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/strutil.h>
 #include <at/atcore/asyncdispatcher.h>
@@ -74,6 +74,7 @@ private:
 	void OnControlStateChanged(const ATDeviceSerialStatus& status);
 	void OnJoystickOutputsChanged();
 	void RecomputeCyclesPerBit();
+	void ApplyHookState(uint8 output);
 
 	enum class EventIds : uint32 {
 		RecvBit = 1,
@@ -86,9 +87,10 @@ private:
 	static constexpr uint8 kJoyXmitBit = 1;
 
 	ATScheduler *mpScheduler = nullptr;
+	bool mbInitialized = false;
 	ATEvent	*mpEventRecvBit = nullptr;
 	ATEvent	*mpEventXmitBit = nullptr;
-	ATModemEmulator *mpDevice = nullptr;
+	vdrefptr<ATModemEmulator> mpDevice;
 	vdrefptr<IATDeviceControllerPort> mpControllerPort;
 
 	uint32 mCyclesPerBit = 1;
@@ -99,6 +101,7 @@ private:
 
 void ATCreateDeviceMPP1000E(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDeviceMPP1000E> p(new ATDeviceMPP1000E);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -108,7 +111,6 @@ extern const ATDeviceDefinition g_ATDeviceDefMPP1000E = { "mpp1000e", "pocketmod
 ATDeviceMPP1000E::ATDeviceMPP1000E() {
 	// We have to init this early so it can accept settings.
 	mpDevice = new ATModemEmulator;
-	mpDevice->AddRef();
 	mpDevice->Set1030Mode();
 
 	mpDevice->SetOnReadReady([this] { OnModemReadReady(); });
@@ -137,38 +139,45 @@ bool ATDeviceMPP1000E::SetSettings(const ATPropertySet& props) {
 }
 
 void ATDeviceMPP1000E::Init() {
-	GetService<IATDevicePortManager>()->AllocControllerPort(1, ~mpControllerPort);
-
-	mpDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
-
+	if (mbInitialized)
+		return;
+	auto *ports = GetService<IATDevicePortManager>();
 	IATDeviceSchedulingService *schedSvc = GetService<IATDeviceSchedulingService>();
+	auto *dispatcher = GetService<IATAsyncDispatcher>();
+	if (!ports || !schedSvc || !dispatcher || !schedSvc->GetMachineScheduler() || !schedSvc->GetSlowScheduler())
+		throw MyError("MPP-1000E requires controller ports, both schedulers and an async dispatcher.");
+	ports->AllocControllerPort(1, ~mpControllerPort);
 	mpScheduler = schedSvc->GetMachineScheduler();
 
-	mpDevice->Init(mpScheduler, schedSvc->GetSlowScheduler(), GetService<IATDeviceIndicatorManager>(), GetService<IATAudioMixer>(), GetService<IATAsyncDispatcher>());
+	mpDevice->Init(mpScheduler, schedSvc->GetSlowScheduler(), GetService<IATDeviceIndicatorManager>(), GetService<IATAudioMixer>(), dispatcher);
+	mpDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
+	mpDevice->SetOnReadReady([this] { OnModemReadReady(); });
 
 	RecomputeCyclesPerBit();
+	mbInitialized = true;
 	OnControlStateChanged(mpDevice->GetStatus());
 	mpControllerPort->SetOnDirOutputChanged(kJoyHookBit | kJoyXmitBit, [this] { OnJoystickOutputsChanged(); }, true);
 }
 
 void ATDeviceMPP1000E::Shutdown() {
-	if (mpDevice) {
-		mpDevice->Release();
-		mpDevice = NULL;
-	}
+	mbInitialized = false;
+	if (mpControllerPort)
+		mpControllerPort->SetOnDirOutputChanged(0, {}, false);
 
 	if (mpScheduler) {
 		mpScheduler->UnsetEvent(mpEventRecvBit);
 		mpScheduler->UnsetEvent(mpEventXmitBit);
 		mpScheduler = nullptr;
 	}
+	mpDevice->Shutdown();
 
 	mpControllerPort = nullptr;
 }
 
 void ATDeviceMPP1000E::ColdReset() {
-	if (mpDevice)
-		mpDevice->ColdReset();
+	if (!mbInitialized)
+		return;
+	mpDevice->ColdReset();
 
 	mpScheduler->UnsetEvent(mpEventRecvBit);
 	mpScheduler->UnsetEvent(mpEventXmitBit);
@@ -177,6 +186,10 @@ void ATDeviceMPP1000E::ColdReset() {
 	mXmitShifter = 0;
 
 	mpControllerPort->SetDirInputBits(0, kJoyRecvBit);
+	RecomputeCyclesPerBit();
+	mLastJoyOutput = mpControllerPort->GetCurrentDirOutput();
+	OnControlStateChanged(mpDevice->GetStatus());
+	ApplyHookState(mLastJoyOutput);
 }
 
 void ATDeviceMPP1000E::OnScheduledEvent(uint32 id) {
@@ -221,7 +234,7 @@ void ATDeviceMPP1000E::OnScheduledEvent(uint32 id) {
 }
 
 void ATDeviceMPP1000E::OnModemReadReady() {
-	if (mpEventRecvBit)
+	if (!mbInitialized || mpEventRecvBit)
 		return;
 
 	uint8 c;
@@ -245,6 +258,8 @@ void ATDeviceMPP1000E::OnControlStateChanged(const ATDeviceSerialStatus& status)
 }
 
 void ATDeviceMPP1000E::OnJoystickOutputsChanged() {
+	if (!mbInitialized)
+		return;
 	const uint8 output = mpControllerPort->GetCurrentDirOutput();
 	const uint8 delta = mLastJoyOutput ^ output;
 	mLastJoyOutput = output;
@@ -270,13 +285,15 @@ void ATDeviceMPP1000E::OnJoystickOutputsChanged() {
 		}
 	}
 
-	if (delta & kJoyHookBit) {
-		if (output & kJoyHookBit) {
-			mpDevice->OnHook();
-		} else {
-			mpDevice->OffHook();
-		}
-	}
+	if (delta & kJoyHookBit)
+		ApplyHookState(output);
+}
+
+void ATDeviceMPP1000E::ApplyHookState(uint8 output) {
+	if (output & kJoyHookBit)
+		mpDevice->OnHook();
+	else
+		mpDevice->OffHook();
 }
 
 void ATDeviceMPP1000E::RecomputeCyclesPerBit() {

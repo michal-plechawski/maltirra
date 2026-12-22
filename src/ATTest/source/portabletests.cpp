@@ -567,6 +567,30 @@ bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullMissingServices(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullDestruction(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ESettings(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EIdlePins(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EPortRelease(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000EDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkReceive(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkTransmit(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkBadStop(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkFalseStart(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkStartBoundary(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkClockRate(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkInitialHook(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkColdResetHook(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkResetTransmit(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkResetReceive(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkRing(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkHangup(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirraMPP1000ENetworkPulseDial(ATPortableTestContext& context);
 bool ATTestAltirraPocketModemInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraPocketModemFactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraPocketModemSettings(ATPortableTestContext& context);
@@ -2308,6 +2332,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Modem1030FullUninitialized", ATTestAltirraModem1030FullUninitialized },
 		{ "Altirra_Modem1030FullMissingServices", ATTestAltirraModem1030FullMissingServices },
 		{ "Altirra_Modem1030FullDestruction", ATTestAltirraModem1030FullDestruction },
+		{ "Altirra_MPP1000EInterfaces", ATTestAltirraMPP1000EInterfaces },
+		{ "Altirra_MPP1000EFactorySettings", ATTestAltirraMPP1000EFactorySettings },
+		{ "Altirra_MPP1000ESettings", ATTestAltirraMPP1000ESettings },
+		{ "Altirra_MPP1000EIdlePins", ATTestAltirraMPP1000EIdlePins },
+		{ "Altirra_MPP1000EUninitialized", ATTestAltirraMPP1000EUninitialized },
+		{ "Altirra_MPP1000EMissingServices", ATTestAltirraMPP1000EMissingServices },
+		{ "Altirra_MPP1000EPortRelease", ATTestAltirraMPP1000EPortRelease },
+		{ "Altirra_MPP1000EDirectDestruction", ATTestAltirraMPP1000EDirectDestruction },
+		{ "Altirra_MPP1000ENetworkReceive", ATTestAltirraMPP1000ENetworkReceive },
+		{ "Altirra_MPP1000ENetworkTransmit", ATTestAltirraMPP1000ENetworkTransmit },
+		{ "Altirra_MPP1000ENetworkBadStop", ATTestAltirraMPP1000ENetworkBadStop },
+		{ "Altirra_MPP1000ENetworkFalseStart", ATTestAltirraMPP1000ENetworkFalseStart },
+		{ "Altirra_MPP1000ENetworkStartBoundary", ATTestAltirraMPP1000ENetworkStartBoundary },
+		{ "Altirra_MPP1000ENetworkClockRate", ATTestAltirraMPP1000ENetworkClockRate },
+		{ "Altirra_MPP1000ENetworkInitialHook", ATTestAltirraMPP1000ENetworkInitialHook },
+		{ "Altirra_MPP1000ENetworkColdResetHook", ATTestAltirraMPP1000ENetworkColdResetHook },
+		{ "Altirra_MPP1000ENetworkReinitialize", ATTestAltirraMPP1000ENetworkReinitialize },
+		{ "Altirra_MPP1000ENetworkInitIdempotent", ATTestAltirraMPP1000ENetworkInitIdempotent },
+		{ "Altirra_MPP1000ENetworkResetTransmit", ATTestAltirraMPP1000ENetworkResetTransmit },
+		{ "Altirra_MPP1000ENetworkResetReceive", ATTestAltirraMPP1000ENetworkResetReceive },
+		{ "Altirra_MPP1000ENetworkRing", ATTestAltirraMPP1000ENetworkRing },
+		{ "Altirra_MPP1000ENetworkHangup", ATTestAltirraMPP1000ENetworkHangup },
+		{ "Altirra_MPP1000ENetworkQueuedShutdown", ATTestAltirraMPP1000ENetworkQueuedShutdown },
+		{ "Altirra_MPP1000ENetworkPulseDial", ATTestAltirraMPP1000ENetworkPulseDial },
 		{ "Altirra_PocketModemInterfaces", ATTestAltirraPocketModemInterfaces },
 		{ "Altirra_PocketModemFactorySettings", ATTestAltirraPocketModemFactorySettings },
 		{ "Altirra_PocketModemSettings", ATTestAltirraPocketModemSettings },

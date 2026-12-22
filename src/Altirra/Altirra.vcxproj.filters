@@ -1066,7 +1066,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\traceimporta800.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\mpp1000e.cpp">
+    <ClCompile Include="source\mpp1000e.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\misccvars.cpp">

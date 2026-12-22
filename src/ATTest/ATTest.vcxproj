@@ -852,6 +852,13 @@
     <ClInclude Include="source\modem1030fullportablefixture.h" />
     <ClInclude Include="source\modem1030portablefixture.h" />
     <ClInclude Include="source\pocketmodemportablefixture.h" />
+    <ClInclude Include="source\mpp1000eportablefixture.h" />
+    <ClCompile Include="source\TestAltirra_MPP1000EPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_MPP1000ENetworkPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_PocketModemPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
