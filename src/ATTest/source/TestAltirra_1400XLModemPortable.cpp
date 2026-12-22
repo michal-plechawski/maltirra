@@ -40,6 +40,7 @@ bool ATTestAltirra1400XLModemSerialTransfer(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, ReadNativeExact(peer, false, sent.data(), uint32(sent.size())) && std::equal(sent.begin(), sent.end(), std::begin(data)));
 	AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(data, sizeof data));
 	Bytes received; bool valid = true;
+	const uint64 start = f.core->mScheduler.GetTick64();
 	const bool complete = f.Wait([&] {
 		const uint8 status = f.Debug(0xD10D);
 		if (status & 8) {
@@ -49,8 +50,8 @@ bool ATTestAltirra1400XLModemSerialTransfer(ATPortableTestContext& context) {
 			f.Read(0xD10D); valid &= !(f.Status() & 2) && !f.irq.Asserted();
 		}
 		return received.size() >= sizeof data;
-	}, 3000, 10000); // At least five polls per 300-baud character; never skip a receive slot.
-	if (!complete) std::fprintf(stderr, "1400XL receive: %zu/%zu bytes, status $%02X\n", received.size(), sizeof data, unsigned(f.Debug(0xD10D)));
+	}, 3000, 10000, 0); // Five polls per character; yield to TCP without sleeping during each frame.
+	if (!complete) std::fprintf(stderr, "FAILED: 1400XL receive: %zu/%zu bytes, status $%02X, emulated cycles %llu\n", received.size(), sizeof data, unsigned(f.Debug(0xD10D)), (unsigned long long)(f.core->mScheduler.GetTick64()-start));
 	AT_PORTABLE_TEST_ASSERT(context, complete);
 	AT_PORTABLE_TEST_ASSERT(context, valid && received == Bytes(std::begin(data), std::end(data)));
 	return true;

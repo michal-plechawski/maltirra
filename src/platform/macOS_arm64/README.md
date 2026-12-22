@@ -1869,9 +1869,16 @@ reload compares equal-sized images, and incomplete internal/external ROMs are
 unusable. Initialization validates host services; shutdown retains the modem's
 configuration for a later reinitialization and destruction detaches pending work.
 
-All 1654 native groups pass. All 145 selected full-835/1030, serial-modem,
-modem-sound, TCP-driver and native-socket/worker groups pass ASan/UBSan and a
+All 1654 native groups pass. All 149 selected full-835/1030, 1400XL serial-bridge,
+serial-modem, modem-sound, TCP-driver and native-socket/worker groups pass ASan/UBSan and a
 separate ThreadSanitizer build without reported data races, with all 780
 translation units instrumented in each build. The high-level 835/1030/XM301
 implementation in `1030.cpp`, full simulator assembly, Atari/BASIC boot and
 the native application UI remain unfinished.
+
+The 1400XL serial receive test advances its model clock in 10,000-cycle steps
+without sleeping between them, yielding to the TCP worker instead. The unchanged
+three-second real-time deadline and byte/ACIA/IRQ assertions still apply.
+Failure output includes the received-byte count, ACIA status and elapsed model
+cycles, with a failure prefix visible in the Windows CI annotations. Twenty
+consecutive native executions pass after this change.

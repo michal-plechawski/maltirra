@@ -1,6 +1,7 @@
 // Complete 1400XL V:/T: board on the production memory bus, PBI and serial modem.
 #ifndef f_ATTEST_HARDWARE1400PORTABLEFIXTURE_H
 #define f_ATTEST_HARDWARE1400PORTABLEFIXTURE_H
+#include <thread>
 #include <1400xl.h>
 #include <firmwaremanager.h>
 #include <pbi.h>
@@ -66,13 +67,14 @@ struct Machine {
 			dispatcher.RunCallbacks();
 		}
 	}
-	template<class Predicate> bool Wait(Predicate predicate, uint32 timeout = 3000, uint32 quantum = 114000) {
+	template<class Predicate> bool Wait(Predicate predicate, uint32 timeout = 3000, uint32 quantum = 114000, uint32 waitMs = 1) {
 		const uint32 deadline = VDGetCurrentTick() + timeout;
 		for (;;) {
 			dispatcher.RunCallbacks();
 			if (predicate()) return true;
 			if ((sint32)(deadline - VDGetCurrentTick()) <= 0) return false;
-			Advance(quantum); wake.tryWait(1);
+			Advance(quantum);
+			if (waitMs) wake.tryWait(waitMs); else std::this_thread::yield();
 		}
 	}
 	void Serial(uint8 command = 9, uint8 control = 0x16) { Select(2); Write(0xD10F, control); Write(0xD10E, command); }
