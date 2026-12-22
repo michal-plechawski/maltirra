@@ -14,7 +14,6 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include "stdafx.h"
 #include <chrono>
 #include <array>
 #include <at/atcore/audiomixer.h>
@@ -65,6 +64,10 @@ void AT1400XLVDevice::Shutdown() {
 		mpScheduler->UnsetEvent(mpEventVotraxIRQ);
 		mpScheduler = nullptr;
 	}
+
+	mbIRQEnabled = false;
+	if (mpPBIMgr)
+		mpPBIMgr->NegateIRQ(0x80);
 
 	AT1400XLPBIDevice::Shutdown();
 }
@@ -253,6 +256,11 @@ void AT1400XLTDevice::Init(ATModemEmulator& modemDevice) {
 }
 
 void AT1400XLTDevice::Shutdown() {
+	if (mpModemDevice) {
+		mpModemDevice->SetOnReadReady({});
+		mpModemDevice->SetOnStatusChange({});
+	}
+
 	if (mpScheduler) {
 		mpScheduler->UnsetEvent(mpEventPickUp);
 		mpScheduler = nullptr;
@@ -262,6 +270,7 @@ void AT1400XLTDevice::Shutdown() {
 	mACIA.SetTransmitFn(nullptr);
 	mACIA.SetReceiveReadyFn(nullptr);
 	mACIA.Shutdown();
+	mbIRQPending = false;
 
 	mpModemDevice = nullptr;
 
@@ -270,6 +279,7 @@ void AT1400XLTDevice::Shutdown() {
 
 		mpAudioMixer->UnblockInternalAudio();
 	}
+	mpAudioMixer = nullptr;
 
 	AT1400XLPBIDevice::Shutdown();
 }
@@ -404,6 +414,7 @@ AT1400XLDevice::AT1400XLDevice()
 }
 
 AT1400XLDevice::~AT1400XLDevice() {
+	Shutdown();
 }
 
 void *AT1400XLDevice::AsInterface(uint32 iid) {
@@ -446,7 +457,6 @@ void AT1400XLDevice::Shutdown() {
 		mpMemMgr = nullptr;
 	}
 
-	mpModemDevice->Shutdown();
 }
 
 void AT1400XLDevice::ColdReset() {
@@ -490,7 +500,7 @@ void AT1400XLDevice::SetOnDiskAttn(vdfunction<void(bool)> fn) {
 }
 
 sint32 AT1400XLDevice::DebugReadByte(uint32 addr) const {
-	if (addr >= 0xD110)
+	if (addr < 0xD100 || addr >= 0xD110)
 		return -1;
 
 	if ((addr & 8) != mActiveRegMask)
@@ -504,7 +514,7 @@ sint32 AT1400XLDevice::DebugReadByte(uint32 addr) const {
 }
 
 sint32 AT1400XLDevice::ReadByte(uint32 addr) {
-	if (addr >= 0xD110)
+	if (addr < 0xD100 || addr >= 0xD110)
 		return -1;
 
 	if ((addr & 8) != mActiveRegMask)
@@ -519,7 +529,7 @@ sint32 AT1400XLDevice::ReadByte(uint32 addr) {
 
 bool AT1400XLDevice::WriteByte(uint32 addr, uint8 value) {
 	// D1xx and /A4 qualify address -- A5-A7 are not checked
-	if (addr >= 0xD1F0 || (addr & 0x10))
+	if (addr < 0xD100 || addr >= 0xD1F0 || (addr & 0x10))
 		return false;
 
 	if ((addr & 8) != mActiveRegMask)
@@ -552,13 +562,15 @@ bool AT1400XLDevice::ReloadFirmware() {
 
 	bool changed = false;
 	bool valid = false;
-	mpFwMgr->LoadFirmware(fwid, mFirmware, 0, sizeof mFirmware, &changed, nullptr, nullptr, nullptr, &valid);
+	uint32 actualLength = 0;
+	const uint8 fill = 0xFF;
+	const bool loaded = mpFwMgr->LoadFirmware(fwid, mFirmware, 0, sizeof mFirmware, &changed, &actualLength, nullptr, &fill, &valid);
 
 	if (fwid) {
 		mFirmwareStatus = ATDeviceFirmwareStatus::Invalid;
 
 		// check for PBI bytes
-		if (mFirmware[3] == 0x80 && mFirmware[11] == 0x91)
+		if (loaded && valid && actualLength == sizeof mFirmware && mFirmware[3] == 0x80 && mFirmware[11] == 0x91)
 			mFirmwareStatus = ATDeviceFirmwareStatus::OK;
 	}
 

@@ -834,10 +834,14 @@
     <ClCompile Include="source\TestAltirra_ModemTCPPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="source\TestAltirra_ModemPortable.cpp">
+    <ClCompile Include="source\TestAltirra_1400XLPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\Altirra\source\modem.cpp">
+    <ClCompile Include="source\TestAltirra_1400XLModemPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\hardware1400portablefixture.h" />
+    <ClCompile Include="source\TestAltirra_ModemPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClInclude Include="source\modemportablefixture.h" />

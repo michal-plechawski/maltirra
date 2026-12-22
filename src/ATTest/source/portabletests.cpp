@@ -534,6 +534,41 @@ bool ATTestAltirraVGMDestruction(ATPortableTestContext& context);
 bool ATTestAltirraVGMUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraVGMControlCPU(ATPortableTestContext& context);
 bool ATTestAltirraVGMCompressedMedia(ATPortableTestContext& context);
+bool ATTestAltirra1400XLModemIncoming(ATPortableTestContext& context);
+bool ATTestAltirra1400XLModemSerialTransfer(ATPortableTestContext& context);
+bool ATTestAltirra1400XLModemPulseDial(ATPortableTestContext& context);
+bool ATTestAltirra1400XLModemQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirra1400XLInterfaces(ATPortableTestContext& context);
+bool ATTestAltirra1400XLSettings(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareBanks(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareReadOnly(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareInvalid(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareUnavailable(ATPortableTestContext& context);
+bool ATTestAltirra1400XLFirmwareTruncated(ATPortableTestContext& context);
+bool ATTestAltirra1400XLSelection(ATPortableTestContext& context);
+bool ATTestAltirra1400XLPreselected(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxDelays(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxLatch(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxRestrobe(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxEnablePending(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxDisable(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxStatus(ATPortableTestContext& context);
+bool ATTestAltirra1400XLVotraxWriteMirrors(ATPortableTestContext& context);
+bool ATTestAltirra1400XLRegisterDecode(ATPortableTestContext& context);
+bool ATTestAltirra1400XLAddressBounds(ATPortableTestContext& context);
+bool ATTestAltirra1400XLDiskAttention(ATPortableTestContext& context);
+bool ATTestAltirra1400XLAudioGates(ATPortableTestContext& context);
+bool ATTestAltirra1400XLDialTone(ATPortableTestContext& context);
+bool ATTestAltirra1400XLACIARegisters(ATPortableTestContext& context);
+bool ATTestAltirra1400XLACIATransmitIRQ(ATPortableTestContext& context);
+bool ATTestAltirra1400XLCombinedIRQ(ATPortableTestContext& context);
+bool ATTestAltirra1400XLWarmReset(ATPortableTestContext& context);
+bool ATTestAltirra1400XLResetPhoneme(ATPortableTestContext& context);
+bool ATTestAltirra1400XLShutdownPending(ATPortableTestContext& context);
+bool ATTestAltirra1400XLShutdownAsserted(ATPortableTestContext& context);
+bool ATTestAltirra1400XLCPU(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPOutboundTransfer(ATPortableTestContext& context);
 bool ATTestAltirraModem1030Audio(ATPortableTestContext& context);
 bool ATTestAltirraModem1030AudioRebind(ATPortableTestContext& context);
@@ -2062,6 +2097,41 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VGMUninitialized", ATTestAltirraVGMUninitialized },
 		{ "Altirra_VGMControlCPU", ATTestAltirraVGMControlCPU },
 		{ "Altirra_VGMCompressedMedia", ATTestAltirraVGMCompressedMedia },
+		{ "Altirra_1400XLModemIncoming", ATTestAltirra1400XLModemIncoming },
+		{ "Altirra_1400XLModemSerialTransfer", ATTestAltirra1400XLModemSerialTransfer },
+		{ "Altirra_1400XLModemPulseDial", ATTestAltirra1400XLModemPulseDial },
+		{ "Altirra_1400XLModemQueuedShutdown", ATTestAltirra1400XLModemQueuedShutdown },
+		{ "Altirra_1400XLInterfaces", ATTestAltirra1400XLInterfaces },
+		{ "Altirra_1400XLSettings", ATTestAltirra1400XLSettings },
+		{ "Altirra_1400XLFirmwareBanks", ATTestAltirra1400XLFirmwareBanks },
+		{ "Altirra_1400XLFirmwareReadOnly", ATTestAltirra1400XLFirmwareReadOnly },
+		{ "Altirra_1400XLFirmwareMissing", ATTestAltirra1400XLFirmwareMissing },
+		{ "Altirra_1400XLFirmwareReload", ATTestAltirra1400XLFirmwareReload },
+		{ "Altirra_1400XLFirmwareInvalid", ATTestAltirra1400XLFirmwareInvalid },
+		{ "Altirra_1400XLFirmwareUnavailable", ATTestAltirra1400XLFirmwareUnavailable },
+		{ "Altirra_1400XLFirmwareTruncated", ATTestAltirra1400XLFirmwareTruncated },
+		{ "Altirra_1400XLSelection", ATTestAltirra1400XLSelection },
+		{ "Altirra_1400XLPreselected", ATTestAltirra1400XLPreselected },
+		{ "Altirra_1400XLVotraxDelays", ATTestAltirra1400XLVotraxDelays },
+		{ "Altirra_1400XLVotraxLatch", ATTestAltirra1400XLVotraxLatch },
+		{ "Altirra_1400XLVotraxRestrobe", ATTestAltirra1400XLVotraxRestrobe },
+		{ "Altirra_1400XLVotraxEnablePending", ATTestAltirra1400XLVotraxEnablePending },
+		{ "Altirra_1400XLVotraxDisable", ATTestAltirra1400XLVotraxDisable },
+		{ "Altirra_1400XLVotraxStatus", ATTestAltirra1400XLVotraxStatus },
+		{ "Altirra_1400XLVotraxWriteMirrors", ATTestAltirra1400XLVotraxWriteMirrors },
+		{ "Altirra_1400XLRegisterDecode", ATTestAltirra1400XLRegisterDecode },
+		{ "Altirra_1400XLAddressBounds", ATTestAltirra1400XLAddressBounds },
+		{ "Altirra_1400XLDiskAttention", ATTestAltirra1400XLDiskAttention },
+		{ "Altirra_1400XLAudioGates", ATTestAltirra1400XLAudioGates },
+		{ "Altirra_1400XLDialTone", ATTestAltirra1400XLDialTone },
+		{ "Altirra_1400XLACIARegisters", ATTestAltirra1400XLACIARegisters },
+		{ "Altirra_1400XLACIATransmitIRQ", ATTestAltirra1400XLACIATransmitIRQ },
+		{ "Altirra_1400XLCombinedIRQ", ATTestAltirra1400XLCombinedIRQ },
+		{ "Altirra_1400XLWarmReset", ATTestAltirra1400XLWarmReset },
+		{ "Altirra_1400XLResetPhoneme", ATTestAltirra1400XLResetPhoneme },
+		{ "Altirra_1400XLShutdownPending", ATTestAltirra1400XLShutdownPending },
+		{ "Altirra_1400XLShutdownAsserted", ATTestAltirra1400XLShutdownAsserted },
+		{ "Altirra_1400XLCPU", ATTestAltirra1400XLCPU },
 		{ "Altirra_ModemTCPOutboundTransfer", ATTestAltirraModemTCPOutboundTransfer },
 		{ "Altirra_Modem1030Audio", ATTestAltirraModem1030Audio },
 		{ "Altirra_Modem1030AudioRebind", ATTestAltirraModem1030AudioRebind },

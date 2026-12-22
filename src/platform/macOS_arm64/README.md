@@ -1761,3 +1761,39 @@ and native-socket/worker groups pass ASan and UBSan with all 770 translation uni
 instrumented. The same 105 groups pass a separately instrumented ThreadSanitizer
 build without reported data races. 1400XL and 1450XLD integration, full simulator
 assembly, complete Atari/BASIC boot and the native application UI remain unfinished.
+
+The complete 1400XL V:/T: board (`1400xl.cpp`/`1400xl.h`) is now shared. Its two
+PBI devices retain the original firmware banks, register decoding, SC-01 phoneme
+completion/IRQ timing, disk-attention output, audio gates and ACIA-to-modem
+connections. As in the original implementation, the Votrax portion models timing
+and status; it does not synthesize speech.
+
+Thirty-one portable groups use the real CPU, memory manager, PBI/IRQ managers,
+device factory, firmware manager, schedulers and audio sample player. They cover
+both 2KB banks through CPU/debug/ANTIC access, all selection masks, preselection,
+read-only ROM and reload diagnostics. All 64 phoneme deadlines are checked one
+cycle before and at completion, alongside latch masking, restrobing, IRQ enable,
+disable, reset and debug-read behavior. Tests also cover write mirrors and
+qualified address ranges, all audio-control combinations, disk-attention
+notifications, actual dial-tone PCM, ACIA registers/TX IRQ, combined interrupt
+sources, CPU execution and shutdown with pending or asserted interrupts.
+
+Four further groups use actual localhost TCP peers through the board's registers
+and owned modem. Incoming ringing drives ACIA DSR and the PBI IRQ; off-hook
+answers the call, while on-hook drops carrier. Bidirectional binary transmission
+at 300 baud checks ACIA debug/read side effects and interrupt acknowledgements.
+Register-level hook pulses dial the configured TCP proxy. Shutdown cancels queued
+read-ready work before the board is destroyed.
+
+Regressions clear an asserted Votrax IRQ when detaching, detach modem callbacks
+before retiring the ACIA, reject addresses below the board's register page and
+require a successfully loaded complete ROM before reporting valid firmware.
+Short-image tails are filled with FF instead of retaining a previous ROM's bytes.
+The Windows test project now links the production modem from the application
+once, avoiding duplicate definitions in the test library.
+
+All 1558 native groups pass. All 140 selected 1400XL, full-modem, modem-sound,
+TCP-driver and native-socket/worker groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported data races; all 773 translation units
+are instrumented in each build. The next board is 1450XLD. Complete simulator
+assembly, Atari/BASIC boot and the native application UI remain unfinished.
