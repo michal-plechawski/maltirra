@@ -527,7 +527,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\pipeserial_win32.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pocketmodem.cpp" />
+    <ClCompile Include="source\pocketmodem.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\pokeysavecompat.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

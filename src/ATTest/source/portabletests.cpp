@@ -567,6 +567,33 @@ bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullMissingServices(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullDestruction(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemSettings(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemInitialLines(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemSchedulerOwnership(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkReceive(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkTransmit(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkBaudRates(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkRateBounds(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkModes(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkModeTiming(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkPartialMode(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkReceiveGate(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkColdReset(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkRing(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkPulseDial(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkInitialAnswerMode(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkSIOIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkPulseDeadline(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkHangupCancelsDial(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkRingSchedulerOwnership(ATPortableTestContext& context);
+bool ATTestAltirraPocketModemNetworkQueuedShutdown(ATPortableTestContext& context);
 bool ATTestAltirraModem1030Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraModem1030Firmware(ATPortableTestContext& context);
@@ -733,6 +760,7 @@ bool ATTestAltirraModemNetworkEscapeAndResume(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkInterruptedEscape(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkDTRHangup(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkIncomingAnswer(ATPortableTestContext& context);
+bool ATTestAltirraModemNetworkInitialRingDuration(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkAutoAnswerDTR(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkIncomingIPv6(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkDrainOnClose(ATPortableTestContext& context);
@@ -2280,6 +2308,33 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Modem1030FullUninitialized", ATTestAltirraModem1030FullUninitialized },
 		{ "Altirra_Modem1030FullMissingServices", ATTestAltirraModem1030FullMissingServices },
 		{ "Altirra_Modem1030FullDestruction", ATTestAltirraModem1030FullDestruction },
+		{ "Altirra_PocketModemInterfaces", ATTestAltirraPocketModemInterfaces },
+		{ "Altirra_PocketModemFactorySettings", ATTestAltirraPocketModemFactorySettings },
+		{ "Altirra_PocketModemSettings", ATTestAltirraPocketModemSettings },
+		{ "Altirra_PocketModemInitialLines", ATTestAltirraPocketModemInitialLines },
+		{ "Altirra_PocketModemUninitialized", ATTestAltirraPocketModemUninitialized },
+		{ "Altirra_PocketModemMissingServices", ATTestAltirraPocketModemMissingServices },
+		{ "Altirra_PocketModemReinitialize", ATTestAltirraPocketModemReinitialize },
+		{ "Altirra_PocketModemDirectDestruction", ATTestAltirraPocketModemDirectDestruction },
+		{ "Altirra_PocketModemSchedulerOwnership", ATTestAltirraPocketModemSchedulerOwnership },
+		{ "Altirra_PocketModemNetworkReceive", ATTestAltirraPocketModemNetworkReceive },
+		{ "Altirra_PocketModemNetworkTransmit", ATTestAltirraPocketModemNetworkTransmit },
+		{ "Altirra_PocketModemNetworkBaudRates", ATTestAltirraPocketModemNetworkBaudRates },
+		{ "Altirra_PocketModemNetworkRateBounds", ATTestAltirraPocketModemNetworkRateBounds },
+		{ "Altirra_PocketModemNetworkModes", ATTestAltirraPocketModemNetworkModes },
+		{ "Altirra_PocketModemNetworkModeTiming", ATTestAltirraPocketModemNetworkModeTiming },
+		{ "Altirra_PocketModemNetworkPartialMode", ATTestAltirraPocketModemNetworkPartialMode },
+		{ "Altirra_PocketModemNetworkReceiveGate", ATTestAltirraPocketModemNetworkReceiveGate },
+		{ "Altirra_PocketModemNetworkColdReset", ATTestAltirraPocketModemNetworkColdReset },
+		{ "Altirra_PocketModemNetworkRing", ATTestAltirraPocketModemNetworkRing },
+		{ "Altirra_PocketModemNetworkPulseDial", ATTestAltirraPocketModemNetworkPulseDial },
+		{ "Altirra_PocketModemNetworkInitIdempotent", ATTestAltirraPocketModemNetworkInitIdempotent },
+		{ "Altirra_PocketModemNetworkInitialAnswerMode", ATTestAltirraPocketModemNetworkInitialAnswerMode },
+		{ "Altirra_PocketModemNetworkSIOIdempotent", ATTestAltirraPocketModemNetworkSIOIdempotent },
+		{ "Altirra_PocketModemNetworkPulseDeadline", ATTestAltirraPocketModemNetworkPulseDeadline },
+		{ "Altirra_PocketModemNetworkHangupCancelsDial", ATTestAltirraPocketModemNetworkHangupCancelsDial },
+		{ "Altirra_PocketModemNetworkRingSchedulerOwnership", ATTestAltirraPocketModemNetworkRingSchedulerOwnership },
+		{ "Altirra_PocketModemNetworkQueuedShutdown", ATTestAltirraPocketModemNetworkQueuedShutdown },
 		{ "Altirra_Modem1030Interfaces", ATTestAltirraModem1030Interfaces },
 		{ "Altirra_Modem1030FactorySettings", ATTestAltirraModem1030FactorySettings },
 		{ "Altirra_Modem1030Firmware", ATTestAltirraModem1030Firmware },
@@ -2446,6 +2501,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ModemNetworkInterruptedEscape", ATTestAltirraModemNetworkInterruptedEscape },
 		{ "Altirra_ModemNetworkDTRHangup", ATTestAltirraModemNetworkDTRHangup },
 		{ "Altirra_ModemNetworkIncomingAnswer", ATTestAltirraModemNetworkIncomingAnswer },
+		{ "Altirra_ModemNetworkInitialRingDuration", ATTestAltirraModemNetworkInitialRingDuration },
 		{ "Altirra_ModemNetworkAutoAnswerDTR", ATTestAltirraModemNetworkAutoAnswerDTR },
 		{ "Altirra_ModemNetworkIncomingIPv6", ATTestAltirraModemNetworkIncomingIPv6 },
 		{ "Altirra_ModemNetworkDrainOnClose", ATTestAltirraModemNetworkDrainOnClose },

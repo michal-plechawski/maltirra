@@ -643,7 +643,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiprofilemenu.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pocketmodem.cpp">
+    <ClCompile Include="source\pocketmodem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpocketmodem.cpp">

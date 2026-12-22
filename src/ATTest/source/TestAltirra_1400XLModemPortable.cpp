@@ -16,7 +16,9 @@ namespace {
 	}
 	bool Answer(Machine& machine) {
 		machine.Read(0xD10D); machine.Write(0xD108, 0x10);
-		return machine.Wait([&] { return !(machine.Read(0xD10D) & 0x20); });
+		// DCD and the end of ringing can latch successive modem IRQs. Service
+		// both so a later hang-up is visible through the ACIA's frozen status.
+		return machine.Wait([&] { return !(machine.Read(0xD10D) & 0x20) && !(machine.Debug(0xD10D) & 0x80); });
 	}
 }
 bool ATTestAltirra1400XLModemIncoming(ATPortableTestContext& context) {

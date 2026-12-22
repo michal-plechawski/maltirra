@@ -526,7 +526,7 @@ void ATModemEmulator::UpdateConfig() {
 		mConfig.mbRequireMatchedDTERate = true;
 		mConfig.mConnectionSpeed = (mConfig.mConnectionSpeed > 300) ? 1200 : 300;
 	} else if (mConfig.mDeviceMode == kATRS232DeviceMode_1030) {
-		mConfig.mbRequireMatchedDTERate = true;
+		mConfig.mbRequireMatchedDTERate = mb1030RateMatching;
 		mConfig.mConnectionSpeed = 300;
 	}
 
@@ -766,8 +766,9 @@ void ATModemEmulator::Write(uint32 baudRate, uint8 c) {
 	}
 }
 
-void ATModemEmulator::Set1030Mode() {
+void ATModemEmulator::Set1030Mode(bool requireMatchedDTERate) {
 	mConfig.mDeviceMode = kATRS232DeviceMode_1030;
+	mb1030RateMatching = requireMatchedDTERate;
 	mRegisters.mbReportCarrier = true;
 }
 
@@ -1000,7 +1001,7 @@ void ATModemEmulator::Poll() {
 				mbIncomingConnection = nowConnected;
 
 				if (nowConnected) {
-					mLastRingTime = ATSCHEDULER_GETTIME(mpScheduler) - kRingOnTime;
+					mLastRingTime = ATSCHEDULER_GETTIME(mpScheduler);
 					mbRinging = true;
 
 					uint32 port;

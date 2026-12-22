@@ -15,13 +15,14 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <vd2/system/error.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/strutil.h>
 #include <at/atcore/asyncdispatcher.h>
 #include <at/atcore/cio.h>
 #include <at/atcore/devicecio.h>
 #include <at/atcore/deviceimpl.h>
+#include <at/atcore/deviceindicators.h>
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/devicesioimpl.h>
 #include <at/atcore/logging.h>
@@ -90,6 +91,7 @@ private:
 	};
 
 	ATScheduler *mpScheduler = nullptr;
+	bool mbInitialized = false;
 	ATScheduler *mpSlowScheduler = nullptr;
 	IATDeviceIndicatorManager *mpUIRenderer = nullptr;
 	IATDeviceSIOManager *mpSIOMgr = nullptr;
@@ -98,7 +100,7 @@ private:
 	ATEvent *mpEventDialComplete = nullptr;
 	ATEvent *mpEventRing = nullptr;
 
-	ATModemEmulator *mpDevice = nullptr;
+	vdrefptr<ATModemEmulator> mpDevice;
 
 	uint32	mReceiveBaudRate = 0;
 	uint32	mReceiveCyclesPerBit = 0;
@@ -125,6 +127,7 @@ private:
 
 void ATCreateDevicePocketModem(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevicePocketModem> p(new ATDevicePocketModem);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -134,8 +137,7 @@ extern const ATDeviceDefinition g_ATDeviceDefPocketModem = { "pocketmodem", "poc
 ATDevicePocketModem::ATDevicePocketModem() {
 	// We have to init this early so it can accept settings.
 	mpDevice = new ATModemEmulator;
-	mpDevice->AddRef();
-	mpDevice->Set1030Mode();
+	mpDevice->Set1030Mode(false);
 }
 
 ATDevicePocketModem::~ATDevicePocketModem() {
@@ -177,27 +179,30 @@ bool ATDevicePocketModem::SetSettings(const ATPropertySet& props) {
 }
 
 void ATDevicePocketModem::Init() {
+	if (mbInitialized)
+		return;
+	if (!mpScheduler || !mpSlowScheduler || !mpSIOMgr || !GetService<IATAsyncDispatcher>())
+		throw MyError("Pocket Modem requires both schedulers, SIO and an async dispatcher.");
 	mpDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
 	mpDevice->Init(mpScheduler, mpSlowScheduler, mpUIRenderer, nullptr, GetService<IATAsyncDispatcher>());
+	mbInitialized = true;
 }
 
 void ATDevicePocketModem::Shutdown() {
+	mbInitialized = false;
+	if (mpScheduler)
+		mpScheduler->UnsetEvent(mpEventReceive);
+	if (mpSlowScheduler) {
+		mpSlowScheduler->UnsetEvent(mpEventDialComplete);
+		mpSlowScheduler->UnsetEvent(mpEventRing);
+	}
+	mpDevice->Shutdown();
 	if (mpSIOMgr) {
 		mpSIOMgr->RemoveRawDevice(this);
 		mpSIOMgr = nullptr;
 	}
 
-	if (mpDevice) {
-		mpDevice->Release();
-		mpDevice = NULL;
-	}
-
-	if (mpScheduler) {
-		mpScheduler->UnsetEvent(mpEventReceive);
-		mpScheduler->UnsetEvent(mpEventDialComplete);
-		mpScheduler->UnsetEvent(mpEventRing);
-		mpScheduler = nullptr;
-	}
+	mpScheduler = nullptr;
 
 	mpSlowScheduler = nullptr;
 
@@ -205,14 +210,19 @@ void ATDevicePocketModem::Shutdown() {
 }
 
 void ATDevicePocketModem::ColdReset() {
-	if (mpDevice)
-		mpDevice->ColdReset();
+	if (!mbInitialized)
+		return;
+	mpDevice->ColdReset();
 
 	mReceiveBaudRate = 300;
 	mReceiveCyclesPerBit = 5966;
 	mReceiveCyclesPerByte = 59659;
 
 	mbRingAsserted = false;
+	mbCommActive = false;
+	mbOffHook = false;
+	mbAnswerMode = false;
+	mbDialMode = false;
 
 	mModeShiftLastTime = 0;
 	mModeShiftRegister = 0;
@@ -223,8 +233,10 @@ void ATDevicePocketModem::ColdReset() {
 	mPulseDialDigits = 0;
 
 	mpScheduler->UnsetEvent(mpEventReceive);
-	mpScheduler->UnsetEvent(mpEventDialComplete);
-	mpScheduler->UnsetEvent(mpEventRing);
+	mpSlowScheduler->UnsetEvent(mpEventDialComplete);
+	mpSlowScheduler->UnsetEvent(mpEventRing);
+	mpSIOMgr->SetSIOProceed(this, true);
+	mpSIOMgr->SetSIOInterrupt(this, true);
 
 	mModeShiftLastTime = mpScheduler->GetTick64();
 }
@@ -239,17 +251,25 @@ void ATDevicePocketModem::InitIndicators(IATDeviceIndicatorManager *r) {
 }
 
 void ATDevicePocketModem::InitSIO(IATDeviceSIOManager *mgr) {
+	if (mpSIOMgr == mgr)
+		return;
+	if (mpSIOMgr)
+		mpSIOMgr->RemoveRawDevice(this);
 	mpSIOMgr = mgr;
+	if (!mgr)
+		return;
 	mpSIOMgr->AddRawDevice(this);
 	mpSIOMgr->SetSIOProceed(this, true);
 	mpSIOMgr->SetSIOInterrupt(this, true);
+	if (mbInitialized)
+		OnControlStateChanged(mpDevice->GetStatus());
 }
 
 void ATDevicePocketModem::OnCommandStateChanged(bool asserted) {
 	// If we are in dialing mode, the command line is used to pulse
 	// dial by taking the phone off the hook whenever command is
 	// asserted.
-	if (!mbDialMode)
+	if (!mbInitialized || !mbDialMode)
 		return;
 
 	// Check if we have an on-hook transition.
@@ -276,6 +296,8 @@ void ATDevicePocketModem::OnCommandStateChanged(bool asserted) {
 }
 
 void ATDevicePocketModem::OnMotorStateChanged(bool asserted) {
+	if (!mbInitialized)
+		return;
 	// The motor line is used by the computer to shift four control state bits
 	// into the Pocket Modem device. A new bit is shifted in from the command
 	// state line on the falling edge of the motor line. There are no clear
@@ -349,8 +371,10 @@ void ATDevicePocketModem::OnMotorStateChanged(bool asserted) {
 					// phone can also be taken off hook for dialing.
 					if (mbAnswerMode)
 						mpDevice->Answer();
-				} else
+				} else {
+					mpSlowScheduler->UnsetEvent(mpEventDialComplete);
 					mpDevice->HangUp();
+				}
 			}
 
 			// bit 3 = 1: dial mode
@@ -360,7 +384,7 @@ void ATDevicePocketModem::OnMotorStateChanged(bool asserted) {
 }
 
 void ATDevicePocketModem::OnReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
-	if (!mbCommActive)
+	if (!mbInitialized || !mbCommActive)
 		return;
 
 	// fast reject any bytes well above 500 baud
@@ -427,6 +451,8 @@ void ATDevicePocketModem::OnScheduledEvent(uint32 id) {
 }
 
 void ATDevicePocketModem::OnControlStateChanged(const ATDeviceSerialStatus& status) {
+	if (!mpSIOMgr)
+		return;
 	// The Pocket Modem _raises_ the proceed line on a carrier.
 	// Yes, this is weird.
 	mpSIOMgr->SetSIOProceed(this, !status.mbCarrierDetect);

@@ -1931,3 +1931,34 @@ groups pass ASan/UBSan and a separate ThreadSanitizer build without reported dat
 races. All 784 translation units are instrumented in each sanitizer build.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete Pocket Modem adapter (`pocketmodem.cpp`) is now shared. Its real SIO
+implementation retains the four-bit MOTOR/COMMAND control protocol, communication
+gating, originate/answer and pulse-dial modes, carrier/ring lines, and automatic
+110/210/300/500-baud selection from POKEY's transmitted bit period.
+
+Twenty-seven portable groups exercise all 16 control words, partial words,
+the 1.5-to-4-frame timing limits, all four baud rates and their acceptance bounds,
+factory/settings behavior, host-service validation, reset/reinitialization and
+direct destruction. Eighteen groups use real localhost TCP peers with actual
+PIA/SIO/POKEY traffic, covering binary TX/RX, receive gating, ringing, software
+answering, repeated host binding, pulse deadlines, hang-up cancellation and queued
+shutdown. Dedicated lifetime tests keep the fast clock alive after destroying a
+separate slow clock, exercising both dial and ring events. The original code's
+wrong-clock removal produces an ASan heap-use-after-free in this contract.
+
+Dial and ring events are now removed from their owning slow scheduler. Shutdown
+retains the modem/configuration for reinitialization, reset clears control state,
+and hanging up cancels an outstanding dial. Pocket Modem selects a host-clocked
+serial profile so its bytes at all four rates are preserved. Other 1030-family
+users keep rate matching enabled by default. Initial ringing lasts the configured
+two model seconds; the first RING response follows that interval. A shared-modem
+regression checks this duration. The 1400XL fixture services both answer-time
+DCD/DSR interrupts before checking a later hang-up through ACIA's frozen status.
+
+All 1736 native groups pass. All 231 selected Pocket Modem, 835/1030/XM301,
+1400XL serial-bridge, serial-modem, modem-sound, TCP-driver and native-socket/worker
+groups pass ASan/UBSan and a separate ThreadSanitizer build without reported data
+races. All 787 translation units are instrumented in both sanitizer builds.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

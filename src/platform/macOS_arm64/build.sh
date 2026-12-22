@@ -244,6 +244,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_Modem1030Portable.cpp
 	src/ATTest/source/TestAltirra_Modem1030SIOPortable.cpp
 	src/ATTest/source/TestAltirra_Modem1030NetworkPortable.cpp
+	src/ATTest/source/TestAltirra_PocketModemPortable.cpp
+	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_1450XLDFullPortable.cpp
 	src/ATTest/source/TestAltirra_1400XLModemPortable.cpp
 	src/ATTest/source/TestAltirra_ModemNetworkPortable.cpp
@@ -691,6 +693,7 @@ portable_test_sources=(
 	src/Altirra/source/1450xld.cpp
 	src/Altirra/source/1030full.cpp
 	src/Altirra/source/1030.cpp
+	src/Altirra/source/pocketmodem.cpp
 	src/platform/macOS_arm64/Altirra/source/modemtcp_macos.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp

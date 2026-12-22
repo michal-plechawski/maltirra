@@ -158,6 +158,12 @@ bool ATTestAltirraModemNetworkIncomingAnswer(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, !f.modem->GetStatus().mbCarrierDetect && f.Command("") == "\r\nOK\r\n");
 	return true;
 }
+bool ATTestAltirraModemNetworkInitialRingDuration(ATPortableTestContext& context) {
+	SocketSystemScope sockets; AT_PORTABLE_TEST_ASSERT(context,sockets.mbInitialized); NativePeer peer; Machine f; uint16 port;
+	AT_PORTABLE_TEST_ASSERT(context,f.NoEcho() && StartListener(f,peer,port) && f.Wait([&] { return f.modem->GetStatus().mbRinging; }));
+	f.Advance(1789772); AT_PORTABLE_TEST_ASSERT(context,f.modem->GetStatus().mbRinging);
+	f.Advance(1789773+11400); AT_PORTABLE_TEST_ASSERT(context,!f.modem->GetStatus().mbRinging && f.Drain()=="\r\nRING\r\n"); return true;
+}
 
 bool ATTestAltirraModemNetworkAutoAnswerDTR(ATPortableTestContext& context) {
 	SocketSystemScope sockets; AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);

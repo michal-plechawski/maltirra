@@ -125,7 +125,8 @@ public:
 	bool Read(uint32 baudRate, uint8& c, bool& framingError) override;
 	void Write(uint32 baudRate, uint8 c) override;
 
-	void Set1030Mode();
+	// Some SIO adapters derive their serial rate directly from the host clock.
+	void Set1030Mode(bool requireMatchedDTERate = true);
 	void SetSX212Mode();
 	void SetToneDialingMode(bool enable);
 	bool IsToneDialingMode() const;
@@ -217,6 +218,7 @@ protected:
 	uint8	mLastRegister = 0;
 	bool	mbCommandMode = false;
 	bool	mbInitialized = false;
+	bool	mb1030RateMatching = true;
 
 	IATAsyncDispatcher *mpAsyncDispatcher = nullptr;
 	uint64 mAsyncCallback = 0;
