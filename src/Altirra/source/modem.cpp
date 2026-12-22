@@ -848,6 +848,13 @@ void ATModemEmulator::Answer() {
 	// and should "answer" the connection. The connection state switching code
 	// will issue the CONNECT banner.
 	if (mbIncomingConnection) {
+		// A pending dial digit must not start an outbound call after we answer.
+		// Picking up after a reset can itself complete a short hook pulse.
+		if (mpPulseDialDetector)
+			mpPulseDialDetector->Reset();
+		if (mpToneDialDetector)
+			mpToneDialDetector->Reset();
+
 		mbListening = false;
 		mRegisters.mbOriginateMode = false;
 		mConnectionState = kConnectionState_Handshaking;

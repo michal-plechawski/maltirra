@@ -574,6 +574,7 @@ bool ATTestAltirraModem1030FullNetworkShortStart(ATPortableTestContext& context)
 bool ATTestAltirraModem1030FullNetworkHangup(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullNetworkQueuedShutdown(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullNetworkPulseDial(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkColdReset(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullFirmwareMap(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullFirmwareStable(ATPortableTestContext& context);
@@ -691,6 +692,7 @@ bool ATTestAltirraModemNetworkListenerRebind(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkResumeQueuedRead(ATPortableTestContext& context);
 bool ATTestAltirraModemNetwork1030EarlyRead(ATPortableTestContext& context);
 bool ATTestAltirraModemNetwork1030Pulse(ATPortableTestContext& context);
+bool ATTestAltirraModemNetwork1030AnswerCancelsDial(ATPortableTestContext& context);
 bool ATTestAltirraModemNetwork1030Tone(ATPortableTestContext& context);
 bool ATTestAltirraModemNetworkFullHandshake(ATPortableTestContext& context);
 bool ATTestDevicesModemSoundDeferredToneChange(ATPortableTestContext& context);
@@ -2233,6 +2235,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Modem1030FullNetworkHangup", ATTestAltirraModem1030FullNetworkHangup },
 		{ "Altirra_Modem1030FullNetworkQueuedShutdown", ATTestAltirraModem1030FullNetworkQueuedShutdown },
 		{ "Altirra_Modem1030FullNetworkPulseDial", ATTestAltirraModem1030FullNetworkPulseDial },
+		{ "Altirra_Modem1030FullNetworkColdReset", ATTestAltirraModem1030FullNetworkColdReset },
 		{ "Altirra_Modem1030FullInterfaces", ATTestAltirraModem1030FullInterfaces },
 		{ "Altirra_Modem1030FullFirmwareMap", ATTestAltirraModem1030FullFirmwareMap },
 		{ "Altirra_Modem1030FullFirmwareStable", ATTestAltirraModem1030FullFirmwareStable },
@@ -2350,6 +2353,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ModemNetworkResumeQueuedRead", ATTestAltirraModemNetworkResumeQueuedRead },
 		{ "Altirra_ModemNetwork1030EarlyRead", ATTestAltirraModemNetwork1030EarlyRead },
 		{ "Altirra_ModemNetwork1030Pulse", ATTestAltirraModemNetwork1030Pulse },
+		{ "Altirra_ModemNetwork1030AnswerCancelsDial", ATTestAltirraModemNetwork1030AnswerCancelsDial },
 		{ "Altirra_ModemNetwork1030Tone", ATTestAltirraModemNetwork1030Tone },
 		{ "Altirra_ModemNetworkFullHandshake", ATTestAltirraModemNetworkFullHandshake },
 		{ "Devices_ModemSoundDeferredToneChange", ATTestDevicesModemSoundDeferredToneChange },

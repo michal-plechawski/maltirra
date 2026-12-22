@@ -1845,7 +1845,7 @@ SIO bit/command queues and the production serial modem. Their distinct GPIO
 maps connect to actual SIO/POKEY, audio services and the async dispatcher.
 Unused Windows audio-player/debugger headers and the PCH dependency are removed.
 
-Forty portable groups cover both device factories and interfaces, firmware
+Forty-one portable groups cover both device factories and interfaces, firmware
 mapping/mirroring, stable reloads, missing/truncated ROMs, the 1030's 32 external
 ROM pages, program-bank execution, 8048 state/debugger RAM, history and stepping.
 GPIO tests cover loopback, carrier, Ready, command, interrupt and audio-input
@@ -1855,11 +1855,12 @@ host versus peripheral reset, an already asserted command line and command IRQs.
 Lifecycle tests include reinitializing the same board and destroying a manually
 attached device while receive work is pending.
 
-Seven of those groups use real localhost TCP peers through the complete hardware
+Eight of those groups use real localhost TCP peers through the complete hardware
 path. Small 8048 programs receive three consecutive bytes from the modem's T0
 input and generate 300-baud TXD frames sent over TCP. Tests also cover bad stop
 bits, short false starts and recovery, carrier/hook control, queued-callback
-shutdown and physical hook-pulse dialing through the configured TCP proxy.
+shutdown, connection and byte reception after peripheral cold reset, and physical
+hook-pulse dialing through the configured TCP proxy.
 The same programs and assertions run for both board variants.
 
 Regressions restore an idle-high SIO input on reset, preserve the current command
@@ -1869,7 +1870,7 @@ reload compares equal-sized images, and incomplete internal/external ROMs are
 unusable. Initialization validates host services; shutdown retains the modem's
 configuration for a later reinitialization and destruction detaches pending work.
 
-All 1654 native groups pass. All 149 selected full-835/1030, 1400XL serial-bridge,
+All 1656 native groups pass. All 151 selected full-835/1030, 1400XL serial-bridge,
 serial-modem, modem-sound, TCP-driver and native-socket/worker groups pass ASan/UBSan and a
 separate ThreadSanitizer build without reported data races, with all 780
 translation units instrumented in each build. The high-level 835/1030/XM301
@@ -1882,3 +1883,15 @@ three-second real-time deadline and byte/ACIA/IRQ assertions still apply.
 Failure output includes the received-byte count, ACIA status and elapsed model
 cycles, with a failure prefix visible in the Windows CI annotations. Twenty
 consecutive native executions pass after this change.
+
+Answering an incoming call now cancels pending pulse and tone dialing. The
+additional full-board reset regression exposed a hook transition interpreted as
+the digit 1, whose delayed dial attempt interrupted the incoming call. A separate
+serial-modem regression covers pending pulse and real PCM tone digits, preserves
+the answered connection beyond both dial timeouts and verifies TCP data reception.
+The full-board fixture uses the device manager's initialization/reset sequence
+once; a separate test explicitly exercises a later peripheral cold reset. Its
+wait loop advances in 10,000-cycle steps and yields to socket workers without
+sleeping on every iteration, retaining the three-second deadline and bit-level
+assertions. Incoming-call failure diagnostics distinguish TCP connection from
+carrier detection and include GPIO, CPU state and elapsed model cycles.

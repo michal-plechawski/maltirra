@@ -65,7 +65,7 @@ struct Machine {
 		manager.RegisterService<IATDeviceIndicatorManager>(&indicators); manager.RegisterService<IATAsyncDispatcher>(&dispatcher);
 		manager.AddInitCallback([this](IATDevice& device) { Bind(device); });
 		device=static_cast<ATDevice1030Full *>(manager.AddDevice(is835 ? &g_ATDeviceDef835Full : &g_ATDeviceDef1030Full,settings));
-		device->PeripheralColdReset(); Run(1000);
+		Run(1000);
 	}
 	~Machine() { Stop(); }
 	void Bind(IATDevice& device) {
@@ -105,7 +105,9 @@ struct Machine {
 	}
 	template<class Predicate> bool Wait(Predicate predicate,uint32 timeout=3000,uint32 quantum=10000) {
 		const uint32 deadline=VDGetCurrentTick()+timeout;
-		for (;;) { dispatcher.RunCallbacks(); if (predicate()) return true; if ((sint32)(deadline-VDGetCurrentTick())<=0) return false; Run(quantum); wake.tryWait(1); }
+		// Advance model time independently of the OS timer's sleep resolution.
+		// Yield to the socket worker without delaying every 300-baud sample.
+		for (;;) { dispatcher.RunCallbacks(); if (predicate()) return true; if ((sint32)(deadline-VDGetCurrentTick())<=0) return false; Run(quantum); std::this_thread::yield(); }
 	}
 	DeviceManagerPortable::Registry registry; HostDevicePortable::Sandbox files; ATFirmwareManager firmware; bool is835;
 	std::unique_ptr<SIOPortableFixture> host; Scheduling scheduling; ModemSoundPortable::Mixer samples; ModemPortable::AudioHost audio;

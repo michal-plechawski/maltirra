@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <at/attest/portabletest.h>
 #include "modem1030fullportablefixture.h"
 #include "modemtcptestpeer.h"
@@ -8,10 +9,18 @@ namespace {
 		ATPropertySet settings; settings.SetUint32("port",port); settings.SetBool("ipv6",false); settings.SetBool("telnet",false); settings.SetString("netmode",L"none"); return settings;
 	}
 	bool Incoming(Machine& machine,NativePeer& peer,uint16 port) {
+		const uint64 start=machine.Time();
 		machine.Hook(false); machine.WatchPort();
-		if (!machine.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) return false;
+		if (!machine.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) {
+			std::fprintf(stderr,"FAILED: full modem %u incoming connect on port %u: %s\n",machine.is835 ? 835U : 1030U,unsigned(port),machine.indicators.value.c_str());
+			return false;
+		}
 		machine.Run(100000); machine.Hook(true);
-		if (!machine.Wait([&] { return !(machine.State().m8048.mReg[0][2]&0x40); })) return false;
+		if (!machine.Wait([&] { return !(machine.State().m8048.mReg[0][2]&0x40); })) {
+			const auto state=machine.State().m8048;
+			std::fprintf(stderr,"FAILED: full modem %u incoming carrier on port %u: %s; P1 $%02X P2 $%02X R2 $%02X PC $%03X; model cycles %llu\n",machine.is835 ? 835U : 1030U,unsigned(port),machine.indicators.value.c_str(),unsigned(state.mP1),unsigned(state.mP2),unsigned(state.mReg[0][2]),unsigned(state.mPC),(unsigned long long)(machine.Time()-start));
+			return false;
+		}
 		machine.Ports(uint8(machine.IdleP1()|(machine.is835 ? 0 : 0x80)),uint8((machine.IdleP2()|(machine.is835 ? 8 : 0))&0xDF));
 		return true;
 	}
@@ -79,6 +88,16 @@ bool ATTestAltirraModem1030FullNetworkPulseDial(ATPortableTestContext& context) 
 		for (unsigned pulse=0;pulse<2;++pulse) { f.Hook(false); f.Run(107386); f.Hook(true); f.Run(71591); } f.Run(7159090);
 		AT_PORTABLE_TEST_ASSERT(context,f.Wait([&] { return !(f.State().m8048.mReg[0][2]&0x40); }) && peer.EnsureServer());
 		f.Execute(Transmit(is835,false,0xA6)); f.Run(90000); uint8 received=0; AT_PORTABLE_TEST_ASSERT(context,ReadNativeExact(peer,true,&received,1) && received==0xA6);
+	}
+	return true;
+}
+bool ATTestAltirraModem1030FullNetworkColdReset(ATPortableTestContext& context) {
+	SocketSystemScope sockets; AT_PORTABLE_TEST_ASSERT(context,sockets.mbInitialized);
+	for (bool is835:{false,true}) { const auto port=ReserveLocalPort(ATSocketAddressType::IPv4); AT_PORTABLE_TEST_ASSERT(context,port); Machine f(is835,false,Settings(port)); NativePeer peer;
+		f.device->PeripheralColdReset(); f.Run(1000);
+		AT_PORTABLE_TEST_ASSERT(context,Incoming(f,peer,port));
+		f.Execute(ReceiveModem()); f.Run(2000); const uint8 byte=0xA6; AT_PORTABLE_TEST_ASSERT(context,peer.SendClient(&byte,1));
+		AT_PORTABLE_TEST_ASSERT(context,f.Wait([&] { return f.State().m8048.mReg[0][3]==0xA6; }) && f.RAM(0x30)==byte);
 	}
 	return true;
 }

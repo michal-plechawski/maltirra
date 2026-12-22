@@ -323,6 +323,38 @@ bool ATTestAltirraModemNetwork1030Tone(ATPortableTestContext& context) {
 	return true;
 }
 
+bool ATTestAltirraModemNetwork1030AnswerCancelsDial(ATPortableTestContext& context) {
+	SocketSystemScope sockets; AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);
+	for (bool tone : {false, true}) {
+		NativePeer peer; Machine f(kATRS232DeviceMode_1030); uint16 port;
+		f.modem->OffHook();
+		if (tone) {
+			ModemSoundPortable::Rig generator;
+			f.modem->SetAudioToPhoneEnabled(true);
+			AT_PORTABLE_TEST_ASSERT(context, f.audio.tap);
+			generator.engine.PlayDTMFTone(1);
+			for (unsigned segment = 0; segment < 2; ++segment) {
+				if (segment) generator.engine.Stop();
+				for (unsigned block = 0; block < 12; ++block) {
+					const auto samples = generator.mixer.Render(512);
+					f.audio.tap->WriteInternalAudio(samples.data(), (uint32)samples.size(), f.fast.GetTick());
+					f.Advance((uint32)samples.size() * 28);
+				}
+			}
+		} else {
+			f.modem->OnHook(); f.Advance(107386); f.modem->OffHook();
+		}
+		// Answer before the pending pulse/tone digit's timeout can dial out.
+		AT_PORTABLE_TEST_ASSERT(context, StartListener(f, peer, port));
+		AT_PORTABLE_TEST_ASSERT(context, f.Wait([&] { return f.modem->GetStatus().mbCarrierDetect; }));
+		f.Advance(7159090);
+		AT_PORTABLE_TEST_ASSERT(context, f.modem->GetStatus().mbCarrierDetect);
+		AT_PORTABLE_TEST_ASSERT(context, peer.SendClient("answered", 8)); std::string output;
+		AT_PORTABLE_TEST_ASSERT(context, f.Wait([&] { output += f.Drain(); return output.size() == 8; }) && output == "answered");
+	}
+	return true;
+}
+
 bool ATTestAltirraModemNetworkFullHandshake(ATPortableTestContext& context) {
 	SocketSystemScope sockets; AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);
 	for (const auto mode : {ATModemNetworkMode::None, ATModemNetworkMode::Minimal, ATModemNetworkMode::Full}) {
