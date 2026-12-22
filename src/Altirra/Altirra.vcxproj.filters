@@ -1060,7 +1060,7 @@
     <ClCompile Include="source\disktrace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030full.cpp">
+    <ClCompile Include="source\1030full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\traceimporta800.cpp">
@@ -1848,7 +1848,7 @@
     <ClInclude Include="h\disktrace.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1030full.h">
+    <ClInclude Include="h\1030full.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\820full.h">

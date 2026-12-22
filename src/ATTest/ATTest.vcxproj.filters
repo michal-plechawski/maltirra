@@ -945,6 +945,15 @@
     <ClCompile Include="source\TestAltirra_1450XLDPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_Modem1030FullPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_Modem1030FullSIOPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_Modem1030FullNetworkPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_1450XLDFullPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -14,7 +14,10 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <functional>
+#include <vd2/system/error.h>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <vd2/system/math.h>
@@ -26,8 +29,6 @@
 #include <at/atcore/propertyset.h>
 #include <at/atcpu/memorymap.h>
 #include "1030full.h"
-#include "audiosampleplayer.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
 #include "memorymanager.h"
 #include "modem.h"
@@ -122,6 +123,7 @@ ATDevice1030Full::ATDevice1030Full(bool mode835)
 }
 
 ATDevice1030Full::~ATDevice1030Full() {
+	Shutdown();
 }
 
 void *ATDevice1030Full::AsInterface(uint32 iid) {
@@ -153,6 +155,15 @@ bool ATDevice1030Full::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATDevice1030Full::Init() {
+	if (mbInitialized)
+		return;
+
+	auto *scheduling = GetService<IATDeviceSchedulingService>();
+	auto *dispatcher = GetService<IATAsyncDispatcher>();
+	if (!scheduling || !dispatcher || !mpSIOMgr || !scheduling->GetMachineScheduler() || !scheduling->GetSlowScheduler())
+		throw MyError("835/1030 requires both schedulers, SIO and an async dispatcher.");
+
+	InitScheduling(scheduling->GetMachineScheduler(), scheduling->GetSlowScheduler());
 	mDriveScheduler.SetRate(VDFraction(4032000, 15));
 
 	// We need to do this early to ensure that the clock divisor is set before we perform init processing.
@@ -184,21 +195,26 @@ void ATDevice1030Full::Init() {
 	mmap.SetReadMem(0x08, 0x08, mROM[1]);
 	mmap.SetMemory(0x10, 0x01, mCoProc.GetInternalRAM());
 
-	IATDeviceSchedulingService& schedService = *GetService<IATDeviceSchedulingService>();
 	mpModem->Init(
-		schedService.GetMachineScheduler(),
-		schedService.GetSlowScheduler(),
+		scheduling->GetMachineScheduler(),
+		scheduling->GetSlowScheduler(),
 		GetService<IATDeviceIndicatorManager>(),
 		GetService<IATAudioMixer>(),
-		GetService<IATAsyncDispatcher>()
+		dispatcher
 	);
+	mpModem->SetOnReadReady(std::bind_front(&ATDevice1030Full::OnModemReadReady, this));
 	mpModem->SetPhoneToAudioEnabled(false);
+	mbInitialized = true;
+	mReceiveShiftRegister = 1;
 
 	// raise RCVD high so firmware doesn't try shifting in bogus bytes
 	mModemReceiveShifter = 1;
+	mbCommandState = mpSIOMgr->IsSIOCommandAsserted();
+	AddCommandEdge(mbCommandState);
 }
 
 void ATDevice1030Full::Shutdown() {
+	mbInitialized = false;
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
 	mDriveScheduler.UnsetEvent(mpEventModemReceiveBit);
 	mDriveScheduler.UnsetEvent(mpEventModemTransmitBit);
@@ -212,7 +228,6 @@ void ATDevice1030Full::Shutdown() {
 
 	if (mpModem) {
 		mpModem->Shutdown();
-		mpModem = nullptr;
 	}
 
 	if (mpSIOMgr) {
@@ -222,8 +237,11 @@ void ATDevice1030Full::Shutdown() {
 }
 
 void ATDevice1030Full::WarmReset() {
+	if (mbInitialized)
+		Sync();
 	// If the computer resets, its transmission is interrupted.
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
+	mReceiveShiftRegister = 1;
 }
 
 void ATDevice1030Full::ComputerColdReset() {
@@ -231,6 +249,10 @@ void ATDevice1030Full::ComputerColdReset() {
 }
 
 void ATDevice1030Full::PeripheralColdReset() {
+	if (!mbInitialized)
+		return;
+
+	Sync();
 	mDriveScheduler.UnsetEvent(mpEventDriveReceiveBit);
 	mDriveScheduler.UnsetEvent(mpEventModemTransmitBit);
 
@@ -249,11 +271,11 @@ void ATDevice1030Full::PeripheralColdReset() {
 	mbDirectTransmitOutput = true;
 
 	if (mb835Mode) {
-		OnWritePort_835(mP1, 0xFF);
-		OnWritePort_835(mP2, 0xFF);
+		OnWritePort_835(0, 0xFF);
+		OnWritePort_835(1, 0xFF);
 	} else {
-		OnWritePort_1030(mP1, 0xFF);
-		OnWritePort_1030(mP2, 0xFF);
+		OnWritePort_1030(0, 0xFF);
+		OnWritePort_1030(1, 0xFF);
 	}
 
 	mCoProc.ColdReset();
@@ -261,6 +283,9 @@ void ATDevice1030Full::PeripheralColdReset() {
 	ResetTargetControl();
 
 	WarmReset();
+	mbCommandState = mpSIOMgr->IsSIOCommandAsserted();
+	mCoProc.NegateIrq();
+	AddCommandEdge(mbCommandState);
 }
 
 void ATDevice1030Full::InitFirmware(ATFirmwareManager *fwman) {
@@ -280,6 +305,7 @@ bool ATDevice1030Full::ReloadFirmware() {
 
 	if (mb835Mode) {
 		mpFwMgr->LoadFirmware(mpFwMgr->GetFirmwareOfType(kATFirmwareType_835, true), irom, 0, 1024, nullptr, &len, nullptr, nullptr, &iromUsable);
+		iromUsable &= len == 1024;
 
 		memcpy(&mROM[0][0], irom, 1024);
 		memcpy(&mROM[0][1024], irom, 1024);
@@ -288,7 +314,7 @@ bool ATDevice1030Full::ReloadFirmware() {
 
 		memcpy(mROM[1], mROM[0], sizeof mROM[1]);
 
-		const vduint128 newIHash = VDHash128(mROM, 1024);
+		const vduint128 newIHash = VDHash128(mROM, sizeof mROM);
 
 		mbFirmwareUsable = iromUsable;
 
@@ -298,7 +324,9 @@ bool ATDevice1030Full::ReloadFirmware() {
 
 		bool xromUsable = false;
 		mpFwMgr->LoadFirmware(mpFwMgr->GetFirmwareOfType(kATFirmwareType_1030InternalROM, true), irom, 0, sizeof irom, nullptr, &len, nullptr, nullptr, &iromUsable);
+		iromUsable &= len == sizeof irom;
 		mpFwMgr->LoadFirmware(mpFwMgr->GetFirmwareOfType(kATFirmwareType_1030ExternalROM, true), xrom, 0, sizeof xrom, nullptr, &len, nullptr, nullptr, &xromUsable);
+		xromUsable &= len == sizeof xrom;
 
 		memcpy(mROM[0], irom, 2048);
 		memcpy(mROM[1], irom + 2048, 2048);
@@ -334,8 +362,13 @@ ATDeviceFirmwareStatus ATDevice1030Full::GetFirmwareStatus() const {
 }
 
 void ATDevice1030Full::InitSIO(IATDeviceSIOManager *mgr) {
+	if (mpSIOMgr == mgr)
+		return;
+	if (mpSIOMgr)
+		mpSIOMgr->RemoveRawDevice(this);
 	mpSIOMgr = mgr;
-	mpSIOMgr->AddRawDevice(this);
+	if (mpSIOMgr)
+		mpSIOMgr->AddRawDevice(this);
 }
 
 void ATDevice1030Full::OnScheduledEvent(uint32 id) {
@@ -392,7 +425,8 @@ void ATDevice1030Full::OnCommandStateChanged(bool asserted) {
 	if (mbCommandState != asserted) {
 		mbCommandState = asserted;
 
-		AddCommandEdge(asserted);
+		if (mbInitialized)
+			AddCommandEdge(asserted);
 	}
 }
 
@@ -424,6 +458,9 @@ void ATDevice1030Full::OnSendReady() {
 }
 
 void ATDevice1030Full::Sync() {
+	if (!mbInitialized)
+		return;
+
 	const uint32 limit = AccumSubCycles();
 
 	mDriveScheduler.SetStopTime(limit);
@@ -508,6 +545,12 @@ uint8 ATDevice1030Full::OnReadPort_835(uint8 addr, uint8 output) {
 
 	if (addr == 0) {
 		uint8 v = mP1 | 0x40;
+		if (!mpSIOMgr->IsSIOReadyAsserted())
+			v &= 0xFD;
+		if (!OnReadT1())
+			v &= 0xFE;
+		if (!OnReadT0_835())
+			v &= 0x7F;
 
 		// Analog loopback causes carrier detection regardless of the external
 		// carrier status.
@@ -592,6 +635,8 @@ uint8 ATDevice1030Full::OnReadPort_1030(uint8 addr, uint8 output) {
 
 	if (addr == 0) {
 		uint8 v = mP1 | 0x40;
+		if (!mpSIOMgr->IsSIOReadyAsserted())
+			v &= 0xFD;
 
 		// Analog loopback causes carrier detection regardless of the external
 		// carrier status.
@@ -645,7 +690,7 @@ void ATDevice1030Full::OnWritePort_1030(uint8 addr, uint8 output) {
 			// check for squelch/unsquelch
 			if (delta & 0x20) {
 				// /ATE + SQT = EXI enabled
-				mpModem->SetAudioToPhoneEnabled(!(output & 0x04) && (mP2 & 0x20));
+				mpModem->SetAudioToPhoneEnabled(!(mP1 & 0x04) && (mP2 & 0x20));
 			}
 
 			// check for start bit to modem

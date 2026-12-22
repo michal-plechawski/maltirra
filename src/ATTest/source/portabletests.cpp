@@ -564,6 +564,46 @@ bool ATTestAltirra1450MissingServices(ATPortableTestContext& context);
 bool ATTestAltirra1450VerifyDelay(ATPortableTestContext& context);
 bool ATTestAltirra1450DirtyNotification(ATPortableTestContext& context);
 bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullDestruction(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkReceive(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkTransmit(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkBadStop(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkShortStart(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkHangup(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullNetworkPulseDial(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullFirmwareMap(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullFirmwareStable(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullFirmwareTruncated(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullExternalFirmware(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullCPU(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullProgramBanks(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullExternalROMBanks(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Full835ExternalBus(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullLoopback(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullReadyPin(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullAudioGate(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSettings(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullHostReset(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullHistory(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullStep(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullRestart(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOIdle(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOTruncate(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOReset(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOFraming(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Full835DataPin(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullCommandPin(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullCommandInitial(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullCommandIRQ(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FullSIOControl(ATPortableTestContext& context);
 bool ATTestAltirra1450Interfaces(ATPortableTestContext& context);
 bool ATTestAltirra1450PBI(ATPortableTestContext& context);
 bool ATTestAltirra1450Firmware(ATPortableTestContext& context);
@@ -2183,6 +2223,46 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_1450VerifyDelay", ATTestAltirra1450VerifyDelay },
 		{ "Altirra_1450DirtyNotification", ATTestAltirra1450DirtyNotification },
 		{ "Altirra_1450AttentionBridge", ATTestAltirra1450AttentionBridge },
+		{ "Altirra_Modem1030FullUninitialized", ATTestAltirraModem1030FullUninitialized },
+		{ "Altirra_Modem1030FullMissingServices", ATTestAltirraModem1030FullMissingServices },
+		{ "Altirra_Modem1030FullDestruction", ATTestAltirraModem1030FullDestruction },
+		{ "Altirra_Modem1030FullNetworkReceive", ATTestAltirraModem1030FullNetworkReceive },
+		{ "Altirra_Modem1030FullNetworkTransmit", ATTestAltirraModem1030FullNetworkTransmit },
+		{ "Altirra_Modem1030FullNetworkBadStop", ATTestAltirraModem1030FullNetworkBadStop },
+		{ "Altirra_Modem1030FullNetworkShortStart", ATTestAltirraModem1030FullNetworkShortStart },
+		{ "Altirra_Modem1030FullNetworkHangup", ATTestAltirraModem1030FullNetworkHangup },
+		{ "Altirra_Modem1030FullNetworkQueuedShutdown", ATTestAltirraModem1030FullNetworkQueuedShutdown },
+		{ "Altirra_Modem1030FullNetworkPulseDial", ATTestAltirraModem1030FullNetworkPulseDial },
+		{ "Altirra_Modem1030FullInterfaces", ATTestAltirraModem1030FullInterfaces },
+		{ "Altirra_Modem1030FullFirmwareMap", ATTestAltirraModem1030FullFirmwareMap },
+		{ "Altirra_Modem1030FullFirmwareStable", ATTestAltirraModem1030FullFirmwareStable },
+		{ "Altirra_Modem1030FullFirmwareMissing", ATTestAltirraModem1030FullFirmwareMissing },
+		{ "Altirra_Modem1030FullFirmwareTruncated", ATTestAltirraModem1030FullFirmwareTruncated },
+		{ "Altirra_Modem1030FullExternalFirmware", ATTestAltirraModem1030FullExternalFirmware },
+		{ "Altirra_Modem1030FullCPU", ATTestAltirraModem1030FullCPU },
+		{ "Altirra_Modem1030FullProgramBanks", ATTestAltirraModem1030FullProgramBanks },
+		{ "Altirra_Modem1030FullExternalROMBanks", ATTestAltirraModem1030FullExternalROMBanks },
+		{ "Altirra_Modem1030Full835ExternalBus", ATTestAltirraModem1030Full835ExternalBus },
+		{ "Altirra_Modem1030FullLoopback", ATTestAltirraModem1030FullLoopback },
+		{ "Altirra_Modem1030FullReadyPin", ATTestAltirraModem1030FullReadyPin },
+		{ "Altirra_Modem1030FullAudioGate", ATTestAltirraModem1030FullAudioGate },
+		{ "Altirra_Modem1030FullSettings", ATTestAltirraModem1030FullSettings },
+		{ "Altirra_Modem1030FullHostReset", ATTestAltirraModem1030FullHostReset },
+		{ "Altirra_Modem1030FullHistory", ATTestAltirraModem1030FullHistory },
+		{ "Altirra_Modem1030FullStep", ATTestAltirraModem1030FullStep },
+		{ "Altirra_Modem1030FullShutdown", ATTestAltirraModem1030FullShutdown },
+		{ "Altirra_Modem1030FullRestart", ATTestAltirraModem1030FullRestart },
+		{ "Altirra_Modem1030FullSIOIdle", ATTestAltirraModem1030FullSIOIdle },
+		{ "Altirra_Modem1030FullSIOReceive", ATTestAltirraModem1030FullSIOReceive },
+		{ "Altirra_Modem1030FullSIOTruncate", ATTestAltirraModem1030FullSIOTruncate },
+		{ "Altirra_Modem1030FullSIOReset", ATTestAltirraModem1030FullSIOReset },
+		{ "Altirra_Modem1030FullSIOTransmit", ATTestAltirraModem1030FullSIOTransmit },
+		{ "Altirra_Modem1030FullSIOFraming", ATTestAltirraModem1030FullSIOFraming },
+		{ "Altirra_Modem1030Full835DataPin", ATTestAltirraModem1030Full835DataPin },
+		{ "Altirra_Modem1030FullCommandPin", ATTestAltirraModem1030FullCommandPin },
+		{ "Altirra_Modem1030FullCommandInitial", ATTestAltirraModem1030FullCommandInitial },
+		{ "Altirra_Modem1030FullCommandIRQ", ATTestAltirraModem1030FullCommandIRQ },
+		{ "Altirra_Modem1030FullSIOControl", ATTestAltirraModem1030FullSIOControl },
 		{ "Altirra_1450Interfaces", ATTestAltirra1450Interfaces },
 		{ "Altirra_1450PBI", ATTestAltirra1450PBI },
 		{ "Altirra_1450Firmware", ATTestAltirra1450Firmware },

@@ -110,6 +110,7 @@ protected:
 	static constexpr uint32 kDeviceCyclesPerModemBit = 896;
 
 	const bool mb835Mode;
+	bool mbInitialized = false;
 
 	ATEvent *mpEventDriveReceiveBit = nullptr;
 	ATEvent *mpEventModemReceiveBit = nullptr;
@@ -121,7 +122,7 @@ protected:
 	ATFirmwareManager *mpFwMgr = nullptr;
 	bool mbFirmwareUsable = false;
 
-	uint32 mReceiveShiftRegister = 0;
+	uint32 mReceiveShiftRegister = 1;
 	uint32 mReceiveTimingAccum = 0;
 	uint32 mReceiveTimingStep = 0;
 	uint32 mModemReceiveShifter = 0;

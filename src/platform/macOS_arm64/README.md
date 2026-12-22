@@ -1838,3 +1838,40 @@ ASan/UBSan and a separate ThreadSanitizer build without reported data races,
 with all 776 translation units instrumented in each build. These are board and
 cross-board integration tests. Complete simulator assembly, Atari/BASIC boot
 and the native application UI remain unfinished.
+
+The full 835/1030 hardware emulation (`1030full.cpp`/`1030full.h`) is now
+shared. Both variants retain the real 8048-family processor, firmware banks,
+SIO bit/command queues and the production serial modem. Their distinct GPIO
+maps connect to actual SIO/POKEY, audio services and the async dispatcher.
+Unused Windows audio-player/debugger headers and the PCH dependency are removed.
+
+Forty portable groups cover both device factories and interfaces, firmware
+mapping/mirroring, stable reloads, missing/truncated ROMs, the 1030's 32 external
+ROM pages, program-bank execution, 8048 state/debugger RAM, history and stepping.
+GPIO tests cover loopback, carrier, Ready, command, interrupt and audio-input
+gating, including independence from the ROM-address pins. SIO tests use real
+POKEY reception at 300 baud, framed/unframed bytes, serial input bits, truncation,
+host versus peripheral reset, an already asserted command line and command IRQs.
+Lifecycle tests include reinitializing the same board and destroying a manually
+attached device while receive work is pending.
+
+Seven of those groups use real localhost TCP peers through the complete hardware
+path. Small 8048 programs receive three consecutive bytes from the modem's T0
+input and generate 300-baud TXD frames sent over TCP. Tests also cover bad stop
+bits, short false starts and recovery, carrier/hook control, queued-callback
+shutdown and physical hook-pulse dialing through the configured TCP proxy.
+The same programs and assertions run for both board variants.
+
+Regressions restore an idle-high SIO input on reset, preserve the current command
+level across peripheral reset and source Ready/data inputs from the real bus.
+The 1030 audio gate now uses /ATE from P1 when SQT on P2 changes. The 835 firmware
+reload compares equal-sized images, and incomplete internal/external ROMs are
+unusable. Initialization validates host services; shutdown retains the modem's
+configuration for a later reinitialization and destruction detaches pending work.
+
+All 1654 native groups pass. All 145 selected full-835/1030, serial-modem,
+modem-sound, TCP-driver and native-socket/worker groups pass ASan/UBSan and a
+separate ThreadSanitizer build without reported data races, with all 780
+translation units instrumented in each build. The high-level 835/1030/XM301
+implementation in `1030.cpp`, full simulator assembly, Atari/BASIC boot and
+the native application UI remain unfinished.

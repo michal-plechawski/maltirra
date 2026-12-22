@@ -53,7 +53,7 @@
   <ItemGroup>
     <ClInclude Include="h\1025full.h" />
     <ClInclude Include="h\1029full.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1030full.h" />
+    <ClInclude Include="h\1030full.h" />
     <ClInclude Include="h\1090.h" />
     <ClInclude Include="h\1400xl.h" />
     <ClInclude Include="h\1450xld.h" />
@@ -133,7 +133,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030full.cpp" />
+    <ClCompile Include="source\1030full.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\1090.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
