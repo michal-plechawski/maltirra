@@ -32,7 +32,7 @@
 #include "firmwaremanager.h"
 
 ATDebuggerLogChannel g_ATLC850SIO(false, false, "850", "850 interface SIO activity");
-ATDebuggerLogChannel g_ATLCModemData(false, false, "MODEMDATA", "Modem interface data");
+extern ATDebuggerLogChannel g_ATLCModemData;
 
 //////////////////////////////////////////////////////////////////////////
 

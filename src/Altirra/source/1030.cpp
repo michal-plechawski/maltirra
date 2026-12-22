@@ -15,29 +15,27 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
 #include <vd2/system/binary.h>
+#include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
 #include <at/atcore/asyncdispatcher.h>
 #include <at/atcore/cio.h>
 #include <at/atcore/devicecio.h>
+#include <at/atcore/deviceindicators.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/devicesioimpl.h>
 #include <at/atcore/ksyms.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/scheduler.h>
 #include <at/atcore/sioutils.h>
-#include "pia.h"
-#include "cpu.h"
-#include "cpumemory.h"
-#include "uirender.h"
 #include "rs232.h"
 #include "modem.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
 
-extern ATDebuggerLogChannel g_ATLCModemData;
+extern ATLogChannel g_ATLCModemData;
 
 namespace {
 	static const uint8 kParityTable[16]={
@@ -57,9 +55,12 @@ public:
 	};
 
 	ATRS232Channel1030(DeviceType type);
+	~ATRS232Channel1030() { Shutdown(); }
 
 	void Init(ATScheduler *sched, ATScheduler *slowsched, IATDeviceIndicatorManager *uir, IATDeviceCIOManager *ciomgr, IATDeviceSIOManager *siomgr, IATDeviceRawSIO *siodev, IATAudioMixer *mixer, IATAsyncDispatcher *asyncDispatcher);
 	void Shutdown();
+	void SetCIOManager(IATDeviceCIOManager *manager) { mpCIOMgr = manager; }
+	void SetSIOManager(IATDeviceSIOManager *manager, IATDeviceRawSIO *device) { mpSIOMgr = manager; mpSIODev = device; }
 
 	void ColdReset();
 
@@ -118,7 +119,7 @@ protected:
 		SetParity,
 		Dial,
 		WaitForCarrier
-	} mHandlerState = HandlerState::Escape;
+	} mHandlerState = HandlerState::Base;
 
 	uint8	mWontTranslateChar = 0;
 
@@ -230,7 +231,7 @@ void ATRS232Channel1030::Init(ATScheduler *sched, ATScheduler *slowsched, IATDev
 }
 
 void ATRS232Channel1030::Shutdown() {
-	mpDevice = nullptr;
+	mpDevice->Shutdown();
 
 	if (mpSlowScheduler) {
 		mpSlowScheduler->UnsetEvent(mpSlowInputEvent);
@@ -248,6 +249,11 @@ void ATRS232Channel1030::Shutdown() {
 }
 
 void ATRS232Channel1030::ColdReset() {
+	if (mbHandlerMode && mpCIOMgr) {
+		mpCIOMgr->WriteByte(INCNT, 0);
+		mpCIOMgr->WriteByte(OUTCNT, 0);
+		mpCIOMgr->WriteByte(CMCMD, 0);
+	}
 	Close();
 
 	if (mpDevice) {
@@ -260,6 +266,19 @@ void ATRS232Channel1030::ColdReset() {
 	mbPulseDialing = false;
 	mbToneDialing = false;
 	mbSuspended = true;
+	mbAnalogLoopback = false;
+	mHandlerState = HandlerState::Base;
+	mInputReadOffset = mInputWriteOffset = mInputLevel = 0;
+	mOutputReadOffset = mOutputWriteOffset = mOutputLevel = 0;
+	mErrorFlags = mStatusFlags = mControlState = 0;
+	mPulseCounter = 0;
+	mDialNumber.clear();
+	if (mpSlowScheduler) {
+		mpSlowScheduler->UnsetEvent(mpSlowInputEvent);
+		mpSlowScheduler->UnsetEvent(mpSlowOutputEvent);
+		mpSlowScheduler->UnsetEvent(mpSlowCommandEvent);
+		mpSlowScheduler->UnsetEvent(mpSlowHandlerEvent);
+	}
 	mControllerPhase = ControllerPhase::None;
 }
 
@@ -269,6 +288,7 @@ uint8 ATRS232Channel1030::Open(uint8 aux1, uint8 aux2) {
 	mpCIOMgr->WriteByte(OUTCNT, 0);
 	mpCIOMgr->WriteByte(CMCMD, 0);
 	mbHandlerMode = true;
+	mHandlerState = HandlerState::Base;
 	mInputLevel = 0;
 	mInputReadOffset = 0;
 	mInputWriteOffset = 0;
@@ -282,10 +302,16 @@ uint8 ATRS232Channel1030::Open(uint8 aux1, uint8 aux2) {
 	mInputParityMode = kParityMode_None;
 	mOutputParityMode = kParityMode_None;
 	mbLFPending = false;
+	ExecuteDeviceCommand('Y');
 	return kATCIOStat_Success;
 }
 
 void ATRS232Channel1030::Close() {
+	if (mbHandlerMode && mpSlowScheduler)
+		ExecuteDeviceCommand('Q');
+	if (mpSlowScheduler)
+		mpSlowScheduler->UnsetEvent(mpSlowHandlerEvent);
+	mHandlerState = HandlerState::Base;
 	mbHandlerMode = false;
 }
 
@@ -315,7 +341,8 @@ void ATRS232Channel1030::GetStatus(uint8 status[4]) {
 	status[0] = mErrorFlags;
 	mErrorFlags = 0;
 
-	status[1] = mControlState;
+	status[1] = (mStatusFlags & ~(kStatusFlag_CarrierDetect | kStatusFlag_OffHook))
+		| (mControlState & (kStatusFlag_CarrierDetect | kStatusFlag_OffHook));
 
 	// undocumented - required by AMODEM 7.5
 	status[2] = mInputLevel;
@@ -430,6 +457,7 @@ sint32 ATRS232Channel1030::PutByte(uint8 c) {
 					mOutputWriteOffset = 0;
 
 				++mOutputLevel;
+				mpCIOMgr->WriteByte(OUTCNT, mOutputLevel);
 
 				if (mbDisableThrottling)
 					PollDeviceOutput();
@@ -579,6 +607,9 @@ sint32 ATRS232Channel1030::PutByte(uint8 c) {
 			}
 
 			break;
+
+		case HandlerState::WaitForCarrier:
+			return -1;
 	}
 
 	return kATCIOStat_Success;
@@ -852,11 +883,13 @@ void ATRS232Channel1030::PollDeviceOutput() {
 		if (mpDevice) {
 			const uint8 c = mOutputBuffer[mOutputReadOffset];
 			g_ATLCModemData("Sending byte to modem: $%02X\n", c);
-			mpDevice->Write(300, c);
+			ReceiveByte(c);
 		}
 
 		if (++mOutputReadOffset >= sizeof mOutputBuffer)
 			mOutputReadOffset = 0;
+		if (mbHandlerMode)
+			mpCIOMgr->WriteByte(OUTCNT, mOutputLevel);
 	}
 }
 
@@ -887,6 +920,12 @@ void ATRS232Channel1030::PollDeviceInput() {
 }
 
 void ATRS232Channel1030::EnqueueReceivedByte(uint8 c) {
+	// INCNT is an eight-bit count; the handler reserves one ring slot.
+	if (mInputLevel >= 255) {
+		mErrorFlags |= kErrorFlag1030_Wraparound;
+		return;
+	}
+
 	mInputBuffer[mInputWriteOffset] = c;
 
 	if (++mInputWriteOffset >= 256)
@@ -993,6 +1032,7 @@ protected:
 	ATFirmwareManager *mpFwMgr = nullptr;
 
 	ATRS232Channel1030 *mpChannel = nullptr;
+	bool mbInitialized = false;
 
 	AT850SIOEmulationLevel mEmulationLevel {};
 
@@ -1003,23 +1043,26 @@ protected:
 	// AUTORUN.SYS and BOOT1030.COM style loaders hardcode a handler size of 0xB30, which
 	// we must use. This comes from within 0x1100-1C2F in the ModemLink firmware. We also
 	// keep the boot sector prepended to this.
-	uint8 mFirmware[0x2880];
+	uint8 mFirmware[0x2880] = {};
 };
 
 void ATCreateDevice1030Modem(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice1030Modem> p(new ATDevice1030Modem(ATDevice1030Modem::DeviceType::Type1030));
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
 
 void ATCreateDevice835Modem(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice1030Modem> p(new ATDevice1030Modem(ATDevice1030Modem::DeviceType::Type835));
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
 
 void ATCreateDeviceXM301Modem(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDevice1030Modem> p(new ATDevice1030Modem(ATDevice1030Modem::DeviceType::TypeXM301));
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -1039,6 +1082,7 @@ ATDevice1030Modem::ATDevice1030Modem(DeviceType type)
 
 ATDevice1030Modem::~ATDevice1030Modem() {
 	Shutdown();
+	delete mpChannel;
 }
 
 void *ATDevice1030Modem::AsInterface(uint32 id) {
@@ -1113,10 +1157,16 @@ bool ATDevice1030Modem::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATDevice1030Modem::Init() {
+	if (mbInitialized)
+		return;
+	if (!mpScheduler || !mpSlowScheduler || !mpSIOMgr || !mpCIOMgr || !GetService<IATAsyncDispatcher>())
+		throw MyError("835/1030/XM301 requires both schedulers, CIO, SIO and an async dispatcher.");
 	mpChannel->Init(mpScheduler, mpSlowScheduler, mpUIRenderer, mpCIOMgr, mpSIOMgr, this, mpAudioMixer, GetService<IATAsyncDispatcher>());
+	mbInitialized = true;
 }
 
 void ATDevice1030Modem::Shutdown() {
+	mbInitialized = false;
 	if (mpCIOMgr) {
 		mpCIOMgr->RemoveCIODevice(this);
 		mpCIOMgr = nullptr;
@@ -1131,8 +1181,6 @@ void ATDevice1030Modem::Shutdown() {
 
 	if (mpChannel) {
 		mpChannel->Shutdown();
-		delete mpChannel;
-		mpChannel = NULL;
 	}
 
 	mpScheduler = nullptr;
@@ -1144,7 +1192,7 @@ void ATDevice1030Modem::Shutdown() {
 }
 
 void ATDevice1030Modem::ColdReset() {
-	if (mpChannel)
+	if (mbInitialized)
 		mpChannel->ColdReset();
 
 	mDiskCounter = 0;
@@ -1158,8 +1206,10 @@ void ATDevice1030Modem::InitFirmware(ATFirmwareManager *fwmgr) {
 
 bool ATDevice1030Modem::ReloadFirmware() {
 	bool changed = false;
+	uint32 length = 0;
 
-	mpFwMgr->LoadFirmware(mpFwMgr->GetCompatibleFirmware(kATFirmwareType_1030Firmware), mFirmware, 0, sizeof mFirmware, &changed, nullptr, nullptr, nullptr, &mbFirmwareUsable);
+	mpFwMgr->LoadFirmware(mpFwMgr->GetCompatibleFirmware(kATFirmwareType_1030Firmware), mFirmware, 0, sizeof mFirmware, &changed, &length, nullptr, nullptr, &mbFirmwareUsable);
+	mbFirmwareUsable &= length == sizeof mFirmware;
 
 	return changed;
 }
@@ -1182,9 +1232,14 @@ void ATDevice1030Modem::InitAudioOutput(IATAudioMixer *mixer) {
 }
 
 void ATDevice1030Modem::InitCIO(IATDeviceCIOManager *mgr) {
+	if (mpCIOMgr == mgr)
+		return;
+	if (mpCIOMgr)
+		mpCIOMgr->RemoveCIODevice(this);
 	mpCIOMgr = mgr;
+	mpChannel->SetCIOManager(mgr);
 
-	if (mEmulationLevel != kAT850SIOEmulationLevel_Full)
+	if (mgr && mEmulationLevel != kAT850SIOEmulationLevel_Full)
 		mpCIOMgr->AddCIODevice(this);
 }
 
@@ -1258,7 +1313,15 @@ void ATDevice1030Modem::OnCIOAbortAsync() {
 }
 
 void ATDevice1030Modem::InitSIO(IATDeviceSIOManager *mgr) {
+	if (mpSIOMgr == mgr)
+		return;
+	mpSIOInterface = nullptr;
+	if (mpSIOMgr)
+		mpSIOMgr->RemoveRawDevice(this);
 	mpSIOMgr = mgr;
+	mpChannel->SetSIOManager(mgr, this);
+	if (!mgr)
+		return;
 
 	if (mDeviceType == DeviceType::Type1030 && mEmulationLevel != kAT850SIOEmulationLevel_None)
 		mpSIOInterface = mpSIOMgr->AddDevice(this);
@@ -1267,12 +1330,12 @@ void ATDevice1030Modem::InitSIO(IATDeviceSIOManager *mgr) {
 }
 
 IATDeviceSIO::CmdResponse ATDevice1030Modem::OnSerialBeginCommand(const ATDeviceSIOCommand& cmd) {
-	if (!cmd.mbStandardRate || !mpChannel->IsSuspended())
+	if (!mbInitialized || !mpSIOInterface || !cmd.mbStandardRate || !mpChannel->IsSuspended())
 		return kCmdResponse_NotHandled;
 
 	if (cmd.mDevice == 0x31) {
 		if (cmd.mCommand == 0x53) {			// status
-			// The 1030 answers on the 13th D1: status request.
+			// Begin answering after 13 unanswered D1: status requests.
 			if (mDiskCounter >= 13) {
 				mpSIOInterface->BeginCommand();
 				mpSIOInterface->SendACK();
@@ -1293,6 +1356,8 @@ IATDeviceSIO::CmdResponse ATDevice1030Modem::OnSerialBeginCommand(const ATDevice
 				uint32 sector = VDReadUnalignedLEU16(cmd.mAUX);
 
 				if (sector != 1)
+					return kCmdResponse_Fail_NAK;
+				if (!mbFirmwareUsable)
 					return kCmdResponse_Fail_NAK;
 
 				mpSIOInterface->BeginCommand();
@@ -1351,6 +1416,8 @@ IATDeviceSIO::CmdResponse ATDevice1030Modem::OnSerialBeginCommand(const ATDevice
 
 	if (cmd.mCommand == 0x3B) {
 		if (mEmulationLevel == kAT850SIOEmulationLevel_Full) {
+			if (!mbFirmwareUsable)
+				return kCmdResponse_Fail_NAK;
 			// ModemLink software load -- return $2800 bytes to load at $C00
 			//
 			// The 1030 sends data at three different rates depending on which
@@ -1387,6 +1454,8 @@ IATDeviceSIO::CmdResponse ATDevice1030Modem::OnSerialBeginCommand(const ATDevice
 			return kCmdResponse_Start;
 		}
 	} else if (cmd.mCommand == 0x3C) {
+		if (mEmulationLevel == kAT850SIOEmulationLevel_Full && !mbFirmwareUsable)
+			return kCmdResponse_Fail_NAK;
 		// Handler load - return $B30 bytes to load at $1D00 and run at $1D0C
 		mpSIOInterface->BeginCommand();
 		mpSIOInterface->SendACK();

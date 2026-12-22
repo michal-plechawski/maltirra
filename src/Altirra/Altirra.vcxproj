@@ -132,7 +132,9 @@
     <ClCompile Include="source\1029full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030.cpp" />
+    <ClCompile Include="source\1030.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\1030full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

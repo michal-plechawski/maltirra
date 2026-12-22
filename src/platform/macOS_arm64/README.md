@@ -1873,8 +1873,7 @@ configuration for a later reinitialization and destruction detaches pending work
 All 1656 native groups pass. All 151 selected full-835/1030, 1400XL serial-bridge,
 serial-modem, modem-sound, TCP-driver and native-socket/worker groups pass ASan/UBSan and a
 separate ThreadSanitizer build without reported data races, with all 780
-translation units instrumented in each build. The high-level 835/1030/XM301
-implementation in `1030.cpp`, full simulator assembly, Atari/BASIC boot and
+translation units instrumented in each build. Full simulator assembly, Atari/BASIC boot and
 the native application UI remain unfinished.
 
 The 1400XL serial receive test advances its model clock in 10,000-cycle steps
@@ -1895,3 +1894,40 @@ wait loop advances in 10,000-cycle steps and yields to socket workers without
 sleeping on every iteration, retaining the three-second deadline and bit-level
 assertions. Incoming-call failure diagnostics distinguish TCP connection from
 carrier detection and include GPIO, CPU state and elapsed model cycles.
+
+The complete high-level 835/1030/XM301 implementation (`1030.cpp`) is now shared.
+It retains the production serial modem, CIO T: handler, raw 300-baud SIO,
+variant-specific dialing/audio/auto-answer commands, and all 1030 SIO emulation
+levels. Full ModemLink and embedded-handler downloads retain their measured
+per-block transfer rates and checksums. The existing optional loader mode is
+preserved alongside the complete firmware-transfer mode.
+
+Fifty-two portable groups use actual CIO/SIO managers with the same CPU, memory,
+POKEY, PIA, fast/slow schedulers, firmware manager, async dispatcher and PCM player.
+They cover factories/settings, complete/truncated/missing firmware, real CIO
+hook registration/opening, all translation and parity modes, status/error flags,
+buffer counts, backpressure and partial CR/LF retries, bounded input overflow,
+carrier timeout, reopen/reset, initialization, reinitialization, service rebinding
+and destruction with pending work. SIO tests cover baud tolerance, suspension,
+PROCEED/carrier IRQs, loopback through POKEY, boot-sector probing and sector limits,
+accelerated complete firmware/handler downloads and a real bus handler transfer.
+Nine groups use localhost TCP peers for raw/CIO binary transfers, physical pulse
+dialing, real PCM tone dialing, XM301 auto-answer, queued-input shutdown and a
+closed CIO wait whose old timeout must not interrupt a new connection.
+
+The tests expose and fix incorrect initial/reopened CIO command state, missing
+output-memory counts, a CIO loopback path that bypassed reception, lost status
+flags, unbounded loopback input and writes silently consumed during carrier wait.
+Open now resumes the channel; close/reset detach scheduled work, and peripheral
+reset clears pending FIFO data and handler counters. Incomplete firmware cannot
+be downloaded as valid data. Factories apply their settings; shutdown retains
+configuration for reinitialization, and CIO/SIO rebinding updates the channel and
+removes registrations from the old host. MODEMDATA logging is defined once in
+the shared modem module for both platforms.
+
+All 1708 native groups pass. All 203 selected high-level/full 835/1030/XM301,
+1400XL serial-bridge, serial-modem, modem-sound, TCP-driver and native-socket/worker
+groups pass ASan/UBSan and a separate ThreadSanitizer build without reported data
+races. All 784 translation units are instrumented in each sanitizer build.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

@@ -31,6 +31,7 @@
 #include "modem.h"
 
 ATLogChannel g_ATLCModem(false, false, "MODEM", "Modem activity");
+ATLogChannel g_ATLCModemData(false, false, "MODEMDATA", "Modem interface data");
 ATLogChannel g_ATLCModemTCP(false, false, "MODEMTCP", "Modem TCP/IP activity");
 ATLogChannel g_ATLCModemDial(false, false, "MODEMDIAL", "Modem pulse/dial detection");
 

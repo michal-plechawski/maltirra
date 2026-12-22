@@ -538,7 +538,7 @@
     <ClCompile Include="source\uifilefilters.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1030.cpp">
+    <ClCompile Include="source\1030.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\sx212.cpp">

@@ -567,6 +567,58 @@ bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullMissingServices(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullDestruction(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Firmware(ATPortableTestContext& context);
+bool ATTestAltirraModem1030FirmwareTruncated(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIORegistration(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOOpenState(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOBufferCounters(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOLoopback(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOInputTranslation(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOBinary(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOInputParity(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOOutputParity(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOLFBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOOverflow(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOIllegalCommand(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOReopen(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOBreak(ATPortableTestContext& context);
+bool ATTestAltirraModem1030Reinitialize(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOResume(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIORate(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOLoopback(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOCarrierIRQ(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOToneModes(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOColdReset(ATPortableTestContext& context);
+bool ATTestAltirraModem1030EmulationLevels(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkIncoming(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOStatusFlags(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOHeavyOutput(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOReset(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOClose(ATPortableTestContext& context);
+bool ATTestAltirraModem1030InitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraModem1030MissingServices(ATPortableTestContext& context);
+bool ATTestAltirraModem1030DirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOHandlerFull(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOHandlerStub(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOModemLink(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOBootStatus(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOBootReset(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOFirmwareMissing(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOBootstrapSuspended(ATPortableTestContext& context);
+bool ATTestAltirraModem1030SIOROMStream(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkTransmit(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkCIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkCIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkPulseDial(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkToneDial(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkAutoAnswer(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkShutdown(ATPortableTestContext& context);
+bool ATTestAltirraModem1030CIOCarrierTimeout(ATPortableTestContext& context);
+bool ATTestAltirraModem1030ServiceRebind(ATPortableTestContext& context);
+bool ATTestAltirraModem1030NetworkCloseCancelsWait(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullNetworkReceive(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullNetworkTransmit(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullNetworkBadStop(ATPortableTestContext& context);
@@ -2228,6 +2280,58 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Modem1030FullUninitialized", ATTestAltirraModem1030FullUninitialized },
 		{ "Altirra_Modem1030FullMissingServices", ATTestAltirraModem1030FullMissingServices },
 		{ "Altirra_Modem1030FullDestruction", ATTestAltirraModem1030FullDestruction },
+		{ "Altirra_Modem1030Interfaces", ATTestAltirraModem1030Interfaces },
+		{ "Altirra_Modem1030FactorySettings", ATTestAltirraModem1030FactorySettings },
+		{ "Altirra_Modem1030Firmware", ATTestAltirraModem1030Firmware },
+		{ "Altirra_Modem1030FirmwareTruncated", ATTestAltirraModem1030FirmwareTruncated },
+		{ "Altirra_Modem1030CIORegistration", ATTestAltirraModem1030CIORegistration },
+		{ "Altirra_Modem1030CIOOpenState", ATTestAltirraModem1030CIOOpenState },
+		{ "Altirra_Modem1030CIOBufferCounters", ATTestAltirraModem1030CIOBufferCounters },
+		{ "Altirra_Modem1030CIOLoopback", ATTestAltirraModem1030CIOLoopback },
+		{ "Altirra_Modem1030CIOInputTranslation", ATTestAltirraModem1030CIOInputTranslation },
+		{ "Altirra_Modem1030CIOBinary", ATTestAltirraModem1030CIOBinary },
+		{ "Altirra_Modem1030CIOInputParity", ATTestAltirraModem1030CIOInputParity },
+		{ "Altirra_Modem1030CIOOutputParity", ATTestAltirraModem1030CIOOutputParity },
+		{ "Altirra_Modem1030CIOBackpressure", ATTestAltirraModem1030CIOBackpressure },
+		{ "Altirra_Modem1030CIOLFBackpressure", ATTestAltirraModem1030CIOLFBackpressure },
+		{ "Altirra_Modem1030CIOOverflow", ATTestAltirraModem1030CIOOverflow },
+		{ "Altirra_Modem1030CIOIllegalCommand", ATTestAltirraModem1030CIOIllegalCommand },
+		{ "Altirra_Modem1030CIOReopen", ATTestAltirraModem1030CIOReopen },
+		{ "Altirra_Modem1030CIOBreak", ATTestAltirraModem1030CIOBreak },
+		{ "Altirra_Modem1030Reinitialize", ATTestAltirraModem1030Reinitialize },
+		{ "Altirra_Modem1030SIOResume", ATTestAltirraModem1030SIOResume },
+		{ "Altirra_Modem1030SIORate", ATTestAltirraModem1030SIORate },
+		{ "Altirra_Modem1030SIOLoopback", ATTestAltirraModem1030SIOLoopback },
+		{ "Altirra_Modem1030SIOCarrierIRQ", ATTestAltirraModem1030SIOCarrierIRQ },
+		{ "Altirra_Modem1030SIOToneModes", ATTestAltirraModem1030SIOToneModes },
+		{ "Altirra_Modem1030SIOColdReset", ATTestAltirraModem1030SIOColdReset },
+		{ "Altirra_Modem1030EmulationLevels", ATTestAltirraModem1030EmulationLevels },
+		{ "Altirra_Modem1030NetworkIncoming", ATTestAltirraModem1030NetworkIncoming },
+		{ "Altirra_Modem1030CIOStatusFlags", ATTestAltirraModem1030CIOStatusFlags },
+		{ "Altirra_Modem1030CIOHeavyOutput", ATTestAltirraModem1030CIOHeavyOutput },
+		{ "Altirra_Modem1030CIOReset", ATTestAltirraModem1030CIOReset },
+		{ "Altirra_Modem1030CIOClose", ATTestAltirraModem1030CIOClose },
+		{ "Altirra_Modem1030InitIdempotent", ATTestAltirraModem1030InitIdempotent },
+		{ "Altirra_Modem1030MissingServices", ATTestAltirraModem1030MissingServices },
+		{ "Altirra_Modem1030DirectDestruction", ATTestAltirraModem1030DirectDestruction },
+		{ "Altirra_Modem1030SIOHandlerFull", ATTestAltirraModem1030SIOHandlerFull },
+		{ "Altirra_Modem1030SIOHandlerStub", ATTestAltirraModem1030SIOHandlerStub },
+		{ "Altirra_Modem1030SIOModemLink", ATTestAltirraModem1030SIOModemLink },
+		{ "Altirra_Modem1030SIOBootStatus", ATTestAltirraModem1030SIOBootStatus },
+		{ "Altirra_Modem1030SIOBootReset", ATTestAltirraModem1030SIOBootReset },
+		{ "Altirra_Modem1030SIOFirmwareMissing", ATTestAltirraModem1030SIOFirmwareMissing },
+		{ "Altirra_Modem1030SIOBootstrapSuspended", ATTestAltirraModem1030SIOBootstrapSuspended },
+		{ "Altirra_Modem1030SIOROMStream", ATTestAltirraModem1030SIOROMStream },
+		{ "Altirra_Modem1030NetworkTransmit", ATTestAltirraModem1030NetworkTransmit },
+		{ "Altirra_Modem1030NetworkCIOReceive", ATTestAltirraModem1030NetworkCIOReceive },
+		{ "Altirra_Modem1030NetworkCIOTransmit", ATTestAltirraModem1030NetworkCIOTransmit },
+		{ "Altirra_Modem1030NetworkPulseDial", ATTestAltirraModem1030NetworkPulseDial },
+		{ "Altirra_Modem1030NetworkToneDial", ATTestAltirraModem1030NetworkToneDial },
+		{ "Altirra_Modem1030NetworkAutoAnswer", ATTestAltirraModem1030NetworkAutoAnswer },
+		{ "Altirra_Modem1030NetworkShutdown", ATTestAltirraModem1030NetworkShutdown },
+		{ "Altirra_Modem1030CIOCarrierTimeout", ATTestAltirraModem1030CIOCarrierTimeout },
+		{ "Altirra_Modem1030ServiceRebind", ATTestAltirraModem1030ServiceRebind },
+		{ "Altirra_Modem1030NetworkCloseCancelsWait", ATTestAltirraModem1030NetworkCloseCancelsWait },
 		{ "Altirra_Modem1030FullNetworkReceive", ATTestAltirraModem1030FullNetworkReceive },
 		{ "Altirra_Modem1030FullNetworkTransmit", ATTestAltirraModem1030FullNetworkTransmit },
 		{ "Altirra_Modem1030FullNetworkBadStop", ATTestAltirraModem1030FullNetworkBadStop },
