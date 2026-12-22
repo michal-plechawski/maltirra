@@ -942,6 +942,12 @@
     <ClCompile Include="source\TestAltirra_1400XLPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_1450XLDPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_1450XLDFullPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_1400XLModemPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

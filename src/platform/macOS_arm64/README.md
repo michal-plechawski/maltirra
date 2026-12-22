@@ -1797,3 +1797,44 @@ TCP-driver and native-socket/worker groups pass ASan/UBSan and a separate
 ThreadSanitizer build without reported data races; all 773 translation units
 are instrumented in each build. The next board is 1450XLD. Complete simulator
 assembly, Atari/BASIC boot and the native application UI remain unfinished.
+
+The complete 1450XLD parallel disk controller (`1450xld.cpp`/`1450xld.h`) is now
+shared in all three original configurations: high-level protocol emulation,
+the full 8040/8048-plus-WD2797 controller, and the full TONG variant. It obtains
+disk interface 0 through the existing `IATDiskDriveManager` service. The Windows
+simulator already registers that service; the board no longer needs `g_sim` or
+the Windows simulator header.
+
+Fifty-six portable groups use actual firmware files, disk images, device/PBI
+managers, machine/drive clocks and the audio sample player. Protocol tests cover
+POST, selection and ROM mapping, attention/handshake, all supported commands,
+SIO checksums, FM/MFM reads, writes with/without verification, read-only and
+missing media, invalid/zero sector numbers, SD/ED formatting, receive deadlines,
+byte-transfer/recovery timing, motor timeout, dirty-image notifications and
+reset/shutdown cancellation. The firmware checks exercise missing, unavailable,
+invalid, truncated and reloaded handler/controller ROMs.
+
+Small real 8048 programs exercise both full controllers: CPU state, all 256
+external RAM bytes and debugger maps, port inputs, busy/attention pins, latch
+echo through register mirrors, the board variants' different bus-capacitance
+behavior, FDC register selection and drive selection. Other programs transfer
+a complete 128-byte sector in both directions through the actual FDC into/from
+controller RAM, retaining Altirra's image/FDC data-inversion convention.
+Tests additionally cover stepping/restoring the head, disk-removal write-protect
+phases, removal during a command, history, debugger stepping, image-format
+support, real rotation audio and shutdown during active controller work.
+The attention integration test connects the real 1400XL control latch to the
+1450XLD board through their production interfaces.
+
+Regressions retain the data ACK before the operation result, report a bad data
+checksum, reject sector zero before indexing an image, cancel an old transfer
+on reset and notify the disk interface after a write. Only write-with-verify
+adds its verification rotation. Full-controller reset reconciles the FDC with
+the head position. Disk-change phases now use 50 ms converted to drive cycles;
+shutdown cancels their event and detaches the FDC/debug target before disposal.
+
+All 1614 native groups pass. All 91 selected 1450XLD and 1400XL groups pass
+ASan/UBSan and a separate ThreadSanitizer build without reported data races,
+with all 776 translation units instrumented in each build. These are board and
+cross-board integration tests. Complete simulator assembly, Atari/BASIC boot
+and the native application UI remain unfinished.

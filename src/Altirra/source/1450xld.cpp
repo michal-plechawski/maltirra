@@ -14,9 +14,15 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include "stdafx.h"
+#include <algorithm>
 #include <chrono>
 #include <array>
+#include <cmath>
+#include <cstring>
+#include <functional>
+#include <vd2/system/error.h>
+#include <vd2/system/math.h>
+#include <at/atcore/devicediskdrive.h>
 #include <at/atcore/devicepbi.h>
 #include <at/atcore/logging.h>
 #include <at/atcore/randomization.h>
@@ -28,11 +34,9 @@
 #include "fdc.h"
 #include "firmwaremanager.h"
 #include "memorymanager.h"
-#include "simulator.h"
 #include "diskinterface.h"
 #include "diskdrivefullbase.h"
 
-extern ATSimulator g_sim;
 
 ATLogChannel g_ATLC1450XLDisk(false, false, "1450XLDISK", "1450XLD Parallel Disk Interface");
 ATLogChannel g_ATLC1450XLDiskIO(false, false, "1450XLDISKIO", "1450XLD Parallel Disk Interface I/O");
@@ -78,6 +82,7 @@ public:
 	}
 
 	void Init();
+	void Shutdown();
 
 	ATScheduler& GetDriveScheduler() { return mDriveScheduler; }
 
@@ -126,6 +131,7 @@ public:
 };
 
 void AT1450XLDiskDevice::FullEmulation::Init() {
+	InitScheduling(mParent.mpScheduler, mParent.mpSlowScheduler);
 	mbInited = true;
 
 	ATCoProcMemoryMapView mmap(mDebugReadMap, mDebugWriteMap);
@@ -172,6 +178,13 @@ void AT1450XLDiskDevice::FullEmulation::Init() {
 	mCoProc.SetBusReadHandler([this]() { return OnReadBus(); });
 }
 
+void AT1450XLDiskDevice::FullEmulation::Shutdown() {
+	mbInited = false;
+	mDriveScheduler.UnsetEvent(mParent.mpDriveEventDiskChange);
+	mFDC.Shutdown();
+	ShutdownTargetControl();
+}
+
 std::pair<const uintptr *, const uintptr *> AT1450XLDiskDevice::FullEmulation::GetReadWriteMaps() const {
 	return { mDebugReadMap, mDebugWriteMap };
 }
@@ -201,6 +214,9 @@ void AT1450XLDiskDevice::FullEmulation::SetExecState(const ATCPUExecState& state
 }
 
 void AT1450XLDiskDevice::FullEmulation::Sync() {
+	if (!mbInited)
+		return;
+
 	const uint32 limit = AccumSubCycles();
 
 	mDriveScheduler.SetStopTime(limit);
@@ -386,6 +402,10 @@ AT1450XLDiskDevice::AT1450XLDiskDevice(bool full, bool tong)
 		mpFullEmulation = new FullEmulation(*this, tong);
 }
 
+AT1450XLDiskDevice::~AT1450XLDiskDevice() {
+	Shutdown();
+}
+
 void *AT1450XLDiskDevice::AsInterface(uint32 iid) {
 	if (mpFullEmulation) {
 		auto *p = mpFullEmulation->AsInterface(iid);
@@ -411,13 +431,28 @@ void AT1450XLDiskDevice::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void AT1450XLDiskDevice::Init() {
-	mpScheduler = GetService<IATDeviceSchedulingService>()->GetMachineScheduler();
-	mpSlowScheduler = GetService<IATDeviceSchedulingService>()->GetSlowScheduler();
+	if (mpScheduler)
+		return;
 
-	mpPBIMgr = GetService<IATDevicePBIManager>();
+	auto *scheduling = GetService<IATDeviceSchedulingService>();
+	auto *pbi = GetService<IATDevicePBIManager>();
+	auto *disks = GetService<IATDiskDriveManager>();
+	if (!scheduling || !pbi || !disks || !mpMemMgr)
+		throw MyError("1450XLD requires scheduling, PBI, memory and disk services.");
+
+	auto *fast = scheduling->GetMachineScheduler();
+	auto *slow = scheduling->GetSlowScheduler();
+	auto *disk = disks->GetDiskInterface(0);
+	if (!fast || !slow || !disk)
+		throw MyError("1450XLD requires both schedulers and disk interface 0.");
+
+	mpScheduler = fast;
+	mpSlowScheduler = slow;
+
+	mpPBIMgr = pbi;
 	mpPBIMgr->AddDevice(this);
 
-	mpDiskInterface = &g_sim.GetDiskInterface(0);
+	mpDiskInterface = disk;
 	mpDiskInterface->AddClient(this);
 
 	if (mpFullEmulation) {
@@ -433,7 +468,7 @@ void AT1450XLDiskDevice::Init() {
 
 void AT1450XLDiskDevice::Shutdown() {
 	if (mpFullEmulation)
-		mpFullEmulation->ShutdownTargetControl();
+		mpFullEmulation->Shutdown();
 
 	if (mpDiskInterface) {
 		mpDiskInterface->SetShowMotorActive(false);
@@ -466,9 +501,13 @@ void AT1450XLDiskDevice::Shutdown() {
 		mpMemMgr->DeleteLayerPtr(&mpMemLayerFirmware);
 		mpMemMgr = nullptr;
 	}
+	mbControllerBusy = false;
 }
 
 void AT1450XLDiskDevice::ColdReset() {
+	if (!mpScheduler)
+		return;
+
 	mCurrentTrack = 0;
 	mReadLatch = 0;
 	mWeakBitLFSR = g_ATRandomizationSeeds.mDiskStartPos;
@@ -482,14 +521,23 @@ void AT1450XLDiskDevice::ColdReset() {
 }
 
 void AT1450XLDiskDevice::WarmReset() {
+	if (!mpScheduler)
+		return;
+
+	mpScheduler->UnsetEvent(mpEventTransfer);
+	ClearReceiveTimeout();
+	mpSlowScheduler->UnsetEvent(mpSlowEventOpDelay);
+
 	mDriveStatus = 0;
 	mFDCStatus = 0xFF;
 
 	if (mpFullEmulation) {
 		mpFullEmulation->mCoProc.WarmReset();
 		mpFullEmulation->mFDC.Reset();
+		UpdateDiskStatus();
 		mpFullEmulation->ResetTargetControl();
 	} else {
+		MotorOff();
 		// 2.3s
 		SetOperationDelay(4116477);
 	}
@@ -569,6 +617,10 @@ bool AT1450XLDiskDevice::WriteByte(uint32 addr, uint8 value) {
 
 		mbControllerBusy = true;
 		switch(mControllerState) {
+			case ControllerState::Post:
+			case ControllerState::OperationDelay:
+				break;
+
 			case ControllerState::WaitingForCommandFrame:
 				mTransferIndex = 0;
 
@@ -673,6 +725,7 @@ bool AT1450XLDiskDevice::WriteByte(uint32 addr, uint8 value) {
 
 			case ControllerState::SendDataACK:
 				mReadLatch = 0x41;
+				mbControllerBusy = false;
 				StartOperationPostReceive();
 				break;
 
@@ -739,13 +792,15 @@ bool AT1450XLDiskDevice::ReloadFirmware() {
 
 	bool changed = false;
 	bool valid = false;
-	mpFwMgr->LoadFirmware(fwid, mFirmware, 0, sizeof mFirmware, &changed, nullptr, nullptr, nullptr, &valid);
+	uint32 actualLength = 0;
+	const uint8 fill = 0xFF;
+	const bool loaded = mpFwMgr->LoadFirmware(fwid, mFirmware, 0, sizeof mFirmware, &changed, &actualLength, nullptr, &fill, &valid);
 
 	if (fwid) {
 		mFirmwareStatus = ATDeviceFirmwareStatus::Invalid;
 
 		// check for PBI bytes
-		if (mFirmware[3] == 0x80 && mFirmware[11] == 0x91)
+		if (loaded && valid && actualLength == sizeof mFirmware && mFirmware[3] == 0x80 && mFirmware[11] == 0x91)
 			mFirmwareStatus = ATDeviceFirmwareStatus::OK;
 	}
 
@@ -755,9 +810,11 @@ bool AT1450XLDiskDevice::ReloadFirmware() {
 		mpFullEmulation->mControllerFirmwareStatus = ATDeviceFirmwareStatus::Missing;
 
 		if (fwid2) {
-			mpFwMgr->LoadFirmware(fwid2, mpFullEmulation->mControllerFirmware, 0, sizeof mpFullEmulation->mControllerFirmware, &changed, nullptr, nullptr, nullptr, &valid);
+			actualLength = 0;
+			valid = false;
+			const bool controllerLoaded = mpFwMgr->LoadFirmware(fwid2, mpFullEmulation->mControllerFirmware, 0, sizeof mpFullEmulation->mControllerFirmware, &changed, &actualLength, nullptr, &fill, &valid);
 
-			if (valid)
+			if (controllerLoaded && valid && actualLength == sizeof mpFullEmulation->mControllerFirmware)
 				mpFullEmulation->mControllerFirmwareStatus = ATDeviceFirmwareStatus::OK;
 			else
 				mpFullEmulation->mControllerFirmwareStatus = ATDeviceFirmwareStatus::Invalid;
@@ -887,33 +944,22 @@ void AT1450XLDiskDevice::OnScheduledEvent(uint32 id) {
 			if (++mTransferIndex >= mTransferLength) {
 				if (ATComputeSIOChecksum(mTransferBuffer, mTransferIndex - 1) == mTransferBuffer[mTransferIndex - 1]) {
 					mControllerState = ControllerState::SendDataACK;
-
-					if (mbControllerBusy) {
-						mbControllerBusy = false;
-						mReadLatch = 0x41;
-						EndCommand();
-					}
 				} else {
+					mDriveStatus |= 0x02;
 					mControllerState = ControllerState::SendDataNAK;
-
-					if (mbControllerBusy) {
-						mbControllerBusy = false;
-						mReadLatch = 0x4E;
-						StartOperationPostReceive();
-					}
 				}
 			}
 		}
 	} else if (id == (uint32)EventIds::DiskChange) {
 		mpDriveEventDiskChange = nullptr;
 
-		static constexpr uint32 kDiskChangeStepMS = 50;
+		const uint32 diskChangeStep = std::max<uint32>(1, (uint32)(0.5 + mpFullEmulation->GetDriveScheduler().GetRate().asDouble() * 0.050));
 
 		switch(++mDiskChangeState) {
 			case 1:		// disk being removed (write protect covered)
 			case 2:		// disk removed (write protect clear)
 			case 3:		// disk being inserted (write protect covered)
-				mpFullEmulation->GetDriveScheduler().SetEvent(kDiskChangeStepMS, this, (uint32)EventIds::DiskChange, mpDriveEventDiskChange);
+				mpFullEmulation->GetDriveScheduler().SetEvent(diskChangeStep, this, (uint32)EventIds::DiskChange, mpDriveEventDiskChange);
 				break;
 
 			case 4:		// disk inserted (write protect normal)
@@ -926,7 +972,7 @@ void AT1450XLDiskDevice::OnScheduledEvent(uint32 id) {
 }
 
 void AT1450XLDiskDevice::OnDiskChanged(bool mediaRemoved) {
-	if (!mpFullEmulation)
+	if (!mpFullEmulation || !mpFullEmulation->mbInited)
 		return;
 
 	if (mediaRemoved) {
@@ -941,7 +987,7 @@ void AT1450XLDiskDevice::OnWriteModeChanged() {
 }
 
 void AT1450XLDiskDevice::OnTimingModeChanged() {
-	if (mpFullEmulation)
+	if (mpFullEmulation && mpDiskInterface)
 		mpFullEmulation->mFDC.SetAccurateTimingEnabled(mpDiskInterface->IsAccurateSectorTimingEnabled());
 }
 
@@ -1022,6 +1068,9 @@ void AT1450XLDiskDevice::ClearMotorTimeout() {
 }
 
 void AT1450XLDiskDevice::UpdateMotorStatus() {
+	if (!mpDiskInterface)
+		return;
+
 	const bool audioEnabled = mpDiskInterface->AreDriveSoundsEnabled();
 	const bool motorEnabled = mSelectedDriveIndex == 0 && (mpFullEmulation ? (mpFullEmulation->mPorts[1] & 0x10) != 0 : mpSlowEventMotorOff != nullptr);
 
@@ -1105,7 +1154,7 @@ void AT1450XLDiskDevice::StartOperation() {
 			uint8 bestStatus = 0;
 			int bestWeakOffset = -1;
 
-			if (sector <= img.GetVirtualSectorCount()) {
+			if (sector && sector <= img.GetVirtualSectorCount()) {
 				// compute current rotational position, assuming 288 RPM
 				const float rot = (float)((mpScheduler->GetTick64() - mMotorOnTime + t) % kCyclesPerRotation) / (float)kCyclesPerRotation;
 
@@ -1244,7 +1293,7 @@ void AT1450XLDiskDevice::StartOperationPostReceive() {
 				float bestDistance = 10.0f;
 				uint8 bestStatus = 0xFF;
 
-				if (sector <= img.GetVirtualSectorCount()) {
+				if (sector && sector <= img.GetVirtualSectorCount()) {
 					// compute current rotational position, assuming 288 RPM
 					const float rot = (float)((mpScheduler->GetTick64() - mMotorOnTime + t) % kCyclesPerRotation) / (float)kCyclesPerRotation;
 
@@ -1276,6 +1325,7 @@ void AT1450XLDiskDevice::StartOperationPostReceive() {
 
 				if (bestIndex >= 0) {
 					img.WritePhysicalSector(bestPhysSector, mTransferBuffer, 128);
+					mpDiskInterface->OnDiskModified();
 
 					success = true;
 
@@ -1288,7 +1338,8 @@ void AT1450XLDiskDevice::StartOperationPostReceive() {
 					t += geo.mbMFM ? sectorReadTimeFM/2 : sectorReadTimeFM;
 
 					// if verify is on, add a rotation to read back
-					t += kCyclesPerRotation;
+					if (cmd == 0x57)
+						t += kCyclesPerRotation;
 
 					mFDCStatus = bestStatus;
 				} else {
@@ -1421,6 +1472,7 @@ void AT1450XLDiskDevice::EndCommand() {
 	mControllerState = ControllerState::WaitingForCommandFrame;
 
 	mpSlowScheduler->UnsetEvent(mpSlowEventOpDelay);
+	ClearReceiveTimeout();
 }
 
 uint32 AT1450XLDiskDevice::Seek(uint32 t, uint32 track) {

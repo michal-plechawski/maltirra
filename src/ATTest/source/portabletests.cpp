@@ -538,6 +538,62 @@ bool ATTestAltirra1400XLModemIncoming(ATPortableTestContext& context);
 bool ATTestAltirra1400XLModemSerialTransfer(ATPortableTestContext& context);
 bool ATTestAltirra1400XLModemPulseDial(ATPortableTestContext& context);
 bool ATTestAltirra1400XLModemQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirra1450FullCPU(ATPortableTestContext& context);
+bool ATTestAltirra1450FullPorts(ATPortableTestContext& context);
+bool ATTestAltirra1450FullRAM(ATPortableTestContext& context);
+bool ATTestAltirra1450FullLatchEcho(ATPortableTestContext& context);
+bool ATTestAltirra1450FullBusyGate(ATPortableTestContext& context);
+bool ATTestAltirra1450FullAttention(ATPortableTestContext& context);
+bool ATTestAltirra1450FullBusCapacitance(ATPortableTestContext& context);
+bool ATTestAltirra1450FullFDCRegisters(ATPortableTestContext& context);
+bool ATTestAltirra1450FullWriteProtect(ATPortableTestContext& context);
+bool ATTestAltirra1450FullDriveSelect(ATPortableTestContext& context);
+bool ATTestAltirra1450FullReadSector(ATPortableTestContext& context);
+bool ATTestAltirra1450FullWriteSector(ATPortableTestContext& context);
+bool ATTestAltirra1450FullSeek(ATPortableTestContext& context);
+bool ATTestAltirra1450FullHeadReset(ATPortableTestContext& context);
+bool ATTestAltirra1450FullMediaChange(ATPortableTestContext& context);
+bool ATTestAltirra1450FullMediaRemoval(ATPortableTestContext& context);
+bool ATTestAltirra1450FullShutdownLive(ATPortableTestContext& context);
+bool ATTestAltirra1450FullHistory(ATPortableTestContext& context);
+bool ATTestAltirra1450FullDebugStep(ATPortableTestContext& context);
+bool ATTestAltirra1450ImageSupport(ATPortableTestContext& context);
+bool ATTestAltirra1450Audio(ATPortableTestContext& context);
+bool ATTestAltirra1450Uninitialized(ATPortableTestContext& context);
+bool ATTestAltirra1450MissingServices(ATPortableTestContext& context);
+bool ATTestAltirra1450VerifyDelay(ATPortableTestContext& context);
+bool ATTestAltirra1450DirtyNotification(ATPortableTestContext& context);
+bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
+bool ATTestAltirra1450Interfaces(ATPortableTestContext& context);
+bool ATTestAltirra1450PBI(ATPortableTestContext& context);
+bool ATTestAltirra1450Firmware(ATPortableTestContext& context);
+bool ATTestAltirra1450HandlerMissing(ATPortableTestContext& context);
+bool ATTestAltirra1450HandlerUnavailable(ATPortableTestContext& context);
+bool ATTestAltirra1450HandlerTruncated(ATPortableTestContext& context);
+bool ATTestAltirra1450HandlerSignature(ATPortableTestContext& context);
+bool ATTestAltirra1450ControllerMissing(ATPortableTestContext& context);
+bool ATTestAltirra1450ControllerInvalid(ATPortableTestContext& context);
+bool ATTestAltirra1450ControllerTruncated(ATPortableTestContext& context);
+bool ATTestAltirra1450Post(ATPortableTestContext& context);
+bool ATTestAltirra1450Status(ATPortableTestContext& context);
+bool ATTestAltirra1450ReadSector(ATPortableTestContext& context);
+bool ATTestAltirra1450ReadAbsent(ATPortableTestContext& context);
+bool ATTestAltirra1450ReadOutOfRange(ATPortableTestContext& context);
+bool ATTestAltirra1450ReadZero(ATPortableTestContext& context);
+bool ATTestAltirra1450WriteSector(ATPortableTestContext& context);
+bool ATTestAltirra1450WriteProtected(ATPortableTestContext& context);
+bool ATTestAltirra1450DataChecksum(ATPortableTestContext& context);
+bool ATTestAltirra1450CommandChecksum(ATPortableTestContext& context);
+bool ATTestAltirra1450UnsupportedCommand(ATPortableTestContext& context);
+bool ATTestAltirra1450UnitSelection(ATPortableTestContext& context);
+bool ATTestAltirra1450Attention(ATPortableTestContext& context);
+bool ATTestAltirra1450ReceiveTimeout(ATPortableTestContext& context);
+bool ATTestAltirra1450TransmitTiming(ATPortableTestContext& context);
+bool ATTestAltirra1450ReceiveTiming(ATPortableTestContext& context);
+bool ATTestAltirra1450MotorTimeout(ATPortableTestContext& context);
+bool ATTestAltirra1450Format(ATPortableTestContext& context);
+bool ATTestAltirra1450ResetTransfer(ATPortableTestContext& context);
+bool ATTestAltirra1450Shutdown(ATPortableTestContext& context);
 bool ATTestAltirra1400XLInterfaces(ATPortableTestContext& context);
 bool ATTestAltirra1400XLSettings(ATPortableTestContext& context);
 bool ATTestAltirra1400XLFirmwareBanks(ATPortableTestContext& context);
@@ -2101,6 +2157,62 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_1400XLModemSerialTransfer", ATTestAltirra1400XLModemSerialTransfer },
 		{ "Altirra_1400XLModemPulseDial", ATTestAltirra1400XLModemPulseDial },
 		{ "Altirra_1400XLModemQueuedShutdown", ATTestAltirra1400XLModemQueuedShutdown },
+		{ "Altirra_1450FullCPU", ATTestAltirra1450FullCPU },
+		{ "Altirra_1450FullPorts", ATTestAltirra1450FullPorts },
+		{ "Altirra_1450FullRAM", ATTestAltirra1450FullRAM },
+		{ "Altirra_1450FullLatchEcho", ATTestAltirra1450FullLatchEcho },
+		{ "Altirra_1450FullBusyGate", ATTestAltirra1450FullBusyGate },
+		{ "Altirra_1450FullAttention", ATTestAltirra1450FullAttention },
+		{ "Altirra_1450FullBusCapacitance", ATTestAltirra1450FullBusCapacitance },
+		{ "Altirra_1450FullFDCRegisters", ATTestAltirra1450FullFDCRegisters },
+		{ "Altirra_1450FullWriteProtect", ATTestAltirra1450FullWriteProtect },
+		{ "Altirra_1450FullDriveSelect", ATTestAltirra1450FullDriveSelect },
+		{ "Altirra_1450FullReadSector", ATTestAltirra1450FullReadSector },
+		{ "Altirra_1450FullWriteSector", ATTestAltirra1450FullWriteSector },
+		{ "Altirra_1450FullSeek", ATTestAltirra1450FullSeek },
+		{ "Altirra_1450FullHeadReset", ATTestAltirra1450FullHeadReset },
+		{ "Altirra_1450FullMediaChange", ATTestAltirra1450FullMediaChange },
+		{ "Altirra_1450FullMediaRemoval", ATTestAltirra1450FullMediaRemoval },
+		{ "Altirra_1450FullShutdownLive", ATTestAltirra1450FullShutdownLive },
+		{ "Altirra_1450FullHistory", ATTestAltirra1450FullHistory },
+		{ "Altirra_1450FullDebugStep", ATTestAltirra1450FullDebugStep },
+		{ "Altirra_1450ImageSupport", ATTestAltirra1450ImageSupport },
+		{ "Altirra_1450Audio", ATTestAltirra1450Audio },
+		{ "Altirra_1450Uninitialized", ATTestAltirra1450Uninitialized },
+		{ "Altirra_1450MissingServices", ATTestAltirra1450MissingServices },
+		{ "Altirra_1450VerifyDelay", ATTestAltirra1450VerifyDelay },
+		{ "Altirra_1450DirtyNotification", ATTestAltirra1450DirtyNotification },
+		{ "Altirra_1450AttentionBridge", ATTestAltirra1450AttentionBridge },
+		{ "Altirra_1450Interfaces", ATTestAltirra1450Interfaces },
+		{ "Altirra_1450PBI", ATTestAltirra1450PBI },
+		{ "Altirra_1450Firmware", ATTestAltirra1450Firmware },
+		{ "Altirra_1450HandlerMissing", ATTestAltirra1450HandlerMissing },
+		{ "Altirra_1450HandlerUnavailable", ATTestAltirra1450HandlerUnavailable },
+		{ "Altirra_1450HandlerTruncated", ATTestAltirra1450HandlerTruncated },
+		{ "Altirra_1450HandlerSignature", ATTestAltirra1450HandlerSignature },
+		{ "Altirra_1450ControllerMissing", ATTestAltirra1450ControllerMissing },
+		{ "Altirra_1450ControllerInvalid", ATTestAltirra1450ControllerInvalid },
+		{ "Altirra_1450ControllerTruncated", ATTestAltirra1450ControllerTruncated },
+		{ "Altirra_1450Post", ATTestAltirra1450Post },
+		{ "Altirra_1450Status", ATTestAltirra1450Status },
+		{ "Altirra_1450ReadSector", ATTestAltirra1450ReadSector },
+		{ "Altirra_1450ReadAbsent", ATTestAltirra1450ReadAbsent },
+		{ "Altirra_1450ReadOutOfRange", ATTestAltirra1450ReadOutOfRange },
+		{ "Altirra_1450ReadZero", ATTestAltirra1450ReadZero },
+		{ "Altirra_1450WriteSector", ATTestAltirra1450WriteSector },
+		{ "Altirra_1450WriteProtected", ATTestAltirra1450WriteProtected },
+		{ "Altirra_1450DataChecksum", ATTestAltirra1450DataChecksum },
+		{ "Altirra_1450CommandChecksum", ATTestAltirra1450CommandChecksum },
+		{ "Altirra_1450UnsupportedCommand", ATTestAltirra1450UnsupportedCommand },
+		{ "Altirra_1450UnitSelection", ATTestAltirra1450UnitSelection },
+		{ "Altirra_1450Attention", ATTestAltirra1450Attention },
+		{ "Altirra_1450ReceiveTimeout", ATTestAltirra1450ReceiveTimeout },
+		{ "Altirra_1450TransmitTiming", ATTestAltirra1450TransmitTiming },
+		{ "Altirra_1450ReceiveTiming", ATTestAltirra1450ReceiveTiming },
+		{ "Altirra_1450MotorTimeout", ATTestAltirra1450MotorTimeout },
+		{ "Altirra_1450Format", ATTestAltirra1450Format },
+		{ "Altirra_1450ResetTransfer", ATTestAltirra1450ResetTransfer },
+		{ "Altirra_1450Shutdown", ATTestAltirra1450Shutdown },
 		{ "Altirra_1400XLInterfaces", ATTestAltirra1400XLInterfaces },
 		{ "Altirra_1400XLSettings", ATTestAltirra1400XLSettings },
 		{ "Altirra_1400XLFirmwareBanks", ATTestAltirra1400XLFirmwareBanks },

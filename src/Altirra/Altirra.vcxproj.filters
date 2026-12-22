@@ -1021,7 +1021,7 @@
     <ClCompile Include="source\1400xl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1450xld.cpp">
+    <ClCompile Include="source\1450xld.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp">
@@ -1824,7 +1824,7 @@
     <ClInclude Include="h\1400xl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1450xld.h">
+    <ClInclude Include="h\1450xld.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\devxcmdcopypaste.h">

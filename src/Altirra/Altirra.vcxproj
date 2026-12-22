@@ -56,7 +56,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\1030full.h" />
     <ClInclude Include="h\1090.h" />
     <ClInclude Include="h\1400xl.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\1450xld.h" />
+    <ClInclude Include="h\1450xld.h" />
     <ClInclude Include="h\820full.h" />
     <ClInclude Include="h\850full.h" />
     <ClInclude Include="h\audiorawsource.h" />
@@ -140,7 +140,9 @@
     <ClCompile Include="source\1400xl.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\1450xld.cpp" />
+    <ClCompile Include="source\1450xld.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\820full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -17,6 +17,7 @@
 #ifndef f_AT_1450XLD_H
 #define f_AT_1450XLD_H
 
+#include <vd2/system/vdtypes.h>
 #include <vd2/system/vdalloc.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/devicepbi.h>
@@ -31,6 +32,7 @@ public:
 	static constexpr uint32 kTypeID = "AT1450XLDiskDevice"_vdtypeid;
 
 	AT1450XLDiskDevice(bool full, bool tong);
+	~AT1450XLDiskDevice();
 
 	void *AsInterface(uint32 iid) override;
 
