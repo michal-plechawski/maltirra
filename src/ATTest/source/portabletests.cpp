@@ -585,6 +585,72 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraRS232Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraRS232FactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraRS232Firmware(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIORegistration(ATPortableTestContext& context);
+bool ATTestAltirraRS232ChannelIsolation(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOLFBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOInputTranslation(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOOutputTranslation(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOParity(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOInputParity(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOBaudRates(ATPortableTestContext& context);
+bool ATTestAltirraRS232ExtendedBaud(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOUnthrottled(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOInputBuffer(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOStatus(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOFraming(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOControl(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOMonitoredLines(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOAuxRestore(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOBreak(ATPortableTestContext& context);
+bool ATTestAltirraRS232CIOReset(ATPortableTestContext& context);
+bool ATTestAltirraRS232InitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraRS232Reinitialize(ATPortableTestContext& context);
+bool ATTestAltirraRS232Detach(ATPortableTestContext& context);
+bool ATTestAltirraRS232Uninitialized(ATPortableTestContext& context);
+bool ATTestAltirraRS232MissingServices(ATPortableTestContext& context);
+bool ATTestAltirraRS232ServiceRebind(ATPortableTestContext& context);
+bool ATTestAltirraRS232DirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraRS232EmulationLevels(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOPoll(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOPollInterrupted(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOFirmwareDownload(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStub(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIODiskBoot(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOHandlerBus(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStatusAndControl(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStreamMetadata(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStreamTransmit(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStreamReceive(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOStreamCancel(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOZeroClock(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOFormatLimits(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockWrite(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockChecksum(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockAccelerated(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockCompletion(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockReset(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOBlockLimits(ATPortableTestContext& context);
+bool ATTestAltirraRS232SIOFramingStatus(ATPortableTestContext& context);
+bool ATTestAltirraRS232Printer(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterStatus(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterChecksum(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterFallback(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterAfterModeChange(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterTruncated(ATPortableTestContext& context);
+bool ATTestAltirraRS232PrinterMissingService(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkCIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkCIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkSIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkSIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkDTR(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkReset(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraRS232NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraSX212FactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraSX212EmulationLevels(ATPortableTestContext& context);
@@ -2392,6 +2458,72 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_RS232Interfaces", ATTestAltirraRS232Interfaces },
+		{ "Altirra_RS232FactorySettings", ATTestAltirraRS232FactorySettings },
+		{ "Altirra_RS232Firmware", ATTestAltirraRS232Firmware },
+		{ "Altirra_RS232CIORegistration", ATTestAltirraRS232CIORegistration },
+		{ "Altirra_RS232ChannelIsolation", ATTestAltirraRS232ChannelIsolation },
+		{ "Altirra_RS232CIOBackpressure", ATTestAltirraRS232CIOBackpressure },
+		{ "Altirra_RS232CIOLFBackpressure", ATTestAltirraRS232CIOLFBackpressure },
+		{ "Altirra_RS232CIOInputTranslation", ATTestAltirraRS232CIOInputTranslation },
+		{ "Altirra_RS232CIOOutputTranslation", ATTestAltirraRS232CIOOutputTranslation },
+		{ "Altirra_RS232CIOParity", ATTestAltirraRS232CIOParity },
+		{ "Altirra_RS232CIOInputParity", ATTestAltirraRS232CIOInputParity },
+		{ "Altirra_RS232CIOBaudRates", ATTestAltirraRS232CIOBaudRates },
+		{ "Altirra_RS232ExtendedBaud", ATTestAltirraRS232ExtendedBaud },
+		{ "Altirra_RS232CIOUnthrottled", ATTestAltirraRS232CIOUnthrottled },
+		{ "Altirra_RS232CIOInputBuffer", ATTestAltirraRS232CIOInputBuffer },
+		{ "Altirra_RS232CIOStatus", ATTestAltirraRS232CIOStatus },
+		{ "Altirra_RS232CIOFraming", ATTestAltirraRS232CIOFraming },
+		{ "Altirra_RS232CIOControl", ATTestAltirraRS232CIOControl },
+		{ "Altirra_RS232CIOMonitoredLines", ATTestAltirraRS232CIOMonitoredLines },
+		{ "Altirra_RS232CIOAuxRestore", ATTestAltirraRS232CIOAuxRestore },
+		{ "Altirra_RS232CIOBreak", ATTestAltirraRS232CIOBreak },
+		{ "Altirra_RS232CIOReset", ATTestAltirraRS232CIOReset },
+		{ "Altirra_RS232InitIdempotent", ATTestAltirraRS232InitIdempotent },
+		{ "Altirra_RS232Reinitialize", ATTestAltirraRS232Reinitialize },
+		{ "Altirra_RS232Detach", ATTestAltirraRS232Detach },
+		{ "Altirra_RS232Uninitialized", ATTestAltirraRS232Uninitialized },
+		{ "Altirra_RS232MissingServices", ATTestAltirraRS232MissingServices },
+		{ "Altirra_RS232ServiceRebind", ATTestAltirraRS232ServiceRebind },
+		{ "Altirra_RS232DirectDestruction", ATTestAltirraRS232DirectDestruction },
+		{ "Altirra_RS232EmulationLevels", ATTestAltirraRS232EmulationLevels },
+		{ "Altirra_RS232SIOPoll", ATTestAltirraRS232SIOPoll },
+		{ "Altirra_RS232SIOPollInterrupted", ATTestAltirraRS232SIOPollInterrupted },
+		{ "Altirra_RS232SIOFirmwareDownload", ATTestAltirraRS232SIOFirmwareDownload },
+		{ "Altirra_RS232SIOStub", ATTestAltirraRS232SIOStub },
+		{ "Altirra_RS232SIODiskBoot", ATTestAltirraRS232SIODiskBoot },
+		{ "Altirra_RS232SIOHandlerBus", ATTestAltirraRS232SIOHandlerBus },
+		{ "Altirra_RS232SIOStatusAndControl", ATTestAltirraRS232SIOStatusAndControl },
+		{ "Altirra_RS232SIOStreamMetadata", ATTestAltirraRS232SIOStreamMetadata },
+		{ "Altirra_RS232SIOStreamTransmit", ATTestAltirraRS232SIOStreamTransmit },
+		{ "Altirra_RS232SIOStreamReceive", ATTestAltirraRS232SIOStreamReceive },
+		{ "Altirra_RS232SIOStreamCancel", ATTestAltirraRS232SIOStreamCancel },
+		{ "Altirra_RS232SIOZeroClock", ATTestAltirraRS232SIOZeroClock },
+		{ "Altirra_RS232SIOFormatLimits", ATTestAltirraRS232SIOFormatLimits },
+		{ "Altirra_RS232SIOBlockWrite", ATTestAltirraRS232SIOBlockWrite },
+		{ "Altirra_RS232SIOBlockChecksum", ATTestAltirraRS232SIOBlockChecksum },
+		{ "Altirra_RS232SIOBlockAccelerated", ATTestAltirraRS232SIOBlockAccelerated },
+		{ "Altirra_RS232SIOBlockCompletion", ATTestAltirraRS232SIOBlockCompletion },
+		{ "Altirra_RS232SIOBlockReset", ATTestAltirraRS232SIOBlockReset },
+		{ "Altirra_RS232SIOBlockLimits", ATTestAltirraRS232SIOBlockLimits },
+		{ "Altirra_RS232SIOFramingStatus", ATTestAltirraRS232SIOFramingStatus },
+		{ "Altirra_RS232Printer", ATTestAltirraRS232Printer },
+		{ "Altirra_RS232PrinterStatus", ATTestAltirraRS232PrinterStatus },
+		{ "Altirra_RS232PrinterChecksum", ATTestAltirraRS232PrinterChecksum },
+		{ "Altirra_RS232PrinterFallback", ATTestAltirraRS232PrinterFallback },
+		{ "Altirra_RS232PrinterAfterModeChange", ATTestAltirraRS232PrinterAfterModeChange },
+		{ "Altirra_RS232PrinterTruncated", ATTestAltirraRS232PrinterTruncated },
+		{ "Altirra_RS232PrinterMissingService", ATTestAltirraRS232PrinterMissingService },
+		{ "Altirra_RS232NetworkCIOReceive", ATTestAltirraRS232NetworkCIOReceive },
+		{ "Altirra_RS232NetworkCIOTransmit", ATTestAltirraRS232NetworkCIOTransmit },
+		{ "Altirra_RS232NetworkSIOReceive", ATTestAltirraRS232NetworkSIOReceive },
+		{ "Altirra_RS232NetworkSIOTransmit", ATTestAltirraRS232NetworkSIOTransmit },
+		{ "Altirra_RS232NetworkDTR", ATTestAltirraRS232NetworkDTR },
+		{ "Altirra_RS232NetworkReset", ATTestAltirraRS232NetworkReset },
+		{ "Altirra_RS232NetworkQueuedShutdown", ATTestAltirraRS232NetworkQueuedShutdown },
+		{ "Altirra_RS232NetworkOutgoing", ATTestAltirraRS232NetworkOutgoing },
+		{ "Altirra_RS232NetworkModeSwitch", ATTestAltirraRS232NetworkModeSwitch },
 		{ "Altirra_SX212Interfaces", ATTestAltirraSX212Interfaces },
 		{ "Altirra_SX212FactorySettings", ATTestAltirraSX212FactorySettings },
 		{ "Altirra_SX212EmulationLevels", ATTestAltirraSX212EmulationLevels },

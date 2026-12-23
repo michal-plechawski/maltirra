@@ -2025,7 +2025,64 @@ All 1802 native groups pass. All 302 selected SX212, MPP-1000E, controller-port,
 Pocket Modem, 835/1030/XM301, 1400XL serial-bridge, serial-modem, modem-sound,
 TCP-driver and native-socket/worker groups pass ASan/UBSan and a separate
 ThreadSanitizer build without reported data races. All 794 translation units
-are instrumented in both sanitizer builds. The next serial device is the
-high-level 850 (`rs232.cpp`); its full hardware implementation is already shared.
+are instrumented in both sanitizer builds. The full hardware 850 implementation
+is already shared separately from its high-level `rs232.cpp` implementation.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.
+
+The complete high-level 850 implementation (`rs232.cpp`) is now shared. It
+retains all four CIO R: channel states, the original serial-child and parallel-
+child buses, and all three SIO emulation levels: disabled serial hardware,
+the optional stub loader, and the full serial/bootstrap protocol. Built-in
+relocator and handler bytes travel through the actual firmware and SIO services.
+The printer remains available in every serial emulation level.
+
+Sixty-six portable groups use actual CIO hooks, CPU memory, SIO, POKEY, PIA,
+clocks, firmware and the default printer output manager. Serial/parallel endpoint
+probes check byte, rate, control-line and timing contracts. Nine groups additionally
+attach the production serial modem and real localhost TCP peers. They cover binary
+traffic in both directions through CIO and raw SIO at 300 and 9600 baud, incoming
+and outgoing calls, DTR hang-up, reset without disconnecting the external modem,
+queued shutdown and changing emulation levels during an active connection.
+
+Other contracts cover four-channel isolation, internal FIFO bounds/wraparound,
+all baud-table entries and extended speeds, parity, translation, CR/LF retries,
+monitored and sticky control lines, framing status, BASIC AUX restoration, BREAK,
+initialization, restart and service rebinding. Bootstrap tests check type-3 polling,
+all three disk-boot sectors, sector limits, complete firmware transfers over
+accelerated and actual SIO, and stream configuration/cancellation. Printer tests
+check both device IDs, orientation/status, EOL and blank-line handling, checksums,
+truncated accelerated frames, missing output services and lazy default output.
+
+Settings now reach newly initialized channels, and extended speeds update both
+polling periods. Reset clears UART FIFOs and pending SIO completion; repeated
+initialization preserves the existing channels, while destruction detaches child
+callbacks. SIO reads retain framing errors, stub polling advertises the seven-byte
+stub, and a later D1: status request disables boot emulation as documented.
+Normal and accelerated SIO commands both terminate an active serial stream.
+
+Serial W commands accept and retain up to 64 bytes instead of dropping the second
+half into a 32-byte CIO FIFO. The regular bus path acknowledges the frame before
+waiting for serial output to drain and reporting completion. The accelerated path
+drains in order and records the equivalent delay. Dedicated tests cover repeated
+accelerated blocks, completion timing and reset during output. Invalid printer
+frames produce no output; absent printer services report a device error.
+The padded 64-byte frame and completion-after-transmission contract is described
+in Avery Lee's [Altirra Hardware Reference Manual, section 9.3](https://manuals.plus/m/a60ee981abc39853adecc738676967923b13f03b9f2991bd9d1a6d2c28ee9cab).
+
+MPP-1000E incoming-call diagnostics now identify TCP connection, ring indication
+and carrier failures, including PIA input, ring state and elapsed model cycles.
+An earlier ThreadSanitizer regression run failed during incoming-call setup in
+the existing bad-stop-bit test. Thirty isolated consecutive ThreadSanitizer
+executions then pass without reproducing it. Its cause is not confirmed;
+the three-second deadlines and bit assertions are retained.
+
+All 1868 native groups pass. All 400 selected high-level/full 850, SX212,
+MPP-1000E, controller-port, Pocket Modem, 835/1030/XM301, 1400XL serial-bridge,
+serial-modem, modem-sound, TCP-driver and native-socket/worker groups pass
+ASan/UBSan and a separate ThreadSanitizer build without reported data races.
+All 798 translation units are instrumented in both sanitizer builds. The final
+native and sanitizer runs include the MPP-1000E diagnostics above. The next
+device is SoundBoard, whose memory, audio and clock dependencies are shared.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.

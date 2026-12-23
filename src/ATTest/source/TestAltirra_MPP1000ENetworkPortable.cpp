@@ -5,9 +5,11 @@ using namespace MPP1000EPortable;
 using namespace ModemTCPPortable;
 namespace {
 	bool Incoming(Machine& f,NativePeer& peer,uint16 port) {
-		if (!f.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) return false;
-		if (!f.Wait([&] { return f.Ring() || f.Carrier(); })) return false;
-		f.Hook(true); return f.Wait([&] { return f.Carrier() && f.indicators.value.find("Connected")!=std::string::npos; });
+		const uint64 start=f.Time();
+		auto failed=[&](const char *stage) { std::fprintf(stderr,"FAILED: MPP-1000E %s on port %u: %s; PIA=%02X, ring=%u; model cycles %llu\n",stage,unsigned(port),f.indicators.value.c_str(),unsigned(f.Mem(0xD300)),unsigned(f.Ring()),(unsigned long long)(f.Time()-start)); return false; };
+		if (!f.Wait([&] { return peer.Connect(ATSocketAddressType::IPv4,port,100); })) return failed("TCP connect");
+		if (!f.Wait([&] { return f.Ring() || f.Carrier(); })) return failed("ring indication");
+		f.Hook(true); return f.Wait([&] { return f.Carrier() && f.indicators.value.find("Connected")!=std::string::npos; }) || failed("carrier");
 	}
 	bool ReadByte(NativePeer& peer,uint8 expected,bool server=false) { uint8 value=0; return ReadNativeExact(peer,server,&value,1) && value==expected; }
 }

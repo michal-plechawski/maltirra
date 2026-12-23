@@ -15,7 +15,9 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <vd2/system/error.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/strutil.h>
 #include <at/atcore/cio.h>
@@ -25,14 +27,14 @@
 #include <at/atcore/deviceprinter.h>
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/devicesio.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/scheduler.h>
 #include "rs232.h"
-#include "debuggerlog.h"
 #include "firmwaremanager.h"
 
-ATDebuggerLogChannel g_ATLC850SIO(false, false, "850", "850 interface SIO activity");
-extern ATDebuggerLogChannel g_ATLCModemData;
+ATLogChannel g_ATLC850SIO(false, false, "850", "850 interface SIO activity");
+extern ATLogChannel g_ATLCModemData;
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -44,12 +46,16 @@ public:
 class ATRS232Channel850 final : public IATSchedulerCallback {
 public:
 	ATRS232Channel850();
+	~ATRS232Channel850() { Shutdown(); }
 
 	IATDeviceSerial *GetSerialDevice() { return mpDeviceSerial; }
 	void SetSerialDevice(IATDeviceSerial *dev);
 
 	void Init(int index, IATRS232ChannelCallback *cb, ATScheduler *sched, ATScheduler *slowsched, IATDeviceIndicatorManager *uir, IATDeviceCIOManager *ciomgr, IATDeviceSIOManager *siomgr);
 	void Shutdown();
+	void SetCIOManager(IATDeviceCIOManager *manager) { mpCIOMgr = manager; }
+	void SetSIOManager(IATDeviceSIOManager *manager) { mpSIOMgr = manager; }
+	void DrainOutput() { while (mOutputLevel) PollDevice(true); }
 
 	void ColdReset();
 
@@ -155,9 +161,10 @@ protected:
 	int		mOutputWriteOffset = 0;
 	int		mOutputLevel = 0;
 
-	// This buffer is 32 bytes long internally for R:.
+	// R: uses 32 output bytes; an SIO W command receives a 64-byte block.
 	uint8	mInputBuffer[32] {};
-	uint8	mOutputBuffer[32] {};
+	uint8	mOutputBuffer[64] {};
+	uint32	mOutputBufferSize = 32;
 
 	ATRS232Config mConfig;
 };
@@ -217,7 +224,7 @@ void ATRS232Channel850::Init(int index, IATRS232ChannelCallback *cb, ATScheduler
 }
 
 void ATRS232Channel850::Shutdown() {
-	mpDeviceSerial.clear();
+	SetSerialDevice(nullptr);
 
 	if (mpScheduler) {
 		if (mpEvent) {
@@ -229,15 +236,23 @@ void ATRS232Channel850::Shutdown() {
 	}
 
 	mpSIOMgr = nullptr;
+	mpCIOMgr = nullptr;
+	mpCB = nullptr;
 }
 
 void ATRS232Channel850::ColdReset() {
 	Close();
+	mInputLevel = mInputReadOffset = mInputWriteOffset = 0;
+	mOutputLevel = mOutputReadOffset = mOutputWriteOffset = 0;
+	mbLFPending = false;
+	mErrorFlags = 0;
 
 	mControlMonitorMask = 0;
 }
 
 uint8 ATRS232Channel850::Open(uint8 aux1, uint8 aux2, bool sioBased) {
+	mCyclesPerByteDevice = mCyclesPerByte;
+	mOutputBufferSize = sioBased ? 64 : 32;
 	if (!mpEvent)
 		mpEvent = mpScheduler->AddEvent(mCyclesPerByte, this, 1);
 
@@ -390,9 +405,6 @@ void ATRS232Channel850::ReconfigureDataRate(uint8 aux1, uint8 aux2, bool sioBase
 	mBaudRate = kBaudTable[baudIdx];
 	mCyclesPerByte = kPeriodTable[baudIdx];
 
-	if (!sioBased)
-		mCyclesPerByteDevice = mCyclesPerByte;
-
 	mWordSize = 8 - ((aux1 >> 4) & 3);
 
 	if (mConfig.mbExtendedBaudRates) {	// Atari800 extension
@@ -407,6 +419,8 @@ void ATRS232Channel850::ReconfigureDataRate(uint8 aux1, uint8 aux2, bool sioBase
 			mCyclesPerByte = 155;		// 155.36
 		}
 	}
+	if (!sioBased)
+		mCyclesPerByteDevice = mCyclesPerByte;
 
 	mControlMonitorMask = aux2 & 7;
 	mErrorFlags = 0;
@@ -453,7 +467,7 @@ void ATRS232Channel850::GetStatus(uint8 statusbuf[4]) {
 }
 
 void ATRS232Channel850::ReadControlStatus(uint8& errors, uint8& control) {
-	errors = 0;
+	errors = mErrorFlags;
 	control = mControlState;
 
 	mErrorFlags = 0;
@@ -516,7 +530,7 @@ bool ATRS232Channel850::PutByte(uint8 c) {
 	}
 
 	for(;;) {
-		if (mOutputLevel >= sizeof mOutputBuffer)
+		if (mOutputLevel >= mOutputBufferSize)
 			return false;
 		
 		uint8 d = c;
@@ -548,7 +562,7 @@ bool ATRS232Channel850::PutByte(uint8 c) {
 		}
 
 		mOutputBuffer[mOutputWriteOffset] = d;
-		if (++mOutputWriteOffset >= sizeof mOutputBuffer)
+		if (++mOutputWriteOffset >= mOutputBufferSize)
 			mOutputWriteOffset = 0;
 
 		++mOutputLevel;
@@ -661,7 +675,7 @@ void ATRS232Channel850::PollDevice(bool unthrottled) {
 			mpDeviceSerial->Write(mBaudRate, c);
 		}
 
-		if (++mOutputReadOffset >= sizeof mOutputBuffer)
+		if (++mOutputReadOffset >= mOutputBufferSize)
 			mOutputReadOffset = 0;
 	}
 
@@ -787,6 +801,8 @@ protected:
 
 	ATRS232Channel850 *mpChannels[4] {};
 	ATRS232Config mConfig;
+	bool mbInitialized = false;
+	bool mbSIOAccelerated = false;
 
 	bool	mbFirmwareUsable = false;
 
@@ -810,6 +826,7 @@ protected:
 
 void ATCreateDevice850(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATRS232Emulator> p(new ATRS232Emulator);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -852,6 +869,10 @@ void ATRS232Emulator::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void ATRS232Emulator::Init() {
+	if (mbInitialized)
+		return;
+	if (!mpScheduler || !mpSlowScheduler || !mpCIOMgr || !mpSIOMgr)
+		throw MyError("850 requires both schedulers, CIO and SIO services.");
 	InitChannels();
 
 	mSerialPort.Init(this, 0, IATDeviceSerial::kTypeID, "serial", L"Serial Ports", "serial");
@@ -885,9 +906,11 @@ void ATRS232Emulator::Init() {
 			mpDefaultPrinterOutput = nullptr;
 		}
 	);
+	mbInitialized = true;
 }
 
 void ATRS232Emulator::Shutdown() {
+	mbInitialized = false;
 	mSerialPort.Shutdown();
 	mParallelPort.Shutdown();
 
@@ -910,9 +933,15 @@ void ATRS232Emulator::Shutdown() {
 	mpSlowScheduler = NULL;
 
 	mpUIRenderer = NULL;
+	mpFwMgr = nullptr;
 }
 
 void ATRS232Emulator::ColdReset() {
+	if (mpSIOInterface) {
+		mpSIOInterface->FlushQueue();
+		mpSIOInterface->EndCommand();
+	}
+	mActiveCommandData = 0;
 	for(int i=0; i<4; ++i) {
 		if (mpChannels[i])
 			mpChannels[i]->ColdReset();
@@ -953,14 +982,11 @@ bool ATRS232Emulator::SetSettings(const ATPropertySet& props) {
 	AT850SIOEmulationLevel newLevel = (AT850SIOEmulationLevel)levelIdx;
 
 	if (mConfig.m850SIOLevel != newLevel) {
+		mActiveConcurrentIndex = -1;
+		for (auto *p : mpChannels)
+			if (p) p->ExitConcurrentMode();
 		if (mpSIOMgr) {
-			if (newLevel == kAT850SIOEmulationLevel_None)
-				mpSIOInterface = nullptr;
-			else if (mConfig.m850SIOLevel == kAT850SIOEmulationLevel_None)
-				mpSIOInterface = mpSIOMgr->AddDevice(this);
-
-			if (newLevel != kAT850SIOEmulationLevel_Full)
-				mpSIOMgr->RemoveRawDevice(this);
+			mpSIOMgr->RemoveRawDevice(this);
 		}
 
 		if (mpCIOMgr) {
@@ -1020,9 +1046,15 @@ void ATRS232Emulator::InitIndicators(IATDeviceIndicatorManager *r) {
 }
 
 void ATRS232Emulator::InitCIO(IATDeviceCIOManager *mgr) {
+	if (mpCIOMgr == mgr)
+		return;
+	if (mpCIOMgr)
+		mpCIOMgr->RemoveCIODevice(this);
 	mpCIOMgr = mgr;
+	for (auto *p : mpChannels)
+		if (p) p->SetCIOManager(mgr);
 
-	if (mConfig.m850SIOLevel != kAT850SIOEmulationLevel_Full)
+	if (mgr && mConfig.m850SIOLevel != kAT850SIOEmulationLevel_Full)
 		mpCIOMgr->AddCIODevice(this);
 }
 
@@ -1150,8 +1182,17 @@ void ATRS232Emulator::OnCIOAbortAsync() {
 }
 
 void ATRS232Emulator::InitSIO(IATDeviceSIOManager *mgr) {
+	if (mpSIOMgr == mgr)
+		return;
+	mpSIOInterface = nullptr;
+	if (mpSIOMgr)
+		mpSIOMgr->RemoveRawDevice(this);
+	mActiveConcurrentIndex = -1;
 	mpSIOMgr = mgr;
-	mpSIOInterface = mpSIOMgr->AddDevice(this);
+	for (auto *p : mpChannels)
+		if (p) p->SetSIOManager(mgr);
+	if (mgr)
+		mpSIOInterface = mgr->AddDevice(this);
 }
 
 IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSIOCommand& cmd) {
@@ -1163,7 +1204,7 @@ IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSI
 		mpSIOInterface->SetTransferRate(95, 1019);
 	};
 
-	if (!cmd.mbStandardRate)
+	if (!mbInitialized || !mpSIOInterface || !cmd.mbStandardRate)
 		return kCmdResponse_NotHandled;
 
 	// check device ID
@@ -1200,8 +1241,6 @@ IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSI
 			setTransferRate();
 			mpSIOInterface->SendACK();
 			mpSIOInterface->ReceiveData('P', 40, true);
-			mpSIOInterface->SendComplete();
-			mpSIOInterface->EndCommand();
 			return kCmdResponse_Start;
 		}
 	}
@@ -1216,7 +1255,9 @@ IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSI
 			// The 850 only answers the 26th status request. Once this arrives, it unlocks
 			// that status request and any subsequent disk requests. Another status request
 			// turns off disk emulation.
-			if (mDiskCounter > 0 && !--mDiskCounter) {
+			if (mDiskCounter == 0)
+				mDiskCounter = -1;
+			else if (mDiskCounter > 0 && !--mDiskCounter) {
 				mpSIOInterface->BeginCommand();
 				setTransferRate();
 				mpSIOInterface->SendACK();
@@ -1300,7 +1341,7 @@ IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSI
 			mpSIOInterface->SendACK();
 			mpSIOInterface->SendComplete();
 
-			uint32 relsize = (uint32)mRelocator.size();
+			uint32 relsize = mConfig.m850SIOLevel == kAT850SIOEmulationLevel_StubLoader ? 7 : (uint32)mRelocator.size();
 			bootBlock[8] = (uint8)relsize;
 			bootBlock[9] = (uint8)(relsize >> 8);
 			mpSIOInterface->SendData(bootBlock, 12, true);
@@ -1380,7 +1421,7 @@ IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialBeginCommand(const ATDeviceSI
 			setTransferRate();
 			mpSIOInterface->SendACK();
 			mpSIOInterface->ReceiveData(index, 64, true);
-			mpSIOInterface->SendComplete();
+			return kCmdResponse_Start;
 		}
 	} else if (cmdid == 0x41) {	// 'A' / control
 		ch.SetTerminalState(cmd.mAUX[0]);
@@ -1453,20 +1494,48 @@ void ATRS232Emulator::OnSerialAbortCommand() {
 }
 
 void ATRS232Emulator::OnSerialReceiveComplete(uint32 id, const void *data, uint32 len, bool checksumOK) {
+	if (!mbInitialized || !mpSIOInterface)
+		return;
+	if (!checksumOK || (id < 4 ? len < 64 || mActiveCommandData > len : id == 'P' && len < 40)) {
+		mpSIOInterface->SendError();
+		mpSIOInterface->EndCommand();
+		return;
+	}
 	if (id < 4) {
 		ATRS232Channel850& ch = *static_cast<ATRS232Channel850 *>(mpChannels[id]);
+		ch.DrainOutput();
+		ch.Open(0x08, 0, true);
+		ch.ReconfigureTranslation(0x20, 0);
 
 		// push bytes into the device
 		for(uint8 i=0; i<mActiveCommandData; ++i)
 			ch.PutByte(((const uint8 *)data)[i]);
+
+		if (mbSIOAccelerated) {
+			ch.DrainOutput();
+			mpSIOInterface->Delay(mActiveCommandData * ch.GetCyclesPerByteDevice());
+			mpSIOInterface->SendComplete();
+			mpSIOInterface->EndCommand();
+		} else {
+			mpSIOInterface->Delay(mActiveCommandData * ch.GetCyclesPerByteDevice());
+			mpSIOInterface->InsertFence(0x100 + id);
+		}
 	} else if (id == 'P') {
 		// get or create printer output
 		IATPrinterOutput *output = mParallelPort.GetChild<IATPrinterOutput>();
 		if (!output) {
-			if (!mpDefaultPrinterOutput)
-				mpDefaultPrinterOutput = GetService<IATPrinterOutputManager>()->CreatePrinterOutput(g_ATDeviceDef850.mpName);
+			if (!mpDefaultPrinterOutput) {
+				auto *manager = GetService<IATPrinterOutputManager>();
+				if (manager)
+					mpDefaultPrinterOutput = manager->CreatePrinterOutput(g_ATDeviceDef850.mpName);
+			}
 
 			output = mpDefaultPrinterOutput;
+		}
+		if (!output) {
+			mpSIOInterface->SendError();
+			mpSIOInterface->EndCommand();
+			return;
 		}
 
 		// copy the buffer and scan for EOL
@@ -1496,13 +1565,29 @@ void ATRS232Emulator::OnSerialReceiveComplete(uint32 id, const void *data, uint3
 
 		// print now
 		output->WriteRaw(buf, n);
+		mpSIOInterface->SendComplete();
+		mpSIOInterface->EndCommand();
 	}
 }
 
 void ATRS232Emulator::OnSerialFence(uint32 id) {
+	if (!mbInitialized || id < 0x100 || id >= 0x104 || !mpSIOInterface)
+		return;
+	auto& ch = *mpChannels[id - 0x100];
+	if (ch.GetOutputLevel()) {
+		mpSIOInterface->Delay(ch.GetCyclesPerByteDevice());
+		mpSIOInterface->InsertFence(id);
+	} else {
+		mpSIOInterface->SendComplete();
+		mpSIOInterface->EndCommand();
+	}
 }
 
 IATDeviceSIO::CmdResponse ATRS232Emulator::OnSerialAccelCommand(const ATDeviceSIORequest& request) {
+	if (mbInitialized)
+		OnCommandStateChanged(true);
+	struct Restore { bool& target; bool value; ~Restore() { target = value; } } restore {mbSIOAccelerated, mbSIOAccelerated};
+	mbSIOAccelerated = true;
 	return OnSerialBeginCommand(request);
 }
 
@@ -1522,7 +1607,7 @@ void ATRS232Emulator::OnMotorStateChanged(bool asserted) {
 }
 
 void ATRS232Emulator::OnReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
-	if (mActiveConcurrentIndex >= 0) {
+	if (mbInitialized && mActiveConcurrentIndex >= 0 && cyclesPerBit && cyclesPerBit <= UINT32_MAX / 10) {
 		ATRS232Channel850& ch = *static_cast<ATRS232Channel850 *>(mpChannels[mActiveConcurrentIndex]);
 
 		ch.PutByte(c);
@@ -1557,6 +1642,7 @@ void ATRS232Emulator::InitChannels() {
 	for(int i=0; i<4; ++i) {
 		auto *p = new ATRS232Channel850;
 		mpChannels[i] = p;
+		p->SetConfig(mConfig);
 		p->Init(i, this, mpScheduler, mpSlowScheduler, i ? NULL : mpUIRenderer, mpCIOMgr, mpSIOMgr);
 	}
 }
