@@ -585,6 +585,61 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraSIDEInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCCallbackManager(ATPortableTestContext& context);
+bool ATTestAltirraSIDEIdentity(ATPortableTestContext& context);
+bool ATTestAltirraSIDEEmptyBus(ATPortableTestContext& context);
+bool ATTestAltirraSIDEChildren(ATPortableTestContext& context);
+bool ATTestAltirraSIDEOwnership(ATPortableTestContext& context);
+bool ATTestAltirraSIDEReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraSIDEMultiSector(ATPortableTestContext& context);
+bool ATTestAltirraSIDEReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraSIDEWordPIO(ATPortableTestContext& context);
+bool ATTestAltirraSIDEDebugPeek(ATPortableTestContext& context);
+bool ATTestAltirraSIDEResetAliases(ATPortableTestContext& context);
+bool ATTestAltirraSIDEIDEDisable(ATPortableTestContext& context);
+bool ATTestAltirraSIDEHotRemoval(ATPortableTestContext& context);
+bool ATTestAltirraSIDEColdReset(ATPortableTestContext& context);
+bool ATTestAltirraSIDECPU(ATPortableTestContext& context);
+bool ATTestAltirraSIDEInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraSIDEUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraSIDEMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraSIDERestart(ATPortableTestContext& context);
+bool ATTestAltirraSIDECartridgeRebind(ATPortableTestContext& context);
+bool ATTestAltirraSIDEInitialCCTLGate(ATPortableTestContext& context);
+bool ATTestAltirraSIDEDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraSIDESDXBanks(ATPortableTestContext& context);
+bool ATTestAltirraSIDETopBanks(ATPortableTestContext& context);
+bool ATTestAltirraSIDE16KBanks(ATPortableTestContext& context);
+bool ATTestAltirraSIDEBankPriority(ATPortableTestContext& context);
+bool ATTestAltirraSIDESwitchSense(ATPortableTestContext& context);
+bool ATTestAltirraSIDEButtons(ATPortableTestContext& context);
+bool ATTestAltirraSIDECartridgeGates(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFlashID(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFlashProgram(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFlashEraseDebug(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFlashReset(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFirmware(ATPortableTestContext& context);
+bool ATTestAltirraSIDEFirmwareSave(ATPortableTestContext& context);
+bool ATTestAltirraSIDENoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraSIDERegisterDecode(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCSerial(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCRange(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCAbort(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCProfile(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCInitialNVRAM(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCReset(ATPortableTestContext& context);
+bool ATTestAltirraSIDERTCRestart(ATPortableTestContext& context);
+bool ATTestAltirraSIDEDiagnostics(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateBanks(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateRead(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateWrite(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateControl(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateRemoved(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateDefault(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStatePersistentStorage(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStatePhysicalSwitch(ATPortableTestContext& context);
+bool ATTestAltirraSIDEStateCartGates(ATPortableTestContext& context);
 bool ATTestAltirraMyIDEInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraMyIDEFactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraMyIDEMappings(ATPortableTestContext& context);
@@ -2564,6 +2619,61 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_SIDEInterfaces", ATTestAltirraSIDEInterfaces },
+		{ "Altirra_SIDERTCCallbackManager", ATTestAltirraSIDERTCCallbackManager },
+		{ "Altirra_SIDEIdentity", ATTestAltirraSIDEIdentity },
+		{ "Altirra_SIDEEmptyBus", ATTestAltirraSIDEEmptyBus },
+		{ "Altirra_SIDEChildren", ATTestAltirraSIDEChildren },
+		{ "Altirra_SIDEOwnership", ATTestAltirraSIDEOwnership },
+		{ "Altirra_SIDEReadWrite", ATTestAltirraSIDEReadWrite },
+		{ "Altirra_SIDEMultiSector", ATTestAltirraSIDEMultiSector },
+		{ "Altirra_SIDEReadOnly", ATTestAltirraSIDEReadOnly },
+		{ "Altirra_SIDEWordPIO", ATTestAltirraSIDEWordPIO },
+		{ "Altirra_SIDEDebugPeek", ATTestAltirraSIDEDebugPeek },
+		{ "Altirra_SIDEResetAliases", ATTestAltirraSIDEResetAliases },
+		{ "Altirra_SIDEIDEDisable", ATTestAltirraSIDEIDEDisable },
+		{ "Altirra_SIDEHotRemoval", ATTestAltirraSIDEHotRemoval },
+		{ "Altirra_SIDEColdReset", ATTestAltirraSIDEColdReset },
+		{ "Altirra_SIDECPU", ATTestAltirraSIDECPU },
+		{ "Altirra_SIDEInitIdempotent", ATTestAltirraSIDEInitIdempotent },
+		{ "Altirra_SIDEUninitialized", ATTestAltirraSIDEUninitialized },
+		{ "Altirra_SIDEMissingServices", ATTestAltirraSIDEMissingServices },
+		{ "Altirra_SIDERestart", ATTestAltirraSIDERestart },
+		{ "Altirra_SIDECartridgeRebind", ATTestAltirraSIDECartridgeRebind },
+		{ "Altirra_SIDEInitialCCTLGate", ATTestAltirraSIDEInitialCCTLGate },
+		{ "Altirra_SIDEDirectDestruction", ATTestAltirraSIDEDirectDestruction },
+		{ "Altirra_SIDESDXBanks", ATTestAltirraSIDESDXBanks },
+		{ "Altirra_SIDETopBanks", ATTestAltirraSIDETopBanks },
+		{ "Altirra_SIDE16KBanks", ATTestAltirraSIDE16KBanks },
+		{ "Altirra_SIDEBankPriority", ATTestAltirraSIDEBankPriority },
+		{ "Altirra_SIDESwitchSense", ATTestAltirraSIDESwitchSense },
+		{ "Altirra_SIDEButtons", ATTestAltirraSIDEButtons },
+		{ "Altirra_SIDECartridgeGates", ATTestAltirraSIDECartridgeGates },
+		{ "Altirra_SIDEFlashID", ATTestAltirraSIDEFlashID },
+		{ "Altirra_SIDEFlashProgram", ATTestAltirraSIDEFlashProgram },
+		{ "Altirra_SIDEFlashEraseDebug", ATTestAltirraSIDEFlashEraseDebug },
+		{ "Altirra_SIDEFlashReset", ATTestAltirraSIDEFlashReset },
+		{ "Altirra_SIDEFirmware", ATTestAltirraSIDEFirmware },
+		{ "Altirra_SIDEFirmwareSave", ATTestAltirraSIDEFirmwareSave },
+		{ "Altirra_SIDENoIndicators", ATTestAltirraSIDENoIndicators },
+		{ "Altirra_SIDERegisterDecode", ATTestAltirraSIDERegisterDecode },
+		{ "Altirra_SIDERTCSerial", ATTestAltirraSIDERTCSerial },
+		{ "Altirra_SIDERTCRange", ATTestAltirraSIDERTCRange },
+		{ "Altirra_SIDERTCAbort", ATTestAltirraSIDERTCAbort },
+		{ "Altirra_SIDERTCProfile", ATTestAltirraSIDERTCProfile },
+		{ "Altirra_SIDERTCInitialNVRAM", ATTestAltirraSIDERTCInitialNVRAM },
+		{ "Altirra_SIDERTCReset", ATTestAltirraSIDERTCReset },
+		{ "Altirra_SIDERTCRestart", ATTestAltirraSIDERTCRestart },
+		{ "Altirra_SIDEDiagnostics", ATTestAltirraSIDEDiagnostics },
+		{ "Altirra_SIDEStateBanks", ATTestAltirraSIDEStateBanks },
+		{ "Altirra_SIDEStateRead", ATTestAltirraSIDEStateRead },
+		{ "Altirra_SIDEStateWrite", ATTestAltirraSIDEStateWrite },
+		{ "Altirra_SIDEStateControl", ATTestAltirraSIDEStateControl },
+		{ "Altirra_SIDEStateRemoved", ATTestAltirraSIDEStateRemoved },
+		{ "Altirra_SIDEStateDefault", ATTestAltirraSIDEStateDefault },
+		{ "Altirra_SIDEStatePersistentStorage", ATTestAltirraSIDEStatePersistentStorage },
+		{ "Altirra_SIDEStatePhysicalSwitch", ATTestAltirraSIDEStatePhysicalSwitch },
+		{ "Altirra_SIDEStateCartGates", ATTestAltirraSIDEStateCartGates },
 		{ "Altirra_MyIDEInterfaces", ATTestAltirraMyIDEInterfaces },
 		{ "Altirra_MyIDEFactorySettings", ATTestAltirraMyIDEFactorySettings },
 		{ "Altirra_MyIDEMappings", ATTestAltirraMyIDEMappings },

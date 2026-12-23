@@ -23,6 +23,7 @@
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceparentimpl.h>
 #include <at/atcore/devicesnapshot.h>
+#include <at/atcore/devicestorageimpl.h>
 #include <at/atemulation/flash.h>
 #include <at/atemulation/rtcds1305.h>
 #include "ide.h"
@@ -114,8 +115,9 @@ public:		// IATDeviceSnapshot
 	vdrefptr<IATObjectState> SaveState(ATSnapshotContext& ctx) const override;
 
 protected:
-	void LoadNVRAM();
-	void SaveNVRAM();
+	void LoadNVRAM(IATDeviceStorageManager& storage);
+	void SaveNVRAM(IATDeviceStorageManager& storage);
+	void CheckFlashWriteActivity();
 
 	void SetSDXBank(sint32 bank, bool topEnable);
 	void SetTopBank(sint32 bank, bool topLeftEnable, bool topRightEnable);

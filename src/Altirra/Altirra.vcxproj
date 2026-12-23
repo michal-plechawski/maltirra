@@ -604,7 +604,9 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\sdrive.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\settings.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\side.cpp" />
+    <ClCompile Include="source\side.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\side3.cpp" />
     <ClCompile Include="source\simeventmanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -971,7 +973,7 @@
     <ClInclude Include="h\rs232.h" />
     <ClInclude Include="h\rtime8.h" />
     <ClInclude Include="h\savestate.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\side.h" />
+    <ClInclude Include="h\side.h" />
     <ClInclude Include="h\simeventmanager.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\simulator.h" />
     <ClInclude Include="h\siomanager.h" />

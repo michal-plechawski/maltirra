@@ -15,7 +15,10 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <vd2/system/error.h>
+#include <at/atcore/deviceindicators.h>
 #include <vd2/system/file.h>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
@@ -25,8 +28,6 @@
 #include "side.h"
 #include "memorymanager.h"
 #include "ide.h"
-#include "uirender.h"
-#include "simulator.h"
 #include "firmwaremanager.h"
 
 template<bool T_Ver2>
@@ -43,11 +44,13 @@ ATSIDEEmulator::ATSIDEEmulator(bool v2)
 	: mbVersion2(v2)
 {
 	memset(mFlash, 0xFF, sizeof mFlash);
+	mFlashCtrl.SetDirty(false);
 
 	mRTC.Init();
 }
 
 ATSIDEEmulator::~ATSIDEEmulator() {
+	Shutdown();
 }
 
 void *ATSIDEEmulator::AsInterface(uint32 id) {
@@ -68,6 +71,13 @@ void *ATSIDEEmulator::AsInterface(uint32 id) {
 }
 
 void ATSIDEEmulator::Init() {
+	if (mpMemLayerIDE)
+		return;
+
+	auto *storage = GetService<IATDeviceStorageManager>();
+	if (!mpMemMan || !mpScheduler || !mpFirmwareManager || !mpCartridgePort || !storage)
+		throw MyError("SIDE requires memory, scheduling, firmware, cartridge and storage services.");
+
 	ReloadFirmware();
 
 	mFlashCtrl.Init(mFlash, kATFlashType_Am29F040B, mpScheduler);
@@ -83,7 +93,7 @@ void ATSIDEEmulator::Init() {
 	handlerTable.mpWriteHandler = OnWriteByte;
 	mpMemLayerIDE = mpMemMan->CreateLayer(kATMemoryPri_CartridgeOverlay, handlerTable, 0xD5, 0x01);
 	mpMemMan->SetLayerName(mpMemLayerIDE, "SIDE registers");
-	mpMemMan->EnableLayer(mpMemLayerIDE, true);
+	mpMemMan->EnableLayer(mpMemLayerIDE, mbCCTLEnabled);
 
 	mpMemLayerCart = mpMemMan->CreateLayer(kATMemoryPri_CartridgeOverlay, mFlash, 0xA0, 0x20, true);
 	mpMemMan->SetLayerName(mpMemLayerCart, "SIDE left cartridge window");
@@ -112,9 +122,9 @@ void ATSIDEEmulator::Init() {
 
 	mIDE.Init(mpScheduler, mpUIRenderer);
 
-	mRTCStorage.Init(*GetService<IATDeviceStorageManager>(),
-		[this](IATDeviceStorageManager&) { LoadNVRAM(); },
-		[this](IATDeviceStorageManager&) { SaveNVRAM(); }
+	mRTCStorage.Init(*storage,
+		[this](IATDeviceStorageManager& mgr) { LoadNVRAM(mgr); },
+		[this](IATDeviceStorageManager& mgr) { SaveNVRAM(mgr); }
 	);
 }
 
@@ -127,6 +137,8 @@ void ATSIDEEmulator::Shutdown() {
 		mpCartridgePort->RemoveCartridge(mCartId, this);
 		mpCartridgePort = nullptr;
 	}
+	mCartId = 0;
+	mbLeftWindowEnabled = mbRightWindowEnabled = mbCCTLEnabled = false;
 
 	if (mpMemLayerCartControl2) {
 		mpMemMan->DeleteLayer(mpMemLayerCartControl2);
@@ -161,6 +173,7 @@ void ATSIDEEmulator::Shutdown() {
 	mpScheduler = nullptr;
 	mpMemMan = NULL;
 	mpUIRenderer = NULL;
+	mpFirmwareManager = nullptr;
 }
 
 void ATSIDEEmulator::SetSDXEnabled(bool enable) {
@@ -169,6 +182,8 @@ void ATSIDEEmulator::SetSDXEnabled(bool enable) {
 
 	mbSDXEnable = enable;
 	UpdateMemoryLayersCart();
+	if (mpCartridgePort)
+		mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
 }
 
 void ATSIDEEmulator::ResetCartBank() {
@@ -184,6 +199,9 @@ void ATSIDEEmulator::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void ATSIDEEmulator::ColdReset() {
+	if (!mpMemLayerIDE)
+		return;
+
 	mFlashCtrl.ColdReset();
 	mRTC.ColdReset();
 
@@ -199,21 +217,21 @@ void ATSIDEEmulator::ColdReset() {
 	UpdateIDEReset();
 }
 
-void ATSIDEEmulator::LoadNVRAM() {
+void ATSIDEEmulator::LoadNVRAM(IATDeviceStorageManager& storage) {
 	uint8 buf[0x72];
 	memset(buf, 0, sizeof buf);
 
-	if (GetService<IATDeviceStorageManager>()->LoadNVRAM("SIDE clock", buf, 0x72))
+	if (storage.LoadNVRAM("SIDE clock", buf, 0x72))
 		mRTC.Load(buf);
 }
 
-void ATSIDEEmulator::SaveNVRAM() {
+void ATSIDEEmulator::SaveNVRAM(IATDeviceStorageManager& storage) {
 	uint8 buf[0x72];
 	memset(buf, 0, sizeof buf);
 
 	mRTC.Save(buf);
 
-	GetService<IATDeviceStorageManager>()->SaveNVRAM("SIDE clock", buf, 0x72);
+	storage.SaveNVRAM("SIDE clock", buf, 0x72);
 }
 
 void ATSIDEEmulator::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
@@ -235,8 +253,17 @@ bool ATSIDEEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const 
 }
 
 void ATSIDEEmulator::InitCartridge(IATDeviceCartridgePort *cartPort) {
+	if (mpCartridgePort == cartPort)
+		return;
+	if (mpCartridgePort)
+		mpCartridgePort->RemoveCartridge(mCartId, this);
 	mpCartridgePort = cartPort;
-	mpCartridgePort->AddCartridge(this, kATCartridgePriority_Internal, mCartId);
+	if (cartPort) {
+		cartPort->AddCartridge(this, kATCartridgePriority_Internal, mCartId);
+		UpdateMemoryLayersCart();
+		cartPort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+	} else
+		SetCartEnables(false, false, false);
 }
 
 bool ATSIDEEmulator::IsLeftCartActive() const {
@@ -280,6 +307,9 @@ void ATSIDEEmulator::InitFirmware(ATFirmwareManager *fwman) {
 }
 
 bool ATSIDEEmulator::ReloadFirmware() {
+	if (!mpFirmwareManager)
+		return false;
+
 	void *flash = mFlash;
 	uint32 flashSize = sizeof mFlash;
 
@@ -307,6 +337,9 @@ bool ATSIDEEmulator::IsWritableFirmwareDirty(uint32 idx) const {
 }
 
 void ATSIDEEmulator::SaveWritableFirmware(uint32 idx, IVDStream& stream) {
+	if (idx != 0)
+		return;
+
 	stream.Write(mFlash, sizeof mFlash);
 
 	mFlashCtrl.SetDirty(false);
@@ -336,14 +369,14 @@ const char *ATSIDEEmulator::GetSupportedType(uint32 index) {
 }
 
 void ATSIDEEmulator::GetChildDevices(vdfastvector<IATDevice *>& devs) {
-	auto *cdev = vdpoly_cast<IATDevice *>(&*mpBlockDevice);
+	auto *cdev = vdpoly_cast<IATDevice *>(mpBlockDevice.get());
 
 	if (cdev)
 		devs.push_back(cdev);
 }
 
 void ATSIDEEmulator::AddChildDevice(IATDevice *dev) {
-	if (mpBlockDevice)
+	if (mpBlockDevice || !dev || dev->GetParent())
 		return;
 
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
@@ -358,6 +391,9 @@ void ATSIDEEmulator::AddChildDevice(IATDevice *dev) {
 }
 
 void ATSIDEEmulator::RemoveChildDevice(IATDevice *dev) {
+	if (!dev)
+		return;
+
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
 
 	if (mpBlockDevice == blockDevice) {
@@ -383,7 +419,7 @@ bool ATSIDEEmulator::IsButtonDepressed(ATDeviceButton idx) const {
 }
 
 void ATSIDEEmulator::ActivateButton(ATDeviceButton idx, bool state) {
-	if (idx == kATDeviceButton_CartridgeResetBank) {
+	if (idx == kATDeviceButton_CartridgeResetBank && state) {
 		ResetCartBank();
 	} else if (idx == kATDeviceButton_CartridgeSwitch) {
 		SetSDXEnabled(state);
@@ -433,7 +469,7 @@ void ATSIDEEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& c
 	OnWriteByte(this, 0xD5E4, sideState.mArchTopBank);
 	OnWriteByte(this, 0xD5F8, sideState.mArchCFControl);
 
-	mbIDERemoved = sideState.mbArchCFRemoved || (sideState.mbArchCFPresent && !mpBlockDevice);
+	mbIDERemoved = sideState.mbArchCFRemoved || !mpBlockDevice;
 
 	// load IDE state -- must be after we've restored CF control so CF reset is restored
 	mIDE.LoadState(sideState.mpIDEState);
@@ -461,7 +497,8 @@ void ATSIDEEmulator::SetSDXBank(sint32 bank, bool topEnable) {
 	mbTopEnable = topEnable;
 
 	UpdateMemoryLayersCart();
-	mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+	if (mpCartridgePort)
+		mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
 }
 
 void ATSIDEEmulator::SetTopBank(sint32 bank, bool topLeftEnable, bool topRightEnable) {
@@ -479,7 +516,8 @@ void ATSIDEEmulator::SetTopBank(sint32 bank, bool topLeftEnable, bool topRightEn
 	mbTopRightEnable = topRightEnable;
 
 	UpdateMemoryLayersCart();
-	mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+	if (mpCartridgePort)
+		mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
 }
 
 sint32 ATSIDEEmulator::OnDebugReadByte(void *thisptr0, uint32 addr) {
@@ -501,7 +539,7 @@ sint32 ATSIDEEmulator::OnDebugReadByte(void *thisptr0, uint32 addr) {
 				if (thisptr->mpBlockDevice)
 					return (uint8)thisptr->mIDE.DebugReadByte((uint8)addr & 7);
 				else
-					return 1;
+					return 0xFF;
 			} else
 				return -1;
 	}
@@ -658,76 +696,55 @@ sint32 ATSIDEEmulator::OnCartDebugRead2(void *thisptr0, uint32 addr) {
 }
 
 sint32 ATSIDEEmulator::OnCartRead(void *thisptr0, uint32 addr) {
-	ATSIDEEmulator *thisptr = (ATSIDEEmulator *)thisptr0;
-
+	auto *self = static_cast<ATSIDEEmulator *>(thisptr0);
 	uint8 value;
-	if (thisptr->mFlashCtrl.ReadByte(thisptr->mBankOffset + (addr - 0xA000), value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-				thisptr->mbFirmwareUsable = true;
-			}
-		}
-
-		thisptr->UpdateMemoryLayersCart();
-	}
-
+	const bool remap = self->mFlashCtrl.ReadByte(self->mBankOffset + (addr - 0xA000), value);
+	self->CheckFlashWriteActivity();
+	if (remap)
+		self->UpdateMemoryLayersCart();
 	return value;
 }
 
 sint32 ATSIDEEmulator::OnCartRead2(void *thisptr0, uint32 addr) {
-	ATSIDEEmulator *thisptr = (ATSIDEEmulator *)thisptr0;
-
+	auto *self = static_cast<ATSIDEEmulator *>(thisptr0);
 	uint8 value;
-	if (thisptr->mFlashCtrl.ReadByte(thisptr->mBankOffset2 + (addr - 0x8000), value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-				thisptr->mbFirmwareUsable = true;
-			}
-		}
-
-		thisptr->UpdateMemoryLayersCart();
-	}
-
+	const bool remap = self->mFlashCtrl.ReadByte(self->mBankOffset2 + (addr - 0x8000), value);
+	self->CheckFlashWriteActivity();
+	if (remap)
+		self->UpdateMemoryLayersCart();
 	return value;
 }
 
 bool ATSIDEEmulator::OnCartWrite(void *thisptr0, uint32 addr, uint8 value) {
-	ATSIDEEmulator *thisptr = (ATSIDEEmulator *)thisptr0;
-
-	if (thisptr->mFlashCtrl.WriteByte(thisptr->mBankOffset + (addr - 0xA000), value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-				thisptr->mbFirmwareUsable = true;
-			}
-		}
-
-		thisptr->UpdateMemoryLayersCart();
-	}
-
+	auto *self = static_cast<ATSIDEEmulator *>(thisptr0);
+	const bool remap = self->mFlashCtrl.WriteByte(self->mBankOffset + (addr - 0xA000), value);
+	self->CheckFlashWriteActivity();
+	if (remap)
+		self->UpdateMemoryLayersCart();
 	return true;
 }
 
 bool ATSIDEEmulator::OnCartWrite2(void *thisptr0, uint32 addr, uint8 value) {
-	ATSIDEEmulator *thisptr = (ATSIDEEmulator *)thisptr0;
-
-	if (thisptr->mFlashCtrl.WriteByte(thisptr->mBankOffset2 + (addr - 0x8000), value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-				thisptr->mbFirmwareUsable = true;
-			}
-		}
-
-		thisptr->UpdateMemoryLayersCart();
-	}
-
+	auto *self = static_cast<ATSIDEEmulator *>(thisptr0);
+	const bool remap = self->mFlashCtrl.WriteByte(self->mBankOffset2 + (addr - 0x8000), value);
+	self->CheckFlashWriteActivity();
+	if (remap)
+		self->UpdateMemoryLayersCart();
 	return true;
 }
 
+void ATSIDEEmulator::CheckFlashWriteActivity() {
+	if (mFlashCtrl.CheckForWriteActivity()) {
+		if (mpUIRenderer)
+			mpUIRenderer->SetFlashWriteActivity();
+		mbFirmwareUsable = true;
+	}
+}
+
 void ATSIDEEmulator::UpdateMemoryLayersCart() {
+	if (!mpMemMan || !mpMemLayerCart)
+		return;
+
 	if (mSDXBank >= 0 && mbSDXEnable)
 		mBankOffset = mSDXBank << 13;
 	else if (mbTopEnable || !mbSDXEnable)

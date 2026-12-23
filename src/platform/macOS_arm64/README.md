@@ -2164,3 +2164,40 @@ units are instrumented in each sanitizer build. The next devices are SIDE and
 SIDE2, whose IDE, flash, DS1305 and NVRAM-service dependencies are shared.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete SIDE/SIDE2 implementation (`side.cpp`/`side.h`) is shared. It keeps
+the original CompactFlash/IDE interface, SDX/top-cartridge priority, all 64 flash
+banks, SIDE2's paired 16KB mapping, flash commands, DS1305 serial clock, virtual
+NVRAM storage, buttons and snapshots. It no longer needs Windows UI or simulator
+headers; the Windows application and macOS compile the same production source.
+
+Fifty-five portable groups use actual CPU/memory access, cartridge arbitration,
+firmware files, VHD-backed IDE, the DS1305 and the snapshot/profile serializers.
+They cover 8-bit and low-byte-only 16-bit PIO, multisector transfers, read-only
+media, reset aliases, IDE gating, hot removal and its latched status, absent
+cards and debug reads. Memory contracts check all SDX/top banks and 16KB pairs,
+priority combinations, physical-switch sensing, cartridge/control enables,
+flash ID/program/erase and debug polling. RTC contracts exercise both serial
+polarities, all user-RAM addresses and wrapping, partial writes, initial NVRAM,
+profile saving/loading, reset/restart and diagnostic output. Serialized snapshots
+resume partial disk reads/writes, preserve physical switch and persistent
+flash/clock RAM, and honor current cartridge enables and card presence.
+
+Initialization validates its host services and is idempotent. Destruction
+detaches mapped memory, cartridge ownership, flash events, disk children and
+virtual-storage callbacks. Cartridge rebinding updates its mapping sense, and
+the physical SDX switch also reports a changed sense. Bank-reset button release
+does not reset a newly selected bank. Empty IDE debug reads match normal reads;
+restoring a default snapshot retains the removed indication for an absent card.
+Flash activity and firmware usability update independently of indicator services,
+and invalid writable-firmware indices leave the output and dirty flag untouched.
+RTC callbacks use their supplied storage manager, including when its service
+registration changes after initialization.
+
+All 2029 native groups pass. All 251 selected SIDE, MyIDE, IDE/image, XEL-CF,
+cartridge, flash, DS1305, NVRAM-service, firmware and memory-manager groups pass
+ASan/UBSan and a separate ThreadSanitizer build without reported data races.
+All 810 translation units are instrumented in each sanitizer build. The next
+dependency to verify is the shared V3021 clock before the KMK/JZ IDE boards.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.
