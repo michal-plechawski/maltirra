@@ -18,6 +18,7 @@
 #ifndef f_AT_SOUNDBOARD_H
 #define f_AT_SOUNDBOARD_H
 
+#include <vd2/system/memory.h>
 #include <at/atcore/audiomixer.h>
 #include <at/atcore/audiosource.h>
 #include <at/atcore/deviceimpl.h>
@@ -154,6 +155,7 @@ private:
 	} mCoreVersion = CoreVersion::Version12;
 
 	uint32	mMemBase = 0xD2C0;
+	uint32	mEffectiveMemBase = 0xD2C0;
 	sint32	mMemBaseOverride = -1;
 	uint32	mMemRange = 0x0040;
 	uint32	mLoadAddress = 0;
@@ -163,7 +165,7 @@ private:
 	uint8	mMainControl = 0;
 
 	uint64	mLastUpdate = 0;
-	uint64	mGlobalIrqDeadline = 0;
+	uint64	mGlobalIrqDeadline = ~UINT64_C(0);
 	uint32	mIrqBit = 0;
 
 	uint8	mMultiplierMode = 0;

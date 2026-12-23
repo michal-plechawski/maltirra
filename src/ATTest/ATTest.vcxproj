@@ -854,6 +854,16 @@
     <ClInclude Include="source\pocketmodemportablefixture.h" />
     <ClInclude Include="source\mpp1000eportablefixture.h" />
     <ClInclude Include="source\sx212portablefixture.h" />
+    <ClInclude Include="source\soundboardportablefixture.h" />
+    <ClCompile Include="source\TestAltirra_SoundBoardPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SoundBoardAudioPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SoundBoardIRQPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="source\rs232portablefixture.h" />
     <ClCompile Include="source\TestAltirra_RS232NetworkPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

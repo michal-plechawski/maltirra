@@ -616,7 +616,9 @@
     <ClCompile Include="source\slightsid.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\soundboard.cpp" />
+    <ClCompile Include="source\soundboard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\startuplogger.cpp" />
     <ClCompile Include="source\sx212.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -972,7 +974,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\simulator.h" />
     <ClInclude Include="h\siomanager.h" />
     <ClInclude Include="h\slightsid.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\soundboard.h" />
+    <ClInclude Include="h\soundboard.h" />
     <ClInclude Include="h\textdom.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\texteditor.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicaptionupdater.h" />

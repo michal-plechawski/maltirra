@@ -15,7 +15,10 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <type_traits>
+#include <vd2/system/error.h>
 #include <vd2/system/binary.h>
 #include <at/atcore/propertyset.h>
 #include "soundboard.h"
@@ -24,6 +27,7 @@
 
 void ATCreateDeviceSoundBoard(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATSoundBoardEmulator> p(new ATSoundBoardEmulator);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -66,13 +70,29 @@ void ATSoundBoardEmulator::SetMemBase(uint32 membase) {
 }
 
 void ATSoundBoardEmulator::InitAudioOutput(IATAudioMixer *mixer) {
+	if (mpAudioMixer == mixer)
+		return;
+
+	if (mpAudioMixer)
+		mpAudioMixer->RemoveSyncAudioSource(this);
+
 	mpAudioMixer = mixer;
 
-	mixer->AddSyncAudioSource(this);
+	if (mixer)
+		mixer->AddSyncAudioSource(this);
 }
 
 void ATSoundBoardEmulator::InitMemMap(ATMemoryManager *memmap) {
+	if (mpMemMan == memmap)
+		return;
+
+	if (mpMemLayerControl) {
+		mpMemMan->DeleteLayer(mpMemLayerControl);
+		mpMemLayerControl = nullptr;
+	}
+
 	mpMemMan = memmap;
+	UpdateControlLayer();
 }
 
 bool ATSoundBoardEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
@@ -92,6 +112,11 @@ bool ATSoundBoardEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) 
 			hi = 0xD300;
 			return true;
 
+		case 0xD500:
+			lo = 0xD500;
+			hi = 0xD600;
+			return true;
+
 		case 0xD600:
 			lo = 0xD600;
 			hi = 0xD700;
@@ -107,7 +132,34 @@ bool ATSoundBoardEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) 
 }
 
 void ATSoundBoardEmulator::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
+	if (mpScheduler == sch)
+		return;
+
+	if (mpMemory) {
+		if (!sch)
+			throw MyError("An initialized SoundBoard requires a machine scheduler.");
+
+		Flush();
+		mpScheduler->UnsetEvent(mpChannelIrq);
+		const uint64 oldTime = mpScheduler->GetTick64();
+		const uint64 newTime = sch->GetTick64();
+		const uint32 offset = (uint32)(newTime - oldTime);
+
+		mLastUpdate = newTime - (oldTime - mLastUpdate);
+		for (uint64& deadline : mChannelIrqDeadlines) {
+			if (deadline != ~UINT64_C(0))
+				deadline = deadline <= oldTime ? newTime : newTime + (deadline - oldTime);
+		}
+
+		for (auto *buffer : {mpLeftEdgeBuffer.get(), mpRightEdgeBuffer.get()}) {
+			for (auto& edge : buffer->mEdges)
+				edge.mTime += offset;
+		}
+	}
+
 	mpScheduler = sch;
+	if (mpMemory)
+		UpdateIrqAndDeadline();
 }
 
 void ATSoundBoardEmulator::GetDeviceInfo(ATDeviceInfo& info) {
@@ -148,6 +200,9 @@ void ATSoundBoardEmulator::GetSettings(ATPropertySet& settings) {
 }
 
 bool ATSoundBoardEmulator::SetSettings(const ATPropertySet& settings) {
+	if (mpMemory)
+		Flush();
+
 	SetMemBase(settings.GetUint32("base", mMemBase));
 
 	auto oldCoreVer = mCoreVersion;
@@ -168,9 +223,16 @@ bool ATSoundBoardEmulator::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATSoundBoardEmulator::Init() {
+	if (mpMemory)
+		return;
+
+	auto *irq = GetService<ATIRQController>();
+	if (!irq || !mpScheduler || !mpMemMan || !mpAudioMixer)
+		throw MyError("SoundBoard requires IRQ, scheduling, memory and audio services.");
+
 	mpMemory = new uint8[4*1024*1024];
 
-	mpIrqController = GetService<ATIRQController>();
+	mpIrqController = irq;
 	mIrqBit = mpIrqController->AllocateIRQ();
 
 	mpLeftEdgeBuffer = new ATSyncAudioEdgeBuffer;
@@ -188,6 +250,7 @@ void ATSoundBoardEmulator::Shutdown() {
 	if (mpIrqController) {
 		mpIrqController->FreeIRQ(mIrqBit);
 		mIrqBit = 0;
+		mpIrqController = nullptr;
 	}
 
 	if (mpAudioMixer) {
@@ -213,9 +276,16 @@ void ATSoundBoardEmulator::Shutdown() {
 		mpScheduler->UnsetEvent(mpChannelIrq);
 		mpScheduler = nullptr;
 	}
+
+	mpLeftEdgeBuffer = nullptr;
+	mpRightEdgeBuffer = nullptr;
+	mGlobalIrqDeadline = ~UINT64_C(0);
 }
 
 void ATSoundBoardEmulator::ColdReset() {
+	if (!mpMemory)
+		return;
+
 	memset(mpMemory, 0, 0x400000);
 
 	ApplyCoreLimitations();
@@ -245,6 +315,9 @@ void ATSoundBoardEmulator::ColdReset() {
 }
 
 void ATSoundBoardEmulator::WarmReset() {
+	if (!mpMemory)
+		return;
+
 	memset(mChannels, 0, sizeof mChannels);
 
 	for(auto& deadline : mChannelIrqDeadlines)
@@ -459,7 +532,7 @@ void ATSoundBoardEmulator::WriteControlV1(uint8 addr, uint8 value) {
 			{
 				const sint32 arg1 = VDReadUnalignedLES16(mMultiplierArg1);
 				const sint32 arg2 = VDReadUnalignedLES16(mMultiplierArg2);
-				sint32 result = VDReadUnalignedLES32(mMultiplierResult);
+				uint32 result = VDReadUnalignedLEU32(mMultiplierResult);
 
 				switch(mMultiplierMode) {
 					case 0:		// 16x16 -> 32 signed multiplication
@@ -467,7 +540,7 @@ void ATSoundBoardEmulator::WriteControlV1(uint8 addr, uint8 value) {
 						break;
 
 					case 1:		// 16x16 -> 32 signed mul-add
-						result += arg1 * arg2;
+						result += (uint32)(arg1 * arg2);
 						break;
 
 					case 2:		// 16/16 -> 16:16 fixed point signed division
@@ -478,7 +551,7 @@ void ATSoundBoardEmulator::WriteControlV1(uint8 addr, uint8 value) {
 							// This is the singular possible case for integer division overflow.
 							result = 0x7FFFFFFF;
 						} else {
-							result = (arg1 << 16) / arg2;
+							result = (arg1 * 65536) / arg2;
 						}
 						break;
 
@@ -490,7 +563,7 @@ void ATSoundBoardEmulator::WriteControlV1(uint8 addr, uint8 value) {
 						break;
 				}
 
-				VDWriteUnalignedLES32(mMultiplierResult, result);
+				VDWriteUnalignedLEU32(mMultiplierResult, result);
 			}
 			break;
 	}
@@ -600,7 +673,7 @@ uint8 ATSoundBoardEmulator::ReadControlV2(uint8 addr) {
 }
 
 void ATSoundBoardEmulator::WriteControlV2(uint8 addr, uint8 value) {
-	if (addr < 0x14)
+	if (addr < 0x14 || addr == 0x15 || addr == 0x16)
 		Flush();
 
 	switch(addr) {
@@ -667,9 +740,6 @@ void ATSoundBoardEmulator::WriteControlV2(uint8 addr, uint8 value) {
 		case 0x0F:	// control
 			mpCurChan->mControl = value & 0b0'01001111;
 
-			if (UpdateChannelIrqDeadline(*mpCurChan, mCurChanIndex, true))
-				UpdateIrqAndDeadline();
-
 			// reset phase on gate rearm, even if already active
 			if (!(value & 1)) {
 				mpCurChan->mPhase = (uint64)mpCurChan->mOffset << 47;
@@ -679,6 +749,9 @@ void ATSoundBoardEmulator::WriteControlV2(uint8 addr, uint8 value) {
 
 				mpCurChan->mbInRepeat = false;
 			}
+
+			if (UpdateChannelIrqDeadline(*mpCurChan, mCurChanIndex, true))
+				UpdateIrqAndDeadline();
 			break;
 
 		case 0x10:	// load address low
@@ -717,7 +790,7 @@ void ATSoundBoardEmulator::WriteControlV2(uint8 addr, uint8 value) {
 
 		case 0x16:	// channel count
 			{
-				uint8 newChannelCount = value > 31 ? 32 : value + 1;;
+				uint8 newChannelCount = value > 31 ? 32 : value + 1;
 
 				if (mChannelCount != newChannelCount) {
 					mChannelCount = newChannelCount;
@@ -748,8 +821,7 @@ void ATSoundBoardEmulator::Run(uint64 targetTime) {
 
 	// if we can't generate anything, we're done
 	const uint32 cyclesPerSample = T_V2 ? mChannelCount : 6;
-	const uint32 channelCount = mChannelCount;
-	if (dt < channelCount)
+	if (dt < cyclesPerSample)
 		return;
 
 	// compute samples we can generate based on time
@@ -829,7 +901,10 @@ void ATSoundBoardEmulator::RunChannel(Channel *VDRESTRICT ch, uint32 baseTime, u
 			}
 		}
 
-		ch->mPhase = phase;
+		if constexpr (T_V2)
+			ch->mPhase = phase;
+		else
+			ch->mPhase = (uint64)phase << 31;
 		return;
 	}
 
@@ -867,7 +942,6 @@ void ATSoundBoardEmulator::RunChannel(Channel *VDRESTRICT ch, uint32 baseTime, u
 		if (phase >= currentLength) {
 			if constexpr (T_OneShot) {
 				ch->mControl &= 0xFE;
-				break;
 			} else {
 				phase = repeat;
 
@@ -895,6 +969,12 @@ void ATSoundBoardEmulator::RunChannel(Channel *VDRESTRICT ch, uint32 baseTime, u
 
 		lastLeft = sampleL;
 		lastRight = sampleR;
+
+		if constexpr (T_OneShot) {
+			// Emit the final fetched sample before stopping DMA.
+			if (!(ch->mControl & 1))
+				break;
+		}
 	}
 
 	if constexpr (T_V2)
@@ -910,6 +990,9 @@ void ATSoundBoardEmulator::RunChannel(Channel *VDRESTRICT ch, uint32 baseTime, u
 }
 
 void ATSoundBoardEmulator::WriteAudio(const ATSyncAudioMixInfo& mixInfo) {
+	if (!mpMemory || !mpScheduler || !mpAudioMixer || !mixInfo.mpMixLevels)
+		return;
+
 	Flush();
 
 	// 1/255 for uint8 volume normalization.
@@ -941,6 +1024,9 @@ void ATSoundBoardEmulator::OnScheduledEvent(uint32 id) {
 }
 
 void ATSoundBoardEmulator::Flush() {
+	if (!mpMemory || !mpScheduler)
+		return;
+
 	uint32 t = ATSCHEDULER_GETTIME(mpScheduler);
 
 	if (mCoreVersion == CoreVersion::Version20)
@@ -953,17 +1039,10 @@ void ATSoundBoardEmulator::UpdateAllIrqDeadlines() {
 	for(uint32 i = 0; i < mChannelCount; ++i)
 		UpdateChannelIrqDeadline(mChannels[i], i, false);
 
-	uint64 t = mpScheduler->GetTick64();
+	for(uint32 i = mChannelCount; i < 32; ++i)
+		mChannelIrqDeadlines[i] = ~UINT64_C(0);
 
-	for(uint32 i = mChannelCount; i < 32; ++i) {
-		if (t >= mChannelIrqDeadlines[i])
-			mChannelIrqDeadlines[i] = ~UINT64_C(0);
-	}
-
-	if (mMainControl & 0x40)
-		mGlobalIrqDeadline = ~UINT64_C(0);
-	else
-		mGlobalIrqDeadline = ComputeNearestIrq();
+	mGlobalIrqDeadline = ComputeNearestIrq();
 
 	UpdateIrq();
 }
@@ -971,13 +1050,17 @@ void ATSoundBoardEmulator::UpdateAllIrqDeadlines() {
 bool ATSoundBoardEmulator::UpdateChannelIrqDeadline(const Channel& ch, uint32 idx, bool resetIrq) {
 	uint64 deadline = ~UINT64_C(0);
 
-	if ((ch.mControl & 0x41) == 0x40 && ch.mFreq > 0 && (mMainControl & 0x40)) {
+	if (mCoreVersion == CoreVersion::Version20 && idx < mChannelCount
+		&& (ch.mControl & 0x41) == 0x41 && ch.mFreq > 0 && (mMainControl & 0x40)) {
 		const uint32 length = ch.mbInRepeat && (ch.mControl & 0x04) ? ch.mRepeatLen : ch.mLength;
-		const uint64 phaseLimit = (uint64)length << 47;
+		const uint64 phaseLimit = (uint64)length << ((ch.mControl & 0x08) ? 48 : 47);
+		const uint64 frequency = (uint64)ch.mFreq << (mChannelCount > 16 ? 33 : mChannelCount > 8 ? 32 : 31);
 
-		uint64 samplesToIrq = ch.mPhase >= phaseLimit ? 1 : (((uint64)(phaseLimit - ch.mPhase) >> 31) + ch.mFreq - 1) / ch.mFreq;
+		const uint64 remaining = ch.mPhase < phaseLimit ? phaseLimit - ch.mPhase : 0;
+		const uint64 samplesToIrq = remaining ? remaining / frequency + (remaining % frequency != 0) : 1;
 
-		deadline = mpScheduler->GetTick64() + samplesToIrq * mChannelCount;
+		// Phase belongs to the last sample boundary, which can precede now.
+		deadline = mLastUpdate + samplesToIrq * mChannelCount;
 	}
 
 	// if the channel IRQ has already fired, do not clear it even if parameters have
@@ -986,9 +1069,12 @@ bool ATSoundBoardEmulator::UpdateChannelIrqDeadline(const Channel& ch, uint32 id
 		if (mChannelIrqDeadlines[idx] == deadline)
 			return false;
 	} else {
-		if (mChannelIrqDeadlines[idx] <= deadline)
+		if (mChannelIrqDeadlines[idx] <= mpScheduler->GetTick64())
 			return false;
 	}
+
+	if (mChannelIrqDeadlines[idx] == deadline)
+		return false;
 
 	mChannelIrqDeadlines[idx] = deadline;
 	return true;
@@ -1000,14 +1086,19 @@ void ATSoundBoardEmulator::UpdateIrqAndDeadline() {
 }
 
 void ATSoundBoardEmulator::UpdateIrq() {
+	if (!mpScheduler || !mpIrqController)
+		return;
+
 	if ((mMainControl & 0x40) && mGlobalIrqDeadline != ~UINT64_C(0)) {
 		const uint64 t = mpScheduler->GetTick64();
 
 		if (t < mGlobalIrqDeadline) {
+			NegateIrq();
 			mpScheduler->SetEvent((uint32)std::min<uint64>(mGlobalIrqDeadline - t, 1000000), this, 1, mpChannelIrq);
 			return;
 		}
 
+		mpScheduler->UnsetEvent(mpChannelIrq);
 		AssertIrq();
 		return;
 	}
@@ -1042,7 +1133,11 @@ void ATSoundBoardEmulator::UpdateControlLayer() {
 		mpMemLayerControl = NULL;
 	}
 
+	if (!mpMemory)
+		return;
+
 	uint32 membase = mMemBaseOverride >= 0 && mCoreVersion != CoreVersion::Version20 ? mMemBaseOverride : mMemBase;
+	mEffectiveMemBase = membase;
 
 	ATMemoryHandlerTable handlers = {};
 	handlers.mpThis = this;
@@ -1076,6 +1171,10 @@ void ATSoundBoardEmulator::UpdateControlLayer() {
 		case 0xD600:
 			mpMemLayerControl = mpMemMan->CreateLayer(kATMemoryPri_HardwareOverlay, handlers, 0xD6, 0x01);
 			break;
+
+		case 0xD700:
+			mpMemLayerControl = mpMemMan->CreateLayer(kATMemoryPri_HardwareOverlay, handlers, 0xD7, 0x01);
+			break;
 	}
 
 	if (mCoreVersion == CoreVersion::Version20)
@@ -1091,7 +1190,7 @@ void ATSoundBoardEmulator::UpdateControlLayer() {
 
 void ATSoundBoardEmulator::ApplyCoreLimitations() {
 	if (mCoreVersion != CoreVersion::Version20) {
-		std::fill(&mChannels[8], &mChannels[32], Channel{});
+		std::fill(mChannels + 8, mChannels + 32, Channel{});
 
 		for(Channel& ch : mChannels) {
 			ch.mControl &= 0x01;
@@ -1099,12 +1198,16 @@ void ATSoundBoardEmulator::ApplyCoreLimitations() {
 		}
 
 		mChannelCount = 8;
+		mCurChanIndex &= 7;
+		mpCurChan = &mChannels[mCurChanIndex];
 
 		if (mpMemory)
 			memcpy(mpMemory + 0x80000, mpMemory, 0x80000);
 
 		for(uint64& deadline : mChannelIrqDeadlines)
 			deadline = ~UINT64_C(0);
+
+		mGlobalIrqDeadline = ~UINT64_C(0);
 	} else {
 		if (mpMemory)
 			memcpy(mpMemory + 0x200000, mpMemory, 0x200000);
@@ -1115,7 +1218,7 @@ void ATSoundBoardEmulator::ApplyCoreLimitations() {
 }
 
 sint32 ATSoundBoardEmulator::HandleDebugReadControlV1(uint32 addr) const {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return -1;
 
@@ -1123,7 +1226,7 @@ sint32 ATSoundBoardEmulator::HandleDebugReadControlV1(uint32 addr) const {
 }
 
 sint32 ATSoundBoardEmulator::HandleReadControlV1(uint32 addr) {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return -1;
 
@@ -1131,7 +1234,7 @@ sint32 ATSoundBoardEmulator::HandleReadControlV1(uint32 addr) {
 }
 
 bool ATSoundBoardEmulator::HandleWriteControlV1(uint32 addr, uint8 value) {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return false;
 
@@ -1140,7 +1243,7 @@ bool ATSoundBoardEmulator::HandleWriteControlV1(uint32 addr, uint8 value) {
 }
 
 sint32 ATSoundBoardEmulator::HandleDebugReadControlV2(uint32 addr) const {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return -1;
 
@@ -1148,7 +1251,7 @@ sint32 ATSoundBoardEmulator::HandleDebugReadControlV2(uint32 addr) const {
 }
 
 sint32 ATSoundBoardEmulator::HandleReadControlV2(uint32 addr) {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return -1;
 
@@ -1156,7 +1259,7 @@ sint32 ATSoundBoardEmulator::HandleReadControlV2(uint32 addr) {
 }
 
 bool ATSoundBoardEmulator::HandleWriteControlV2(uint32 addr, uint8 value) {
-	const uint32 addrOffset = addr - mMemBase;
+	const uint32 addrOffset = addr - mEffectiveMemBase;
 	if (addrOffset >= mMemRange)
 		return false;
 

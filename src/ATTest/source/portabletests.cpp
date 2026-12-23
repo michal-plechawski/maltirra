@@ -585,6 +585,63 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardClockRebind(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardClockRequired(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioRAMWrap(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQPartialSample(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIdentity(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardMappings(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardDisabledMapping(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardU1MBMapping(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardV2U1MB(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardSRAM(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardWarmColdReset(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardRegistersV2(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardChannelCount(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardVersionRAM(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardMultiplier(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAccumulatorWrap(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardSignedDivision(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardUnsignedDivision(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardLegacyMultiplierAbsent(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioRebind(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardMemoryRebind(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardServicesIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioBoundary(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioPan(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioWaveform(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioRenderedSteps(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioSegmented(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioSigned(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioMutedPhase(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioRepeat(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioOffset(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioOneShot(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioOneSample(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioChannelRates(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioLiveCount(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioSum(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardAudioWrap(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQBoundary(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQAcknowledge(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQSticky(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQChannelRates(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQDoubleLength(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQOffset(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQRetime(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQInactive(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQReset(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQCoreChange(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQOwnership(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQLongDeadline(ATPortableTestContext& context);
+bool ATTestAltirraSoundBoardIRQCPU(ATPortableTestContext& context);
 bool ATTestAltirraRS232Interfaces(ATPortableTestContext& context);
 bool ATTestAltirraRS232FactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraRS232Firmware(ATPortableTestContext& context);
@@ -2458,6 +2515,63 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_SoundBoardInterfaces", ATTestAltirraSoundBoardInterfaces },
+		{ "Altirra_SoundBoardClockRebind", ATTestAltirraSoundBoardClockRebind },
+		{ "Altirra_SoundBoardClockRequired", ATTestAltirraSoundBoardClockRequired },
+		{ "Altirra_SoundBoardAudioRAMWrap", ATTestAltirraSoundBoardAudioRAMWrap },
+		{ "Altirra_SoundBoardIRQPartialSample", ATTestAltirraSoundBoardIRQPartialSample },
+		{ "Altirra_SoundBoardFactorySettings", ATTestAltirraSoundBoardFactorySettings },
+		{ "Altirra_SoundBoardIdentity", ATTestAltirraSoundBoardIdentity },
+		{ "Altirra_SoundBoardMappings", ATTestAltirraSoundBoardMappings },
+		{ "Altirra_SoundBoardDisabledMapping", ATTestAltirraSoundBoardDisabledMapping },
+		{ "Altirra_SoundBoardU1MBMapping", ATTestAltirraSoundBoardU1MBMapping },
+		{ "Altirra_SoundBoardV2U1MB", ATTestAltirraSoundBoardV2U1MB },
+		{ "Altirra_SoundBoardSRAM", ATTestAltirraSoundBoardSRAM },
+		{ "Altirra_SoundBoardWarmColdReset", ATTestAltirraSoundBoardWarmColdReset },
+		{ "Altirra_SoundBoardRegistersV2", ATTestAltirraSoundBoardRegistersV2 },
+		{ "Altirra_SoundBoardChannelCount", ATTestAltirraSoundBoardChannelCount },
+		{ "Altirra_SoundBoardVersionRAM", ATTestAltirraSoundBoardVersionRAM },
+		{ "Altirra_SoundBoardMultiplier", ATTestAltirraSoundBoardMultiplier },
+		{ "Altirra_SoundBoardAccumulatorWrap", ATTestAltirraSoundBoardAccumulatorWrap },
+		{ "Altirra_SoundBoardSignedDivision", ATTestAltirraSoundBoardSignedDivision },
+		{ "Altirra_SoundBoardUnsignedDivision", ATTestAltirraSoundBoardUnsignedDivision },
+		{ "Altirra_SoundBoardLegacyMultiplierAbsent", ATTestAltirraSoundBoardLegacyMultiplierAbsent },
+		{ "Altirra_SoundBoardInitIdempotent", ATTestAltirraSoundBoardInitIdempotent },
+		{ "Altirra_SoundBoardUninitialized", ATTestAltirraSoundBoardUninitialized },
+		{ "Altirra_SoundBoardMissingServices", ATTestAltirraSoundBoardMissingServices },
+		{ "Altirra_SoundBoardAudioRebind", ATTestAltirraSoundBoardAudioRebind },
+		{ "Altirra_SoundBoardMemoryRebind", ATTestAltirraSoundBoardMemoryRebind },
+		{ "Altirra_SoundBoardServicesIdempotent", ATTestAltirraSoundBoardServicesIdempotent },
+		{ "Altirra_SoundBoardReinitialize", ATTestAltirraSoundBoardReinitialize },
+		{ "Altirra_SoundBoardDirectDestruction", ATTestAltirraSoundBoardDirectDestruction },
+		{ "Altirra_SoundBoardAudioBoundary", ATTestAltirraSoundBoardAudioBoundary },
+		{ "Altirra_SoundBoardAudioPan", ATTestAltirraSoundBoardAudioPan },
+		{ "Altirra_SoundBoardAudioWaveform", ATTestAltirraSoundBoardAudioWaveform },
+		{ "Altirra_SoundBoardAudioRenderedSteps", ATTestAltirraSoundBoardAudioRenderedSteps },
+		{ "Altirra_SoundBoardAudioSegmented", ATTestAltirraSoundBoardAudioSegmented },
+		{ "Altirra_SoundBoardAudioSigned", ATTestAltirraSoundBoardAudioSigned },
+		{ "Altirra_SoundBoardAudioMutedPhase", ATTestAltirraSoundBoardAudioMutedPhase },
+		{ "Altirra_SoundBoardAudioRepeat", ATTestAltirraSoundBoardAudioRepeat },
+		{ "Altirra_SoundBoardAudioOffset", ATTestAltirraSoundBoardAudioOffset },
+		{ "Altirra_SoundBoardAudioOneShot", ATTestAltirraSoundBoardAudioOneShot },
+		{ "Altirra_SoundBoardAudioOneSample", ATTestAltirraSoundBoardAudioOneSample },
+		{ "Altirra_SoundBoardAudioChannelRates", ATTestAltirraSoundBoardAudioChannelRates },
+		{ "Altirra_SoundBoardAudioLiveCount", ATTestAltirraSoundBoardAudioLiveCount },
+		{ "Altirra_SoundBoardAudioSum", ATTestAltirraSoundBoardAudioSum },
+		{ "Altirra_SoundBoardAudioWrap", ATTestAltirraSoundBoardAudioWrap },
+		{ "Altirra_SoundBoardIRQBoundary", ATTestAltirraSoundBoardIRQBoundary },
+		{ "Altirra_SoundBoardIRQAcknowledge", ATTestAltirraSoundBoardIRQAcknowledge },
+		{ "Altirra_SoundBoardIRQSticky", ATTestAltirraSoundBoardIRQSticky },
+		{ "Altirra_SoundBoardIRQChannelRates", ATTestAltirraSoundBoardIRQChannelRates },
+		{ "Altirra_SoundBoardIRQDoubleLength", ATTestAltirraSoundBoardIRQDoubleLength },
+		{ "Altirra_SoundBoardIRQOffset", ATTestAltirraSoundBoardIRQOffset },
+		{ "Altirra_SoundBoardIRQRetime", ATTestAltirraSoundBoardIRQRetime },
+		{ "Altirra_SoundBoardIRQInactive", ATTestAltirraSoundBoardIRQInactive },
+		{ "Altirra_SoundBoardIRQReset", ATTestAltirraSoundBoardIRQReset },
+		{ "Altirra_SoundBoardIRQCoreChange", ATTestAltirraSoundBoardIRQCoreChange },
+		{ "Altirra_SoundBoardIRQOwnership", ATTestAltirraSoundBoardIRQOwnership },
+		{ "Altirra_SoundBoardIRQLongDeadline", ATTestAltirraSoundBoardIRQLongDeadline },
+		{ "Altirra_SoundBoardIRQCPU", ATTestAltirraSoundBoardIRQCPU },
 		{ "Altirra_RS232Interfaces", ATTestAltirraRS232Interfaces },
 		{ "Altirra_RS232FactorySettings", ATTestAltirraRS232FactorySettings },
 		{ "Altirra_RS232Firmware", ATTestAltirraRS232Firmware },

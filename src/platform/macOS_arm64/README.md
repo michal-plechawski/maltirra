@@ -2086,3 +2086,38 @@ native and sanitizer runs include the MPP-1000E diagnostics above. The next
 device is SoundBoard, whose memory, audio and clock dependencies are shared.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete SoundBoard implementation (`soundboard.cpp`/`soundboard.h`) is
+shared, retaining the 1.1, 1.2 and 2.0 Preview cores, their original sample DMA,
+RAM sizes, channel controls, multiplier and audio-edge output. Windows and macOS
+compile the same production source.
+
+Fifty-seven portable groups use the production CPU, mapped memory, scheduler,
+IRQ controller, audio edge renderer and device manager. They cover all three
+versions, every supported base address, U1MB overrides, SRAM wrapping/mirroring,
+debug reads, reset/restart and host-service rebinding. Audio contracts check
+literal edge times/deltas and rendered deltas, signed samples, offset and repeat
+lengths, panning/scaling, channel summing, muted phase, one-shot completion,
+all channel-rate thresholds, segmented rendering and the 32-bit clock wrap.
+IRQ contracts cover acknowledgement, sticky flags, parameter changes between
+sample boundaries, inactive channels, 64-bit deadlines beyond 2^32 cycles,
+shared-line ownership and an actual 6502 interrupt handler.
+
+The factory applies settings. Initialization validates services and is idempotent;
+shutdown detaches registrations and timers while preserving configuration for
+restart. Moving a clock rebases pending edges and IRQ deadlines. The $D700 base
+is mapped and U1MB overrides use their effective base in register decoding.
+Version changes clamp channel selection and cancel obsolete IRQs. V1 sampling
+accepts a six-cycle interval, muted V1 channels retain the phase's fixed-point
+format, and one-shot DMA emits its final fetched sample. V2 IRQ deadlines follow
+enabled gates, sample boundaries, doubled lengths and channel-rate multipliers.
+Pending deadlines can move in either direction without clearing a fired IRQ.
+The multiplier uses defined unsigned accumulator wrapping and signed fixed-point
+division without left-shifting negative integers; the original overflow triggers
+UBSan in the dedicated accumulator contract.
+
+All 1925 native groups pass. All 142 selected SoundBoard, IRQ, audio-edge, Covox,
+SlightSID, audio-monitor and U1MB groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported data races. All 802 translation units
+are instrumented in each sanitizer build. Full simulator assembly, Atari/BASIC
+boot, additional devices and the complete native application UI remain unfinished.

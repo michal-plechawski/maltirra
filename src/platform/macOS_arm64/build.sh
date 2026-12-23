@@ -248,6 +248,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
+	src/ATTest/source/TestAltirra_SoundBoardPortable.cpp
+	src/ATTest/source/TestAltirra_SoundBoardAudioPortable.cpp
+	src/ATTest/source/TestAltirra_SoundBoardIRQPortable.cpp
 	src/ATTest/source/TestAltirra_RS232Portable.cpp
 	src/ATTest/source/TestAltirra_RS232NetworkPortable.cpp
 	src/ATTest/source/TestAltirra_RS232SIOPortable.cpp
@@ -705,6 +708,7 @@ portable_test_sources=(
 	src/Altirra/source/mpp1000e.cpp
 	src/Altirra/source/sx212.cpp
 	src/Altirra/source/rs232.cpp
+	src/Altirra/source/soundboard.cpp
 	src/platform/macOS_arm64/Altirra/source/modemtcp_macos.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp

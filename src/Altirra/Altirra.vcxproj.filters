@@ -352,7 +352,7 @@
     <ClCompile Include="source\slightsid.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\soundboard.cpp">
+    <ClCompile Include="source\soundboard.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\textdom.cpp">
@@ -1425,7 +1425,7 @@
     <ClInclude Include="h\slightsid.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\soundboard.h">
+    <ClInclude Include="h\soundboard.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\textdom.h">
