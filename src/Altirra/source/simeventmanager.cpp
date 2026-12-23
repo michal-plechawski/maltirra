@@ -158,6 +158,13 @@ void ATSimulatorEventManager::NotifyEvent(ATSimulatorEvent ev) {
 		return;
 
 	Iterator it = { mpIteratorList, 0, mCallbacks.size(), mEventCallbackLists[ev - 1] };
+	// Restore the active iterator chain even if a machine callback throws.
+	// Otherwise later removals would follow a pointer into this stack frame.
+	struct IteratorScope {
+		Iterator *&mpHead;
+		Iterator *mpPrevious;
+		~IteratorScope() { mpHead = mpPrevious; }
+	} scope {mpIteratorList, mpIteratorList};
 	mpIteratorList = &it;
 
 	while(it.mGlobalIdx < it.mGlobalSize) {
@@ -178,5 +185,4 @@ void ATSimulatorEventManager::NotifyEvent(ATSimulatorEvent ev) {
 	}
 
 	VDASSERT(mpIteratorList == &it);
-	mpIteratorList = it.mpNext;
 }

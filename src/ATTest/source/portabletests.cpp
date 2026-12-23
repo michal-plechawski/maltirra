@@ -585,6 +585,46 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveRetention(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveRewindFarHistory(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveViewLifetime(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveShutdownPending(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveEarlierSubscriberShutdown(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveCaptureFailure(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveApplyFailure(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveInvalidSnapshot(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveNMIException(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveCaptureReentry(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveCancelCapture(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveResetDuringCapture(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveCancelApply(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveApplyReentry(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveReleaseDuringCapture(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveReleaseDuringApply(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveRewindQueryCancellation(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveCadenceQueryCancellation(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveQueryOwnerLifetime(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveDefaultClock(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveEventException(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveDefaults(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveConnections(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveNTSC(ATPortableTestContext& context);
+bool ATTestAltirraAutoSavePAL(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveWallClock(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveMetadata(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveImagePAR(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveDiskTransfer(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveNMI(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveWrongNMI(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveDisablePending(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveResetPending(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveRestoreCPUAndRAM(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveRewindThreshold(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveBranchAndStaleView(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveDisableClears(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveResetHistory(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveAppendViews(ATPortableTestContext& context);
+bool ATTestAltirraAutoSaveSeparateMachines(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogPlain(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogFormatted(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogTags(ATPortableTestContext& context);
@@ -2774,6 +2814,46 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_AutoSaveRetention", ATTestAltirraAutoSaveRetention },
+		{ "Altirra_AutoSaveRewindFarHistory", ATTestAltirraAutoSaveRewindFarHistory },
+		{ "Altirra_AutoSaveViewLifetime", ATTestAltirraAutoSaveViewLifetime },
+		{ "Altirra_AutoSaveShutdownPending", ATTestAltirraAutoSaveShutdownPending },
+		{ "Altirra_AutoSaveEarlierSubscriberShutdown", ATTestAltirraAutoSaveEarlierSubscriberShutdown },
+		{ "Altirra_AutoSaveCaptureFailure", ATTestAltirraAutoSaveCaptureFailure },
+		{ "Altirra_AutoSaveApplyFailure", ATTestAltirraAutoSaveApplyFailure },
+		{ "Altirra_AutoSaveInvalidSnapshot", ATTestAltirraAutoSaveInvalidSnapshot },
+		{ "Altirra_AutoSaveNMIException", ATTestAltirraAutoSaveNMIException },
+		{ "Altirra_AutoSaveCaptureReentry", ATTestAltirraAutoSaveCaptureReentry },
+		{ "Altirra_AutoSaveCancelCapture", ATTestAltirraAutoSaveCancelCapture },
+		{ "Altirra_AutoSaveResetDuringCapture", ATTestAltirraAutoSaveResetDuringCapture },
+		{ "Altirra_AutoSaveCancelApply", ATTestAltirraAutoSaveCancelApply },
+		{ "Altirra_AutoSaveApplyReentry", ATTestAltirraAutoSaveApplyReentry },
+		{ "Altirra_AutoSaveReleaseDuringCapture", ATTestAltirraAutoSaveReleaseDuringCapture },
+		{ "Altirra_AutoSaveReleaseDuringApply", ATTestAltirraAutoSaveReleaseDuringApply },
+		{ "Altirra_AutoSaveRewindQueryCancellation", ATTestAltirraAutoSaveRewindQueryCancellation },
+		{ "Altirra_AutoSaveCadenceQueryCancellation", ATTestAltirraAutoSaveCadenceQueryCancellation },
+		{ "Altirra_AutoSaveQueryOwnerLifetime", ATTestAltirraAutoSaveQueryOwnerLifetime },
+		{ "Altirra_AutoSaveDefaultClock", ATTestAltirraAutoSaveDefaultClock },
+		{ "Altirra_AutoSaveEventException", ATTestAltirraAutoSaveEventException },
+		{ "Altirra_AutoSaveDefaults", ATTestAltirraAutoSaveDefaults },
+		{ "Altirra_AutoSaveConnections", ATTestAltirraAutoSaveConnections },
+		{ "Altirra_AutoSaveNTSC", ATTestAltirraAutoSaveNTSC },
+		{ "Altirra_AutoSavePAL", ATTestAltirraAutoSavePAL },
+		{ "Altirra_AutoSaveWallClock", ATTestAltirraAutoSaveWallClock },
+		{ "Altirra_AutoSaveMetadata", ATTestAltirraAutoSaveMetadata },
+		{ "Altirra_AutoSaveImagePAR", ATTestAltirraAutoSaveImagePAR },
+		{ "Altirra_AutoSaveDiskTransfer", ATTestAltirraAutoSaveDiskTransfer },
+		{ "Altirra_AutoSaveNMI", ATTestAltirraAutoSaveNMI },
+		{ "Altirra_AutoSaveWrongNMI", ATTestAltirraAutoSaveWrongNMI },
+		{ "Altirra_AutoSaveDisablePending", ATTestAltirraAutoSaveDisablePending },
+		{ "Altirra_AutoSaveResetPending", ATTestAltirraAutoSaveResetPending },
+		{ "Altirra_AutoSaveRestoreCPUAndRAM", ATTestAltirraAutoSaveRestoreCPUAndRAM },
+		{ "Altirra_AutoSaveRewindThreshold", ATTestAltirraAutoSaveRewindThreshold },
+		{ "Altirra_AutoSaveBranchAndStaleView", ATTestAltirraAutoSaveBranchAndStaleView },
+		{ "Altirra_AutoSaveDisableClears", ATTestAltirraAutoSaveDisableClears },
+		{ "Altirra_AutoSaveResetHistory", ATTestAltirraAutoSaveResetHistory },
+		{ "Altirra_AutoSaveAppendViews", ATTestAltirraAutoSaveAppendViews },
+		{ "Altirra_AutoSaveSeparateMachines", ATTestAltirraAutoSaveSeparateMachines },
 		{ "Altirra_DebuggerLogPlain", ATTestAltirraDebuggerLogPlain },
 		{ "Altirra_DebuggerLogFormatted", ATTestAltirraDebuggerLogFormatted },
 		{ "Altirra_DebuggerLogTags", ATTestAltirraDebuggerLogTags },

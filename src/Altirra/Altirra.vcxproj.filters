@@ -1090,7 +1090,10 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevprinter.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\autosavemanager.cpp">
+    <ClCompile Include="source\autosavemanager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\autosavemanageradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uisavestate.cpp">
@@ -1869,7 +1872,7 @@
     <ClInclude Include="h\printer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\autosavemanager.h">
+    <ClInclude Include="h\autosavemanager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uisavestate.h">

@@ -17,14 +17,37 @@
 #ifndef f_AT_AUTOSAVEMANAGER_H
 #define f_AT_AUTOSAVEMANAGER_H
 
-#include <deque>
 #include <vd2/system/date.h>
+#include <vd2/system/function.h>
+#include <vd2/system/vdstl.h>
+#include <vd2/system/vectors.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/unknown.h>
 #include <at/atcore/serializable.h>
-#include "cpu.h"
 
 class ATSimulator;
+class ATCPUEmulator;
+class ATAnticEmulator;
+class ATSimulatorEventManager;
+struct VDPixmap;
+
+// Used on the machine thread. CPU, ANTIC, events and bound services must outlive
+// the manager. Retained views keep their data after shutdown; applying a view
+// after its manager has shut down has no effect.
+struct ATAutoSaveConnections {
+	ATCPUEmulator& mCPU;
+	ATAnticEmulator& mAntic;
+	ATSimulatorEventManager& mEvents;
+	vdfunction<bool()> mpIsVideo50Hz;
+	vdfunction<bool()> mpIsInDiskTransfer;
+	vdfunction<void(IATSerializable **, IATSerializable **)> mpCreateSnapshot;
+	vdfunction<void(const IATSerializable&)> mpApplySnapshot;
+	vdfunction<double()> mpRealSecondsSinceColdReset;
+	vdfunction<double()> mpSimulatedSecondsSinceColdReset;
+	vdfunction<uint32()> mpGetColdStartId;
+	// Optional wall clock override, primarily for deterministic host tests.
+	vdfunction<VDDate()> mpGetCurrentDate;
+};
 
 class IATAutoSaveView : public IVDRefUnknown {
 public:
@@ -52,5 +75,6 @@ public:
 };
 
 vdrefptr<IATAutoSaveManager> ATCreateAutoSaveManager(ATSimulator& parent);
+vdrefptr<IATAutoSaveManager> ATCreateAutoSaveManager(ATAutoSaveConnections connections);
 
 #endif

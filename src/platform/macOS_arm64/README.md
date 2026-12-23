@@ -2363,3 +2363,30 @@ groups pass ASan/UBSan and a separate ThreadSanitizer build without reported
 errors or data races; all 824 translation units are instrumented in each build.
 Complete simulator assembly, Atari/BASIC boot, additional devices and the
 complete native application UI remain unfinished.
+
+The full rewind manager (`Altirra/source/autosavemanager.cpp` and
+`Altirra/h/autosavemanager.h`) is shared. The Windows adapter binds it to the
+actual simulator's CPU, ANTIC, event manager, snapshots, timing and disk-transfer
+status. Native hosts provide the same machine services; the optional wall-clock
+override defaults to the existing native date service. No simulator substitute
+or no-op snapshot implementation is introduced.
+
+Forty portable groups exercise the original NTSC/PAL cadence, wall-clock and
+frame gates, VBI/NMI capture boundary, disk-transfer exclusion, near/far retention
+goldens, rapid rewind, branch truncation, metadata and thumbnails. They capture
+and restore production CPU, ANTIC/GTIA and memory state in a component fixture;
+this does not establish a full Atari/BASIC boot. Reset now cancels pending NMI
+captures. A failed capture or restore preserves rewind history, and disabling,
+resetting or reentering through host callbacks cannot append stale captures or
+resurrect cleared history. Views retain their snapshot/thumbnail data after the
+manager shuts down; applying such a view has no effect. Operations and services
+remain confined to the machine thread. The event dispatcher now restores its
+iterator chain when callbacks throw, including nested notifications.
+
+All 2224 native groups pass. One earlier full run failed to establish a local
+SX212 TCP connection; ten isolated executions and the subsequent full run pass.
+That intermittent connection failure is not claimed to be fixed here. All 56
+selected rewind, CPU, ANTIC/GTIA, event and serialization groups pass ASan/UBSan
+and a separate ThreadSanitizer build, with all 827 translation units instrumented
+in each build. Complete simulator assembly, Atari/BASIC boot, additional devices
+and the complete native application UI remain unfinished.
