@@ -249,6 +249,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
+	src/ATTest/source/TestAltirra_DebuggerLogPortable.cpp
+	src/ATTest/source/TestAltirra_DebuggerLogMachinePortable.cpp
 	src/ATTest/source/TestAltirra_DebugTargetPortable.cpp
 	src/ATTest/source/TestAltirra_DebugTargetHistoryPortable.cpp
 	src/ATTest/source/TestAltirra_MemoryManagerBanksPortable.cpp
@@ -631,6 +633,7 @@ portable_test_sources=(
 	src/Altirra/source/cpuheatmapadapter.cpp
 	src/Altirra/source/cpu.cpp
 	src/Altirra/source/debugtarget.cpp
+	src/Altirra/source/debuggerlog.cpp
 	src/Altirra/source/cpu6502.cpp
 	src/Altirra/source/cpu6502ill.cpp
 	src/Altirra/source/cpu65c02.cpp

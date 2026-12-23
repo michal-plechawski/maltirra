@@ -1,8 +1,10 @@
 #import <AppKit/AppKit.h>
 #include <console_macos.h>
+#include <debuggerlog.h>
 #include <at/attest/portabletest.h>
 #include <utility>
 #include <string>
+#include <vector>
 
 namespace {
 	struct ConsoleScope {
@@ -61,6 +63,38 @@ bool ATTestAltirraConsoleMac(ATPortableTestContext& context) {
 		ATConsoleWrite("reopened");
 		text = reinterpret_cast<NSTextView *>(ATConsoleGetTextViewHandleMac());
 		AT_PORTABLE_TEST_ASSERT(context, [[text string] isEqualToString:@"reopened"]);
+	}
+	return true;
+}
+
+bool ATTestAltirraDebuggerLogMac(ATPortableTestContext& context) {
+	@autoreleasepool {
+		ConsoleScope scope;
+		static ATLogChannel channel(false,false,"NATIVELOG","Native debugger log output");
+		struct LoggingScope { ~LoggingScope() { ATShutdownDebuggerLogging(); } } logging;
+		channel.SetEnabled(true); channel.SetTagFlags(15);
+		std::vector<std::string> secondary;
+		ATInitDebuggerLogging([&](const char *s) { secondary.emplace_back(s); },
+			[](uint32 flags,ATDebuggerLogContext& out) {
+				out.mFrame=12; out.mVPos=34; out.mHPos=56; out.mRawTick=0x89ABCDEF; out.mSimulatedSeconds=123.25;
+				return flags;
+			});
+		channel<<="no window";
+		AT_PORTABLE_TEST_ASSERT(context,!ATConsoleGetWindowHandleMac() && secondary.size()==1);
+		AT_PORTABLE_TEST_ASSERT(context,ATConsoleCreateMac());
+		channel("value=%d %s\n",37,"\xCE\xA9\xF0\x9F\x8E\xAE");
+		NSTextView *text=reinterpret_cast<NSTextView *>(ATConsoleGetTextViewHandleMac());
+		AT_PORTABLE_TEST_ASSERT(context,[[text string] isEqualToString:@"( 12: 34, 56) (---:--.---) (23.250000) 89ABCDEF | NATIVELOG: value=37 Ω🎮\n"] && secondary.size()==2);
+		id observer=[[NSNotificationCenter defaultCenter] addObserverForName:NSTextStorageDidProcessEditingNotification
+			object:[text textStorage] queue:nil usingBlock:^(NSNotification *) { ATShutdownDebuggerLogging(); ATCloseConsole(); }];
+		channel<<="close during logging";
+		[[NSNotificationCenter defaultCenter] removeObserver:observer];
+		AT_PORTABLE_TEST_ASSERT(context,!ATIsDebugConsoleActive() && secondary.size()==2);
+		AT_PORTABLE_TEST_ASSERT(context,ATConsoleCreateMac());
+		ATInitDebuggerLogging({}); channel<<="reopened";
+		text=reinterpret_cast<NSTextView *>(ATConsoleGetTextViewHandleMac());
+		AT_PORTABLE_TEST_ASSERT(context,[[text string] isEqualToString:@"NATIVELOG: reopened"]);
+		channel.SetEnabled(false); channel.SetTagFlags(0);
 	}
 	return true;
 }

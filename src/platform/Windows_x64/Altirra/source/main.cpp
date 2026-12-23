@@ -5012,7 +5012,9 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 
 					ATStartupLog(msg2.trim_end("\r\n"));
 				})
-			: nullptr
+			: nullptr,
+		ATCreateDebuggerLogContextProvider(g_sim.GetAntic(), g_sim.GetCassette(), *g_sim.GetScheduler(),
+			[] { return g_sim.SimulatedSecondsSinceColdReset(); })
 	);
 
 #ifdef ATNRELEASE
@@ -5241,6 +5243,7 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 	ATStartupLog("Shutting down simulator");
 	ATUISetDispatcher(nullptr);
 	ATUIUnlinkMainWindowFromSimulator();
+	ATShutdownDebuggerLogging();
 	g_sim.Shutdown();
 
 	ATStartupLog("Shutting down native UI");

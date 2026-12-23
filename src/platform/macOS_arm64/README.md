@@ -2330,3 +2330,36 @@ ThreadSanitizer build without reported errors or data races; all 821 translation
 units are instrumented in each build. The preceding preference-store commit
 passes both Windows and macOS CI. Complete simulator assembly, Atari/BASIC boot,
 additional devices and the complete native application UI remain unfinished.
+
+The full debugger logging bridge (`Altirra/source/debuggerlog.cpp` and
+`Altirra/h/debuggerlog.h`) is shared. Its context provider binds the real ANTIC,
+cassette and scheduler, plus the machine's elapsed-time accessor. Windows uses
+the same provider with its simulator. Queries are limited to requested tags;
+only available observations are formatted.
+All original beam, cassette, elapsed-seconds and raw-tick formats and tag order
+are retained, including the empty-tape marker and elapsed time modulo 100 seconds.
+Both literal and printf-style messages go through the shared console and the
+optional secondary logger, including the existing Windows startup-log hook.
+
+Each message owns its buffer and retains its callback bindings during delivery.
+Nested console, context-provider and secondary-logger calls cannot overwrite
+an outer message. Rebinding or shutdown cancels the previous binding's pending
+delivery. Shutdown releases the machine connections and installs inert core
+callbacks; Windows detaches logging before shutting down its simulator.
+Configuration and delivery use the application thread, as required by the
+console and machine services. Bound machine services must outlive the provider.
+
+Twenty-one portable groups check all sixteen tag combinations, literal format
+goldens, 32-bit wrap, minute/modulo boundaries, missing observations, disabled
+channels, long formatted messages, UTF-8 and actual log-file CRLF bytes.
+Reentry, rebinding, captured-callback lifetimes and shutdown/restart are checked
+through the real core logging API. Machine tests use actual ANTIC scanlines,
+loaded/seeking/unloaded tape images and scheduler ticks. A further native AppKit
+group checks the full logging path into NSTextView, Unicode text, output without
+opening a window, closure during text-storage notification and reopening.
+
+All 2184 native groups pass. All 37 selected logging, console, cassette and ANTIC
+groups pass ASan/UBSan and a separate ThreadSanitizer build without reported
+errors or data races; all 824 translation units are instrumented in each build.
+Complete simulator assembly, Atari/BASIC boot, additional devices and the
+complete native application UI remain unfinished.

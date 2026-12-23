@@ -585,6 +585,27 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogPlain(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogFormatted(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogTags(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogUnsignedTicks(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogTapeTimes(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogElapsedTimes(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogUnavailableContext(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogDisabledAndUnknown(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogLongMessages(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogConsoleReentry(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogSecondaryReentry(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogProviderReentry(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogShutdownDuringConsole(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogRebindDuringConsole(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogRebindDuringProvider(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogShutdownRestart(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogFileOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogLiveBeam(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogLiveTape(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogLiveClock(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogRequestedMetadata(ATPortableTestContext& context);
 bool ATTestAltirraDebugTargetInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraDebugTargetModes(ATPortableTestContext& context);
 bool ATTestAltirraDebugTargetLiveRegisters(ATPortableTestContext& context);
@@ -2121,6 +2142,7 @@ bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogMac(ATPortableTestContext& context);
 bool ATTestNativeUIWindowProxyMac(ATPortableTestContext& context);
 bool ATTestNativeUIWindowEventsMac(ATPortableTestContext& context);
 #endif
@@ -2752,6 +2774,27 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_DebuggerLogPlain", ATTestAltirraDebuggerLogPlain },
+		{ "Altirra_DebuggerLogFormatted", ATTestAltirraDebuggerLogFormatted },
+		{ "Altirra_DebuggerLogTags", ATTestAltirraDebuggerLogTags },
+		{ "Altirra_DebuggerLogUnsignedTicks", ATTestAltirraDebuggerLogUnsignedTicks },
+		{ "Altirra_DebuggerLogTapeTimes", ATTestAltirraDebuggerLogTapeTimes },
+		{ "Altirra_DebuggerLogElapsedTimes", ATTestAltirraDebuggerLogElapsedTimes },
+		{ "Altirra_DebuggerLogUnavailableContext", ATTestAltirraDebuggerLogUnavailableContext },
+		{ "Altirra_DebuggerLogDisabledAndUnknown", ATTestAltirraDebuggerLogDisabledAndUnknown },
+		{ "Altirra_DebuggerLogLongMessages", ATTestAltirraDebuggerLogLongMessages },
+		{ "Altirra_DebuggerLogConsoleReentry", ATTestAltirraDebuggerLogConsoleReentry },
+		{ "Altirra_DebuggerLogSecondaryReentry", ATTestAltirraDebuggerLogSecondaryReentry },
+		{ "Altirra_DebuggerLogProviderReentry", ATTestAltirraDebuggerLogProviderReentry },
+		{ "Altirra_DebuggerLogShutdownDuringConsole", ATTestAltirraDebuggerLogShutdownDuringConsole },
+		{ "Altirra_DebuggerLogRebindDuringConsole", ATTestAltirraDebuggerLogRebindDuringConsole },
+		{ "Altirra_DebuggerLogRebindDuringProvider", ATTestAltirraDebuggerLogRebindDuringProvider },
+		{ "Altirra_DebuggerLogShutdownRestart", ATTestAltirraDebuggerLogShutdownRestart },
+		{ "Altirra_DebuggerLogFileOutput", ATTestAltirraDebuggerLogFileOutput },
+		{ "Altirra_DebuggerLogLiveBeam", ATTestAltirraDebuggerLogLiveBeam },
+		{ "Altirra_DebuggerLogLiveTape", ATTestAltirraDebuggerLogLiveTape },
+		{ "Altirra_DebuggerLogLiveClock", ATTestAltirraDebuggerLogLiveClock },
+		{ "Altirra_DebuggerLogRequestedMetadata", ATTestAltirraDebuggerLogRequestedMetadata },
 		{ "Altirra_DebugTargetInterfaces", ATTestAltirraDebugTargetInterfaces },
 		{ "Altirra_DebugTargetModes", ATTestAltirraDebugTargetModes },
 		{ "Altirra_DebugTargetLiveRegisters", ATTestAltirraDebugTargetLiveRegisters },
@@ -4288,6 +4331,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },
 		{ "Altirra_ConsoleMac", ATTestAltirraConsoleMac },
+		{ "Altirra_DebuggerLogMac", ATTestAltirraDebuggerLogMac },
 		{ "NativeUI_WindowProxyMac", ATTestNativeUIWindowProxyMac },
 		{ "NativeUI_WindowEventsMac", ATTestNativeUIWindowEventsMac },
 #endif

@@ -1035,6 +1035,12 @@
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\modemtcpnativefixture_windows.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DebuggerLogPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_DebuggerLogMachinePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_DebugTargetPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

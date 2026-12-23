@@ -151,7 +151,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggerexp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggerlog.cpp">
+    <ClCompile Include="source\debuggerlog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\decmath.cpp">
@@ -1257,7 +1257,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debuggerexp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\debuggerlog.h">
+    <ClInclude Include="h\debuggerlog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\decmath.h">
