@@ -945,6 +945,10 @@
       <AdditionalIncludeDirectories>$(ProjectDir)source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClInclude Include="source\modemtcpnativefixture.h" />
+    <ClInclude Include="source\v3021portablefixture.h" />
+    <ClCompile Include="source\TestEmulation_V3021Portable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

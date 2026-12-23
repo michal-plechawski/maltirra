@@ -2201,3 +2201,32 @@ All 810 translation units are instrumented in each sanitizer build. The next
 dependency to verify is the shared V3021 clock before the KMK/JZ IDE boards.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The shared V3021 clock (`ATEmulation/source/rtcv3021.cpp`) now has 22 portable
+groups and is linked into the native test runner before the KMK/JZ IDE adapter.
+Its source and public header compile without the Windows precompiled header.
+Construction initializes RAM, shadow RAM and serial state, including the byte
+shift register. A replaceable time provider supplies a complete local `std::tm`
+for deterministic calendar contracts; the default uses a checked, thread-safe
+local calendar conversion on each platform.
+
+Contracts cover every value at every RAM address, literal LSB-first transfers,
+reserved addresses, partial command/data transfers, eight-read synchronization,
+debug peeking, saving during a read, ten-byte NVRAM round trips and shadow
+restoration after clock reads and later user writes. Calendar contracts check
+latched data, changed flags, lock handling, the host default and seventeen fixed
+dates spanning leap years and century/year boundaries.
+
+Weekdays now use Monday=1 through Sunday=7, and the final calendar register holds
+a week number instead of a duplicate day of month. Host ISO week 53 is represented
+by V3021 week 0. The weekday numbering and 00-52 week register range follow
+EM Microelectronic's [V3021 datasheet, table 6 and Clock and Calendar](https://www.rxelectronics.sg/datasheet/6a/v3021so8a.pdf#page=9).
+Clock setting retains Altirra's original host-clock policy: command E enforces its
+lock and clears RAM status; subsequent clock reads use the configured time provider.
+
+All 2051 native groups pass. All 58 selected V3021, DS1305, U1MB RTC and core
+device-service groups pass ASan/UBSan and a separate ThreadSanitizer build without
+reported data races. All 811 translation units are instrumented in each sanitizer
+build. The preceding SIDE/SIDE2 commit also passes Windows and macOS CI.
+The next file is the KMK/JZ IDE board implementation; full simulator assembly,
+Atari/BASIC boot, additional devices and the complete native UI remain unfinished.

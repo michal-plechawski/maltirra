@@ -1172,6 +1172,28 @@ bool ATTestAltirraModemTCPListenConflict(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPLogging(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPLocalhostLookup(ATPortableTestContext& context);
 bool ATTestAltirraModemTCPListenerRestart(ATPortableTestContext& context);
+bool ATTestEmulationV3021Init(ATPortableTestContext& context);
+bool ATTestEmulationV3021Constructor(ATPortableTestContext& context);
+bool ATTestEmulationV3021Storage(ATPortableTestContext& context);
+bool ATTestEmulationV3021AddressAndData(ATPortableTestContext& context);
+bool ATTestEmulationV3021BitOrder(ATPortableTestContext& context);
+bool ATTestEmulationV3021Reserved(ATPortableTestContext& context);
+bool ATTestEmulationV3021DebugRead(ATPortableTestContext& context);
+bool ATTestEmulationV3021PartialAddress(ATPortableTestContext& context);
+bool ATTestEmulationV3021PartialWrite(ATPortableTestContext& context);
+bool ATTestEmulationV3021EightReadSync(ATPortableTestContext& context);
+bool ATTestEmulationV3021DebugPartialAddress(ATPortableTestContext& context);
+bool ATTestEmulationV3021Calendar(ATPortableTestContext& context);
+bool ATTestEmulationV3021CalendarLatch(ATPortableTestContext& context);
+bool ATTestEmulationV3021Weekdays(ATPortableTestContext& context);
+bool ATTestEmulationV3021YearBoundary(ATPortableTestContext& context);
+bool ATTestEmulationV3021ChangedFlags(ATPortableTestContext& context);
+bool ATTestEmulationV3021Shadow(ATPortableTestContext& context);
+bool ATTestEmulationV3021ShadowWrites(ATPortableTestContext& context);
+bool ATTestEmulationV3021TimeSetLock(ATPortableTestContext& context);
+bool ATTestEmulationV3021CommandBoundary(ATPortableTestContext& context);
+bool ATTestEmulationV3021SaveDoesNotAdvance(ATPortableTestContext& context);
+bool ATTestEmulationV3021HostClock(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Init(ATPortableTestContext& context);
 bool ATTestEmulationDS1305Storage(ATPortableTestContext& context);
 bool ATTestEmulationDS1305UserRAM(ATPortableTestContext& context);
@@ -3206,6 +3228,28 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ModemTCPLogging", ATTestAltirraModemTCPLogging },
 		{ "Altirra_ModemTCPLocalhostLookup", ATTestAltirraModemTCPLocalhostLookup },
 		{ "Altirra_ModemTCPListenerRestart", ATTestAltirraModemTCPListenerRestart },
+		{ "Emulation_V3021Init", ATTestEmulationV3021Init },
+		{ "Emulation_V3021Constructor", ATTestEmulationV3021Constructor },
+		{ "Emulation_V3021Storage", ATTestEmulationV3021Storage },
+		{ "Emulation_V3021AddressAndData", ATTestEmulationV3021AddressAndData },
+		{ "Emulation_V3021BitOrder", ATTestEmulationV3021BitOrder },
+		{ "Emulation_V3021Reserved", ATTestEmulationV3021Reserved },
+		{ "Emulation_V3021DebugRead", ATTestEmulationV3021DebugRead },
+		{ "Emulation_V3021PartialAddress", ATTestEmulationV3021PartialAddress },
+		{ "Emulation_V3021PartialWrite", ATTestEmulationV3021PartialWrite },
+		{ "Emulation_V3021EightReadSync", ATTestEmulationV3021EightReadSync },
+		{ "Emulation_V3021DebugPartialAddress", ATTestEmulationV3021DebugPartialAddress },
+		{ "Emulation_V3021Calendar", ATTestEmulationV3021Calendar },
+		{ "Emulation_V3021CalendarLatch", ATTestEmulationV3021CalendarLatch },
+		{ "Emulation_V3021Weekdays", ATTestEmulationV3021Weekdays },
+		{ "Emulation_V3021YearBoundary", ATTestEmulationV3021YearBoundary },
+		{ "Emulation_V3021ChangedFlags", ATTestEmulationV3021ChangedFlags },
+		{ "Emulation_V3021Shadow", ATTestEmulationV3021Shadow },
+		{ "Emulation_V3021ShadowWrites", ATTestEmulationV3021ShadowWrites },
+		{ "Emulation_V3021TimeSetLock", ATTestEmulationV3021TimeSetLock },
+		{ "Emulation_V3021CommandBoundary", ATTestEmulationV3021CommandBoundary },
+		{ "Emulation_V3021SaveDoesNotAdvance", ATTestEmulationV3021SaveDoesNotAdvance },
+		{ "Emulation_V3021HostClock", ATTestEmulationV3021HostClock },
 		{ "Emulation_DS1305Init", ATTestEmulationDS1305Init },
 		{ "Emulation_DS1305Storage", ATTestEmulationDS1305Storage },
 		{ "Emulation_DS1305UserRAM", ATTestEmulationDS1305UserRAM },

@@ -18,6 +18,10 @@
 #ifndef f_AT_RTCV3021_H
 #define f_AT_RTCV3021_H
 
+#include <ctime>
+#include <vd2/system/function.h>
+#include <vd2/system/vdtypes.h>
+
 /// V3021 real-time clock emulator.
 class ATRTCV3021Emulator {
 public:
@@ -28,6 +32,9 @@ public:
 	ATRTCV3021Emulator();
 
 	void Init();
+
+	// An empty provider uses the host's current local calendar.
+	void SetTimeProvider(vdfunction<std::tm()> provider);
 
 	// The V3021 has an annoyance where you must stomp all of NVRAM in order
 	// to read the clock. If you are using the NVRAM to store user data, this
@@ -51,6 +58,8 @@ public:
 protected:
 	void CopyRAMToClock();
 	void CopyClockToRAM();
+
+	vdfunction<std::tm()> mpTimeProvider;
 
 	uint8	mPhase;
 	uint8	mAddress;

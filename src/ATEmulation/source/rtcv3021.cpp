@@ -15,10 +15,11 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
-#include <time.h>
-#include <at/atcore/logging.h>
+#include <cstring>
+#include <ctime>
+#include <utility>
 #include <at/atemulation/rtcv3021.h>
+#include <at/atcore/logging.h>
 
 ATLogChannel g_ATLCV3021(false, false, "V3021", "V3021 real time clock accesses");
 
@@ -26,9 +27,28 @@ namespace {
 	uint8 ToBCD(uint8 v) {
 		return ((v / 10) << 4) + (v % 10);
 	}
+
+	int DaysInYear(int year) {
+		return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) ? 366 : 365;
+	}
+
+	uint8 HostWeekNumber(const std::tm& calendar) {
+		// Use the host ISO week, representing its week 53 as V3021 week 0.
+		// The week-year is the year containing this week's Thursday.
+		const int weekday = (calendar.tm_wday + 6) % 7 + 1;
+		int thursday = calendar.tm_yday + 1 + 4 - weekday;
+		const int year = calendar.tm_year + 1900;
+		if (thursday < 1)
+			thursday += DaysInYear(year - 1);
+		else if (thursday > DaysInYear(year))
+			thursday -= DaysInYear(year);
+		const int week = (thursday - 1) / 7 + 1;
+		return week == 53 ? 0 : (uint8)week;
+	}
 }
 
 ATRTCV3021Emulator::ATRTCV3021Emulator() {
+	Init();
 }
 
 void ATRTCV3021Emulator::Init() {
@@ -36,10 +56,15 @@ void ATRTCV3021Emulator::Init() {
 	memset(mShadow, 0xFF, sizeof mShadow);
 	mPhase = 0;
 	mAddress = 0;
+	mValue = 0;
 }
 
 void ATRTCV3021Emulator::Restore() {
 	memcpy(mRAM, mShadow, 10);
+}
+
+void ATRTCV3021Emulator::SetTimeProvider(vdfunction<std::tm()> provider) {
+	mpTimeProvider = std::move(provider);
 }
 
 void ATRTCV3021Emulator::Load(const NVState& state) {
@@ -140,10 +165,20 @@ void ATRTCV3021Emulator::CopyRAMToClock() {
 
 void ATRTCV3021Emulator::CopyClockToRAM() {
 	// copy clock to RAM
-	time_t t;
-
-	time(&t);
-	const tm *p = localtime(&t);
+	std::tm calendar {};
+	if (mpTimeProvider)
+		calendar = mpTimeProvider();
+	else {
+		const std::time_t t = std::time(nullptr);
+#ifdef _WIN32
+		if (localtime_s(&calendar, &t))
+			return;
+#else
+		if (!localtime_r(&t, &calendar))
+			return;
+#endif
+	}
+	const std::tm *p = &calendar;
 
 	uint8 clock[8];
 	clock[0] = ToBCD(p->tm_sec);
@@ -152,8 +187,8 @@ void ATRTCV3021Emulator::CopyClockToRAM() {
 	clock[3] = ToBCD(p->tm_mday);
 	clock[4] = ToBCD(p->tm_mon + 1);
 	clock[5] = ToBCD(p->tm_year % 100);
-	clock[6] = p->tm_wday;
-	clock[7] = ToBCD(p->tm_mday);
+	clock[6] = (uint8)((p->tm_wday + 6) % 7 + 1);
+	clock[7] = ToBCD(HostWeekNumber(*p));
 
 	mRAM[0] = 0;
 	mRAM[1] = 0;

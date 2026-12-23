@@ -1035,6 +1035,9 @@
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\modemtcpnativefixture_windows.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_V3021Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_DS1305Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
