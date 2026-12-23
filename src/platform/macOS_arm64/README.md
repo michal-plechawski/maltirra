@@ -2390,3 +2390,35 @@ selected rewind, CPU, ANTIC/GTIA, event and serialization groups pass ASan/UBSan
 and a separate ThreadSanitizer build, with all 827 translation units instrumented
 in each build. Complete simulator assembly, Atari/BASIC boot, additional devices
 and the complete native application UI remain unfinished.
+
+Profile storage, inheritance and exchange routing are now shared in
+`Altirra/source/settingsprofiles.cpp`, with the public `settings.h` interface.
+The legacy category tags, registry layout, saved-category fallback, cycle
+fallback to the global profile, stock profiles, input-map-before-input order,
+temporary/bootstrap suppression and profile-switch reset sequence are retained.
+Windows binds its existing machine/UI category exchangers and post-load updates;
+those platform-specific exchangers remain in Windows `settings.cpp`. Native
+machine/presentation bindings for those categories are still needed. Missing
+bindings are rejected when required; NVRAM-only notifications work independently.
+
+The new shared `settingsnvram.cpp` binds the real device manager to per-profile
+NVRAM and the original global `Nonvolatile RAM` location. The Windows simulator
+uses the same function. Thirty-three portable groups check the profile engine,
+callback additions/removals/owner destruction/reentry/exceptions, host detachment,
+and real device-manager/V3021 NVRAM round trips and isolation between profiles.
+Deleting a default profile now persists the replacement default mapping. Saved
+category metadata is committed after successful exchanges; failed payload writes
+are not claimed to be a transaction. Detaching/rebinding the host cancels further
+callbacks and machine/UI calls in the active operation. Services stay confined
+to the machine thread. `devicemanager.h` now includes its own refcount dependency.
+
+Windows logging now attaches the cassette and timing provider after simulator
+initialization, avoiding a reference to an unconstructed cassette during startup.
+One further portable group verifies logging before machine creation, attachment,
+detachment and machine destruction while preserving the startup log sink.
+
+All 2258 native groups pass. All 108 selected profile, NVRAM, device-manager, RTC,
+registry, preference and debugger-log groups pass ASan/UBSan and a separate
+ThreadSanitizer build; all 831 translation units are instrumented in each build.
+Complete simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

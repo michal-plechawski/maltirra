@@ -2,6 +2,17 @@
 #include "debuggerlogportablefixture.h"
 #include "cassetteportablefixture.h"
 using namespace DebuggerLogPortable;
+bool ATTestAltirraDebuggerLogDeferredMachineAttachment(ATPortableTestContext& context) {
+	Fixture f; const vdfunction<void(const char *)> secondary=[&](const char *s) { f.secondary.emplace_back(s); };
+	ATInitDebuggerLogging(secondary); Channel().SetTagFlags(kATLogFlags_TimestampRaw);
+	Channel()<<="before machine"; AT_PORTABLE_TEST_ASSERT(context,f.console.back()=="LOG: before machine");
+	auto machine=std::make_unique<CassettePortableFixture>(); auto& video=machine->mChips.mVideo;
+	ATInitDebuggerLogging(secondary,ATCreateDebuggerLogContextProvider(video.mAntic,*machine->mTape,video.mScheduler,{}));
+	Channel()<<="ready"; const auto expected=VDStringA().sprintf("%08X | LOG: ready",video.mScheduler.GetTick());
+	AT_PORTABLE_TEST_ASSERT(context,f.console.back()==expected.c_str());
+	ATInitDebuggerLogging(secondary); machine.reset(); Channel()<<="after machine";
+	AT_PORTABLE_TEST_ASSERT(context,f.console.back()=="LOG: after machine" && f.secondary==f.console); return true;
+}
 bool ATTestAltirraDebuggerLogLiveBeam(ATPortableTestContext& context) {
 	auto machine=std::make_unique<CassettePortableFixture>(); auto& video=machine->mChips.mVideo; unsigned secondsCalls=0;
 	auto provider=ATCreateDebuggerLogContextProvider(video.mAntic,*machine->mTape,video.mScheduler,[&] { ++secondsCalls; return 123.25; });

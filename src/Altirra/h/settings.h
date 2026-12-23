@@ -71,6 +71,27 @@ enum : uint32 {
 	kATProfileId_Invalid = 0xFFFFFFFF
 };
 
+// Machine-thread bindings. Profile inheritance and registry storage are shared;
+// each platform binds its real category exchangers, post-load UI updates and
+// machine reset. Built-in categories and profile switching reject missing
+// bindings. NVRAM-only callback dispatch can be used without a presentation host.
+struct ATSettingsHostServices {
+	vdfunction<void(bool write, ATSettingsCategory category, VDRegistryKey& key)> mpExchangeCategory;
+	vdfunction<void()> mpAfterLoad;
+	vdfunction<void()> mpColdReset;
+};
+
+// Returns the previous bindings so a host can restore them on detachment.
+// Rebinding cancels remaining callbacks/exchanges in any operation in progress.
+ATSettingsHostServices ATSettingsSetHostServices(ATSettingsHostServices services);
+
+class ATDeviceManager;
+void ATSettingsExchangeDeviceNVRAM(ATDeviceManager& devices, bool write,
+	uint32 profileId, ATSettingsCategory category, VDRegistryKey& profileKey);
+
+VDStringW ATSettingsCategoryMaskToTagString(ATSettingsCategory mask);
+ATSettingsCategory ATSettingsCategoryMaskFromTagString(const wchar_t *tags);
+
 bool ATLoadDefaultProfiles();
 uint32 ATGetDefaultProfileId(ATDefaultProfile profile);
 void ATSetDefaultProfileId(ATDefaultProfile profile, uint32 profileId);

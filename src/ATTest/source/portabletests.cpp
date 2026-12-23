@@ -585,6 +585,39 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
+bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
+bool ATTestAltirraSettingsFindName(ATPortableTestContext& context);
+bool ATTestAltirraSettingsIdGeneration(ATPortableTestContext& context);
+bool ATTestAltirraSettingsStockProfiles(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDefaultMapping(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDeleteDefault(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSavedFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInheritance(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCycleFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCategoryOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSaveRouting(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSavedMaskMerge(ATPortableTestContext& context);
+bool ATTestAltirraSettingsFailedSaveMask(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSaveSuppression(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSwitchSequence(ATPortableTestContext& context);
+bool ATTestAltirraSettingsLoadLast(ATPortableTestContext& context);
+bool ATTestAltirraSettingsResetFlag(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMissingHost(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackRemoval(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackDuplicates(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackGrowth(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackProfileNotifications(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackOwnerLifetime(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackReentry(ATPortableTestContext& context);
+bool ATTestAltirraSettingsCallbackException(ATPortableTestContext& context);
+bool ATTestAltirraSettingsHostDetach(ATPortableTestContext& context);
+bool ATTestAltirraSettingsHostDetachFromCallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSwitchDetach(ATPortableTestContext& context);
+bool ATTestAltirraSettingsNVRAMProfiles(ATPortableTestContext& context);
+bool ATTestAltirraSettingsNVRAMLegacy(ATPortableTestContext& context);
+bool ATTestAltirraSettingsNVRAMCategoryGate(ATPortableTestContext& context);
 bool ATTestAltirraAutoSaveRetention(ATPortableTestContext& context);
 bool ATTestAltirraAutoSaveRewindFarHistory(ATPortableTestContext& context);
 bool ATTestAltirraAutoSaveViewLifetime(ATPortableTestContext& context);
@@ -643,6 +676,7 @@ bool ATTestAltirraDebuggerLogRebindDuringProvider(ATPortableTestContext& context
 bool ATTestAltirraDebuggerLogShutdownRestart(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogFileOutput(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogLiveBeam(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerLogDeferredMachineAttachment(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogLiveTape(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogLiveClock(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogRequestedMetadata(ATPortableTestContext& context);
@@ -2814,6 +2848,39 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
+		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
+		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },
+		{ "Altirra_SettingsFindName", ATTestAltirraSettingsFindName },
+		{ "Altirra_SettingsIdGeneration", ATTestAltirraSettingsIdGeneration },
+		{ "Altirra_SettingsStockProfiles", ATTestAltirraSettingsStockProfiles },
+		{ "Altirra_SettingsDefaultMapping", ATTestAltirraSettingsDefaultMapping },
+		{ "Altirra_SettingsDeleteDefault", ATTestAltirraSettingsDeleteDefault },
+		{ "Altirra_SettingsSavedFallback", ATTestAltirraSettingsSavedFallback },
+		{ "Altirra_SettingsInheritance", ATTestAltirraSettingsInheritance },
+		{ "Altirra_SettingsCycleFallback", ATTestAltirraSettingsCycleFallback },
+		{ "Altirra_SettingsCategoryOrder", ATTestAltirraSettingsCategoryOrder },
+		{ "Altirra_SettingsSaveRouting", ATTestAltirraSettingsSaveRouting },
+		{ "Altirra_SettingsSavedMaskMerge", ATTestAltirraSettingsSavedMaskMerge },
+		{ "Altirra_SettingsFailedSaveMask", ATTestAltirraSettingsFailedSaveMask },
+		{ "Altirra_SettingsSaveSuppression", ATTestAltirraSettingsSaveSuppression },
+		{ "Altirra_SettingsSwitchSequence", ATTestAltirraSettingsSwitchSequence },
+		{ "Altirra_SettingsLoadLast", ATTestAltirraSettingsLoadLast },
+		{ "Altirra_SettingsResetFlag", ATTestAltirraSettingsResetFlag },
+		{ "Altirra_SettingsMissingHost", ATTestAltirraSettingsMissingHost },
+		{ "Altirra_SettingsCallbackRemoval", ATTestAltirraSettingsCallbackRemoval },
+		{ "Altirra_SettingsCallbackDuplicates", ATTestAltirraSettingsCallbackDuplicates },
+		{ "Altirra_SettingsCallbackGrowth", ATTestAltirraSettingsCallbackGrowth },
+		{ "Altirra_SettingsCallbackProfileNotifications", ATTestAltirraSettingsCallbackProfileNotifications },
+		{ "Altirra_SettingsCallbackOwnerLifetime", ATTestAltirraSettingsCallbackOwnerLifetime },
+		{ "Altirra_SettingsCallbackReentry", ATTestAltirraSettingsCallbackReentry },
+		{ "Altirra_SettingsCallbackException", ATTestAltirraSettingsCallbackException },
+		{ "Altirra_SettingsHostDetach", ATTestAltirraSettingsHostDetach },
+		{ "Altirra_SettingsHostDetachFromCallback", ATTestAltirraSettingsHostDetachFromCallback },
+		{ "Altirra_SettingsSwitchDetach", ATTestAltirraSettingsSwitchDetach },
+		{ "Altirra_SettingsNVRAMProfiles", ATTestAltirraSettingsNVRAMProfiles },
+		{ "Altirra_SettingsNVRAMLegacy", ATTestAltirraSettingsNVRAMLegacy },
+		{ "Altirra_SettingsNVRAMCategoryGate", ATTestAltirraSettingsNVRAMCategoryGate },
 		{ "Altirra_AutoSaveRetention", ATTestAltirraAutoSaveRetention },
 		{ "Altirra_AutoSaveRewindFarHistory", ATTestAltirraAutoSaveRewindFarHistory },
 		{ "Altirra_AutoSaveViewLifetime", ATTestAltirraAutoSaveViewLifetime },
@@ -2872,6 +2939,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DebuggerLogShutdownRestart", ATTestAltirraDebuggerLogShutdownRestart },
 		{ "Altirra_DebuggerLogFileOutput", ATTestAltirraDebuggerLogFileOutput },
 		{ "Altirra_DebuggerLogLiveBeam", ATTestAltirraDebuggerLogLiveBeam },
+		{ "Altirra_DebuggerLogDeferredMachineAttachment", ATTestAltirraDebuggerLogDeferredMachineAttachment },
 		{ "Altirra_DebuggerLogLiveTape", ATTestAltirraDebuggerLogLiveTape },
 		{ "Altirra_DebuggerLogLiveClock", ATTestAltirraDebuggerLogLiveClock },
 		{ "Altirra_DebuggerLogRequestedMetadata", ATTestAltirraDebuggerLogRequestedMetadata },

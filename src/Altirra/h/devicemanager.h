@@ -22,6 +22,7 @@
 #include <vd2/system/vdtypes.h>
 #include <vd2/system/VDString.h>
 #include <vd2/system/function.h>
+#include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>
 #include <vd2/system/vdstl_hashset.h>
 #include <at/atcore/device.h>

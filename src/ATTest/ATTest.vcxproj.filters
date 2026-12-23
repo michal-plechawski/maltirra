@@ -1035,6 +1035,12 @@
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\modemtcpnativefixture_windows.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_SettingsProfilesPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SettingsCallbacksPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_AutoSaveLifetimePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

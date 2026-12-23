@@ -668,27 +668,11 @@ void ATSimulator::PrivateData::OnDeviceRemoved(uint32 iid, IATDevice *dev, void 
 }
 
 void ATSimulator::PrivateData::OnLoadSettings(uint32 profileId, ATSettingsCategory category, VDRegistryKey& key) {
-	if (category & kATSettingsCategory_NVRAM) {
-		if (profileId) {
-			VDRegistryKey subKey(key, "Nonvolatile RAM");
-			mParent.mpDeviceManager->LoadSettings(subKey);
-		} else {
-			VDRegistryAppKey globalKey("Nonvolatile RAM");
-			mParent.mpDeviceManager->LoadSettings(globalKey);
-		}
-	}
+	ATSettingsExchangeDeviceNVRAM(*mParent.mpDeviceManager, false, profileId, category, key);
 }
 
 void ATSimulator::PrivateData::OnSaveSettings(uint32 profileId, ATSettingsCategory category, VDRegistryKey& key) {
-	if (category & kATSettingsCategory_NVRAM) {
-		if (profileId) {
-			VDRegistryKey subKey(key, "Nonvolatile RAM", true);
-			mParent.mpDeviceManager->SaveSettings(subKey);
-		} else {
-			VDRegistryAppKey globalKey("Nonvolatile RAM", true);
-			mParent.mpDeviceManager->SaveSettings(globalKey);
-		}
-	}
+	ATSettingsExchangeDeviceNVRAM(*mParent.mpDeviceManager, true, profileId, category, key);
 }
 
 void ATSimulator::PrivateData::PIAChangeCommandLine(void *thisPtr, uint32 output) {

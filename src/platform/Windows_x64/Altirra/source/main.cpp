@@ -236,6 +236,7 @@ void ATResetConfigVars();
 ///////////////////////////////////////////////////////////////////////////////
 
 void ATInitDebugger();
+void ATInitSettingsHostServices();
 void ATShutdownDebugger();
 void ATDebuggerInitAutotestCommands();
 void ATInitProfilerUI();
@@ -5005,17 +5006,15 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 	ATInitUIPanes();
 
 	ATStartupLog("Initializing logging");
-	ATInitDebuggerLogging(
+	const vdfunction<void(const char *)> debuggerStartupLog =
 		ATStartupLogIsInited()
 			? vdfunction<void(const char *)>([](const char *msg) {
 					VDStringRefA msg2(msg);
 
 					ATStartupLog(msg2.trim_end("\r\n"));
 				})
-			: nullptr,
-		ATCreateDebuggerLogContextProvider(g_sim.GetAntic(), g_sim.GetCassette(), *g_sim.GetScheduler(),
-			[] { return g_sim.SimulatedSecondsSinceColdReset(); })
-	);
+			: nullptr;
+	ATInitDebuggerLogging(debuggerStartupLog);
 
 #ifdef ATNRELEASE
 	if (g_ATCmdLine.FindAndRemoveSwitch(L"etw"))
@@ -5059,7 +5058,12 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 
 	// bring up simulator
 	ATStartupLog("Initializing simulator");
+	ATInitSettingsHostServices();
 	g_sim.Init();
+	// The cassette and run-time state do not exist before Init completes.
+	ATInitDebuggerLogging(debuggerStartupLog,
+		ATCreateDebuggerLogContextProvider(g_sim.GetAntic(), g_sim.GetCassette(), *g_sim.GetScheduler(),
+			[] { return g_sim.SimulatedSecondsSinceColdReset(); }));
 	g_sim.SetFrontEnd(ATUIGetFrontEnd());
 	g_sim.SetRandomSeed(rand() ^ (rand() << 15));
 

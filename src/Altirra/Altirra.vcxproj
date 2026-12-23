@@ -123,7 +123,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\sapwriter.h" />
     <ClInclude Include="h\savestateio.h" />
     <ClInclude Include="h\savestatetypes.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\settings.h" />
+    <ClInclude Include="h\settings.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\sio2sd.h" />
     <ClCompile Include="source\1025full.cpp">
@@ -617,6 +617,12 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\sdrive.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\settings.cpp" />
+    <ClCompile Include="source\settingsprofiles.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsnvram.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\side.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
