@@ -70,7 +70,11 @@ struct Machine final : ATCPUEmulatorCallbacks {
 	uint32 CPUGetUnhaltedAndRDYCycle() override { return CPUGetCycle(); }
 	void CPUGetHistoryTimes(ATCPUHistoryEntry *he) const override { he->mCycle=he->mUnhaltedCycle=host.mScheduler.GetTick(); }
 	struct ROMMapping { bool IsKernelROMEnabled() const { return false; } bool IsROMOverlayActive() const { return false; } } rom;
-	DeviceManagerPortable::Registry registry; CovoxPortableHost host; ATCPUHookManager hooks; ATCPUEmulator cpu; IRQTarget target; ATIRQController irq; ATDeviceManager manager;
+	// The CPU and memory maps exceed the Windows test thread's stack budget.
+	struct Storage { CovoxPortableHost host; ATCPUHookManager hooks; ATCPUEmulator cpu; };
+	DeviceManagerPortable::Registry registry; std::unique_ptr<Storage> storage=std::make_unique<Storage>();
+	CovoxPortableHost& host=storage->host; ATCPUHookManager& hooks=storage->hooks; ATCPUEmulator& cpu=storage->cpu;
+	IRQTarget target; ATIRQController irq; ATDeviceManager manager;
 	vdrefptr<ATSoundBoardEmulator> device; uint32 core,address; bool stopped=false;
 };
 inline const CovoxAudioHost::Submission *Left(const Machine& f) { for (const auto& s:f.host.mAudio.mSubmissions) if (s.mLeft!=0 && s.mRight==0) return &s; return nullptr; }

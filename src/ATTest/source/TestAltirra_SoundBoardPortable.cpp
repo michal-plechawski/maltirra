@@ -67,7 +67,7 @@ bool ATTestAltirraSoundBoardAudioRebind(ATPortableTestContext& context) {
 	CovoxAudioHost other; Machine f; f.device->InitAudioOutput(&other); AT_PORTABLE_TEST_ASSERT(context,!f.host.mAudio.mpSource && other.mpSource==static_cast<IATSyncAudioSource *>(f.device.get()) && f.host.mAudio.mRemoves==1 && other.mAdds==1); f.Stop(); AT_PORTABLE_TEST_ASSERT(context,!other.mpSource && other.mRemoves==1); return true;
 }
 bool ATTestAltirraSoundBoardMemoryRebind(ATPortableTestContext& context) {
-	CovoxPortableHost other; Machine f; f.device->InitMemMap(&other.mMemory); AT_PORTABLE_TEST_ASSERT(context,f.Read(0)==0xEA && other.mMemory.ReadByte(0xD2C0)==0x53); f.Stop(); AT_PORTABLE_TEST_ASSERT(context,other.mMemory.ReadByte(0xD2C0)==0xEA); return true;
+	auto other=std::make_unique<CovoxPortableHost>(); Machine f; f.device->InitMemMap(&other->mMemory); AT_PORTABLE_TEST_ASSERT(context,f.Read(0)==0xEA && other->mMemory.ReadByte(0xD2C0)==0x53); f.Stop(); AT_PORTABLE_TEST_ASSERT(context,other->mMemory.ReadByte(0xD2C0)==0xEA); return true;
 }
 bool ATTestAltirraSoundBoardServicesIdempotent(ATPortableTestContext& context) {
 	Machine f; f.Bind(*f.device); AT_PORTABLE_TEST_ASSERT(context,f.host.mAudio.mAdds==1 && f.Read(0)==0x53); return true;
