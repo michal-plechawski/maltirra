@@ -18,6 +18,8 @@
 #ifndef f_AT_KMKJZIDE_H
 #define f_AT_KMKJZIDE_H
 
+#include <vd2/system/memory.h>
+
 #include <at/atcore/devicecart.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceindicators.h>
@@ -155,6 +157,9 @@ protected:
 	void UpdateMemoryLayersFlash();
 	void UpdateMemoryLayersSDX();
 	void UpdateCartPassThrough();
+	void InitMemoryLayers();
+	void LoadNVRAM(IATDeviceStorageManager& manager);
+	void SaveNVRAM(IATDeviceStorageManager& manager);
 
 	vdrefptr<IATBlockDevice> mpBlockDevices[2];
 	IATDevicePBIManager *mpPBIManager = nullptr;
@@ -182,7 +187,9 @@ protected:
 
 	Revision	mRevision = kRevision_V2_D;
 	const bool	mbVersion2;
-	bool	mbFirmwareUsable = false;	
+	bool	mbInitialized = false;
+	bool	mbMainFirmwareUsable = false;
+	bool	mbSDXFirmwareUsable = false;
 	bool	mbSDXSwitchEnabled = true;
 	bool	mbSDXEnabled = false;
 	bool	mbSDXUpstreamEnabled = false;

@@ -249,6 +249,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
+	src/ATTest/source/TestAltirra_KMKJZPortable.cpp
+	src/ATTest/source/TestAltirra_KMKJZMemoryPortable.cpp
+	src/ATTest/source/TestAltirra_KMKJZIRQAudioPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEStatePortable.cpp
@@ -702,6 +705,7 @@ portable_test_sources=(
 	src/Altirra/source/xelcf.cpp
 	src/Altirra/source/myide.cpp
 	src/Altirra/source/side.cpp
+	src/Altirra/source/kmkjzide.cpp
 	src/Altirra/source/pbidisk.cpp
 	src/Altirra/source/rapidus.cpp
 	src/Altirra/source/ultimate1mb.cpp

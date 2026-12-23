@@ -32,10 +32,11 @@
 //		Write protect, IRQ switches
 //
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <vd2/system/error.h>
 #include <vd2/system/bitmath.h>
 #include <vd2/system/file.h>
-#include <vd2/system/registry.h>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <at/atcore/blockdevice.h>
@@ -46,12 +47,12 @@
 #include "memorymanager.h"
 #include "ide.h"
 #include "irqcontroller.h"
-#include "uirender.h"
 #include "firmwaremanager.h"
 
 template<bool T_Ver2>
 void ATCreateDeviceKMKJZIDE(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATKMKJZIDE> p(new ATKMKJZIDE(T_Ver2));
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -65,6 +66,8 @@ ATKMKJZIDE::ATKMKJZIDE(bool version2)
 {
 	memset(mFlash, 0xFF, sizeof mFlash);
 	memset(mSDX, 0xFF, sizeof mSDX);
+	mFlashCtrl.SetDirty(false);
+	mSDXCtrl.SetDirty(false);
 	mRTC.Init();
 }
 
@@ -141,8 +144,6 @@ void ATKMKJZIDE::GetSettings(ATPropertySet& settings) {
 
 bool ATKMKJZIDE::SetSettings(const ATPropertySet& settings) {
 	if (mbVersion2) {
-		mbSDXSwitchEnabled = settings.GetBool("enablesdx", true);
-
 		const VDStringSpanW rev(settings.GetString("revision", L"d"));
 		Revision newRevision;
 
@@ -155,13 +156,24 @@ bool ATKMKJZIDE::SetSettings(const ATPropertySet& settings) {
 		else
 			newRevision = kRevision_V2_D;
 
+		if (mbInitialized && newRevision == kRevision_V2_S && !mpAudioMixer)
+			throw MyError("IDE+2 revision S requires an audio service.");
+
+		mbSDXSwitchEnabled = settings.GetBool("enablesdx", true);
+
 		if (mRevision != newRevision) {
 			mCovox.Shutdown();
 
 			mRevision = newRevision;
 
-			if (newRevision == kRevision_V2_S && mpAudioMixer)
+			if (mbInitialized && newRevision == kRevision_V2_S)
 				mCovox.Init(nullptr, mpScheduler, mpAudioMixer);
+
+			if (newRevision == kRevision_V2_C) {
+				mbIrqEnabled = mbIrqActive = false;
+				if (mpIrqController && mIrq)
+					mpIrqController->Negate(mIrq, false);
+			}
 		}
 
 		mbWriteProtect = settings.GetBool("writeprotect", false);
@@ -188,27 +200,55 @@ bool ATKMKJZIDE::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATKMKJZIDE::Init() {
+	if (mbInitialized)
+		return;
+
+	auto *storage = GetService<IATDeviceStorageManager>();
+	if (!mpScheduler || !mpMemMan || !mpFwManager || !mpPBIManager || !storage
+		|| (mbVersion2 && (!mpCartPort || !mpIrqController))
+		|| (mRevision == kRevision_V2_S && !mpAudioMixer))
+		throw MyError("KMK/JZ IDE requires scheduling, memory, firmware, PBI and storage; IDE+2 also requires cartridge and IRQ services, and revision S requires audio.");
+
+	mFlashCtrl.Init(mFlash, kATFlashType_Am29F010, mpScheduler);
+	mSDXCtrl.Init(mSDX, kATFlashType_Am29F040B, mpScheduler);
+	ReloadFirmware();
+	InitMemoryLayers();
+
+	if (mbVersion2)
+		mIrq = mpIrqController->AllocateIRQ();
+
 	if (mRevision == kRevision_V2_S)
 		mCovox.Init(nullptr, mpScheduler, mpAudioMixer);
 
 	for(size_t i=0; i<2; ++i)
 		mIDE[i].Init(mpScheduler, mpUIRenderer, !mpBlockDevices[i ^ 1], i > 0);
 
-	mRTCStorage.Init(*GetService<IATDeviceStorageManager>(),
-		[this](IATDeviceStorageManager&) { LoadNVRAM(); },
-		[this](IATDeviceStorageManager&) { SaveNVRAM(); }
+	mRTCStorage.Init(*storage,
+		[this](IATDeviceStorageManager& manager) { LoadNVRAM(manager); },
+		[this](IATDeviceStorageManager& manager) { SaveNVRAM(manager); }
 	);
 
-	ReloadFirmware();
+	mbInitialized = true;
+	ColdReset();
+	SelectPBIDevice(mbSelected);
 }
 
 void ATKMKJZIDE::Shutdown() {
 	mRTCStorage.Shutdown();
+	for (auto& ide : mIDE)
+		ide.Shutdown();
+	mFlashCtrl.Shutdown();
+	mSDXCtrl.Shutdown();
+	mCovox.Shutdown();
+	mbInitialized = false;
 
 	if (mpCartPort) {
 		mpCartPort->RemoveCartridge(mCartId, this);
 		mpCartPort = nullptr;
 	}
+	mCartId = 0;
+	mbSDXUpstreamEnabled = false;
+	mbSDXEnabled = false;
 
 	if (mpMemMan) {
 		if (mpMemLayerSDXControl) {
@@ -245,14 +285,18 @@ void ATKMKJZIDE::Shutdown() {
 	}
 
 	if (mpIrqController) {
-		mpIrqController->FreeIRQ(mIrq);
+		if (mIrq)
+			mpIrqController->FreeIRQ(mIrq);
 		mpIrqController = nullptr;
 	}
+	mIrq = 0;
+	mbIrqEnabled = mbIrqActive = false;
 
 	if (mpPBIManager) {
 		mpPBIManager->RemoveDevice(this);
 		mpPBIManager = nullptr;
 	}
+	mbSelected = false;
 
 	for(auto& blockDev : mpBlockDevices) {
 		if (blockDev) {
@@ -263,11 +307,8 @@ void ATKMKJZIDE::Shutdown() {
 
 	mpUIRenderer = nullptr;
 	mpScheduler = nullptr;
-
-	mFlashCtrl.Shutdown();
-	mSDXCtrl.Shutdown();
-
-	mCovox.Shutdown();
+	mpFwManager = nullptr;
+	mpAudioMixer = nullptr;
 }
 
 void ATKMKJZIDE::GetDeviceInfo(ATDeviceInfo& info) {
@@ -275,6 +316,9 @@ void ATKMKJZIDE::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void ATKMKJZIDE::ColdReset() {
+	if (!mbInitialized)
+		return;
+
 	memset(mRAM, 0xFF, sizeof mRAM);
 
 	if (mbNVRAMGuard)
@@ -289,7 +333,7 @@ void ATKMKJZIDE::ColdReset() {
 	// SDX control register ($D1FE) is not cleared by warm reset.
 	mpMemMan->SetLayerMemory(mpMemLayerSDX, mSDX);
 	mSDXBankOffset = 0 - 0xA000;
-	mbSDXEnabled = mbSDXSwitchEnabled;
+	mbSDXEnabled = mbVersion2 && mbSDXSwitchEnabled;
 	mbExternalEnabled = true;
 
 	if (mpCartPort) {
@@ -305,6 +349,9 @@ void ATKMKJZIDE::ColdReset() {
 }
 
 void ATKMKJZIDE::WarmReset() {
+	if (!mbInitialized)
+		return;
+
 	mpMemMan->SetLayerMemory(mpMemLayerFlash, mFlash);
 	mpMemMan->SetLayerMemory(mpMemLayerRAM, mRAM);
 
@@ -323,31 +370,41 @@ void ATKMKJZIDE::WarmReset() {
 }
 
 void ATKMKJZIDE::LoadNVRAM() {
+	if (auto *manager = GetService<IATDeviceStorageManager>())
+		LoadNVRAM(*manager);
+}
+
+void ATKMKJZIDE::LoadNVRAM(IATDeviceStorageManager& manager) {
 	ATRTCV3021Emulator::NVState state;
 	memset(state.mData, 0xFF, sizeof state.mData);
 
-	if (GetService<IATDeviceStorageManager>()->LoadNVRAM("IDEPlus clock", state.mData, sizeof state.mData))
+	if (manager.LoadNVRAM("IDEPlus clock", state.mData, sizeof state.mData))
 		mRTC.Load(state);
 }
 
 void ATKMKJZIDE::SaveNVRAM() {
-	VDRegistryAppKey key("Nonvolatile RAM");
+	if (auto *manager = GetService<IATDeviceStorageManager>())
+		SaveNVRAM(*manager);
+}
 
+void ATKMKJZIDE::SaveNVRAM(IATDeviceStorageManager& manager) {
 	ATRTCV3021Emulator::NVState state {};
 	mRTC.Save(state, mbNVRAMGuard);
 
-	GetService<IATDeviceStorageManager>()->SaveNVRAM("IDEPlus clock", state.mData, sizeof state.mData);
+	manager.SaveNVRAM("IDEPlus clock", state.mData, sizeof state.mData);
 }
 
 void ATKMKJZIDE::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
+	if (mbInitialized && mpScheduler != sch)
+		throw MyError("Shut down KMK/JZ IDE before changing its scheduler.");
 	mpScheduler = sch;
-
-	mFlashCtrl.Init(mFlash, kATFlashType_Am29F010, sch);
-	mSDXCtrl.Init(mSDX, kATFlashType_Am29F040B, sch);
 }
 
 void ATKMKJZIDE::InitIndicators(IATDeviceIndicatorManager *indicators) {
 	mpUIRenderer = indicators;
+	if (mbInitialized)
+		for (size_t i=0; i<2; ++i)
+			mIDE[i].Init(mpScheduler, indicators, !mpBlockDevices[i ^ 1], i > 0);
 }
 
 void ATKMKJZIDE::InitFirmware(ATFirmwareManager *fwman) {
@@ -355,6 +412,9 @@ void ATKMKJZIDE::InitFirmware(ATFirmwareManager *fwman) {
 }
 
 bool ATKMKJZIDE::ReloadFirmware() {
+	if (!mpFwManager)
+		return false;
+
 	bool changed = false;
 
 	for(int i=0; i<2; ++i) {
@@ -386,7 +446,9 @@ bool ATKMKJZIDE::ReloadFirmware() {
 		vduint128 oldHash = VDHash128(flash, flashSize);
 		memset(flash, 0xFF, flashSize);
 
-		mpFwManager->LoadFirmware(id, flash, 0, flashSize, nullptr, nullptr, nullptr, nullptr, &mbFirmwareUsable);
+		bool usable = false;
+		mpFwManager->LoadFirmware(id, flash, 0, flashSize, nullptr, nullptr, nullptr, nullptr, &usable);
+		(sdx ? mbSDXFirmwareUsable : mbMainFirmwareUsable) = usable;
 		if (oldHash != VDHash128(flash, flashSize))
 			changed = true;
 	}
@@ -395,6 +457,9 @@ bool ATKMKJZIDE::ReloadFirmware() {
 }
 
 const wchar_t *ATKMKJZIDE::GetWritableFirmwareDesc(uint32 idx) const {
+	if (idx >= (mbVersion2 ? 2U : 1U))
+		return nullptr;
+
 	switch(idx) {
 		case 0:
 			return L"Main";
@@ -408,6 +473,9 @@ const wchar_t *ATKMKJZIDE::GetWritableFirmwareDesc(uint32 idx) const {
 }
 
 bool ATKMKJZIDE::IsWritableFirmwareDirty(uint32 idx) const {
+	if (idx >= (mbVersion2 ? 2U : 1U))
+		return false;
+
 	switch(idx) {
 		case 0:
 			return mFlashCtrl.IsDirty();
@@ -421,7 +489,7 @@ bool ATKMKJZIDE::IsWritableFirmwareDirty(uint32 idx) const {
 }
 
 void ATKMKJZIDE::SaveWritableFirmware(uint32 idx, IVDStream& stream) {
-	if (idx >= 2)
+	if (idx >= (mbVersion2 ? 2U : 1U))
 		return;
 
 	const bool sdx = (idx == 1);
@@ -446,12 +514,17 @@ void ATKMKJZIDE::SaveWritableFirmware(uint32 idx, IVDStream& stream) {
 }
 
 ATDeviceFirmwareStatus ATKMKJZIDE::GetFirmwareStatus() const {
-	return mbFirmwareUsable ? ATDeviceFirmwareStatus::OK : ATDeviceFirmwareStatus::Missing;
+	const bool usable = mbMainFirmwareUsable && (!mbVersion2 || !mbSDXSwitchEnabled || mbSDXFirmwareUsable);
+	return usable ? ATDeviceFirmwareStatus::OK : ATDeviceFirmwareStatus::Missing;
 }
 
 void ATKMKJZIDE::InitMemMap(ATMemoryManager *memman) {
+	if (mbInitialized && mpMemMan != memman)
+		throw MyError("Shut down KMK/JZ IDE before changing its memory manager.");
 	mpMemMan = memman;
+}
 
+void ATKMKJZIDE::InitMemoryLayers() {
 	ATMemoryHandlerTable handlers = {};
 	handlers.mpThis = this;
 	handlers.mbPassReads = true;
@@ -491,7 +564,6 @@ void ATKMKJZIDE::InitMemMap(ATMemoryManager *memman) {
 	mpMemLayerSDXControl = mpMemMan->CreateLayer(kATMemoryPri_Extsel+1, handlers, 0xA0, 0x20);
 	mpMemMan->SetLayerName(mpMemLayerSDXControl, "IDEPlus SDX control");
 
-	ColdReset();
 }
 
 bool ATKMKJZIDE::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
@@ -505,9 +577,14 @@ bool ATKMKJZIDE::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const {
 }
 
 void ATKMKJZIDE::InitPBI(IATDevicePBIManager *pbi) {
+	if (mpPBIManager == pbi)
+		return;
+	if (mpPBIManager)
+		mpPBIManager->RemoveDevice(this);
 	mpPBIManager = pbi;
-	mpPBIManager->AddDevice(this);
-	mbSelected = false;
+	SelectPBIDevice(false);
+	if (pbi)
+		pbi->AddDevice(this);
 }
 
 void ATKMKJZIDE::GetPBIDeviceInfo(ATPBIDeviceInfo& devInfo) const {
@@ -518,10 +595,11 @@ void ATKMKJZIDE::GetPBIDeviceInfo(ATPBIDeviceInfo& devInfo) const {
 void ATKMKJZIDE::SelectPBIDevice(bool enable) {
 	mbSelected = enable;
 
-	if (mpMemMan) {
+	if (mpMemLayerFlash) {
 		mpMemMan->EnableLayer(mpMemLayerFlash, enable);
 		mpMemMan->EnableLayer(mpMemLayerFlashControl, kATMemoryAccessMode_CPUWrite, enable);
 		mpMemMan->EnableLayer(mpMemLayerRAM, enable);
+		UpdateMemoryLayersFlash();
 	}
 }
 
@@ -559,7 +637,7 @@ IATDeviceBus *ATKMKJZIDE::GetDeviceBus(uint32 index) {
 
 void ATKMKJZIDE::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 	for(const auto& blockDev : mpBlockDevices) {
-		auto *cdev = vdpoly_cast<IATDevice *>(&*blockDev);
+		auto *cdev = vdpoly_cast<IATDevice *>(blockDev.get());
 
 		if (cdev)
 			devs.push_back(cdev);
@@ -567,6 +645,9 @@ void ATKMKJZIDE::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 }
 
 void ATKMKJZIDE::AddChildDevice(IATDevice *dev) {
+	if (!dev || dev->GetParent())
+		return;
+
 	for(size_t i=0; i<vdcountof(mpBlockDevices); ++i) {
 		if (mpBlockDevices[i])
 			continue;
@@ -578,6 +659,7 @@ void ATKMKJZIDE::AddChildDevice(IATDevice *dev) {
 			dev->SetParent(this, 0);
 
 			mIDE[i].OpenImage(blockDevice);
+			mIDE[i].SetIsSingle(!mpBlockDevices[i^1]);
 			mIDE[i^1].SetIsSingle(false);
 			break;
 		}
@@ -603,13 +685,23 @@ void ATKMKJZIDE::RemoveChildDevice(IATDevice *dev) {
 
 void ATKMKJZIDE::InitCartridge(IATDeviceCartridgePort *cartPort) {
 	if (mbVersion2) {
+		if (mpCartPort == cartPort)
+			return;
+		if (mpCartPort)
+			mpCartPort->RemoveCartridge(mCartId, this);
 		mpCartPort = cartPort;
-		cartPort->AddCartridge(this, kATCartridgePriority_PBI, mCartId);
+		mCartId = 0;
+		if (cartPort) {
+			cartPort->AddCartridge(this, kATCartridgePriority_PBI, mCartId);
+			cartPort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+			UpdateCartPassThrough();
+		} else
+			SetCartEnables(false, false, false);
 	}
 }
 
 bool ATKMKJZIDE::IsLeftCartActive() const {
-	return mbSDXEnabled;
+	return mbVersion2 && mbSDXEnabled;
 }
 
 void ATKMKJZIDE::SetCartEnables(bool leftEnable, bool rightEnable, bool cctlEnable) {
@@ -662,8 +754,9 @@ void ATKMKJZIDE::DumpStatus(ATConsoleOutput& output) {
 
 void ATKMKJZIDE::InitIRQSource(ATIRQController *irqc) {
 	if (mbVersion2) {
+		if (mbInitialized && mpIrqController != irqc)
+			throw MyError("Shut down IDE+2 before changing its IRQ controller.");
 		mpIrqController = irqc;
-		mIrq = mpIrqController->AllocateIRQ();
 	}
 }
 
@@ -703,6 +796,9 @@ bool ATKMKJZIDE::IsButtonDepressed(ATDeviceButton idx) const {
 }
 
 void ATKMKJZIDE::ActivateButton(ATDeviceButton idx, bool state) {
+	if (!state)
+		return;
+
 	switch(mRevision) {
 		case kRevision_V2_D:
 		case kRevision_V2_E:
@@ -714,7 +810,7 @@ void ATKMKJZIDE::ActivateButton(ATDeviceButton idx, bool state) {
 	}
 
 	if (idx == kATDeviceButton_IDEPlus2SwitchDisks && state) {
-		if (mbIrqEnabled && !mbIrqActive) {
+		if (mbInitialized && mbIrqEnabled && !mbIrqActive) {
 			mbIrqActive = true;
 			mpIrqController->Assert(mIrq, false);
 		}
@@ -726,7 +822,14 @@ void ATKMKJZIDE::ActivateButton(ATDeviceButton idx, bool state) {
 }
 
 void ATKMKJZIDE::InitAudioOutput(IATAudioMixer *mixer) {
+	if (mpAudioMixer == mixer)
+		return;
+	if (mbInitialized && mRevision == kRevision_V2_S && !mixer)
+		throw MyError("IDE+2 revision S requires an audio service.");
+	mCovox.Shutdown();
 	mpAudioMixer = mixer;
+	if (mbInitialized && mRevision == kRevision_V2_S)
+		mCovox.Init(nullptr, mpScheduler, mixer);
 }
 
 sint32 ATKMKJZIDE::OnControlDebugRead(void *thisptr0, uint32 addr) {
@@ -757,6 +860,8 @@ sint32 ATKMKJZIDE::OnControlDebugRead(void *thisptr0, uint32 addr) {
 			return thisptr->mHighDataLatch;
 
 		case 0x10:
+			return (uint8)thisptr->mIDE[thisptr->mbIDESlaveSelected && thisptr->mpBlockDevices[1] ? 1 : 0].ReadDataLatch(false);
+
 		case 0x11:
 		case 0x12:
 		case 0x13:
@@ -1020,15 +1125,12 @@ sint32 ATKMKJZIDE::OnFlashRead(void *thisptr0, uint32 addr) {
 bool ATKMKJZIDE::OnFlashWrite(void *thisptr0, uint32 addr, uint8 value) {
 	ATKMKJZIDE *thisptr = (ATKMKJZIDE *)thisptr0;
 
-	if (thisptr->mFlashCtrl.WriteByte(thisptr->mFlashBankOffset + addr, value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-				thisptr->mbFirmwareUsable = true;
-			}
-		}
-
+	if (thisptr->mFlashCtrl.WriteByte(thisptr->mFlashBankOffset + addr, value))
 		thisptr->UpdateMemoryLayersFlash();
+	if (thisptr->mFlashCtrl.CheckForWriteActivity()) {
+		thisptr->mbMainFirmwareUsable = true;
+		if (thisptr->mpUIRenderer)
+			thisptr->mpUIRenderer->SetFlashWriteActivity();
 	}
 
 	return true;
@@ -1059,26 +1161,30 @@ sint32 ATKMKJZIDE::OnSDXRead(void *thisptr0, uint32 addr) {
 bool ATKMKJZIDE::OnSDXWrite(void *thisptr0, uint32 addr, uint8 value) {
 	ATKMKJZIDE *thisptr = (ATKMKJZIDE *)thisptr0;
 
-	if (thisptr->mSDXCtrl.WriteByte(thisptr->mSDXBankOffset + addr, value)) {
-		if (thisptr->mpUIRenderer) {
-			if (thisptr->mSDXCtrl.CheckForWriteActivity())
-				thisptr->mpUIRenderer->SetFlashWriteActivity();
-		}
-
+	if (thisptr->mSDXCtrl.WriteByte(thisptr->mSDXBankOffset + addr, value))
 		thisptr->UpdateMemoryLayersSDX();
+	if (thisptr->mSDXCtrl.CheckForWriteActivity()) {
+		thisptr->mbSDXFirmwareUsable = true;
+		if (thisptr->mpUIRenderer)
+			thisptr->mpUIRenderer->SetFlashWriteActivity();
 	}
 
 	return true;
 }
 
 void ATKMKJZIDE::UpdateMemoryLayersFlash() {
-	const bool controlRead = mFlashCtrl.IsControlReadEnabled();
+	if (!mpMemLayerFlashControl)
+		return;
+	const bool controlRead = mbSelected && mFlashCtrl.IsControlReadEnabled();
 
 	mpMemMan->EnableLayer(mpMemLayerFlashControl, kATMemoryAccessMode_AnticRead, controlRead);
 	mpMemMan->EnableLayer(mpMemLayerFlashControl, kATMemoryAccessMode_CPURead, controlRead);
 }
 
 void ATKMKJZIDE::UpdateMemoryLayersSDX() {
+	if (!mpMemLayerSDX)
+		return;
+
 	const bool sdxEnabled = mbVersion2 && mbSDXEnabled && mbSDXUpstreamEnabled;
 	const bool controlRead = sdxEnabled && mSDXCtrl.IsControlReadEnabled();
 

@@ -262,7 +262,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\joystick.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\kmkjzide.cpp">
+    <ClCompile Include="source\kmkjzide.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\leakdetector.cpp">
@@ -1350,7 +1350,7 @@
     <ClInclude Include="h\kerneldb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\kmkjzide.h">
+    <ClInclude Include="h\kmkjzide.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\memorymanager.h">

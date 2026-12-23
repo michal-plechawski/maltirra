@@ -585,6 +585,72 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZSettings(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZPBISelection(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZPBIIDChange(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZUnselectedControl(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZEmptyBus(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZChildren(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZOwnership(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZWordPIO(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZBytePIO(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZHighLatch(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZMultiSector(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZMasterSlave(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZSlaveOnly(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZResetPIO(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZColdResetPIO(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZRTC(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNVRAMGuard(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNVRAMProfile(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNVRAMInitial(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNVRAMManager(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZDiagnostics(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZRestart(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZShutdownDisk(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZServicesIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZButtons(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZV1Banks(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZMainBanks(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZRAMBanks(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZSDXBanks(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCartPassThrough(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCartGating(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZMainFlashID(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFlashPBIIsolation(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZSDXFlashID(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFlashProgram(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFlashErase(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFlashReset(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFirmware(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZFirmwareSave(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZWriteProtectGPIO(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCPU(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQEnableById(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQRegisterByRevision(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQEnableDisable(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQWarmReset(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQStatusAllIds(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQOtherOwnerSurvives(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZRevisionButtons(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCovoxRevisionAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCovoxMonoOutput(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCovoxRevisionSwitchNoDuplicate(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZLiveCoreServices(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCartridgeRebind(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIRQMaskAndSticky(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZNoIRQOnLegacy(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCovoxAudioRebind(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZCovoxResetAndGating(ATPortableTestContext& context);
 bool ATTestAltirraSIDEInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraSIDERTCCallbackManager(ATPortableTestContext& context);
 bool ATTestAltirraSIDEIdentity(ATPortableTestContext& context);
@@ -2641,6 +2707,72 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_KMKJZInterfaces", ATTestAltirraKMKJZInterfaces },
+		{ "Altirra_KMKJZFactorySettings", ATTestAltirraKMKJZFactorySettings },
+		{ "Altirra_KMKJZSettings", ATTestAltirraKMKJZSettings },
+		{ "Altirra_KMKJZPBISelection", ATTestAltirraKMKJZPBISelection },
+		{ "Altirra_KMKJZPBIIDChange", ATTestAltirraKMKJZPBIIDChange },
+		{ "Altirra_KMKJZUnselectedControl", ATTestAltirraKMKJZUnselectedControl },
+		{ "Altirra_KMKJZEmptyBus", ATTestAltirraKMKJZEmptyBus },
+		{ "Altirra_KMKJZChildren", ATTestAltirraKMKJZChildren },
+		{ "Altirra_KMKJZOwnership", ATTestAltirraKMKJZOwnership },
+		{ "Altirra_KMKJZWordPIO", ATTestAltirraKMKJZWordPIO },
+		{ "Altirra_KMKJZBytePIO", ATTestAltirraKMKJZBytePIO },
+		{ "Altirra_KMKJZHighLatch", ATTestAltirraKMKJZHighLatch },
+		{ "Altirra_KMKJZMultiSector", ATTestAltirraKMKJZMultiSector },
+		{ "Altirra_KMKJZMasterSlave", ATTestAltirraKMKJZMasterSlave },
+		{ "Altirra_KMKJZSlaveOnly", ATTestAltirraKMKJZSlaveOnly },
+		{ "Altirra_KMKJZReadOnly", ATTestAltirraKMKJZReadOnly },
+		{ "Altirra_KMKJZResetPIO", ATTestAltirraKMKJZResetPIO },
+		{ "Altirra_KMKJZColdResetPIO", ATTestAltirraKMKJZColdResetPIO },
+		{ "Altirra_KMKJZRTC", ATTestAltirraKMKJZRTC },
+		{ "Altirra_KMKJZNVRAMGuard", ATTestAltirraKMKJZNVRAMGuard },
+		{ "Altirra_KMKJZNVRAMProfile", ATTestAltirraKMKJZNVRAMProfile },
+		{ "Altirra_KMKJZNVRAMInitial", ATTestAltirraKMKJZNVRAMInitial },
+		{ "Altirra_KMKJZNVRAMManager", ATTestAltirraKMKJZNVRAMManager },
+		{ "Altirra_KMKJZDiagnostics", ATTestAltirraKMKJZDiagnostics },
+		{ "Altirra_KMKJZInitIdempotent", ATTestAltirraKMKJZInitIdempotent },
+		{ "Altirra_KMKJZUninitialized", ATTestAltirraKMKJZUninitialized },
+		{ "Altirra_KMKJZMissingServices", ATTestAltirraKMKJZMissingServices },
+		{ "Altirra_KMKJZRestart", ATTestAltirraKMKJZRestart },
+		{ "Altirra_KMKJZShutdownDisk", ATTestAltirraKMKJZShutdownDisk },
+		{ "Altirra_KMKJZServicesIdempotent", ATTestAltirraKMKJZServicesIdempotent },
+		{ "Altirra_KMKJZButtons", ATTestAltirraKMKJZButtons },
+		{ "Altirra_KMKJZV1Banks", ATTestAltirraKMKJZV1Banks },
+		{ "Altirra_KMKJZMainBanks", ATTestAltirraKMKJZMainBanks },
+		{ "Altirra_KMKJZRAMBanks", ATTestAltirraKMKJZRAMBanks },
+		{ "Altirra_KMKJZSDXBanks", ATTestAltirraKMKJZSDXBanks },
+		{ "Altirra_KMKJZCartPassThrough", ATTestAltirraKMKJZCartPassThrough },
+		{ "Altirra_KMKJZCartGating", ATTestAltirraKMKJZCartGating },
+		{ "Altirra_KMKJZMainFlashID", ATTestAltirraKMKJZMainFlashID },
+		{ "Altirra_KMKJZFlashPBIIsolation", ATTestAltirraKMKJZFlashPBIIsolation },
+		{ "Altirra_KMKJZSDXFlashID", ATTestAltirraKMKJZSDXFlashID },
+		{ "Altirra_KMKJZFlashProgram", ATTestAltirraKMKJZFlashProgram },
+		{ "Altirra_KMKJZFlashErase", ATTestAltirraKMKJZFlashErase },
+		{ "Altirra_KMKJZFlashReset", ATTestAltirraKMKJZFlashReset },
+		{ "Altirra_KMKJZFirmware", ATTestAltirraKMKJZFirmware },
+		{ "Altirra_KMKJZFirmwareReload", ATTestAltirraKMKJZFirmwareReload },
+		{ "Altirra_KMKJZFirmwareSave", ATTestAltirraKMKJZFirmwareSave },
+		{ "Altirra_KMKJZNoIndicators", ATTestAltirraKMKJZNoIndicators },
+		{ "Altirra_KMKJZWriteProtectGPIO", ATTestAltirraKMKJZWriteProtectGPIO },
+		{ "Altirra_KMKJZCPU", ATTestAltirraKMKJZCPU },
+		{ "Altirra_KMKJZIRQEnableById", ATTestAltirraKMKJZIRQEnableById },
+		{ "Altirra_KMKJZIRQRegisterByRevision", ATTestAltirraKMKJZIRQRegisterByRevision },
+		{ "Altirra_KMKJZIRQEnableDisable", ATTestAltirraKMKJZIRQEnableDisable },
+		{ "Altirra_KMKJZIRQWarmReset", ATTestAltirraKMKJZIRQWarmReset },
+		{ "Altirra_KMKJZIRQStatusAllIds", ATTestAltirraKMKJZIRQStatusAllIds },
+		{ "Altirra_KMKJZIRQOtherOwnerSurvives", ATTestAltirraKMKJZIRQOtherOwnerSurvives },
+		{ "Altirra_KMKJZRevisionButtons", ATTestAltirraKMKJZRevisionButtons },
+		{ "Altirra_KMKJZCovoxRevisionAndLifecycle", ATTestAltirraKMKJZCovoxRevisionAndLifecycle },
+		{ "Altirra_KMKJZCovoxMonoOutput", ATTestAltirraKMKJZCovoxMonoOutput },
+		{ "Altirra_KMKJZCovoxRevisionSwitchNoDuplicate", ATTestAltirraKMKJZCovoxRevisionSwitchNoDuplicate },
+		{ "Altirra_KMKJZLiveCoreServices", ATTestAltirraKMKJZLiveCoreServices },
+		{ "Altirra_KMKJZCartridgeRebind", ATTestAltirraKMKJZCartridgeRebind },
+		{ "Altirra_KMKJZDirectDestruction", ATTestAltirraKMKJZDirectDestruction },
+		{ "Altirra_KMKJZIRQMaskAndSticky", ATTestAltirraKMKJZIRQMaskAndSticky },
+		{ "Altirra_KMKJZNoIRQOnLegacy", ATTestAltirraKMKJZNoIRQOnLegacy },
+		{ "Altirra_KMKJZCovoxAudioRebind", ATTestAltirraKMKJZCovoxAudioRebind },
+		{ "Altirra_KMKJZCovoxResetAndGating", ATTestAltirraKMKJZCovoxResetAndGating },
 		{ "Altirra_SIDEInterfaces", ATTestAltirraSIDEInterfaces },
 		{ "Altirra_SIDERTCCallbackManager", ATTestAltirraSIDERTCCallbackManager },
 		{ "Altirra_SIDEIdentity", ATTestAltirraSIDEIdentity },

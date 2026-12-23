@@ -2230,3 +2230,40 @@ reported data races. All 811 translation units are instrumented in each sanitize
 build. The preceding SIDE/SIDE2 commit also passes Windows and macOS CI.
 The next file is the KMK/JZ IDE board implementation; full simulator assembly,
 Atari/BASIC boot, additional devices and the complete native UI remain unfinished.
+
+The complete KMK/JZ IDE and IDE+2 board (`Altirra/source/kmkjzide.cpp` and
+`Altirra/h/kmkjzide.h`) is now shared, including revisions C, D, S and E.
+It uses the production IDE, V3021, main/SDX flash, PBI manager, cartridge port,
+IRQ controller, NVRAM storage and revision S Covox. Windows keeps its native
+configuration dialogs and compiles the same implementation without its PCH.
+
+There are 66 portable groups. They cover all board revisions and PBI IDs,
+16-bit and 8-bit PIO against real VHDs, master/slave and slave-only operation,
+multi-sector writes, read-only media, data-latch aliases and debugger reads.
+A real 6502 program drains a complete sector through the two byte latches.
+Memory tests cover both v1 ROM/RAM banks, all 64 main-flash/RAM/SDX banks,
+CPU and ANTIC gating, real external-cartridge pass-through, flash IDs,
+programming, sector erase/polling, reset, dirty-image saving and firmware reload.
+RTC tests check serial NVRAM, profile load/save and guarded clock shadows.
+IRQ tests check ID masks, sticky assertions, acknowledgement, reset and other
+IRQ owners; audio tests render revision S mono edges through the production
+edge player and exercise revision changes, mixer rebinding and shutdown.
+
+Initialization now validates required services and tolerates repeated binding
+to the same services. Changing the live scheduler, memory manager or IRQ
+controller requires shutdown; cartridge and audio hosts can be rebound.
+Shutdown releases both IDE images and their timers, all mappings and host
+registrations. Storage callbacks use the manager supplied to them.
+Main flash control reads follow PBI selection, including debugger and ANTIC
+access, while SDX banking and revision S audio remain independent of PBI selection.
+Main and SDX firmware usability are tracked separately; SDX is required when
+its physical boot switch is enabled. Flash activity updates usability even
+without an indicator host. Toggle clicks retain Windows menu semantics and
+ignore release events; the SDX boot switch takes effect at cold reset.
+
+All 2117 native groups pass. All 145 selected KMK/JZ, IDE, PBI, cartridge-port,
+Covox, V3021 and device-service groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported errors or data races. All 815 translation
+units are instrumented in each build. Stock IDE+ firmware boot, full simulator
+assembly, complete Atari/BASIC boot, additional devices and the complete native
+UI remain unfinished.
