@@ -1265,14 +1265,13 @@ void ATMemoryManager::RebuildNodesSlow(Layers& VDRESTRICT pertinentLayers, PageT
 
 void ATMemoryManager::RebuildNodesFast(MemoryLayer *layer, PageTable **bankTable, uint32 base, uint32 n, ATMemoryAccessMode mode) {
 	// update bank table entries
-	if (base >= 0x100) {
-		const uint32 startingBank = base >> 8;
-		const uint32 endingBank = (base + n + 255) >> 8;
+	const uint32 endingBank = (base + n + 255) >> 8;
+	if (endingBank > 1)
+		SetBanksActive(bankTable, std::max<uint32>(1, base >> 8), endingBank, mode);
 
-		SetBanksActive(bankTable, startingBank, endingBank, mode);
-	}
-
-	uintptr layerPtr = (uintptr)layer->mpBase - ((uintptr)(layer->mPageOffset & 0xFF) << 8);
+	// This update can begin in a later bank than the layer. Bank tables add
+	// only the low 16-bit address, so include the update's initial bank here.
+	uintptr layerPtr = (uintptr)layer->mpBase + ((uintptr)(base & ~UINT32_C(0xFF)) << 8) - ((uintptr)layer->mPageOffset << 8);
 	uintptr layerPtrInc = 0x10000;
 
 	// if the layer is read only, fill the write page table with dummy write entries

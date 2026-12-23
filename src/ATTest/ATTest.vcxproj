@@ -854,6 +854,16 @@
     <ClInclude Include="source\pocketmodemportablefixture.h" />
     <ClInclude Include="source\mpp1000eportablefixture.h" />
     <ClInclude Include="source\sx212portablefixture.h" />
+    <ClCompile Include="source\TestAltirra_DebugTargetPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_DebugTargetHistoryPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\debugtargetportablefixture.h" />
+    <ClCompile Include="source\TestAltirra_MemoryManagerBanksPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_OptionsPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

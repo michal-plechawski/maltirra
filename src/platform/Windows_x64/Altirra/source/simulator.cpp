@@ -895,7 +895,9 @@ void ATSimulator::Init() {
 	mCPU.Init(mpMemMan, mpCPUHookManager, this);
 	mpCPUHookManager->Init(&mCPU, mpMMU, mpPBIManager);
 
-	mpDebugTarget = new ATDebuggerDefaultTarget;
+	mpDebugTarget = new ATDebuggerDefaultTarget(mCPU, *mpMemMan, mScheduler,
+		[this](uint32 address) { return DebugGlobalReadByte(address); },
+		[this](uint32 address, uint8 value) { DebugGlobalWriteByte(address, value); });
 
 	mpPrivateData->mIRQController.Init(&mCPU);
 	mPIA.SetIRQHandler(

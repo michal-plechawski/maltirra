@@ -19,13 +19,21 @@
 #define f_AT_DEBUGTARGET_H
 
 #include <vd2/system/vdtypes.h>
+#include <utility>
 #include <at/atdebugger/target.h>
 #include <at/atcpu/history.h>
 
 struct ATCPUExecState;
+class ATCPUEmulator;
+class ATMemoryManager;
+class ATScheduler;
 
 class ATDebuggerDefaultTarget final : public IATDebugTarget, public IATDebugTargetHistory {
 public:
+	// The machine owns these services and outlives its debugger target.
+	ATDebuggerDefaultTarget(ATCPUEmulator& cpu, ATMemoryManager& memory, ATScheduler& scheduler,
+		vdfunction<uint8(uint32)> debugRead, vdfunction<void(uint32, uint8)> debugWrite);
+
 	void *AsInterface(uint32) override;
 
 public:
@@ -55,6 +63,13 @@ public:
 	uint32 ExtractHistory(const ATCPUHistoryEntry **hparray, uint32 end, uint32 n) const override;
 	uint32 ConvertRawTimestamp(uint32 rawTimestamp) const override;
 	double GetTimestampFrequency() const override;
+
+private:
+	ATCPUEmulator& mCPU;
+	ATMemoryManager& mMemory;
+	ATScheduler& mScheduler;
+	vdfunction<uint8(uint32)> mDebugRead;
+	vdfunction<void(uint32, uint8)> mDebugWrite;
 };
 
 #endif	// f_AT_DEBUGTARGET_H

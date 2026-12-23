@@ -15,14 +15,23 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <utility>
+#include <vd2/system/error.h>
 #include <at/atcore/address.h>
+#include <at/atcore/scheduler.h>
 #include <at/atcpu/execstate.h>
 #include "cpu.h"
 #include "debugtarget.h"
-#include "simulator.h"
+#include "memorymanager.h"
 
-extern ATSimulator g_sim;
+ATDebuggerDefaultTarget::ATDebuggerDefaultTarget(ATCPUEmulator& cpu, ATMemoryManager& memory, ATScheduler& scheduler,
+	vdfunction<uint8(uint32)> debugRead, vdfunction<void(uint32, uint8)> debugWrite)
+	: mCPU(cpu), mMemory(memory), mScheduler(scheduler), mDebugRead(std::move(debugRead)), mDebugWrite(std::move(debugWrite))
+{
+	if (!mDebugRead || !mDebugWrite)
+		throw MyError("The main CPU debugger target requires global memory read and write services.");
+}
 
 void *ATDebuggerDefaultTarget::AsInterface(uint32 iid) {
 	if (iid == IATDebugTargetHistory::kTypeID)
@@ -36,7 +45,7 @@ const char *ATDebuggerDefaultTarget::GetName() {
 }
 
 ATDebugDisasmMode ATDebuggerDefaultTarget::GetDisasmMode() {
-	switch(g_sim.GetCPU().GetCPUMode()) {
+	switch(mCPU.GetCPUMode()) {
 		case kATCPUMode_6502:
 		default:
 			return kATDebugDisasmMode_6502;
@@ -54,7 +63,7 @@ float ATDebuggerDefaultTarget::GetDisplayCPUClock() const {
 }
 
 void ATDebuggerDefaultTarget::GetExecState(ATCPUExecState& state) {
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = mCPU;
 	ATCPUExecState6502& state6502 = state.m6502;
 	state6502.mPC = cpu.GetInsnPC();
 	state6502.mA = cpu.GetA();
@@ -76,8 +85,12 @@ void ATDebuggerDefaultTarget::GetExecState(ATCPUExecState& state) {
 }
 
 void ATDebuggerDefaultTarget::SetExecState(const ATCPUExecState& state) {
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = mCPU;
 	const ATCPUExecState6502& state6502 = state.m6502;
+
+	// Leave emulation before setting widths and the native register halves.
+	if (!state6502.mbEmulationFlag)
+		cpu.SetEmulationFlag(false);
 
 	// we must guard this to avoid disturbing an instruction in progress
 	if (state6502.mPC != cpu.GetInsnPC())
@@ -104,9 +117,9 @@ sint32 ATDebuggerDefaultTarget::GetTimeSkew() {
 
 uint8 ATDebuggerDefaultTarget::ReadByte(uint32 address) {
 	if (address < 0x1000000)
-		return g_sim.GetMemoryManager()->ExtReadByte((uint16)address, (uint8)(address >> 16));
+		return mMemory.ExtReadByte((uint16)address, (uint8)(address >> 16));
 
-	return g_sim.DebugGlobalReadByte(address);
+	return mDebugRead(address);
 }
 
 void ATDebuggerDefaultTarget::ReadMemory(uint32 address, void *dst, uint32 n) {
@@ -120,7 +133,7 @@ void ATDebuggerDefaultTarget::ReadMemory(uint32 address, void *dst, uint32 n) {
 }
 
 uint8 ATDebuggerDefaultTarget::DebugReadByte(uint32 address) {
-	return g_sim.DebugGlobalReadByte(address);
+	return mDebugRead(address);
 }
 
 void ATDebuggerDefaultTarget::DebugReadMemory(uint32 address, void *dst, uint32 n) {
@@ -135,7 +148,7 @@ void ATDebuggerDefaultTarget::DebugReadMemory(uint32 address, void *dst, uint32 
 }
 
 void ATDebuggerDefaultTarget::WriteByte(uint32 address, uint8 value) {
-	g_sim.DebugGlobalWriteByte(address, value);
+	mDebugWrite(address, value);
 }
 
 void ATDebuggerDefaultTarget::WriteMemory(uint32 address, const void *src, uint32 n) {
@@ -149,15 +162,15 @@ void ATDebuggerDefaultTarget::WriteMemory(uint32 address, const void *src, uint3
 }
 
 bool ATDebuggerDefaultTarget::GetHistoryEnabled() const {
-	return g_sim.GetCPU().IsHistoryEnabled();
+	return mCPU.IsHistoryEnabled();
 }
 
 void ATDebuggerDefaultTarget::SetHistoryEnabled(bool enable) {
-	g_sim.GetCPU().SetHistoryEnabled(enable);
+	mCPU.SetHistoryEnabled(enable);
 }
 
 std::pair<uint32, uint32> ATDebuggerDefaultTarget::GetHistoryRange() const {
-	const auto& cpu = g_sim.GetCPU();
+	const auto& cpu = mCPU;
 	const uint32 hcnt = cpu.GetHistoryCounter();
 	const uint32 hlen = cpu.GetHistoryLength();
 
@@ -165,9 +178,14 @@ std::pair<uint32, uint32> ATDebuggerDefaultTarget::GetHistoryRange() const {
 }
 
 uint32 ATDebuggerDefaultTarget::ExtractHistory(const ATCPUHistoryEntry **hparray, uint32 start, uint32 n) const {
-	const auto& cpu = g_sim.GetCPU();
+	const auto& cpu = mCPU;
 	const uint32 hcnt = cpu.GetHistoryCounter();
-	uint32 hidx = (hcnt - 1) - start;
+	const uint32 available = hcnt - start;
+	if (!available || available > (uint32)cpu.GetHistoryLength() || !n)
+		return 0;
+
+	n = std::min(n, available);
+	uint32 hidx = available - 1;
 
 	for(uint32 i=n; i; --i)
 		*hparray++ = &cpu.GetHistory(hidx--);
@@ -180,5 +198,5 @@ uint32 ATDebuggerDefaultTarget::ConvertRawTimestamp(uint32 rawTimestamp) const {
 }
 
 double ATDebuggerDefaultTarget::GetTimestampFrequency() const {
-	return g_sim.GetScheduler()->GetRate().asDouble();
+	return mScheduler.GetRate().asDouble();
 }

@@ -249,6 +249,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
+	src/ATTest/source/TestAltirra_DebugTargetPortable.cpp
+	src/ATTest/source/TestAltirra_DebugTargetHistoryPortable.cpp
+	src/ATTest/source/TestAltirra_MemoryManagerBanksPortable.cpp
 	src/ATTest/source/TestAltirra_OptionsPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZMemoryPortable.cpp
@@ -627,6 +630,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/inputkeyname.cpp
 	src/Altirra/source/cpuheatmapadapter.cpp
 	src/Altirra/source/cpu.cpp
+	src/Altirra/source/debugtarget.cpp
 	src/Altirra/source/cpu6502.cpp
 	src/Altirra/source/cpu6502ill.cpp
 	src/Altirra/source/cpu65c02.cpp

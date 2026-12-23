@@ -585,6 +585,34 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetModes(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetLiveRegisters(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetNativeRegisters(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetEnterNative(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetRegisterWidths(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetEnterEmulation(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetMidInstruction(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetSetPC(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetBankedReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetReadSideEffects(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetBulkRead(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetAddressSpaces(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetBulkWrap(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetTaggedBulkWrap(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetSeparateMachines(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetRequiredServices(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetDisassembly(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetClock(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetHistoryEnable(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetHistoryGolden(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetHistoryRanges(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetHistoryRing(ATPortableTestContext& context);
+bool ATTestAltirraDebugTargetHistoryOtherOwner(ATPortableTestContext& context);
+bool ATTestAltirraMemoryManagerFastBanks(ATPortableTestContext& context);
+bool ATTestAltirraMemoryManagerFastPartialBank(ATPortableTestContext& context);
+bool ATTestAltirraMemoryManagerFastUnmappedBanks(ATPortableTestContext& context);
+bool ATTestAltirraMemoryManagerFastReadOnlyBanks(ATPortableTestContext& context);
 bool ATTestAltirraOptionsDefaults(ATPortableTestContext& context);
 bool ATTestAltirraOptionsLegacyLoad(ATPortableTestContext& context);
 bool ATTestAltirraOptionsSaveSchema(ATPortableTestContext& context);
@@ -2724,6 +2752,34 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_DebugTargetInterfaces", ATTestAltirraDebugTargetInterfaces },
+		{ "Altirra_DebugTargetModes", ATTestAltirraDebugTargetModes },
+		{ "Altirra_DebugTargetLiveRegisters", ATTestAltirraDebugTargetLiveRegisters },
+		{ "Altirra_DebugTargetNativeRegisters", ATTestAltirraDebugTargetNativeRegisters },
+		{ "Altirra_DebugTargetEnterNative", ATTestAltirraDebugTargetEnterNative },
+		{ "Altirra_DebugTargetRegisterWidths", ATTestAltirraDebugTargetRegisterWidths },
+		{ "Altirra_DebugTargetEnterEmulation", ATTestAltirraDebugTargetEnterEmulation },
+		{ "Altirra_DebugTargetMidInstruction", ATTestAltirraDebugTargetMidInstruction },
+		{ "Altirra_DebugTargetSetPC", ATTestAltirraDebugTargetSetPC },
+		{ "Altirra_DebugTargetBankedReadWrite", ATTestAltirraDebugTargetBankedReadWrite },
+		{ "Altirra_DebugTargetReadSideEffects", ATTestAltirraDebugTargetReadSideEffects },
+		{ "Altirra_DebugTargetBulkRead", ATTestAltirraDebugTargetBulkRead },
+		{ "Altirra_DebugTargetAddressSpaces", ATTestAltirraDebugTargetAddressSpaces },
+		{ "Altirra_DebugTargetBulkWrap", ATTestAltirraDebugTargetBulkWrap },
+		{ "Altirra_DebugTargetTaggedBulkWrap", ATTestAltirraDebugTargetTaggedBulkWrap },
+		{ "Altirra_DebugTargetSeparateMachines", ATTestAltirraDebugTargetSeparateMachines },
+		{ "Altirra_DebugTargetRequiredServices", ATTestAltirraDebugTargetRequiredServices },
+		{ "Altirra_DebugTargetDisassembly", ATTestAltirraDebugTargetDisassembly },
+		{ "Altirra_DebugTargetClock", ATTestAltirraDebugTargetClock },
+		{ "Altirra_DebugTargetHistoryEnable", ATTestAltirraDebugTargetHistoryEnable },
+		{ "Altirra_DebugTargetHistoryGolden", ATTestAltirraDebugTargetHistoryGolden },
+		{ "Altirra_DebugTargetHistoryRanges", ATTestAltirraDebugTargetHistoryRanges },
+		{ "Altirra_DebugTargetHistoryRing", ATTestAltirraDebugTargetHistoryRing },
+		{ "Altirra_DebugTargetHistoryOtherOwner", ATTestAltirraDebugTargetHistoryOtherOwner },
+		{ "Altirra_MemoryManagerFastBanks", ATTestAltirraMemoryManagerFastBanks },
+		{ "Altirra_MemoryManagerFastPartialBank", ATTestAltirraMemoryManagerFastPartialBank },
+		{ "Altirra_MemoryManagerFastUnmappedBanks", ATTestAltirraMemoryManagerFastUnmappedBanks },
+		{ "Altirra_MemoryManagerFastReadOnlyBanks", ATTestAltirraMemoryManagerFastReadOnlyBanks },
 		{ "Altirra_OptionsDefaults", ATTestAltirraOptionsDefaults },
 		{ "Altirra_OptionsLegacyLoad", ATTestAltirraOptionsLegacyLoad },
 		{ "Altirra_OptionsSaveSchema", ATTestAltirraOptionsSaveSchema },

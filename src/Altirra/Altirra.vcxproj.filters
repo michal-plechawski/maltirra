@@ -553,7 +553,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\veronica.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugtarget.cpp">
+    <ClCompile Include="source\debugtarget.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\rverter.cpp">
@@ -1542,7 +1542,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\veronica.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugtarget.h">
+    <ClInclude Include="h\debugtarget.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\sio2sd.h">

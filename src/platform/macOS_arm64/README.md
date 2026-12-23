@@ -2295,3 +2295,38 @@ groups pass ASan/UBSan and a separate ThreadSanitizer build without reported
 errors or data races, with all 817 translation units instrumented in each build.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete main-CPU debugger adapter (`Altirra/source/debugtarget.cpp` and
+`Altirra/h/debugtarget.h`) is shared. Its constructor binds an actual CPU,
+memory manager, scheduler and the machine's global debug-memory accessors.
+Windows now supplies these from the owning simulator instance. The adapter
+retains all CPU modes, register access, ordinary versus debugger reads,
+global address spaces, memory spans, history control/extraction and clock APIs.
+
+Twenty-four portable groups use the real 6502/65C02/65C816 core and memory bus.
+They check executed register values, all native register halves, width gating,
+emulation/native transitions, unchanged-PC edits halfway through an instruction,
+PC redirection, banked reads/writes, actual I/O side effects and debugger peeks,
+all host namespace tags, 24-bit span wrapping with retained namespace tags,
+two independent machines and the production disassembler. History tests check
+literal instruction PCs/opcodes/registers, chronological extraction, ring wrap,
+range clipping, invalid requests, independent tracing ownership and NTSC/PAL
+clock rates. Leaving emulation now precedes native-register writes so those
+registers and widths are accepted. History extraction stops at the current
+counter and rejects requests outside the advertised retained capacity.
+
+The banked-access contract exposed two bugs in the memory manager's fast path.
+A mapping that crossed bank zero could write high-bank entries into a shared
+dummy table; all high banks then pointed at the final bank. A partial update
+after removing an overlay could also lose the underlying layer's bank offset.
+The fast path now activates every affected high-bank table and includes the
+update's initial bank in the backing-memory pointer. Four additional portable
+groups check ordinary/debug reads and writes across all 256 banks, partial
+updates, untouched unmapped banks and read-only mappings.
+
+All 2162 native groups pass. All 115 selected adapter, CPU, memory, disassembly,
+breakpoint, MMU, Rapidus and VBXE groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported errors or data races; all 821 translation
+units are instrumented in each build. The preceding preference-store commit
+passes both Windows and macOS CI. Complete simulator assembly, Atari/BASIC boot,
+additional devices and the complete native application UI remain unfinished.
