@@ -2121,3 +2121,46 @@ SlightSID, audio-monitor and U1MB groups pass ASan/UBSan and a separate
 ThreadSanitizer build without reported data races. All 802 translation units
 are instrumented in each sanitizer build. Full simulator assembly, Atari/BASIC
 boot, additional devices and the complete native application UI remain unfinished.
+
+The complete MyIDE implementation (`myide.cpp`/`myide.h`) is shared: internal
+MyIDE at $D100, cartridge MyIDE at $D500, and MyIDE-II with either CPLD revision.
+It retains both IDE devices on legacy MyIDE, the MyIDE-II CF power/reset/alternate
+register state machine, 512KB flash and SRAM, both 8KB cartridge windows and the
+128-byte keyhole. The Windows application and native macOS build use the same
+production source.
+
+Forty-nine portable groups exercise the real CPU/memory bus, cartridge-port
+arbitration, firmware manager, IDE engine, VHD files and snapshot serializer.
+They cover 8-bit and low-byte-only 16-bit PIO, master/slave and slave-only
+configurations, multisector reads/writes, write protection, debug peeking,
+the newer CPLD's data-register window, CF power sequencing and hot removal.
+Memory tests check all 64 ROM/SRAM banks and all 4096 keyhole pages, read-only
+and disabled windows, flash identification/program/erase, debug polling,
+firmware saving/reloading and operation without indicator services.
+Snapshot tests serialize complete ZIP packages including RAM and partial IDE
+transfers, then restore their exact continuation. They also cover CF latches,
+alternate registers, disabled cartridge windows, default states, invalid page
+values and persistent flash writes.
+
+Factories apply CPLD settings. Initialization validates host services and is
+idempotent; destruction releases cartridge registrations, mapped memory, flash
+events and disk children. CF latches retain writes made without a card. Cold
+reset resets both IDE cores and the flash command state. All three flash access
+paths update the cartridge read layers while preserving the host's window
+enables; keyhole writes also report dirty/firmware status, and debug reads leave
+flash toggle bits unchanged. MyIDE-II snapshots restore the keyhole bytes in
+the correct order, accept a correctly typed default state and reject page
+values outside the device's address space before changing its mappings.
+
+The SoundBoard test machine and its rebound memory host now allocate large CPU
+and memory-map objects on the heap. This fixes the Windows test thread's stack
+overflow without increasing its stack limit or changing the production device.
+The separate SoundBoard correction passes both Windows and macOS CI.
+
+All 1974 native groups pass. All 217 selected MyIDE, SoundBoard, IDE/image,
+XEL-CF, cartridge, flash, firmware and memory-manager groups pass ASan/UBSan and
+a separate ThreadSanitizer build without reported data races. All 806 translation
+units are instrumented in each sanitizer build. The next devices are SIDE and
+SIDE2, whose IDE, flash, DS1305 and NVRAM-service dependencies are shared.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

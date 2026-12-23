@@ -585,6 +585,55 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEMappings(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEChildren(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEOwnership(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEReadWrite(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEMultiSector(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEMasterSlave(ATPortableTestContext& context);
+bool ATTestAltirraMyIDESlaveOnly(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEWordPIO(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEDebugPeek(ATPortableTestContext& context);
+bool ATTestAltirraMyIDELegacyDecode(ATPortableTestContext& context);
+bool ATTestAltirraMyIDECPLDDataWindow(ATPortableTestContext& context);
+bool ATTestAltirraMyIDECFPowerSequence(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEEmptyPowerLatches(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEHotRemoval(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEColdReset(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEInitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEUninitialized(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEMissingServices(ATPortableTestContext& context);
+bool ATTestAltirraMyIDERestart(ATPortableTestContext& context);
+bool ATTestAltirraMyIDECartridgeRebind(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEDirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEROMBanks(ATPortableTestContext& context);
+bool ATTestAltirraMyIDERAMBanks(ATPortableTestContext& context);
+bool ATTestAltirraMyIDERAMReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEWindowDisable(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEKeyholeRAM(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEKeyholeModes(ATPortableTestContext& context);
+bool ATTestAltirraMyIDECartridgeGates(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFlashID(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFlashProgram(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFlashDebugPoll(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFlashReset(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFirmware(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEFirmwareSave(ATPortableTestContext& context);
+bool ATTestAltirraMyIDENoIndicators(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateRAM(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateRead(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateWrite(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateSlave(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateCFLatches(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateAltRegisters(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateDefault(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateFlashPersistence(ATPortableTestContext& context);
+bool ATTestAltirraMyIDECPU(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateInvalidPage(ATPortableTestContext& context);
+bool ATTestAltirraMyIDEStateCartGates(ATPortableTestContext& context);
 bool ATTestAltirraSoundBoardInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraSoundBoardClockRebind(ATPortableTestContext& context);
 bool ATTestAltirraSoundBoardClockRequired(ATPortableTestContext& context);
@@ -2515,6 +2564,55 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_MyIDEInterfaces", ATTestAltirraMyIDEInterfaces },
+		{ "Altirra_MyIDEFactorySettings", ATTestAltirraMyIDEFactorySettings },
+		{ "Altirra_MyIDEMappings", ATTestAltirraMyIDEMappings },
+		{ "Altirra_MyIDEChildren", ATTestAltirraMyIDEChildren },
+		{ "Altirra_MyIDEOwnership", ATTestAltirraMyIDEOwnership },
+		{ "Altirra_MyIDEReadWrite", ATTestAltirraMyIDEReadWrite },
+		{ "Altirra_MyIDEMultiSector", ATTestAltirraMyIDEMultiSector },
+		{ "Altirra_MyIDEMasterSlave", ATTestAltirraMyIDEMasterSlave },
+		{ "Altirra_MyIDESlaveOnly", ATTestAltirraMyIDESlaveOnly },
+		{ "Altirra_MyIDEReadOnly", ATTestAltirraMyIDEReadOnly },
+		{ "Altirra_MyIDEWordPIO", ATTestAltirraMyIDEWordPIO },
+		{ "Altirra_MyIDEDebugPeek", ATTestAltirraMyIDEDebugPeek },
+		{ "Altirra_MyIDELegacyDecode", ATTestAltirraMyIDELegacyDecode },
+		{ "Altirra_MyIDECPLDDataWindow", ATTestAltirraMyIDECPLDDataWindow },
+		{ "Altirra_MyIDECFPowerSequence", ATTestAltirraMyIDECFPowerSequence },
+		{ "Altirra_MyIDEEmptyPowerLatches", ATTestAltirraMyIDEEmptyPowerLatches },
+		{ "Altirra_MyIDEHotRemoval", ATTestAltirraMyIDEHotRemoval },
+		{ "Altirra_MyIDEColdReset", ATTestAltirraMyIDEColdReset },
+		{ "Altirra_MyIDEInitIdempotent", ATTestAltirraMyIDEInitIdempotent },
+		{ "Altirra_MyIDEUninitialized", ATTestAltirraMyIDEUninitialized },
+		{ "Altirra_MyIDEMissingServices", ATTestAltirraMyIDEMissingServices },
+		{ "Altirra_MyIDERestart", ATTestAltirraMyIDERestart },
+		{ "Altirra_MyIDECartridgeRebind", ATTestAltirraMyIDECartridgeRebind },
+		{ "Altirra_MyIDEDirectDestruction", ATTestAltirraMyIDEDirectDestruction },
+		{ "Altirra_MyIDEROMBanks", ATTestAltirraMyIDEROMBanks },
+		{ "Altirra_MyIDERAMBanks", ATTestAltirraMyIDERAMBanks },
+		{ "Altirra_MyIDERAMReadOnly", ATTestAltirraMyIDERAMReadOnly },
+		{ "Altirra_MyIDEWindowDisable", ATTestAltirraMyIDEWindowDisable },
+		{ "Altirra_MyIDEKeyholeRAM", ATTestAltirraMyIDEKeyholeRAM },
+		{ "Altirra_MyIDEKeyholeModes", ATTestAltirraMyIDEKeyholeModes },
+		{ "Altirra_MyIDECartridgeGates", ATTestAltirraMyIDECartridgeGates },
+		{ "Altirra_MyIDEFlashID", ATTestAltirraMyIDEFlashID },
+		{ "Altirra_MyIDEFlashProgram", ATTestAltirraMyIDEFlashProgram },
+		{ "Altirra_MyIDEFlashDebugPoll", ATTestAltirraMyIDEFlashDebugPoll },
+		{ "Altirra_MyIDEFlashReset", ATTestAltirraMyIDEFlashReset },
+		{ "Altirra_MyIDEFirmware", ATTestAltirraMyIDEFirmware },
+		{ "Altirra_MyIDEFirmwareSave", ATTestAltirraMyIDEFirmwareSave },
+		{ "Altirra_MyIDENoIndicators", ATTestAltirraMyIDENoIndicators },
+		{ "Altirra_MyIDEStateRAM", ATTestAltirraMyIDEStateRAM },
+		{ "Altirra_MyIDEStateRead", ATTestAltirraMyIDEStateRead },
+		{ "Altirra_MyIDEStateWrite", ATTestAltirraMyIDEStateWrite },
+		{ "Altirra_MyIDEStateSlave", ATTestAltirraMyIDEStateSlave },
+		{ "Altirra_MyIDEStateCFLatches", ATTestAltirraMyIDEStateCFLatches },
+		{ "Altirra_MyIDEStateAltRegisters", ATTestAltirraMyIDEStateAltRegisters },
+		{ "Altirra_MyIDEStateDefault", ATTestAltirraMyIDEStateDefault },
+		{ "Altirra_MyIDEStateFlashPersistence", ATTestAltirraMyIDEStateFlashPersistence },
+		{ "Altirra_MyIDECPU", ATTestAltirraMyIDECPU },
+		{ "Altirra_MyIDEStateInvalidPage", ATTestAltirraMyIDEStateInvalidPage },
+		{ "Altirra_MyIDEStateCartGates", ATTestAltirraMyIDEStateCartGates },
 		{ "Altirra_SoundBoardInterfaces", ATTestAltirraSoundBoardInterfaces },
 		{ "Altirra_SoundBoardClockRebind", ATTestAltirraSoundBoardClockRebind },
 		{ "Altirra_SoundBoardClockRequired", ATTestAltirraSoundBoardClockRequired },

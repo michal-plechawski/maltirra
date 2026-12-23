@@ -114,6 +114,8 @@ protected:
 	static bool WriteByte_Cart_V2(void *thisptr0, uint32 address, uint8 value);
 
 	void UpdateIDEReset();
+	void WriteFlashByte(uint32 address, uint8 value);
+	void UpdateFlashReadLayers();
 
 	void SetCartBank(int bank);
 	void SetCartBank2(int bank);

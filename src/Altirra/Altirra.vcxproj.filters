@@ -286,7 +286,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\modemtcp_windows.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\myide.cpp">
+    <ClCompile Include="source\myide.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\options.cpp">
@@ -1368,7 +1368,7 @@
     <ClInclude Include="h\modemtcptransport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\myide.h">
+    <ClInclude Include="h\myide.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\options.h">

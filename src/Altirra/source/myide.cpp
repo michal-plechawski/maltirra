@@ -15,21 +15,25 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <vd2/system/error.h>
+#include <at/atcore/deviceindicators.h>
 #include <vd2/system/file.h>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <at/atcore/propertyset.h>
+#include <at/atcore/savestate.h>
 #include <at/atcore/snapshotimpl.h>
 #include "myide.h"
 #include "memorymanager.h"
 #include "ide.h"
-#include "uirender.h"
 #include "firmwaremanager.h"
 
 template<bool T_Ver2, bool T_UseD5xx>
 void ATCreateDeviceMyIDE(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATMyIDEEmulator> p(new ATMyIDEEmulator(T_Ver2, T_UseD5xx));
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -43,9 +47,11 @@ ATMyIDEEmulator::ATMyIDEEmulator(bool ver2, bool useD5xx)
 	, mbUseD5xx(useD5xx)
 {
 	memset(mFirmware, 0xFF, sizeof mFirmware);
+	mFlash.SetDirty(false);
 }
 
 ATMyIDEEmulator::~ATMyIDEEmulator() {
+	Shutdown();
 }
 
 void *ATMyIDEEmulator::AsInterface(uint32 id) {
@@ -64,6 +70,12 @@ void *ATMyIDEEmulator::AsInterface(uint32 id) {
 }
 
 void ATMyIDEEmulator::Init() {
+	if (mpMemLayerIDE)
+		return;
+
+	if (!mpMemMan || !mpScheduler || (mbVersion2 && (!mpFirmwareManager || !mpCartridgePort)))
+		throw MyError("MyIDE requires memory and scheduling; MyIDE-II also requires firmware and cartridge services.");
+
 	ReloadFirmware();
 
 	mFlash.SetDirty(false);
@@ -119,7 +131,7 @@ void ATMyIDEEmulator::Init() {
 		mCartBank2 = -1;
 	}
 
-	mpMemMan->EnableLayer(mpMemLayerIDE, true);
+	mpMemMan->EnableLayer(mpMemLayerIDE, !mbVersion2 || mbCCTLEnabled);
 
 	mIDE[0].Init(mpScheduler, mpUIRenderer, mpBlockDevices[1] == nullptr, false);
 	mIDE[1].Init(mpScheduler, mpUIRenderer, mpBlockDevices[0] == nullptr, true);
@@ -132,6 +144,8 @@ void ATMyIDEEmulator::Shutdown() {
 		mpCartridgePort->RemoveCartridge(mCartId, this);
 		mpCartridgePort = nullptr;
 	}
+	mCartId = 0;
+	mbLeftWindowEnabled = mbRightWindowEnabled = mbCCTLEnabled = false;
 
 	mFlash.Shutdown();
 
@@ -195,6 +209,12 @@ bool ATMyIDEEmulator::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATMyIDEEmulator::ColdReset() {
+	if (!mpMemLayerIDE)
+		return;
+
+	for (auto& ide : mIDE)
+		ide.ColdReset();
+
 	if (mbVersion2) {
 		mbCFPowerLatch = false;
 		mbCFResetLatch = true;
@@ -216,6 +236,8 @@ void ATMyIDEEmulator::ColdReset() {
 	mControl = 0x30;
 
 	if (mbVersion2) {
+		mFlash.ColdReset();
+
 		mCartBank = 0;
 		mCartBank2 = -1;
 
@@ -254,8 +276,16 @@ bool ATMyIDEEmulator::GetMappedRange(uint32 index, uint32& lo, uint32& hi) const
 
 void ATMyIDEEmulator::InitCartridge(IATDeviceCartridgePort *cartPort) {
 	if (mbVersion2) {
+		if (mpCartridgePort == cartPort)
+			return;
+		if (mpCartridgePort)
+			mpCartridgePort->RemoveCartridge(mCartId, this);
 		mpCartridgePort = cartPort;
-		mpCartridgePort->AddCartridge(this, kATCartridgePriority_Internal, mCartId);
+		if (cartPort) {
+			cartPort->AddCartridge(this, kATCartridgePriority_Internal, mCartId);
+			cartPort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+		} else
+			SetCartEnables(false, false, false);
 	}
 }
 
@@ -298,7 +328,7 @@ void ATMyIDEEmulator::InitFirmware(ATFirmwareManager *fwman) {
 }
 
 bool ATMyIDEEmulator::ReloadFirmware() {
-	if (!mbVersion2)
+	if (!mbVersion2 || !mpFirmwareManager)
 		return false;
 
 	void *flash = mFirmware;
@@ -317,18 +347,18 @@ bool ATMyIDEEmulator::ReloadFirmware() {
 }
 
 const wchar_t *ATMyIDEEmulator::GetWritableFirmwareDesc(uint32 idx) const {
-	if (idx == 0)
+	if (mbVersion2 && idx == 0)
 		return L"Cartridge ROM";
 	else
 		return nullptr;
 }
 
 bool ATMyIDEEmulator::IsWritableFirmwareDirty(uint32 idx) const {
-	return idx == 0 && mFlash.IsDirty();
+	return mbVersion2 && idx == 0 && mFlash.IsDirty();
 }
 
 void ATMyIDEEmulator::SaveWritableFirmware(uint32 idx, IVDStream& stream) {
-	if (mbVersion2) {
+	if (mbVersion2 && idx == 0) {
 		stream.Write(mFirmware, sizeof mFirmware);
 
 		mFlash.SetDirty(false);
@@ -360,7 +390,7 @@ const char *ATMyIDEEmulator::GetSupportedType(uint32 index) {
 
 void ATMyIDEEmulator::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 	for(const auto& blockDev : mpBlockDevices) {
-		auto *cdev = vdpoly_cast<IATDevice *>(&*blockDev);
+		auto *cdev = vdpoly_cast<IATDevice *>(blockDev.get());
 
 		if (cdev)
 			devs.push_back(cdev);
@@ -368,6 +398,9 @@ void ATMyIDEEmulator::GetChildDevices(vdfastvector<IATDevice *>& devs) {
 }
 
 void ATMyIDEEmulator::AddChildDevice(IATDevice *dev) {
+	if (!dev || dev->GetParent())
+		return;
+
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
 	if (!blockDevice)
 		return;
@@ -389,6 +422,9 @@ void ATMyIDEEmulator::AddChildDevice(IATDevice *dev) {
 }
 
 void ATMyIDEEmulator::RemoveChildDevice(IATDevice *dev) {
+	if (!dev)
+		return;
+
 	IATBlockDevice *blockDevice = vdpoly_cast<IATBlockDevice *>(dev);
 	if (!blockDevice)
 		return;
@@ -475,6 +511,10 @@ void ATMyIDEEmulator::GetSnapshotStatus(ATSnapshotStatus& status) const {
 
 void ATMyIDEEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& ctx) {
 	if (!state) {
+		if (mbVersion2) {
+			const ATSaveStateMyIDE2 kDefaultState {};
+			return LoadState(&kDefaultState, ctx);
+		}
 		const ATSaveStateMyIDE kDefaultState {};
 
 		return LoadState(&kDefaultState, ctx);
@@ -482,11 +522,13 @@ void ATMyIDEEmulator::LoadState(const IATObjectState *state, ATSnapshotContext& 
 
 	if (mbVersion2) {
 		const auto& mistate = atser_cast<const ATSaveStateMyIDE2&>(*state);
+		if (mistate.mArchLeftPage > 63 || mistate.mArchRightPage > 63 || mistate.mArchKeyholePage > 0xFFF)
+			throw ATInvalidSaveStateException();
 
 		OnWriteByte_CCTL_V2(this, 0xD508, mistate.mArchLeftPage);
 		OnWriteByte_CCTL_V2(this, 0xD50A, mistate.mArchRightPage);
-		OnWriteByte_CCTL_V2(this, 0xD50C, (uint8)(mistate.mArchKeyholePage >> 8));
-		OnWriteByte_CCTL_V2(this, 0xD50D, (uint8)mistate.mArchKeyholePage);
+		OnWriteByte_CCTL_V2(this, 0xD50C, (uint8)mistate.mArchKeyholePage);
+		OnWriteByte_CCTL_V2(this, 0xD50D, (uint8)(mistate.mArchKeyholePage >> 8));
 		OnWriteByte_CCTL_V2(this, 0xD50F, mistate.mArchBankControl);
 
 		// CF power/reset latches are trickier as the write has many side effects
@@ -603,6 +645,12 @@ sint32 ATMyIDEEmulator::OnDebugReadByte_CCTL_V2(void *thisptr0, uint32 addr) {
 			return (uint8)thisptr->mIDE[0].DebugReadByte((uint8)addr);
 	}
 
+	if (addr >= 0xD580 && (thisptr->mControl & 0x0C) == 0x08) {
+		uint8 data;
+		thisptr->mFlash.DebugReadByte(thisptr->mKeyHolePage + (addr - 0xD580), data);
+		return data;
+	}
+
 	return OnReadByte_CCTL_V2(thisptr0, addr);
 }
 
@@ -661,7 +709,8 @@ sint32 ATMyIDEEmulator::OnReadByte_CCTL_V2(void *thisptr0, uint32 addr) {
 				return thisptr->mRAM[thisptr->mKeyHolePage + (addr - 0xD580)];
 
 			case 0x08:
-				thisptr->mFlash.ReadByte(thisptr->mKeyHolePage + (addr - 0xD580), data);
+				if (thisptr->mFlash.ReadByte(thisptr->mKeyHolePage + (addr - 0xD580), data))
+					thisptr->UpdateFlashReadLayers();
 				return data;
 
 			case 0x0c:		// disabled
@@ -687,7 +736,7 @@ bool ATMyIDEEmulator::OnWriteByte_CCTL_V2(void *thisptr0, uint32 addr, uint8 val
 				break;
 
 			case 0x08:
-				thisptr->mFlash.WriteByte(thisptr->mKeyHolePage + (addr - 0xD580), value);
+				thisptr->WriteFlashByte(thisptr->mKeyHolePage + (addr - 0xD580), value);
 				break;
 		}
 		return true;
@@ -787,11 +836,11 @@ bool ATMyIDEEmulator::OnWriteByte_CCTL_V2(void *thisptr0, uint32 addr, uint8 val
 					thisptr->mbCFAltReg = reset;
 				}
 
-				// store new state in latches, regardless of any effect it actually
-				// had
-				thisptr->mbCFPowerLatch = power;
-				thisptr->mbCFResetLatch = reset;
 			}
+
+			// The latches also remember writes made with no CF card inserted.
+			thisptr->mbCFPowerLatch = (value & 2) != 0;
+			thisptr->mbCFResetLatch = (value & 1) == 0;
 
 			thisptr->UpdateIDEReset();
 			break;
@@ -845,94 +894,49 @@ bool ATMyIDEEmulator::OnWriteByte_CCTL_V2(void *thisptr0, uint32 addr, uint8 val
 }
 
 sint32 ATMyIDEEmulator::DebugReadByte_Cart_V2(void *thisptr0, uint32 address) {
-	ATMyIDEEmulator *thisptr = (ATMyIDEEmulator *)thisptr0;
-
-	// A tricky part here: it's possible that both left and right banks are pointing to the same
-	// bank and therefore we may have to remap BOTH banks on a flash state change. Fortunately,
-	// we don't have to worry about the keyhole as we always use memory routines for that. We
-	// are a bit lazy here and just turn off the read layer for the window that was hit, and turn
-	// of the other window if/when that one gets hit too.
-
+	auto *self = static_cast<ATMyIDEEmulator *>(thisptr0);
+	const uint32 offset = address < 0xA000 ? address - 0x8000 + (self->mCartBank2 << 13) : address - 0xA000 + (self->mCartBank << 13);
 	uint8 data;
-
-	if (address < 0xA000) {
-		if (thisptr->mFlash.DebugReadByte(address - 0x8000 + (thisptr->mCartBank2 << 13), data)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_CPURead, false);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_AnticRead, false);
-		}
-	} else {
-		if (thisptr->mFlash.DebugReadByte(address - 0xA000 + (thisptr->mCartBank << 13), data)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_CPURead, false);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_AnticRead, false);
-		}
-	}
-
+	if (self->mFlash.DebugReadByte(offset, data))
+		self->UpdateFlashReadLayers();
 	return data;
 }
 
 sint32 ATMyIDEEmulator::ReadByte_Cart_V2(void *thisptr0, uint32 address) {
-	ATMyIDEEmulator *thisptr = (ATMyIDEEmulator *)thisptr0;
-
-	// A tricky part here: it's possible that both left and right banks are pointing to the same
-	// bank and therefore we may have to remap BOTH banks on a flash state change. Fortunately,
-	// we don't have to worry about the keyhole as we always use memory routines for that. We
-	// are a bit lazy here and just turn off the read layer for the window that was hit, and turn
-	// of the other window if/when that one gets hit too.
-
+	auto *self = static_cast<ATMyIDEEmulator *>(thisptr0);
+	const uint32 offset = address < 0xA000 ? address - 0x8000 + (self->mCartBank2 << 13) : address - 0xA000 + (self->mCartBank << 13);
 	uint8 data;
-
-	if (address < 0xA000) {
-		if (thisptr->mFlash.ReadByte(address - 0x8000 + (thisptr->mCartBank2 << 13), data)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_CPURead, false);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_AnticRead, false);
-		}
-	} else {
-		if (thisptr->mFlash.ReadByte(address - 0xA000 + (thisptr->mCartBank << 13), data)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_CPURead, false);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_AnticRead, false);
-		}
-	}
-
+	if (self->mFlash.ReadByte(offset, data))
+		self->UpdateFlashReadLayers();
 	return data;
 }
 
 bool ATMyIDEEmulator::WriteByte_Cart_V2(void *thisptr0, uint32 address, uint8 value) {
-	ATMyIDEEmulator *thisptr = (ATMyIDEEmulator *)thisptr0;
-
-	// A tricky part here: it's possible that both left and right banks are pointing to the same
-	// bank and therefore we may have to remap BOTH banks on a flash state change. Fortunately,
-	// we don't have to worry about the keyhole as we always use memory routines for that. Unlike
-	// the read routine, we cannot ignore it here as it may involve turning ON the read mapping.
-
-	bool remap;
-
-	if (address < 0xA000)
-		remap = thisptr->mFlash.WriteByte(address - 0x8000 + (thisptr->mCartBank2 << 13), value);
-	else
-		remap = thisptr->mFlash.WriteByte(address - 0xA000 + (thisptr->mCartBank << 13), value);
-
-	if (thisptr->mFlash.CheckForWriteActivity()) {
-		if (thisptr->mpUIRenderer)
-			thisptr->mpUIRenderer->SetFlashWriteActivity();
-
-		thisptr->mbFirmwareUsable = true;
-	}
-
-	if (remap) {
-		bool enabled = thisptr->mFlash.IsControlReadEnabled();
-
-		if (!(thisptr->mCartBank & 0xf00)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_CPURead, enabled);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerLeftCartFlash, kATMemoryAccessMode_AnticRead, enabled);
-		}
-
-		if (!(thisptr->mCartBank2 & 0xf00)) {
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_CPURead, enabled);
-			thisptr->mpMemMan->EnableLayer(thisptr->mpMemLayerRightCartFlash, kATMemoryAccessMode_AnticRead, enabled);
-		}
-	}
-
+	auto *self = static_cast<ATMyIDEEmulator *>(thisptr0);
+	const uint32 offset = address < 0xA000 ? address - 0x8000 + (self->mCartBank2 << 13) : address - 0xA000 + (self->mCartBank << 13);
+	self->WriteFlashByte(offset, value);
 	return true;
+}
+
+void ATMyIDEEmulator::WriteFlashByte(uint32 address, uint8 value) {
+	if (mFlash.WriteByte(address, value))
+		UpdateFlashReadLayers();
+
+	if (mFlash.CheckForWriteActivity()) {
+		if (mpUIRenderer)
+			mpUIRenderer->SetFlashWriteActivity();
+		mbFirmwareUsable = true;
+	}
+}
+
+void ATMyIDEEmulator::UpdateFlashReadLayers() {
+	const bool controlRead = mFlash.IsControlReadEnabled();
+	const bool left = controlRead && mbLeftWindowEnabled && mCartBank >= 0 && !(mCartBank & 0xF00);
+	const bool right = controlRead && mbRightWindowEnabled && mCartBank2 >= 0 && !(mCartBank2 & 0xF00);
+	mpMemMan->EnableLayer(mpMemLayerLeftCartFlash, kATMemoryAccessMode_CPURead, left);
+	mpMemMan->EnableLayer(mpMemLayerLeftCartFlash, kATMemoryAccessMode_AnticRead, left);
+	mpMemMan->EnableLayer(mpMemLayerRightCartFlash, kATMemoryAccessMode_CPURead, right);
+	mpMemMan->EnableLayer(mpMemLayerRightCartFlash, kATMemoryAccessMode_AnticRead, right);
 }
 
 void ATMyIDEEmulator::UpdateIDEReset() {
@@ -960,7 +964,11 @@ void ATMyIDEEmulator::UpdateCartBank() {
 	// Note that we need to tell the cartridge port when we want to
 	// activate the left window, and not if it is actually active. This should
 	// NOT include the enable that the cartridge port pushes down to us.
-	mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+	if (mpCartridgePort)
+		mpCartridgePort->OnLeftWindowChanged(mCartId, IsLeftCartActive());
+
+	if (!mpMemLayerLeftCart || !mpMemLayerLeftCartFlash)
+		return;
 
 	if (!mbLeftWindowEnabled || mCartBank < 0) {
 		mpMemMan->EnableLayer(mpMemLayerLeftCart, false);
@@ -1002,6 +1010,9 @@ void ATMyIDEEmulator::UpdateCartBank() {
 }
 
 void ATMyIDEEmulator::UpdateCartBank2() {
+	if (!mpMemLayerRightCart || !mpMemLayerRightCartFlash)
+		return;
+
 	if (!mbRightWindowEnabled || mCartBank2 < 0) {
 		mpMemMan->EnableLayer(mpMemLayerRightCart, false);
 		mpMemMan->EnableLayer(mpMemLayerRightCartFlash, false);

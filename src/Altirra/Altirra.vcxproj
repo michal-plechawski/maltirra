@@ -499,7 +499,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\multiplexer.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\myide.cpp" />
+    <ClCompile Include="source\myide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\options.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\oshelper.cpp" />
     <ClCompile Include="source\oshelpercommon.cpp">
@@ -895,7 +897,7 @@
     <ClInclude Include="h\modem.h" />
     <ClInclude Include="h\modemtcp.h" />
     <ClInclude Include="h\modemtcptransport.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\myide.h" />
+    <ClInclude Include="h\myide.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\options.h" />
     <ClInclude Include="h\oshelper.h" />
     <ClInclude Include="h\pbi.h" />

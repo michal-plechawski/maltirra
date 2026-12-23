@@ -975,6 +975,15 @@
     <ClCompile Include="source\TestAltirra_SX212Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_MyIDEPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_MyIDEMemoryPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_MyIDEStatePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SoundBoardPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
