@@ -972,6 +972,15 @@
     <ClCompile Include="source\TestAltirra_MPP1000EPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_SX212Portable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SX212SIOPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SX212NetworkPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_MPP1000ENetworkPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

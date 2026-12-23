@@ -541,7 +541,7 @@
     <ClCompile Include="source\1030.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\sx212.cpp">
+    <ClCompile Include="source\sx212.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\midimate.cpp">

@@ -15,27 +15,24 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <vd2/system/error.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/strutil.h>
 #include <at/atcore/asyncdispatcher.h>
+#include <at/atcore/audiomixer.h>
 #include <at/atcore/cio.h>
 #include <at/atcore/devicecio.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/devicesioimpl.h>
 #include <at/atcore/ksyms.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/scheduler.h>
-#include "pia.h"
-#include "cpu.h"
-#include "cpumemory.h"
-#include "uirender.h"
 #include "rs232.h"
 #include "modem.h"
-#include "debuggerlog.h"
 
-extern ATDebuggerLogChannel g_ATLCModemData;
+extern ATLogChannel g_ATLCModemData;
 
 namespace {
 	static const uint8 kParityTable[16]={
@@ -49,9 +46,12 @@ namespace {
 class ATRS232ChannelSX212 final : public IATSchedulerCallback {
 public:
 	ATRS232ChannelSX212();
+	~ATRS232ChannelSX212() { Shutdown(); }
 
 	void Init(ATScheduler *sched, ATScheduler *slowsched, IATDeviceIndicatorManager *uir, IATDeviceCIOManager *ciomgr, IATDeviceSIOManager *siomgr, IATDeviceRawSIO *siodev, IATAudioMixer *mixer, IATAsyncDispatcher *asyncDispatcher);
 	void Shutdown();
+	void SetCIOManager(IATDeviceCIOManager *manager) { mpCIOMgr = manager; }
+	void SetSIOManager(IATDeviceSIOManager *manager, IATDeviceRawSIO *device);
 
 	void ColdReset();
 
@@ -66,7 +66,7 @@ public:
 	sint32 HangUp(uint8 aux1);
 	void SetTranslation(uint8 aux1, uint8 aux2);
 	void SetSpeed(bool hispeed);
-	void SetConcurrentMode();
+	sint32 SetConcurrentMode();
 
 	void GetStatus(uint8 status[4]);
 	sint32 GetByte(uint8& c);
@@ -84,7 +84,7 @@ protected:
 
 	ATScheduler	*mpScheduler;
 	ATEvent	*mpEvent;
-	ATModemEmulator *mpDevice;
+	vdrefptr<ATModemEmulator> mpDevice;
 	IATDeviceCIOManager *mpCIOMgr;
 	IATDeviceSIOManager *mpSIOMgr;
 	IATDeviceRawSIO *mpSIODev;
@@ -151,6 +151,7 @@ ATRS232ChannelSX212::ATRS232ChannelSX212()
 	, mbAddLFAfterEOL(false)
 	, mbTranslationEnabled(true)
 	, mbTranslationHeavy(false)
+	, mbLFPending(false)
 	, mbHandlerMode(false)
 	, mbConcurrentMode(false)
 	, mbHandlerHighSpeed(false)
@@ -170,7 +171,6 @@ ATRS232ChannelSX212::ATRS232ChannelSX212()
 	, mbDisableThrottling(false)
 {
 	mpDevice = new ATModemEmulator;
-	mpDevice->AddRef();
 	mpDevice->SetSX212Mode();
 }
 
@@ -180,8 +180,8 @@ void ATRS232ChannelSX212::Init(ATScheduler *sched, ATScheduler *slowsched, IATDe
 	mpSIOMgr = siomgr;
 	mpSIODev = siodev;
 
-	mpDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
 	mpDevice->Init(sched, slowsched, uir, mixer, asyncDispatcher);
+	mpDevice->SetOnStatusChange([this](const ATDeviceSerialStatus& status) { this->OnControlStateChanged(status); });
 
 	// compute initial control state
 	ATDeviceSerialStatus cstate(mpDevice->GetStatus());
@@ -189,18 +189,15 @@ void ATRS232ChannelSX212::Init(ATScheduler *sched, ATScheduler *slowsched, IATDe
 	mStatusFlags = 0;
 	mErrorFlags = 0;
 
-	mbCarrierDetect = cstate.mbCarrierDetect;
 	mbConcurrentMode = false;
+	OnControlStateChanged(cstate);
 
 	if (!mpEvent)
 		mpEvent = mpScheduler->AddEvent(59659, this, 1);
 }
 
 void ATRS232ChannelSX212::Shutdown() {
-	if (mpDevice) {
-		mpDevice->Release();
-		mpDevice = NULL;
-	}
+	mpDevice->Shutdown();
 
 	if (mpScheduler) {
 		if (mpEvent) {
@@ -216,8 +213,21 @@ void ATRS232ChannelSX212::Shutdown() {
 	mpSIODev = nullptr;
 }
 
+void ATRS232ChannelSX212::SetSIOManager(IATDeviceSIOManager *manager, IATDeviceRawSIO *device) {
+	mpSIOMgr = manager;
+	mpSIODev = device;
+	OnControlStateChanged(mpDevice->GetStatus());
+}
+
 void ATRS232ChannelSX212::ColdReset() {
 	Close();
+	mInputLevel = mInputReadOffset = mInputWriteOffset = 0;
+	mOutputLevel = mOutputReadOffset = mOutputWriteOffset = 0;
+	mErrorFlags = 0;
+	mStatusFlags = 0;
+	mOpenPerms = 0;
+	mbCarrierDetect = false;
+	mbHandlerHighSpeed = false;
 
 	if (mpDevice)
 		mpDevice->ColdReset();
@@ -230,11 +240,19 @@ void ATRS232ChannelSX212::ColdReset() {
 	mbAddLFAfterEOL = false;
 	mOutputParityMode = kParityMode_None;
 	mbLFPending = false;
+	OnControlStateChanged(mpDevice->GetStatus());
+	if (mpScheduler)
+		mpScheduler->SetEvent(14915, this, 1, mpEvent);
 }
 
 uint8 ATRS232ChannelSX212::Open(uint8 aux1, uint8 aux2) {
+	if (!(aux1 & 0x0C))
+		return kATCIOStat_InvalidCmd;
 	// clear input/output buffer counters 
 	mbHandlerMode = true;
+	mbConcurrentMode = false;
+	mbLFPending = false;
+	mOpenPerms = aux1;
 	mInputLevel = 0;
 	mInputReadOffset = 0;
 	mInputWriteOffset = 0;
@@ -248,6 +266,7 @@ uint8 ATRS232ChannelSX212::Open(uint8 aux1, uint8 aux2) {
 void ATRS232ChannelSX212::Close() {
 	mbHandlerMode = false;
 	mbConcurrentMode = false;
+	mbLFPending = false;
 }
 
 void ATRS232ChannelSX212::GetSettings(ATPropertySet& props) {
@@ -287,8 +306,13 @@ void ATRS232ChannelSX212::SetSpeed(bool hispeed) {
 	mbHandlerHighSpeed = hispeed;
 }
 
-void ATRS232ChannelSX212::SetConcurrentMode() {
+sint32 ATRS232ChannelSX212::SetConcurrentMode() {
+	if (mbConcurrentMode)
+		return 0x99;
+	if (!(mOpenPerms & 0x10))
+		return 0x97;
 	mbConcurrentMode = true;
+	return kATCIOStat_Success;
 }
 
 void ATRS232ChannelSX212::GetStatus(uint8 status[4]) {
@@ -419,29 +443,16 @@ void ATRS232ChannelSX212::ReceiveByte(uint32 baud, uint8 c) {
 }
 
 void ATRS232ChannelSX212::OnControlStateChanged(const ATDeviceSerialStatus& status) {
-	if (mbHandlerMode) {
-		if (mbCarrierDetect != status.mbCarrierDetect) {
-			mbCarrierDetect = status.mbCarrierDetect;
-
-			if (status.mbCarrierDetect)
-				mStatusFlags |= kStatusFlag_CarrierDetect | kStatusFlag_CarrierDetectSticky;
-			else
-				mStatusFlags &= ~(kStatusFlag_CarrierDetect | kStatusFlag_CarrierDetectSticky);
-
-			mStatusFlags ^= kStatusFlag_CarrierDetectSticky;
-		}
-	} else {
-		if (mbCarrierDetect != status.mbCarrierDetect) {
-			mbCarrierDetect = status.mbCarrierDetect;
-
-			mpSIOMgr->SetSIOProceed(mpSIODev, status.mbCarrierDetect);
-		}
-
-		if (mbHighSpeed != status.mbHighSpeed) {
-			mbHighSpeed = status.mbHighSpeed;
-
-			mpSIOMgr->SetSIOInterrupt(mpSIODev, mbHighSpeed);
-		}
+	if (mbCarrierDetect != status.mbCarrierDetect) {
+		mbCarrierDetect = status.mbCarrierDetect;
+		mStatusFlags = (mStatusFlags & ~(kStatusFlag_CarrierDetect | kStatusFlag_CarrierDetectSticky))
+			| (mbCarrierDetect ? kStatusFlag_CarrierDetect : kStatusFlag_CarrierDetectSticky);
+	}
+	mbHighSpeed = status.mbHighSpeed;
+	mStatusFlags = (mStatusFlags & ~kStatusFlag_HighSpeed) | (mbHighSpeed ? kStatusFlag_HighSpeed : 0);
+	if (mpSIOMgr && mpSIODev) {
+		mpSIOMgr->SetSIOProceed(mpSIODev, mbCarrierDetect);
+		mpSIOMgr->SetSIOInterrupt(mpSIODev, mbHighSpeed);
 	}
 }
 
@@ -470,14 +481,15 @@ void ATRS232ChannelSX212::PollDevice() {
 		uint8 c;
 		uint32 baud;
 
-		if (mInputLevel < 256 && mpDevice->Read(baud, c)) {
+		// Reserve one slot, matching the handler's eight-bit input count.
+		if (mInputLevel < 255 && mpDevice->Read(baud, c)) {
 			g_ATLCModemData("Receiving byte from modem: $%02X (%c)\n", c, c >= 0x20 && c < 0x7F ? (char)c : '.');
 
 			EnqueueReceivedByte(c, baud > 600);
 		}
 	}
 
-	if (mInputLevel && !mbHandlerMode) {
+	if (mInputLevel && !mbHandlerMode && mpSIOMgr && mpSIODev) {
 		const uint16 c = mInputBuffer[mInputReadOffset];
 
 		if (++mInputReadOffset >= 256)
@@ -559,10 +571,11 @@ protected:
 	IATDeviceIndicatorManager *mpUIRenderer {};
 	IATDeviceCIOManager *mpCIOMgr {};
 	IATDeviceSIOManager *mpSIOMgr {};
-	IATDeviceSIOInterface *mpSIOInterface = nullptr;
+	vdrefptr<IATDeviceSIOInterface> mpSIOInterface;
 	IATAudioMixer *mpAudioMixer {};
 
 	ATRS232ChannelSX212 *mpChannel {};
+	bool mbInitialized = false;
 
 	AT850SIOEmulationLevel mEmulationLevel = kAT850SIOEmulationLevel_None;
 	bool mbSIOMotorState = false;
@@ -570,6 +583,7 @@ protected:
 
 void ATCreateDeviceSX212(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDeviceSX212> p(new ATDeviceSX212);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -583,6 +597,7 @@ ATDeviceSX212::ATDeviceSX212() {
 
 ATDeviceSX212::~ATDeviceSX212() {
 	Shutdown();
+	delete mpChannel;
 }
 
 void *ATDeviceSX212::AsInterface(uint32 id) {
@@ -619,24 +634,25 @@ bool ATDeviceSX212::SetSettings(const ATPropertySet& settings) {
 		auto newLevel = emulevel > kAT850SIOEmulationLevel_None ? kAT850SIOEmulationLevel_Full : kAT850SIOEmulationLevel_None;
 		
 		if (mEmulationLevel != newLevel) {
+			mEmulationLevel = newLevel;
+			mpChannel->Close();
 			if (mpCIOMgr) {
 				if (newLevel == kAT850SIOEmulationLevel_Full)
 					mpCIOMgr->RemoveCIODevice(this);
-				else if (mEmulationLevel == kAT850SIOEmulationLevel_Full)
+				else
 					mpCIOMgr->AddCIODevice(this);
 			}
 
 			if (mpSIOMgr) {
-				if (newLevel == kAT850SIOEmulationLevel_None) {
-					mpSIOMgr->RemoveRawDevice(this);
-					mpSIOInterface = nullptr;
-				} else if (mEmulationLevel == kAT850SIOEmulationLevel_None) {
+				mpSIOInterface = nullptr;
+				mpSIOMgr->RemoveRawDevice(this);
+				if (newLevel != kAT850SIOEmulationLevel_None) {
 					mpSIOMgr->AddRawDevice(this);
 					mpSIOInterface = mpSIOMgr->AddDevice(this);
 				}
 			}
-
-			mEmulationLevel = newLevel;
+			mpChannel->SetSIOManager(mpSIOMgr, newLevel == kAT850SIOEmulationLevel_None ? nullptr : this);
+			mbSIOMotorState = mpSIOMgr && mpSIOMgr->IsSIOMotorAsserted();
 		}
 	}
 
@@ -644,10 +660,18 @@ bool ATDeviceSX212::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATDeviceSX212::Init() {
-	mpChannel->Init(mpScheduler, mpSlowScheduler, mpUIRenderer, mpCIOMgr, mpSIOMgr, this, mpAudioMixer, GetService<IATAsyncDispatcher>());
+	if (mbInitialized)
+		return;
+	if (!mpScheduler || !mpSlowScheduler || !mpCIOMgr || !mpSIOMgr || !GetService<IATAsyncDispatcher>())
+		throw MyError("SX212 requires both schedulers, CIO, SIO and an async dispatcher.");
+	mpChannel->Init(mpScheduler, mpSlowScheduler, mpUIRenderer, mpCIOMgr, mpSIOMgr,
+		mEmulationLevel == kAT850SIOEmulationLevel_None ? nullptr : this, mpAudioMixer, GetService<IATAsyncDispatcher>());
+	mbInitialized = true;
+	mbSIOMotorState = mpSIOMgr->IsSIOMotorAsserted();
 }
 
 void ATDeviceSX212::Shutdown() {
+	mbInitialized = false;
 	if (mpCIOMgr) {
 		mpCIOMgr->RemoveCIODevice(this);
 		mpCIOMgr = nullptr;
@@ -662,8 +686,6 @@ void ATDeviceSX212::Shutdown() {
 
 	if (mpChannel) {
 		mpChannel->Shutdown();
-		delete mpChannel;
-		mpChannel = NULL;
 	}
 
 	mpScheduler = nullptr;
@@ -674,10 +696,10 @@ void ATDeviceSX212::Shutdown() {
 }
 
 void ATDeviceSX212::ColdReset() {
-	if (mpChannel)
+	if (mbInitialized)
 		mpChannel->ColdReset();
 
-	mbSIOMotorState = mpSIOMgr->IsSIOMotorAsserted();
+	mbSIOMotorState = mpSIOMgr && mpSIOMgr->IsSIOMotorAsserted();
 }
 
 void ATDeviceSX212::InitScheduling(ATScheduler *sch, ATScheduler *slowsch) {
@@ -694,9 +716,14 @@ void ATDeviceSX212::InitAudioOutput(IATAudioMixer *mixer) {
 }
 
 void ATDeviceSX212::InitCIO(IATDeviceCIOManager *mgr) {
+	if (mpCIOMgr == mgr)
+		return;
+	if (mpCIOMgr)
+		mpCIOMgr->RemoveCIODevice(this);
 	mpCIOMgr = mgr;
+	mpChannel->SetCIOManager(mgr);
 
-	if (mEmulationLevel != kAT850SIOEmulationLevel_Full)
+	if (mgr && mEmulationLevel != kAT850SIOEmulationLevel_Full)
 		mpCIOMgr->AddCIODevice(this);
 }
 
@@ -746,9 +773,6 @@ sint32 ATDeviceSX212::OnCIOPutBytes(int channel, uint8 deviceNo, const void *buf
 	while(len--) {
 		sint32 rval = mpChannel->PutByte(*(const uint8 *)buf);
 		if (rval != kATCIOStat_Success) {
-			if (rval >= 0)
-				++actual;
-
 			return rval;
 		}
 
@@ -778,8 +802,7 @@ sint32 ATDeviceSX212::OnCIOSpecial(int channel, uint8 deviceNo, uint8 cmd, uint1
 			return kATCIOStat_Success;
 
 		case 40:	// XIO 40 (enter concurrent mode)
-			mpChannel->SetConcurrentMode();
-			return kATCIOStat_Success;
+			return mpChannel->SetConcurrentMode();
 	}
 
 	return kATCIOStat_NotSupported;
@@ -789,10 +812,19 @@ void ATDeviceSX212::OnCIOAbortAsync() {
 }
 
 void ATDeviceSX212::InitSIO(IATDeviceSIOManager *mgr) {
+	if (mpSIOMgr == mgr)
+		return;
+	mpSIOInterface = nullptr;
+	if (mpSIOMgr)
+		mpSIOMgr->RemoveRawDevice(this);
 	mpSIOMgr = mgr;
+	mpChannel->SetSIOManager(mgr, mEmulationLevel == kAT850SIOEmulationLevel_None ? nullptr : this);
 
-	if (mEmulationLevel != kAT850SIOEmulationLevel_None)
+	if (mgr && mEmulationLevel != kAT850SIOEmulationLevel_None) {
 		mpSIOMgr->AddRawDevice(this);
+		mpSIOInterface = mpSIOMgr->AddDevice(this);
+	}
+	mbSIOMotorState = mgr && mgr->IsSIOMotorAsserted();
 }
 
 void ATDeviceSX212::OnCommandStateChanged(bool asserted) {
@@ -803,7 +835,7 @@ void ATDeviceSX212::OnMotorStateChanged(bool asserted) {
 }
 
 void ATDeviceSX212::OnReceiveByte(uint8 c, bool command, uint32 cyclesPerBit) {
-	if (mbSIOMotorState) {
+	if (mbInitialized && mEmulationLevel != kAT850SIOEmulationLevel_None && mbSIOMotorState) {
 		// check for proper 300 baud operation (divisor = 2982, 5% tolerance)
 		if (cyclesPerBit > 5666 && cyclesPerBit < 6266)
 			mpChannel->ReceiveByte(300, c);

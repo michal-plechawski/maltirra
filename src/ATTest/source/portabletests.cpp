@@ -567,6 +567,48 @@ bool ATTestAltirra1450AttentionBridge(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullUninitialized(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullMissingServices(ATPortableTestContext& context);
 bool ATTestAltirraModem1030FullDestruction(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkCIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkCIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkSIOReceive(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkSIOTransmit(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkInputTranslation(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkOutputTranslation(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkOutputParity(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkLFBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkCarrierStatus(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkSpeedStatus(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkHangup(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkReset(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkQueuedShutdown(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
+bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraSX212Interfaces(ATPortableTestContext& context);
+bool ATTestAltirraSX212FactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraSX212EmulationLevels(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIORegistration(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOOpenPermissions(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOConcurrent(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOBackpressure(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOBreak(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOReset(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIOLFReopen(ATPortableTestContext& context);
+bool ATTestAltirraSX212Reinitialize(ATPortableTestContext& context);
+bool ATTestAltirraSX212InitIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraSX212Uninitialized(ATPortableTestContext& context);
+bool ATTestAltirraSX212MissingServices(ATPortableTestContext& context);
+bool ATTestAltirraSX212DirectDestruction(ATPortableTestContext& context);
+bool ATTestAltirraSX212CIORebind(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOEcho(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIORateBounds(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOMotor(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOInitialMotor(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOSpeedLine(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOCommandLine(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIOModeIsolation(ATPortableTestContext& context);
+bool ATTestAltirraSX212SIORebind(ATPortableTestContext& context);
 bool ATTestAltirraMPP1000EInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraMPP1000EFactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraMPP1000ESettings(ATPortableTestContext& context);
@@ -2332,6 +2374,48 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Modem1030FullUninitialized", ATTestAltirraModem1030FullUninitialized },
 		{ "Altirra_Modem1030FullMissingServices", ATTestAltirraModem1030FullMissingServices },
 		{ "Altirra_Modem1030FullDestruction", ATTestAltirraModem1030FullDestruction },
+		{ "Altirra_SX212NetworkCIOReceive", ATTestAltirraSX212NetworkCIOReceive },
+		{ "Altirra_SX212NetworkCIOTransmit", ATTestAltirraSX212NetworkCIOTransmit },
+		{ "Altirra_SX212NetworkSIOReceive", ATTestAltirraSX212NetworkSIOReceive },
+		{ "Altirra_SX212NetworkSIOTransmit", ATTestAltirraSX212NetworkSIOTransmit },
+		{ "Altirra_SX212NetworkInputTranslation", ATTestAltirraSX212NetworkInputTranslation },
+		{ "Altirra_SX212NetworkOutputTranslation", ATTestAltirraSX212NetworkOutputTranslation },
+		{ "Altirra_SX212NetworkOutputParity", ATTestAltirraSX212NetworkOutputParity },
+		{ "Altirra_SX212NetworkLFBackpressure", ATTestAltirraSX212NetworkLFBackpressure },
+		{ "Altirra_SX212NetworkCarrierStatus", ATTestAltirraSX212NetworkCarrierStatus },
+		{ "Altirra_SX212NetworkSpeedStatus", ATTestAltirraSX212NetworkSpeedStatus },
+		{ "Altirra_SX212NetworkHangup", ATTestAltirraSX212NetworkHangup },
+		{ "Altirra_SX212NetworkReinitialize", ATTestAltirraSX212NetworkReinitialize },
+		{ "Altirra_SX212NetworkReset", ATTestAltirraSX212NetworkReset },
+		{ "Altirra_SX212NetworkQueuedShutdown", ATTestAltirraSX212NetworkQueuedShutdown },
+		{ "Altirra_SX212NetworkCIOUnthrottled", ATTestAltirraSX212NetworkCIOUnthrottled },
+		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
+		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
+		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_SX212Interfaces", ATTestAltirraSX212Interfaces },
+		{ "Altirra_SX212FactorySettings", ATTestAltirraSX212FactorySettings },
+		{ "Altirra_SX212EmulationLevels", ATTestAltirraSX212EmulationLevels },
+		{ "Altirra_SX212CIORegistration", ATTestAltirraSX212CIORegistration },
+		{ "Altirra_SX212CIOOpenPermissions", ATTestAltirraSX212CIOOpenPermissions },
+		{ "Altirra_SX212CIOConcurrent", ATTestAltirraSX212CIOConcurrent },
+		{ "Altirra_SX212CIOBackpressure", ATTestAltirraSX212CIOBackpressure },
+		{ "Altirra_SX212CIOBreak", ATTestAltirraSX212CIOBreak },
+		{ "Altirra_SX212CIOReset", ATTestAltirraSX212CIOReset },
+		{ "Altirra_SX212CIOLFReopen", ATTestAltirraSX212CIOLFReopen },
+		{ "Altirra_SX212Reinitialize", ATTestAltirraSX212Reinitialize },
+		{ "Altirra_SX212InitIdempotent", ATTestAltirraSX212InitIdempotent },
+		{ "Altirra_SX212Uninitialized", ATTestAltirraSX212Uninitialized },
+		{ "Altirra_SX212MissingServices", ATTestAltirraSX212MissingServices },
+		{ "Altirra_SX212DirectDestruction", ATTestAltirraSX212DirectDestruction },
+		{ "Altirra_SX212CIORebind", ATTestAltirraSX212CIORebind },
+		{ "Altirra_SX212SIOEcho", ATTestAltirraSX212SIOEcho },
+		{ "Altirra_SX212SIORateBounds", ATTestAltirraSX212SIORateBounds },
+		{ "Altirra_SX212SIOMotor", ATTestAltirraSX212SIOMotor },
+		{ "Altirra_SX212SIOInitialMotor", ATTestAltirraSX212SIOInitialMotor },
+		{ "Altirra_SX212SIOSpeedLine", ATTestAltirraSX212SIOSpeedLine },
+		{ "Altirra_SX212SIOCommandLine", ATTestAltirraSX212SIOCommandLine },
+		{ "Altirra_SX212SIOModeIsolation", ATTestAltirraSX212SIOModeIsolation },
+		{ "Altirra_SX212SIORebind", ATTestAltirraSX212SIORebind },
 		{ "Altirra_MPP1000EInterfaces", ATTestAltirraMPP1000EInterfaces },
 		{ "Altirra_MPP1000EFactorySettings", ATTestAltirraMPP1000EFactorySettings },
 		{ "Altirra_MPP1000ESettings", ATTestAltirraMPP1000ESettings },

@@ -1994,3 +1994,38 @@ network test also passes thirty consecutive native executions after an earlier
 incoming-call failure in the first full run; the full native rerun then passes.
 Full simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The complete SX212 implementation (`sx212.cpp`) is now shared. Both original
+modes remain available: the HLE CIO R: handler and the hardware SIO interface at
+300/1200 baud. They use the production Hayes modem, TCP transport, audio services
+and async dispatcher, including incoming and outgoing calls.
+
+Forty-two portable groups use actual CIO hooks, CPU memory, SIO, POKEY, PIA,
+machine clocks and modem services. Eighteen groups use real localhost TCP peers.
+They cover binary data in both directions and at both speeds, light/heavy/binary
+translation, all output parity modes, CR/LF retries under backpressure, bounded
+input with wraparound and later draining, unthrottled output, carrier/sticky/speed
+status, exact hang-up arguments, reset, restart, queued shutdown, dialing through
+the configured proxy, and switching between CIO/SIO during an active connection.
+Other contracts check real R: registration/opening, XIO permissions and errors,
+output-buffer draining, BREAK, baud-tolerance boundaries, motor/command lines,
+initial motor state, host-service validation/rebinding and direct destruction.
+
+The factory applies settings. Initialization is idempotent and shutdown retains
+configuration for restart, detaches host registrations and cancels polling.
+Reset clears both FIFOs; close/open clear an incomplete CR/LF retry. The input
+FIFO reserves one slot so the handler's eight-bit count cannot wrap to zero.
+Carrier and speed status update independently of CIO mode, and enabling or
+rebinding hardware SIO reconciles its current carrier/speed/motor levels.
+Hardware lines remain released in HLE mode. XIO 40 validates the concurrent-mode
+permission and reports an already active transfer. The SIO interface now has
+owned lifetime instead of leaking its registration when changing modes.
+
+All 1802 native groups pass. All 302 selected SX212, MPP-1000E, controller-port,
+Pocket Modem, 835/1030/XM301, 1400XL serial-bridge, serial-modem, modem-sound,
+TCP-driver and native-socket/worker groups pass ASan/UBSan and a separate
+ThreadSanitizer build without reported data races. All 794 translation units
+are instrumented in both sanitizer builds. The next serial device is the
+high-level 850 (`rs232.cpp`); its full hardware implementation is already shared.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.
