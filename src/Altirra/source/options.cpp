@@ -15,7 +15,9 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <vd2/system/debug.h>
+#include <vd2/system/vdstl.h>
 #include <vd2/system/registry.h>
 #include <at/atcore/media.h>
 #include "options.h"
@@ -40,6 +42,7 @@ ATOptionsData::ATOptionsData()
 	, mFullScreenHeight(0)
 	, mFullScreenRefreshRate(0)
 	, mDefaultWriteMode(kATMediaWriteMode_VRWSafe)
+	, mEfficiencyMode(ATProcessEfficiencyMode::Default)
 	, mbCompatEnable(true)
 	, mbCompatEnableInternalDB(true)
 	, mbCompatEnableExternalDB(false)
@@ -159,6 +162,9 @@ void ATOptionsSuspendSave() {
 }
 
 void ATOptionsResumeSave() {
+	if (!g_ATOptionsSaveSuspended)
+		return;
+
 	VDASSERT(g_ATOptionsSaveSuspended > 0 && g_ATOptionsSaveSuspended < 100);
 
 	if (!--g_ATOptionsSaveSuspended)
@@ -171,26 +177,41 @@ namespace {
 	struct UpdateEntry {
 		ATOptionsUpdateCallback mpCallback;
 		void *mpData;
+		uint64 mId;
 	};
 }
 
 vdfastvector<UpdateEntry> g_ATOptionsUpdateEntries;
+uint64 g_ATNextOptionsUpdateId = 0;
 
 void ATOptionsAddUpdateCallback(bool runNow, ATOptionsUpdateCallback cb, void *data) {
+	if (!cb)
+		return;
+
 	UpdateEntry& e = g_ATOptionsUpdateEntries.push_back();
 	e.mpCallback = cb;
 	e.mpData = data;
+	e.mId = ++g_ATNextOptionsUpdateId;
 
 	if (runNow)
 		cb(g_ATOptions, NULL, data);
 }
 
+void ATOptionsRemoveUpdateCallback(ATOptionsUpdateCallback cb, void *data) {
+	g_ATOptionsUpdateEntries.erase(
+		std::remove_if(g_ATOptionsUpdateEntries.begin(), g_ATOptionsUpdateEntries.end(),
+			[=](const UpdateEntry& e) { return e.mpCallback == cb && e.mpData == data; }),
+		g_ATOptionsUpdateEntries.end());
+}
+
 void ATOptionsRunUpdateCallbacks(const ATOptions *prevOpts) {
-	for(vdfastvector<UpdateEntry>::const_iterator it = g_ATOptionsUpdateEntries.begin(), itEnd = g_ATOptionsUpdateEntries.end();
-		it != itEnd;
-		++it)
-	{
-		it->mpCallback(g_ATOptions, prevOpts, it->mpData);
+	const auto pending = g_ATOptionsUpdateEntries;
+	for (const auto& entry : pending) {
+		// A callback may close another view, register a view, or recurse.
+		// IDs distinguish a removed registration from a newly added replacement.
+		if (std::any_of(g_ATOptionsUpdateEntries.begin(), g_ATOptionsUpdateEntries.end(),
+			[&](const UpdateEntry& current) { return current.mId == entry.mId; }))
+			entry.mpCallback(g_ATOptions, prevOpts, entry.mpData);
 	}
 }
 

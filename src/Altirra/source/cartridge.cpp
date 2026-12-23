@@ -37,7 +37,6 @@
 
 // Host preferences are read when an image is mapped, preserving live Windows
 // settings. Native callers may override these options on an individual cart.
-ATCartridgeFlashOptions ATGetDefaultCartridgeFlashOptions();
 
 bool ATIsCartridgeModeHWCompatible(ATCartridgeMode cartmode, int hwmode) {
 	bool modeIs5200 = (hwmode == kATHardwareMode_5200);

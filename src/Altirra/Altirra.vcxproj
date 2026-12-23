@@ -245,7 +245,9 @@
     <ClCompile Include="source\cartridge.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\cartridgeoptions.cpp" />
+    <ClCompile Include="source\cartridgeoptions.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\cartridgeport.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -504,7 +506,9 @@
     <ClCompile Include="source\myide.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\options.cpp" />
+    <ClCompile Include="source\options.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\oshelper.cpp" />
     <ClCompile Include="source\oshelpercommon.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -902,7 +906,7 @@
     <ClInclude Include="h\modemtcp.h" />
     <ClInclude Include="h\modemtcptransport.h" />
     <ClInclude Include="h\myide.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\options.h" />
+    <ClInclude Include="h\options.h" />
     <ClInclude Include="h\oshelper.h" />
     <ClInclude Include="h\pbi.h" />
     <ClInclude Include="h\pclinkerror.h" />

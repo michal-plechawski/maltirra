@@ -249,6 +249,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PocketModemNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
+	src/ATTest/source/TestAltirra_OptionsPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZIRQAudioPortable.cpp
@@ -661,7 +662,8 @@ portable_test_sources=(
 	src/Altirra/source/hlebasicloader.cpp
 	src/Altirra/source/hleprogramloader.cpp
 	src/Altirra/source/hlefastboothook.cpp
-	src/platform/macOS_arm64/Altirra/source/cartridgeoptions.cpp
+	src/Altirra/source/options.cpp
+	src/Altirra/source/cartridgeoptions.cpp
 	src/ATEmulation/source/flash.cpp
 	src/ATEmulation/source/diskutils.cpp
 	src/ATCore/source/crc.cpp

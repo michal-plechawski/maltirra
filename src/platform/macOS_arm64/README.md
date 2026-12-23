@@ -2267,3 +2267,31 @@ ThreadSanitizer build without reported errors or data races. All 815 translation
 units are instrumented in each build. Stock IDE+ firmware boot, full simulator
 assembly, complete Atari/BASIC boot, additional devices and the complete native
 UI remain unfinished.
+
+The full application preference store (`Altirra/source/options.cpp` and
+`Altirra/h/options.h`) is shared. It retains all existing preference keys for
+display, simulator errors, media write modes, flash chips, themes, compatibility
+databases, directory polling, accessibility and process efficiency. The shared
+registry API uses the native persistent preferences implementation on macOS.
+`Altirra/source/cartridgeoptions.cpp` now connects these preferences to the
+cartridge emulator on both platforms, replacing the macOS default-only bridge.
+Per-cartridge flash overrides remain supported.
+
+Seventeen portable groups check literal defaults in poisoned storage, legacy
+key loading, the saved schema and Unicode paths, signed/unsigned values,
+round trips, unknown enum values, dirty-state gating and nested save suspension.
+The default process efficiency mode is now explicitly initialized. Unbalanced
+resume calls cannot underflow the save-suspension counter.
+Preference callbacks can be removed when their owners close. Broadcasts tolerate
+registration, removal, owner destruction and reentry during notification;
+removed registrations cannot be revived by adding the same function and data
+again. New registrations join the next broadcast unless runNow is requested.
+Tests force callback-container reallocation and exercise all these lifetimes.
+The flash-default test reads literal AMD, ST and SST manufacturer IDs through
+the real Maxflash cartridge bus after selecting each chip in global preferences.
+
+All 2134 native groups pass. All 35 selected preference, cartridge and OS-helper
+groups pass ASan/UBSan and a separate ThreadSanitizer build without reported
+errors or data races, with all 817 translation units instrumented in each build.
+Full simulator assembly, Atari/BASIC boot, additional devices and the complete
+native application UI remain unfinished.

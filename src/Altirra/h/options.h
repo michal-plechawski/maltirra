@@ -18,6 +18,9 @@
 #ifndef AT_OPTIONS_H
 #define AT_OPTIONS_H
 
+#include <vd2/system/vdtypes.h>
+#include <vd2/system/VDString.h>
+
 enum ATErrorMode {
 	kATErrorMode_Dialog,
 	kATErrorMode_Debug,
@@ -83,7 +86,10 @@ void ATOptionsSuspendSave();
 void ATOptionsResumeSave();
 
 typedef void (*ATOptionsUpdateCallback)(ATOptions& opts, const ATOptions *prevOpts, void *data);
+// Use on the application thread. New registrations join the next broadcast;
+// runNow invokes immediately. Removal also cancels pending calls in a broadcast.
 void ATOptionsAddUpdateCallback(bool runNow, ATOptionsUpdateCallback, void *data = 0);
+void ATOptionsRemoveUpdateCallback(ATOptionsUpdateCallback, void *data = 0);
 void ATOptionsRunUpdateCallbacks(const ATOptions *prevOpts);
 
 extern ATOptions g_ATOptions;

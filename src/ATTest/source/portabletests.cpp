@@ -585,6 +585,23 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraOptionsDefaults(ATPortableTestContext& context);
+bool ATTestAltirraOptionsLegacyLoad(ATPortableTestContext& context);
+bool ATTestAltirraOptionsSaveSchema(ATPortableTestContext& context);
+bool ATTestAltirraOptionsEmptyLoad(ATPortableTestContext& context);
+bool ATTestAltirraOptionsEnums(ATPortableTestContext& context);
+bool ATTestAltirraOptionsDirtyGate(ATPortableTestContext& context);
+bool ATTestAltirraOptionsNestedSave(ATPortableTestContext& context);
+bool ATTestAltirraOptionsFlashDefaults(ATPortableTestContext& context);
+bool ATTestAltirraOptionsResumeWithoutHold(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbacks(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackRemoval(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackReallocation(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackReplacement(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackOwnerLifetime(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackReentry(ATPortableTestContext& context);
+bool ATTestAltirraOptionsCallbackImmediateRegistration(ATPortableTestContext& context);
+bool ATTestAltirraOptionsDuplicateCallbacks(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZInterfaces(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZFactorySettings(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZSettings(ATPortableTestContext& context);
@@ -2707,6 +2724,23 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_OptionsDefaults", ATTestAltirraOptionsDefaults },
+		{ "Altirra_OptionsLegacyLoad", ATTestAltirraOptionsLegacyLoad },
+		{ "Altirra_OptionsSaveSchema", ATTestAltirraOptionsSaveSchema },
+		{ "Altirra_OptionsEmptyLoad", ATTestAltirraOptionsEmptyLoad },
+		{ "Altirra_OptionsEnums", ATTestAltirraOptionsEnums },
+		{ "Altirra_OptionsDirtyGate", ATTestAltirraOptionsDirtyGate },
+		{ "Altirra_OptionsNestedSave", ATTestAltirraOptionsNestedSave },
+		{ "Altirra_OptionsFlashDefaults", ATTestAltirraOptionsFlashDefaults },
+		{ "Altirra_OptionsResumeWithoutHold", ATTestAltirraOptionsResumeWithoutHold },
+		{ "Altirra_OptionsCallbacks", ATTestAltirraOptionsCallbacks },
+		{ "Altirra_OptionsCallbackRemoval", ATTestAltirraOptionsCallbackRemoval },
+		{ "Altirra_OptionsCallbackReallocation", ATTestAltirraOptionsCallbackReallocation },
+		{ "Altirra_OptionsCallbackReplacement", ATTestAltirraOptionsCallbackReplacement },
+		{ "Altirra_OptionsCallbackOwnerLifetime", ATTestAltirraOptionsCallbackOwnerLifetime },
+		{ "Altirra_OptionsCallbackReentry", ATTestAltirraOptionsCallbackReentry },
+		{ "Altirra_OptionsCallbackImmediateRegistration", ATTestAltirraOptionsCallbackImmediateRegistration },
+		{ "Altirra_OptionsDuplicateCallbacks", ATTestAltirraOptionsDuplicateCallbacks },
 		{ "Altirra_KMKJZInterfaces", ATTestAltirraKMKJZInterfaces },
 		{ "Altirra_KMKJZFactorySettings", ATTestAltirraKMKJZFactorySettings },
 		{ "Altirra_KMKJZSettings", ATTestAltirraKMKJZSettings },

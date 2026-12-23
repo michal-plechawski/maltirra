@@ -1,5 +1,4 @@
-// Bridge the cartridge core to the existing Windows preference store.
-#include <stdafx.h>
+// Bridge the cartridge core to the shared application preferences.
 #include "cartridge.h"
 #include "options.h"
 

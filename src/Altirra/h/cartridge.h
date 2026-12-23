@@ -46,6 +46,8 @@ struct ATCartridgeFlashOptions {
 	VDStringA mSICFlashChip;
 };
 
+ATCartridgeFlashOptions ATGetDefaultCartridgeFlashOptions();
+
 class ATCartridgeEmulator final
 	: public ATDeviceT<IATDeviceCartridge, IATDeviceButtons>
 	, public IATSchedulerCallback
