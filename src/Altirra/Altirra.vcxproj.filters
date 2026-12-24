@@ -640,6 +640,9 @@
     <ClCompile Include="source\settingsprofiles.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\uistatus.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingsnvram.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1488,7 +1491,10 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiqueue.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uirender.h">
+    <ClInclude Include="h\uirender.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uistatus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h">

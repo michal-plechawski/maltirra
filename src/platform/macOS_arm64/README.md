@@ -2422,3 +2422,32 @@ registry, preference and debugger-log groups pass ASan/UBSan and a separate
 ThreadSanitizer build; all 831 translation units are instrumented in each build.
 Complete simulator assembly, Atari/BASIC boot, additional devices and the complete
 native application UI remain unfinished.
+
+The device-indicator portion of Windows `uirender.cpp` now uses the shared
+`Altirra/source/uistatus.cpp` model. The same model implements the full device
+indicator interface for native AppKit views. It retains all fifteen drive
+counters and LED readouts, motor/error colors and blinking, frame-based activity
+holds, H:/PCLink/IDE activity, flash/cartridge indicators, cassette position and
+tail display, recording position, priority messages and bounded timed errors.
+Wall-clock polling expires notifications without advancing machine-frame holds.
+Recording pause retains raw byte counts, cassette mode/length changes refresh
+text at an unchanged position, and invalid indices/non-finite times are bounded.
+Error source IDs now start from initialized state.
+
+`ATUIStatusWindowMac` provides an actual AppKit window or embedded child with
+selectable native text controls, scrolling/resizing, original seven-segment LED
+patterns, Unicode messages and a wall-clock refresh timer. It survives native
+view notifications that close the window and clock callbacks that release its
+last external owner; closing invalidates timers and parent closure tears down
+children. Thirty new groups comprise 24 portable model/real-disk-interface
+contracts and six native lifecycle, text, timing, embedding and rendered-segment
+checks. A native bitmap capture was also inspected. The renderer interface is
+shared; audio displays/scopes, watches, input/pad and overlay customization still
+need their native presentation, and the complete native renderer/application
+factory has not been assembled. Their existing Windows implementations remain.
+
+All 2288 native groups pass. All 55 selected indicator, AppKit, disk-interface,
+console and callback groups pass ASan/UBSan and a separate ThreadSanitizer build,
+with all 835 translation units instrumented in each build. Complete simulator
+assembly, Atari/BASIC boot, remaining devices and the complete native application
+UI remain unfinished.

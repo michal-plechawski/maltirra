@@ -20,6 +20,7 @@
 
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
+#include <vd2/system/vectors.h>
 #include <at/atcore/deviceindicators.h>
 
 struct VDPixmap;

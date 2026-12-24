@@ -854,6 +854,9 @@
     <ClInclude Include="source\pocketmodemportablefixture.h" />
     <ClInclude Include="source\mpp1000eportablefixture.h" />
     <ClInclude Include="source\sx212portablefixture.h" />
+    <ClCompile Include="source\TestAltirra_UIStatusPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="source\settingsportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SettingsProfilesPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

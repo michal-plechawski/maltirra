@@ -585,6 +585,30 @@ bool ATTestAltirraSX212NetworkCIOUnthrottled(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusDefaults(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusDiskColors(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusFlagHolds(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusPulse(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusHoldCancellation(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusInvalidIndices(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusDiskErrors(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusDiskSegments(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusHostActivity(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusPCLink(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusIDE(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusFlashAndCartridge(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusCassetteFormatting(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusCassetteTail(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusRecording(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusRecordingPause(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusNumericLimits(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMessagePriority(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMessageExpiry(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusErrorSources(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusErrorCapacity(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusClockWrap(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusPollDoesNotAdvance(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusDiskInterface(ATPortableTestContext& context);
 bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
 bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
@@ -2216,6 +2240,12 @@ bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacControls(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacTimer(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacSegments(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacChild(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacCloseDuringUpdate(ATPortableTestContext& context);
+bool ATTestAltirraUIStatusMacReleaseDuringClock(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerLogMac(ATPortableTestContext& context);
 bool ATTestNativeUIWindowProxyMac(ATPortableTestContext& context);
 bool ATTestNativeUIWindowEventsMac(ATPortableTestContext& context);
@@ -2848,6 +2878,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkInputBackpressure", ATTestAltirraSX212NetworkInputBackpressure },
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
+		{ "Altirra_UIStatusDefaults", ATTestAltirraUIStatusDefaults },
+		{ "Altirra_UIStatusDiskColors", ATTestAltirraUIStatusDiskColors },
+		{ "Altirra_UIStatusFlagHolds", ATTestAltirraUIStatusFlagHolds },
+		{ "Altirra_UIStatusPulse", ATTestAltirraUIStatusPulse },
+		{ "Altirra_UIStatusHoldCancellation", ATTestAltirraUIStatusHoldCancellation },
+		{ "Altirra_UIStatusInvalidIndices", ATTestAltirraUIStatusInvalidIndices },
+		{ "Altirra_UIStatusDiskErrors", ATTestAltirraUIStatusDiskErrors },
+		{ "Altirra_UIStatusDiskSegments", ATTestAltirraUIStatusDiskSegments },
+		{ "Altirra_UIStatusHostActivity", ATTestAltirraUIStatusHostActivity },
+		{ "Altirra_UIStatusPCLink", ATTestAltirraUIStatusPCLink },
+		{ "Altirra_UIStatusIDE", ATTestAltirraUIStatusIDE },
+		{ "Altirra_UIStatusFlashAndCartridge", ATTestAltirraUIStatusFlashAndCartridge },
+		{ "Altirra_UIStatusCassetteFormatting", ATTestAltirraUIStatusCassetteFormatting },
+		{ "Altirra_UIStatusCassetteTail", ATTestAltirraUIStatusCassetteTail },
+		{ "Altirra_UIStatusRecording", ATTestAltirraUIStatusRecording },
+		{ "Altirra_UIStatusRecordingPause", ATTestAltirraUIStatusRecordingPause },
+		{ "Altirra_UIStatusNumericLimits", ATTestAltirraUIStatusNumericLimits },
+		{ "Altirra_UIStatusMessagePriority", ATTestAltirraUIStatusMessagePriority },
+		{ "Altirra_UIStatusMessageExpiry", ATTestAltirraUIStatusMessageExpiry },
+		{ "Altirra_UIStatusErrorSources", ATTestAltirraUIStatusErrorSources },
+		{ "Altirra_UIStatusErrorCapacity", ATTestAltirraUIStatusErrorCapacity },
+		{ "Altirra_UIStatusClockWrap", ATTestAltirraUIStatusClockWrap },
+		{ "Altirra_UIStatusPollDoesNotAdvance", ATTestAltirraUIStatusPollDoesNotAdvance },
+		{ "Altirra_UIStatusDiskInterface", ATTestAltirraUIStatusDiskInterface },
 		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
 		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
 		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },
@@ -4479,6 +4533,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },
 		{ "Altirra_ConsoleMac", ATTestAltirraConsoleMac },
+		{ "Altirra_UIStatusMacControls", ATTestAltirraUIStatusMacControls },
+		{ "Altirra_UIStatusMacTimer", ATTestAltirraUIStatusMacTimer },
+		{ "Altirra_UIStatusMacSegments", ATTestAltirraUIStatusMacSegments },
+		{ "Altirra_UIStatusMacChild", ATTestAltirraUIStatusMacChild },
+		{ "Altirra_UIStatusMacCloseDuringUpdate", ATTestAltirraUIStatusMacCloseDuringUpdate },
+		{ "Altirra_UIStatusMacReleaseDuringClock", ATTestAltirraUIStatusMacReleaseDuringClock },
 		{ "Altirra_DebuggerLogMac", ATTestAltirraDebuggerLogMac },
 		{ "NativeUI_WindowProxyMac", ATTestNativeUIWindowProxyMac },
 		{ "NativeUI_WindowEventsMac", ATTestNativeUIWindowEventsMac },

@@ -32,6 +32,7 @@
 #include <at/ataudio/audiooutput.h>
 #include <at/atcore/notifylist.h>
 #include "uirender.h"
+#include "uistatus.h"
 #include "audiomonitor.h"
 #include "slightsid.h"
 #include <at/atui/uianchor.h>
@@ -1718,7 +1719,7 @@ public:
 	void SetCartridgeActivity(sint32 color1, sint32 color2) override;
 	void SetFlashWriteActivity() override;
 
-	void SetCassetteIndicatorVisible(bool vis) override { mbShowCassetteIndicator = vis; }
+	void SetCassetteIndicatorVisible(bool vis) override { mDeviceStatus.SetCassetteIndicatorVisible(vis); }
 	void SetCassettePosition(float pos, float len, bool recordMode, bool fskMode) override;
 
 	void SetRecordingPosition() override;
@@ -1788,40 +1789,14 @@ protected:
 	void RemakeLEDFont();
 
 	void UpdateStatusMessage();
+	void ApplyDeviceStatus();
+	ATUIStatusModel mDeviceStatus;
+	VDStringW mDisplayedMessage;
+	int mDisplayedMessageLevel = -2;
 
 	double	mCyclesPerSecond = 1;
 
-	// 0..14 are disk drives, 16 is cassette
-	static constexpr uint32 kValidFlagsMask = 0x17FFF;
-	uint32	mStatusFlags = 0;
-	uint32	mStatusHoldFlags = 0;
-	uint32	mStatusHoldCounters[17] {};
-
-	uint32	mStatusCounter[15] = {};
-	sint32	mStatusLEDs[15] = {};
-	uint32	mDiskMotorFlags = 0;
-	uint32	mDiskErrorFlags = 0;
-	float	mCassettePos = 0;
-	int		mRecordingPos = -1;
-	bool	mbRecordingPaused = false;
-	sint64	mRecordingSize = -1;
-	sint64	mTracingSize = -1;
-	bool	mbShowCassetteIndicator = false;
-	int		mShowCassetteIndicatorCounter = 0;
-
-	uint32	mHardDiskLBA = 0;
-	uint8	mHardDiskCounter = 0;
-	bool	mbHardDiskRead = false;
-	bool	mbHardDiskWrite = false;
-
-	uint8	mHReadCounter = 0;
-	uint8	mHWriteCounter = 0;
-	uint8	mPCLinkReadCounter = 0;
-	uint8	mPCLinkWriteCounter = 0;
-	uint8	mFlashWriteCounter = 0;
-
-	VDStringW	mMessages[(int)StatusPriority::Max + 1];
-	int mMessageLevel = -1;
+	sint64 mTracingSize = -1;
 
 	uint8	mLedStatus = 0;
 
@@ -1886,13 +1861,12 @@ protected:
 
 	struct ErrorEntry {
 		vdrefptr<ATUILabel> mpLabel;
-		uint32 mExpirationTime = 0;
 		uint32 mSourceId = 0;
+		VDStringW mText;
 	};
 
 	static constexpr size_t kMaxErrors = 10;
 	vdvector<ErrorEntry> mErrors;
-	uint32 mErrorSourceCounter;
 
 	vdrefptr<ATUILabel> mpHoverTip;
 	int mHoverTipX = 0;
@@ -1900,7 +1874,6 @@ protected:
 
 	VDLazyTimer mStatusTimer;
 
-	static const uint32 kDiskColors[8][2];
 
 	static constexpr char kTagAudioDisplay[] = "audio_display";
 	static constexpr char kTagAudioDisplay2[] = "audio_display_2";
@@ -1908,16 +1881,7 @@ protected:
 	static constexpr char kTagPadInput[] = "pad_input";
 };
 
-constexpr uint32 ATUIRenderer::kDiskColors[8][2]={
-	{ 0x91a100, 0xffff67 },
-	{ 0xd37040, 0xffe7b7 },
-	{ 0xd454cf, 0xffcbff },
-	{ 0x9266ff, 0xffddff },
-	{ 0x4796ec, 0xbeffff },
-	{ 0x35ba61, 0xacffd8 },
-	{ 0x6cb200, 0xe3ff6f },
-	{ 0xbb860e, 0xfffd85 },
-};
+
 
 void ATCreateUIRenderer(IATUIRenderer **r) {
 	*r = new ATUIRenderer;
@@ -1925,11 +1889,6 @@ void ATCreateUIRenderer(IATUIRenderer **r) {
 }
 
 ATUIRenderer::ATUIRenderer() {
-	for(int i=0; i<15; ++i) {
-		mStatusCounter[i] = i+1;
-		mStatusLEDs[i] = -1;
-	}
-
 	for(auto& v : mWatchedValueFormats)
 		v = WatchFormat::None;
 
@@ -2096,34 +2055,15 @@ void ATUIRenderer::SetVisible(bool visible) {
 }
 
 void ATUIRenderer::SetStatusFlags(uint32 flags) {
-	mStatusFlags |= flags;
+	mDeviceStatus.SetStatusFlags(flags);
 }
 
 void ATUIRenderer::ResetStatusFlags(uint32 flags, uint32 holdTime) {
-	flags &= kValidFlagsMask;
-
-	if (!flags)
-		return;
-
-	mStatusFlags &= ~flags;
-
-	if (holdTime)
-		mStatusHoldFlags |= flags;
-	else
-		mStatusHoldFlags &= ~flags;
-
-	while(flags) {
-		int idx = VDFindLowestSetBitFast(flags);
-
-		mStatusHoldCounters[idx] = holdTime;
-
-		flags &= (flags - 1);
-	}
+	mDeviceStatus.ResetStatusFlags(flags,holdTime);
 }
 
 void ATUIRenderer::PulseStatusFlags(uint32 flags) {
-	SetStatusFlags(flags);
-	ResetStatusFlags(flags, 1);
+	mDeviceStatus.PulseStatusFlags(flags);
 }
 
 void ATUIRenderer::SetCyclesPerSecond(double rate) {
@@ -2136,99 +2076,48 @@ void ATUIRenderer::SetCyclesPerSecond(double rate) {
 }
 
 void ATUIRenderer::SetStatusCounter(uint32 index, uint32 value) {
-	mStatusCounter[index] = value;
+	mDeviceStatus.SetStatusCounter(index,value);
 }
 
 void ATUIRenderer::SetDiskLEDState(uint32 index, sint32 ledDisplay) {
-	mStatusLEDs[index] = ledDisplay;
+	mDeviceStatus.SetDiskLEDState(index,ledDisplay);
 }
 
 void ATUIRenderer::SetDiskMotorActivity(uint32 index, bool on) {
-	if (on)
-		mDiskMotorFlags |= (1 << index);
-	else
-		mDiskMotorFlags &= ~(1 << index);
+	mDeviceStatus.SetDiskMotorActivity(index,on);
 }
 
 void ATUIRenderer::SetDiskErrorState(uint32 index, bool on) {
-	if (on)
-		mDiskErrorFlags |= (1 << index);
-	else
-		mDiskErrorFlags &= ~(1 << index);
+	mDeviceStatus.SetDiskErrorState(index,on);
 }
 
 void ATUIRenderer::SetHActivity(bool write) {
-	bool update = false;
-
-	if (write) {
-		if (mHWriteCounter < 25)
-			update = true;
-
-		mHWriteCounter = 30;
-	} else {
-		if (mHReadCounter < 25)
-			update = true;
-
-		mHReadCounter = 30;
-	}
-
-	if (update)
-		UpdateHostDeviceLabel();
+	const auto previous = mDeviceStatus.GetSnapshot().host;
+	mDeviceStatus.SetHActivity(write);
+	if (previous != mDeviceStatus.GetSnapshot().host) UpdateHostDeviceLabel();
 }
 
 void ATUIRenderer::SetPCLinkActivity(bool write) {
-	bool update = false;
-
-	if (write) {
-		if (mPCLinkWriteCounter < 25)
-			update = true;
-
-		mPCLinkWriteCounter = 30;
-	} else {
-		if (mPCLinkReadCounter < 25)
-			update = true;
-
-		mPCLinkReadCounter = 30;
-	}
-
-	if (update)
-		UpdatePCLinkLabel();
+	const auto previous = mDeviceStatus.GetSnapshot().pcLink;
+	mDeviceStatus.SetPCLinkActivity(write);
+	if (previous != mDeviceStatus.GetSnapshot().pcLink) UpdatePCLinkLabel();
 }
 
 void ATUIRenderer::SetIDEActivity(bool write, uint32 lba) {
-	if (mHardDiskLBA != lba) {
-		mbHardDiskWrite = false;
-		mbHardDiskRead = false;
-	}
-
-	mHardDiskCounter = 3;
-
-	if (write)
-		mbHardDiskWrite = true;
-	else
-		mbHardDiskRead = true;
-
-	mHardDiskLBA = lba;
-
+	mDeviceStatus.SetIDEActivity(write,lba);
 	mpHardDiskDeviceLabel->SetVisible(true);
-	mpHardDiskDeviceLabel->SetTextF(L"%lc%u", mbHardDiskWrite ? L'W' : L'R', mHardDiskLBA);
+	mpHardDiskDeviceLabel->SetText(mDeviceStatus.GetSnapshot().ideText.c_str());
 }
 
 void ATUIRenderer::SetCartridgeActivity(sint32 color1, sint32 color2) {
-	mpCartridgeActivityIcon1->SetVisible(color1 >= 0);
-	mpCartridgeActivityIcon2->SetVisible(color2 >= 0);
-
-	if (color1 >= 0)
-		mpCartridgeActivityIcon1->SetFillColor((uint32)color1);
-
-	if (color2 >= 0)
-		mpCartridgeActivityIcon2->SetFillColor((uint32)color2);
+	mDeviceStatus.SetCartridgeActivity(color1,color2);
+	mpCartridgeActivityIcon1->SetVisible(color1>=0); mpCartridgeActivityIcon2->SetVisible(color2>=0);
+	if (color1>=0) mpCartridgeActivityIcon1->SetFillColor(uint32(color1));
+	if (color2>=0) mpCartridgeActivityIcon2->SetFillColor(uint32(color2));
 }
 
 void ATUIRenderer::SetFlashWriteActivity() {
-	mFlashWriteCounter = 20;
-
-	mpFlashWriteLabel->SetVisible(true);
+	mDeviceStatus.SetFlashWriteActivity(); mpFlashWriteLabel->SetVisible(true);
 }
 
 namespace {
@@ -2237,125 +2126,35 @@ namespace {
 }
 
 void ATUIRenderer::SetModemConnection(const char *str) {
-	if (str && *str)
-		SetMessage(StatusPriority::Modem, VDTextAToW(str).c_str());
-	else
-		ClearMessage(StatusPriority::Modem);
+	mDeviceStatus.SetModemConnection(str); UpdateStatusMessage();
 }
 
 void ATUIRenderer::SetStatusMessage(const wchar_t *s) {
-	mStatusTimer.SetOneShot(this, 1500);
-
-	SetMessage(StatusPriority::Status, s);
+	mStatusTimer.SetOneShot(this,1500); mDeviceStatus.SetStatusMessage(s); UpdateStatusMessage();
 }
 
 uint32 ATUIRenderer::AllocateErrorSourceId() {
-	if (!++mErrorSourceCounter)
-		++mErrorSourceCounter;
-
-	return mErrorSourceCounter;
+	return mDeviceStatus.AllocateErrorSourceId();
 }
 
 void ATUIRenderer::ClearErrors(uint32 sourceId) {
-	if (!sourceId)
-		return;
-
-	auto it = std::remove_if(
-		mErrors.begin(),
-		mErrors.end(),
-		[sourceId](ErrorEntry& ee) {
-			if (ee.mSourceId != sourceId)
-				return false;
-
-			if (ee.mpLabel) {
-				ee.mpLabel->Destroy();
-				ee.mpLabel = nullptr;
-			}
-
-			return true;
-		}
-	);
-
-	if (it != mErrors.end()) {
-		mErrors.erase(it, mErrors.end());
-
-		RelayoutErrors();
-	}
+	mDeviceStatus.ClearErrors(sourceId); ApplyDeviceStatus();
 }
 
 void ATUIRenderer::ReportError(uint32 sourceId, const wchar_t *s) {
-	if (mErrors.size() >= kMaxErrors) {
-		mErrors.front().mpLabel->Destroy();
-		mErrors.erase(mErrors.begin());
-	}
-
-	vdrefptr<ATUILabel> label(new ATUILabel);
-	mpContainer->AddChild(label);
-	label->SetFont(mpSysFont);
-	label->SetVisible(true);
-	label->SetFillColor(kErrorMessageBkColor);
-	label->SetTextColor(kErrorMessageFgColor);
-	label->SetBorderColor(kErrorMessageFgColor);
-	label->SetTextOffset(6, 2);
-	label->SetText(s);
-	label->AutoSize();
-
-	ErrorEntry& ee = mErrors.emplace_back();
-	ee.mpLabel = std::move(label);
-	ee.mSourceId = sourceId;
-
-	const uint32 kErrorTimeout = 8000;
-	ee.mExpirationTime = VDGetCurrentTick() + kErrorTimeout;
-
-	RelayoutErrors();
+	mDeviceStatus.ReportError(sourceId,s); ApplyDeviceStatus();
 }
 
 void ATUIRenderer::SetRecordingPosition() {
-	mRecordingPos = -1;
-	mRecordingSize = -1;
-	mpRecordingLabel->SetVisible(false);
+	mDeviceStatus.SetRecordingPosition(); ApplyDeviceStatus();
 }
 
 void ATUIRenderer::SetRecordingPositionPaused() {
-	SetRecordingPosition(
-		mRecordingPos < 0 ? 0 : mRecordingPos,
-		mRecordingSize < 0 ? 0 : mRecordingSize,
-		true
-	);
+	mDeviceStatus.SetRecordingPositionPaused(); ApplyDeviceStatus();
 }
 
 void ATUIRenderer::SetRecordingPosition(float time, sint64 size, bool paused) {
-	int cpos = VDRoundToInt(time);
-	uint32 csize = (uint32)((size * 10) >> 10);
-	bool usemb = false;
-
-	if (csize >= 10240) {
-		csize &= 0xFFFFFC00;
-		usemb = true;
-	} else {
-		csize -= csize % 10;
-	}
-
-	if (mRecordingPos == cpos && mRecordingSize == csize && mbRecordingPaused == paused)
-		return;
-
-	mRecordingPos = cpos;
-	mRecordingSize = csize;
-	mbRecordingPaused = paused;
-
-	int secs = cpos % 60;
-	int mins = cpos / 60;
-	int hours = mins / 60;
-	mins %= 60;
-
-	const wchar_t *desc = paused ? L"Paused " : L"R";
-
-	if (usemb)
-		mpRecordingLabel->SetTextF(L"%ls%02u:%02u:%02u (%.1fM)", desc, hours, mins, secs, (float)csize / 10240.0f);
-	else
-		mpRecordingLabel->SetTextF(L"%ls%02u:%02u:%02u (%uK)", desc, hours, mins, secs, csize / 10);
-
-	mpRecordingLabel->SetVisible(true);
+	mDeviceStatus.SetRecordingPosition(time,size,paused); ApplyDeviceStatus();
 }
 
 void ATUIRenderer::SetTracingSize(sint64 size) {
@@ -2412,23 +2211,9 @@ void ATUIRenderer::SetPendingHeldButtons(uint8 consolMask) {
 }
 
 void ATUIRenderer::SetCassettePosition(float pos, float len, bool recordMode, bool fskMode) {
+	mDeviceStatus.SetCassettePosition(pos,len,recordMode,fskMode);
 	mpCassetteTimeLabel->SetTextColor(recordMode ? 0xff8040 : 0x93e1ff);
-
-	if (mCassettePos == pos)
-		return;
-
-	mCassettePos = pos;
-
-	int cpos = VDRoundToInt(mCassettePos);
-
-	int secs = cpos % 60;
-	int mins = cpos / 60;
-	int hours = mins / 60;
-	mins %= 60;
-
-	const float frac = len > 0.01f ? pos / len : 0.0f;
-
-	mpCassetteTimeLabel->SetTextF(L"%02u:%02u:%02u [%d%%] %ls%ls", hours, mins, secs, (int)(frac * 100.0f), fskMode ? L"" : L"T-", recordMode ? L"REC" : L"Play");
+	mpCassetteTimeLabel->SetText(mDeviceStatus.GetSnapshot().cassetteText.c_str());
 }
 
 void ATUIRenderer::ClearWatchedValue(int index) {
@@ -2607,24 +2392,11 @@ void ATUIRenderer::SetFpsIndicator(float fps) {
 }
 
 void ATUIRenderer::SetMessage(StatusPriority priority, const wchar_t *msg) {
-	if (!msg || !*msg)
-		ClearMessage(priority);
-
-	mMessages[(int)priority] = msg;
-
-	if (mMessageLevel <= (int)priority)
-		UpdateStatusMessage();
+	mDeviceStatus.SetMessage(priority,msg); UpdateStatusMessage();
 }
 
 void ATUIRenderer::ClearMessage(StatusPriority priority) {
-	int priIndex = (int)priority;
-
-	if (!mMessages[priIndex].empty()) {
-		mMessages[priIndex].clear();
-
-		if (mMessageLevel == priIndex)
-			UpdateStatusMessage();
-	}
+	mDeviceStatus.ClearMessage(priority); UpdateStatusMessage();
 }
 
 void ATUIRenderer::SetHoverTip(int px, int py, const wchar_t *text) {
@@ -2787,153 +2559,9 @@ void ATUIRenderer::SetUIManager(ATUIManager *m) {
 }
 
 void ATUIRenderer::Update() {
-	const bool showAllIndicators = false;
-	if (showAllIndicators) {
-		SetStatusFlags(0x7FFF);
-		for(int i=0; i<15; ++i) {
-			SetStatusCounter(i, 720);
-			SetDiskMotorActivity(i, true);
-		}
-
-		SetHActivity(true);
-		SetIDEActivity(true, 0xFFFFFF);
-		SetPCLinkActivity(true);
-		SetFlashWriteActivity();
-		SetCassetteIndicatorVisible(true);
-		SetCassettePosition(3600.0f, 3600.0f, true, true);
-		SetRecordingPosition(3600.0f, 0xFFFFFFF, false);
-		SetStatusMessage(L"(Status message)");
-		ReportError(0, L"(Error message)");
-
-		SetLedStatus(3);
-		SetHeldButtonStatus(7);
-		SetPendingHoldMode(true);
-		SetPendingHeldKey(0x00);
-		SetPendingHeldButtons(7);
-		for(int i=0; i<7; ++i)
-			SetWatchedValue(0, 0xFFFF, WatchFormat::Hex16);
-		SetTracingSize(0xFFFFFFFF);
-		SetFpsIndicator(60.0f);
-		SetPaused(true);
-	}
-
-	uint32 statusFlags = mStatusFlags | mStatusHoldFlags;
-
-	for(uint32 flags = mStatusHoldFlags; flags; flags &= flags - 1) {
-		int idx = VDFindLowestSetBitFast(flags);
-
-		if (!--mStatusHoldCounters[idx])
-			mStatusHoldFlags &= ~(UINT32_C(1) << idx);
-	}
-
-	int x = 0;
-
-	const uint32 diskErrorFlags = (VDGetCurrentTick() % 1000) >= 500 ? mDiskErrorFlags : 0;
-	VDStringW s;
-
-	for(int i = 14; i >= 0; --i) {
-		ATUILabel& label = *mpDiskDriveIndicatorLabels[i];
-		const uint32 flag = (1 << i);
-		sint32 leds = mStatusLEDs[i];
-
-		const bool isActive = ((diskErrorFlags | statusFlags) & flag) != 0;
-		const bool shouldShow = ((statusFlags | mDiskMotorFlags | diskErrorFlags) & flag) != 0;
-		if (leds >= 0 || shouldShow) {
-			if (leds >= 0) {
-				s.clear();
-				if (shouldShow)
-					s.append_sprintf(L"%u  ", mStatusCounter[i]);
-				s += L"<bg=#404040><fg=#ff4018> <b>";
-				s += (wchar_t)(((uint32)leds & 0xFF) + 0x80);
-				s += (wchar_t)((((uint32)leds >> 8) & 0xFF) + 0x80);
-				s += L"</b> </fg></bg>";
-				label.SetHTMLText(s.c_str());
-			} else {
-				label.SetTextF(L"%u", mStatusCounter[i]);
-			}
-			
-			label.SetPlacement(vdrect32f(1, 1, 1, 1), vdpoint32(x, 0), vdfloat2{1, 1});
-			const auto& m = label.Measure();
-			x -= m.mDesiredSize.w;
-
-			label.SetTextColor(0xFF000000);
-			label.SetFillColor(kDiskColors[i & 7][isActive]);
-			label.SetVisible(true);
-		} else {
-			label.SetVisible(false);
-			x -= mSysFontDigitWidth;
-		}
-	}
-
-	if (statusFlags & 0x10000) {
-		mpCassetteLabel->SetVisible(true);
-
-		mShowCassetteIndicatorCounter = 60;
-	} else {
-		mpCassetteLabel->SetVisible(false);
-
-		if (mbShowCassetteIndicator)
-			mShowCassetteIndicatorCounter = 60;
-	}
-
-	if (mShowCassetteIndicatorCounter) {
-		--mShowCassetteIndicatorCounter;
-
-		mpCassetteTimeLabel->SetVisible(true);
-	} else {
-		mpCassetteTimeLabel->SetVisible(false);
-	}
-
-	// draw H: indicators
-	bool updateH = false;
-
-	if (mHReadCounter) {
-		--mHReadCounter;
-
-		if (mHReadCounter == 24)
-			updateH = true;
-		else if (!mHReadCounter && !mHWriteCounter)
-			updateH = true;
-	}
-
-	if (mHWriteCounter) {
-		--mHWriteCounter;
-
-		if (mHWriteCounter == 24)
-			updateH = true;
-		else if (!mHWriteCounter && !mHReadCounter)
-			updateH = true;
-	}
-
-	if (updateH)
-		UpdateHostDeviceLabel();
-
-	// draw PCLink indicators (same place as H:)
-	if (mPCLinkReadCounter || mPCLinkWriteCounter) {
-		if (mPCLinkReadCounter)
-			--mPCLinkReadCounter;
-
-		if (mPCLinkWriteCounter)
-			--mPCLinkWriteCounter;
-
-		UpdatePCLinkLabel();
-	}
-
-	// draw H: indicators
-	if (mbHardDiskRead || mbHardDiskWrite) {
-		if (!--mHardDiskCounter) {
-			mbHardDiskRead = false;
-			mbHardDiskWrite = false;
-		}
-	} else {
-		mpHardDiskDeviceLabel->SetVisible(false);
-	}
-
-	// draw flash write counter
-	if (mFlashWriteCounter) {
-		if (!--mFlashWriteCounter)
-			mpFlashWriteLabel->SetVisible(false);
-	}
+	vdrefptr<ATUIRenderer> keepAlive(this);
+	mDeviceStatus.AdvanceFrame();
+	ApplyDeviceStatus();
 
 	// update audio monitor
 	for(ATUIAudioDisplay *disp : mpAudioDisplays) {
@@ -2953,23 +2581,6 @@ void ATUIRenderer::Update() {
 		mIndicatorSafeAreaListeners.Notify([](const vdfunction<void()> *pfn) { (*pfn)(); return false; });
 	}
 
-	// tick errors
-	bool errorsChanged = false;
-
-	while(!mErrors.empty()) {
-		ErrorEntry& ee = mErrors.front();
-
-		if (VDGetCurrentTick() - ee.mExpirationTime >= UINT32_C(0x80000000))
-			break;
-
-		ee.mpLabel->Destroy();
-		mErrors.erase(mErrors.begin());
-
-		errorsChanged = true;
-	}
-
-	if (errorsChanged)
-		RelayoutErrors();
 }
 
 sint32 ATUIRenderer::GetIndicatorSafeHeight() const {
@@ -3113,40 +2724,24 @@ void ATUIRenderer::RelayoutErrors() {
 }
 
 void ATUIRenderer::UpdateHostDeviceLabel() {
-	if (!mHReadCounter && !mHWriteCounter) {
-		mpHostDeviceLabel->SetVisible(false);
-		return;
-	}
-
+	const auto& activity = mDeviceStatus.GetSnapshot().host;
+	if (!activity.visible) { mpHostDeviceLabel->SetVisible(false); return; }
 	mpHostDeviceLabel->Clear();
-	mpHostDeviceLabel->AppendFormattedText(0, L"H:");
-
-	mpHostDeviceLabel->AppendFormattedText(
-		mHReadCounter >= 25 ? 0xFFFFFF : mHReadCounter ? 0x000000 : 0x007920,
-		L"R");
-	mpHostDeviceLabel->AppendFormattedText(
-		mHWriteCounter >= 25 ? 0xFFFFFF : mHWriteCounter ? 0x000000 : 0x007920,
-		L"W");
-
+	mpHostDeviceLabel->AppendFormattedText(0,L"H:");
+	static constexpr uint32 colors[] = {0x007920,0,0xFFFFFF};
+	mpHostDeviceLabel->AppendFormattedText(colors[activity.read],L"R");
+	mpHostDeviceLabel->AppendFormattedText(colors[activity.write],L"W");
 	mpHostDeviceLabel->SetVisible(true);
 }
 
 void ATUIRenderer::UpdatePCLinkLabel() {
-	if (!mPCLinkReadCounter && !mPCLinkWriteCounter) {
-		mpPCLinkLabel->SetVisible(false);
-		return;
-	}
-
+	const auto& activity = mDeviceStatus.GetSnapshot().pcLink;
+	if (!activity.visible) { mpPCLinkLabel->SetVisible(false); return; }
 	mpPCLinkLabel->Clear();
-	mpPCLinkLabel->AppendFormattedText(0, L"PCL:");
-
-	mpPCLinkLabel->AppendFormattedText(
-		mPCLinkReadCounter >= 25 ? 0xFFFFFF : mPCLinkReadCounter ? 0x000000 : 0x007920,
-		L"R");
-	mpPCLinkLabel->AppendFormattedText(
-		mPCLinkWriteCounter >= 25 ? 0xFFFFFF : mPCLinkWriteCounter ? 0x000000 : 0x007920,
-		L"W");
-
+	mpPCLinkLabel->AppendFormattedText(0,L"PCL:");
+	static constexpr uint32 colors[] = {0x007920,0,0xFFFFFF};
+	mpPCLinkLabel->AppendFormattedText(colors[activity.read],L"R");
+	mpPCLinkLabel->AppendFormattedText(colors[activity.write],L"W");
 	mpPCLinkLabel->SetVisible(true);
 }
 
@@ -3266,6 +2861,7 @@ void ATUIRenderer::RemakeLEDFont() {
 }
 
 void ATUIRenderer::UpdateStatusMessage() {
+	vdrefptr<ATUIRenderer> keepAlive(this);
 	static constexpr struct {
 		uint32 mBkColor;
 		uint32 mFgColor;
@@ -3277,25 +2873,73 @@ void ATUIRenderer::UpdateStatusMessage() {
 
 	static_assert(vdcountof(kMessageStyles) == (int)StatusPriority::Max + 1);
 
-	mMessageLevel = (int)StatusPriority::Max;
-
-	while(mMessageLevel >= 0) {
-		if (!mMessages[mMessageLevel].empty()) {
-			mpStatusMessageLabel->SetVisible(true);
-			mpStatusMessageLabel->SetFillColor(kMessageStyles[mMessageLevel].mBkColor);
-			mpStatusMessageLabel->SetTextColor(kMessageStyles[mMessageLevel].mFgColor);
-			mpStatusMessageLabel->SetBorderColor(kMessageStyles[mMessageLevel].mFgColor);
-			mpStatusMessageLabel->SetText(mMessages[mMessageLevel].c_str());
-
-			mpContainer->UpdateLayout();
-			RelayoutErrors();
-			return;
-		}
-
-		--mMessageLevel;
+	const auto& status = mDeviceStatus.GetSnapshot();
+	if (mDisplayedMessageLevel == status.messagePriority && mDisplayedMessage == status.message)
+		return;
+	mDisplayedMessageLevel = status.messagePriority;
+	mDisplayedMessage = status.message;
+	mpStatusMessageLabel->SetVisible(status.messagePriority >= 0);
+	if (status.messagePriority >= 0) {
+		const auto& style = kMessageStyles[status.messagePriority];
+		mpStatusMessageLabel->SetFillColor(style.mBkColor);
+		mpStatusMessageLabel->SetTextColor(style.mFgColor);
+		mpStatusMessageLabel->SetBorderColor(style.mFgColor);
+		mpStatusMessageLabel->SetText(status.message.c_str());
 	}
-
-	mpStatusMessageLabel->SetVisible(false);
 	mpContainer->UpdateLayout();
 	RelayoutErrors();
+}
+
+void ATUIRenderer::ApplyDeviceStatus() {
+	vdrefptr<ATUIRenderer> keepAlive(this);
+	const auto status = mDeviceStatus.GetSnapshot();
+	int x = 0;
+	for (int i=14; i>=0; --i) {
+		const auto& disk = status.disks[i];
+		auto& label = *mpDiskDriveIndicatorLabels[i];
+		if (!disk.visible) { label.SetVisible(false); x -= mSysFontDigitWidth; continue; }
+		if (disk.leds >= 0) {
+			VDStringW text;
+			if (disk.counterVisible) text.append_sprintf(L"%u  ",disk.counter);
+			text += L"<bg=#404040><fg=#ff4018> <b>";
+			text += wchar_t((uint32(disk.leds)&255)+0x80);
+			text += wchar_t(((uint32(disk.leds)>>8)&255)+0x80);
+			text += L"</b> </fg></bg>";
+			label.SetHTMLText(text.c_str());
+		} else label.SetTextF(L"%u",disk.counter);
+		label.SetPlacement(vdrect32f(1,1,1,1),vdpoint32(x,0),vdfloat2{1,1});
+		x -= label.Measure().mDesiredSize.w;
+		label.SetTextColor(0xFF000000); label.SetFillColor(disk.color); label.SetVisible(true);
+	}
+	UpdateHostDeviceLabel(); UpdatePCLinkLabel();
+	mpHardDiskDeviceLabel->SetText(status.ideText.c_str()); mpHardDiskDeviceLabel->SetVisible(status.ideVisible);
+	mpFlashWriteLabel->SetVisible(status.flashVisible);
+	mpCassetteLabel->SetVisible(status.cassetteActive);
+	mpCassetteTimeLabel->SetText(status.cassetteText.c_str());
+	mpCassetteTimeLabel->SetTextColor(status.cassetteRecord ? 0xff8040 : 0x93e1ff);
+	mpCassetteTimeLabel->SetVisible(status.cassetteVisible);
+	mpRecordingLabel->SetText(status.recordingText.c_str()); mpRecordingLabel->SetVisible(status.recordingVisible);
+	mpCartridgeActivityIcon1->SetVisible(status.cartridgeColors[0]>=0);
+	mpCartridgeActivityIcon2->SetVisible(status.cartridgeColors[1]>=0);
+	if (status.cartridgeColors[0]>=0) mpCartridgeActivityIcon1->SetFillColor(uint32(status.cartridgeColors[0]));
+	if (status.cartridgeColors[1]>=0) mpCartridgeActivityIcon2->SetFillColor(uint32(status.cartridgeColors[1]));
+	UpdateStatusMessage();
+	bool changed = mErrors.size()!=status.errors.size();
+	if (!changed) for (size_t i=0;i<mErrors.size();++i)
+		if (mErrors[i].mSourceId!=status.errors[i].source || mErrors[i].mText!=status.errors[i].text) { changed=true; break; }
+	if (changed) {
+		for (auto& error : mErrors) error.mpLabel->Destroy();
+		mErrors.clear();
+		for (const auto& source : status.errors) {
+			vdrefptr<ATUILabel> label(new ATUILabel);
+			mpContainer->AddChild(label);
+			label->SetFont(mpSysFont); label->SetVisible(true);
+			label->SetFillColor(kErrorMessageBkColor); label->SetTextColor(kErrorMessageFgColor);
+			label->SetBorderColor(kErrorMessageFgColor); label->SetTextOffset(6,2);
+			label->SetText(source.text.c_str()); label->AutoSize();
+			auto& error=mErrors.emplace_back();
+			error.mpLabel=std::move(label); error.mSourceId=source.source; error.mText=source.text;
+		}
+		RelayoutErrors();
+	}
 }

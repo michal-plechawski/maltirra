@@ -620,6 +620,9 @@
     <ClCompile Include="source\settingsprofiles.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\uistatus.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\settingsnvram.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1015,7 +1018,8 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiprofiler.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiprogress.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiqueue.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uirender.h" />
+    <ClInclude Include="h\uirender.h" />
+    <ClInclude Include="h\uistatus.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h" />
     <ClInclude Include="h\ultimate1mb.h" />
