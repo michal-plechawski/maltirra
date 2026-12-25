@@ -587,6 +587,23 @@ bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusDefaults(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioStatusLines(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorConstruction(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorBootPAL(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorKeyboardBASIC(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorPauseResume(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorPowerOnDelay(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorROMMapping(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorSnapshot(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorDiskOwner(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorProgramLoad(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorProgramConflict(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorTracing(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorVerifier(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorAudioMonitors(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorRewind(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorHostValidation(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorServices(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorBootXL(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioStatusInvalidRate(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioPokeyDividers(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioPokeyClocks(ATPortableTestContext& context);
@@ -2269,6 +2286,7 @@ bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacControls(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacControls(ATPortableTestContext& context);
+bool ATTestAltirraSimulatorMacBootFrame(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacStereoCapture(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacRateButtons(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacLifecycle(ATPortableTestContext& context);
@@ -2914,6 +2932,23 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
 		{ "Altirra_UIStatusDefaults", ATTestAltirraUIStatusDefaults },
 		{ "Altirra_UIAudioStatusLines", ATTestAltirraUIAudioStatusLines },
+		{ "Altirra_SimulatorConstruction", ATTestAltirraSimulatorConstruction },
+		{ "Altirra_SimulatorBootPAL", ATTestAltirraSimulatorBootPAL },
+		{ "Altirra_SimulatorKeyboardBASIC", ATTestAltirraSimulatorKeyboardBASIC },
+		{ "Altirra_SimulatorPauseResume", ATTestAltirraSimulatorPauseResume },
+		{ "Altirra_SimulatorPowerOnDelay", ATTestAltirraSimulatorPowerOnDelay },
+		{ "Altirra_SimulatorROMMapping", ATTestAltirraSimulatorROMMapping },
+		{ "Altirra_SimulatorSnapshot", ATTestAltirraSimulatorSnapshot },
+		{ "Altirra_SimulatorDiskOwner", ATTestAltirraSimulatorDiskOwner },
+		{ "Altirra_SimulatorProgramLoad", ATTestAltirraSimulatorProgramLoad },
+		{ "Altirra_SimulatorProgramConflict", ATTestAltirraSimulatorProgramConflict },
+		{ "Altirra_SimulatorTracing", ATTestAltirraSimulatorTracing },
+		{ "Altirra_SimulatorVerifier", ATTestAltirraSimulatorVerifier },
+		{ "Altirra_SimulatorAudioMonitors", ATTestAltirraSimulatorAudioMonitors },
+		{ "Altirra_SimulatorRewind", ATTestAltirraSimulatorRewind },
+		{ "Altirra_SimulatorHostValidation", ATTestAltirraSimulatorHostValidation },
+		{ "Altirra_SimulatorServices", ATTestAltirraSimulatorServices },
+		{ "Altirra_SimulatorBootXL", ATTestAltirraSimulatorBootXL },
 		{ "Altirra_UIAudioStatusInvalidRate", ATTestAltirraUIAudioStatusInvalidRate },
 		{ "Altirra_UIAudioPokeyDividers", ATTestAltirraUIAudioPokeyDividers },
 		{ "Altirra_UIAudioPokeyClocks", ATTestAltirraUIAudioPokeyClocks },
@@ -4596,6 +4631,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ConsoleMac", ATTestAltirraConsoleMac },
 		{ "Altirra_UIStatusMacControls", ATTestAltirraUIStatusMacControls },
 		{ "Altirra_UIAudioMacControls", ATTestAltirraUIAudioMacControls },
+		{ "Altirra_SimulatorMacBootFrame", ATTestAltirraSimulatorMacBootFrame },
 		{ "Altirra_UIAudioMacStereoCapture", ATTestAltirraUIAudioMacStereoCapture },
 		{ "Altirra_UIAudioMacRateButtons", ATTestAltirraUIAudioMacRateButtons },
 		{ "Altirra_UIAudioMacLifecycle", ATTestAltirraUIAudioMacLifecycle },

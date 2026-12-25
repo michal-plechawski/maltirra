@@ -19,6 +19,7 @@
 #define f_AT_DISKINTERFACE_H
 
 #include <vd2/system/file.h>
+#include <vd2/system/VDString.h>
 #include <vd2/system/time.h>
 #include <vd2/system/unknown.h>
 #include <vd2/system/vdtypes.h>
@@ -28,6 +29,7 @@
 #include <at/atio/diskimage.h>
 
 class IATUIRenderer;
+class ATSimulator;
 class IATDiskImage;
 
 // Host-facing activity and breakpoint sinks; media operations remain in the core.
@@ -58,6 +60,7 @@ public:
 	void SwapSettings(ATDiskInterface& other);
 
 	void Init(uint32 index, IATUIRenderer *uirenderer);
+	void Init(uint32 index, IATUIRenderer *uirenderer, ATSimulator& simulator);
 	void Init(uint32 index, ATDiskInterfaceConnections connections);
 	void Shutdown();
 

@@ -205,7 +205,7 @@
     <ClCompile Include="source\hlebasicloader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\hleciobindings.cpp">
+    <ClCompile Include="source\hleciobindings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\hleciohook.cpp">
@@ -217,7 +217,7 @@
     <ClCompile Include="source\hlefpaccelerator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\hleprogramloaderbindings.cpp">
+    <ClCompile Include="source\hleprogramloaderbindings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\hleprogramloader.cpp">
@@ -340,10 +340,13 @@
     <ClCompile Include="source\simeventmanager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulator.cpp">
+    <ClCompile Include="source\simulator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\siomanageradapter.cpp">
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulatoradapter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\siomanageradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\siomanager.cpp">
@@ -496,7 +499,7 @@
     <ClCompile Include="source\vbxe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\verifieradapter.cpp">
+    <ClCompile Include="source\verifieradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\verifier.cpp">
@@ -724,7 +727,10 @@
     <ClCompile Include="source\audiorawsource.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\diskinterfaceadapter.cpp">
+    <ClCompile Include="source\diskinterfaceadapter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\diskinterfacelegacy.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\diskinterface.cpp">
@@ -1105,7 +1111,7 @@
     <ClCompile Include="source\autosavemanager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\autosavemanageradapter.cpp">
+    <ClCompile Include="source\autosavemanageradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uisavestate.cpp">
@@ -1266,7 +1272,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugdisplay.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugger.h">
+    <ClInclude Include="h\debugger.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debuggerexp.h">
@@ -1359,7 +1365,7 @@
     <ClInclude Include="h\irqcontroller.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\joystick.h">
+    <ClInclude Include="h\joystick.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\kerneldb.h">
@@ -1431,7 +1437,7 @@
     <ClInclude Include="h\simeventmanager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\simulator.h">
+    <ClInclude Include="h\simulator.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\siomanager.h">
@@ -1692,7 +1698,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfmodem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\mediamanager.h">
+    <ClInclude Include="h\mediamanager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidragdrop.h">

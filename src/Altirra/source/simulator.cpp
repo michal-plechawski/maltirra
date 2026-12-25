@@ -15,7 +15,27 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <deque>
+#include <iterator>
+#include <optional>
+#include <utility>
+#include <vd2/system/error.h>
+#include <vd2/system/fraction.h>
+#include <vd2/system/function.h>
+#include <vd2/system/linearalloc.h>
+#include <vd2/system/refcount.h>
+#include <vd2/system/time.h>
+#include <vd2/system/unknown.h>
+#include <vd2/system/vdalloc.h>
+#include <vd2/system/vdtypes.h>
+#include <vd2/system/vdstl.h>
+#include <vd2/system/VDString.h>
+#include <vd2/system/vectors.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/bitmath.h>
 #include <vd2/system/cpuaccel.h>
@@ -59,7 +79,7 @@
 #include <at/atio/savestate.h>
 #include "simulator.h"
 #include "cassette.h"
-#include "console.h"
+#include "consoletext.h"
 #include "joystick.h"
 #include "kerneldb.h"
 #include "debugger.h"
@@ -72,7 +92,7 @@
 #include "savestatetypes.h"
 #include "cartridge.h"
 #include "cartridgeport.h"
-#include "resource.h"
+#include "../res/resource.h"
 #include "inputcontroller.h"
 #include "inputmanager.h"
 #include "vbxe.h"
@@ -80,7 +100,6 @@
 #include "verifier.h"
 #include "uirender.h"
 #include "audiomonitor.h"
-#include "audiosampleplayer.h"
 #include "audiostocksamples.h"
 #include "cheatengine.h"
 #include "mmu.h"
@@ -331,6 +350,8 @@ public:
 	bool WritePokeyWithLogging(uint32 addr, uint8 data);
 
 	ATSimulator& mParent;
+	vdfunction<IATDebugger *()> mpGetDebugger;
+	vdfunction<vdrefptr<IVDRefCount>(ATTraceContext&, const ATNativeTraceSettings&)> mpCreateNativeTracer;
 	vdautoptr<ATTraceContext> mpTraceContext;
 	vdautoptr<ATCPUTracer> mpCPUTracer;
 	vdrefptr<IATTraceChannelVideo> mpTraceChannelVideo;
@@ -808,10 +829,22 @@ ATSimulator::~ATSimulator() {
 	Shutdown();
 }
 
-void ATSimulator::Init() {
-	VDASSERT(!mpPrivateData);
+IATDebugger *ATSimulator::GetDebugger() const {
+	return mpPrivateData && mpPrivateData->mpGetDebugger ? mpPrivateData->mpGetDebugger() : nullptr;
+}
+
+void ATSimulator::Init(const ATSimulatorHostServices& host) {
+	if (mpPrivateData)
+		throw MyError("Simulator is already initialized.");
+	if (!host.mpCreateUIRenderer)
+		throw MyError("Simulator presentation factory is not attached.");
+	const vdrefptr<IATUIRenderer> renderer = host.mpCreateUIRenderer();
+	if (!renderer)
+		throw MyError("Simulator presentation factory returned no renderer.");
 
 	mpPrivateData = new PrivateData(*this);
+	mpPrivateData->mpGetDebugger = host.mpGetDebugger;
+	mpPrivateData->mpCreateNativeTracer = host.mpCreateNativeTracer;
 	mpMemMan = new ATMemoryManager;
 	mpMMU = new ATMMUEmulator;
 	mpMMU->Init(mpMemMan);
@@ -859,7 +892,8 @@ void ATSimulator::Init() {
 	mpCartridge[0] = NULL;
 	mpCartridge[1] = NULL;
 
-	ATCreateUIRenderer(&mpUIRenderer);
+	mpUIRenderer = renderer;
+	mpUIRenderer->AddRef();
 	
 	mpDeviceManager->RegisterService<IATDeviceIndicatorManager>(mpUIRenderer);
 
@@ -941,7 +975,7 @@ void ATSimulator::Init() {
 		auto *&diskIf = mpPrivateData->mpDiskInterfaces[i];
 
 		diskIf = new ATDiskInterface;
-		diskIf->Init(i, mpUIRenderer);
+		diskIf->Init(i, mpUIRenderer, *this);
 	}
 
 	for(int i=0; i<15; ++i) {
@@ -1045,6 +1079,10 @@ void ATSimulator::Shutdown() {
 
 	if (mpInputManager)
 		mpInputManager->Shutdown();
+
+	// The port manager releases light-pen and PIA connections. Do this while
+	// their owners still exist, before destroying the late-lived PrivateData.
+	mpPrivateData->mPortManager.Shutdown();
 
 	if (mpProfiler) {
 		mCPU.SetProfiler(NULL);
@@ -2055,6 +2093,8 @@ void ATSimulator::StartTracing(const ATTraceSettings& settings) {
 }
 
 void ATSimulator::StartNativeTracing(const ATNativeTraceSettings& settings) {
+	if (!mpPrivateData->mpCreateNativeTracer)
+		throw MyError("Native host tracing service is not attached.");
 	StopTracing();
 
 	ATTraceContext *context = new ATTraceContext;
@@ -2072,9 +2112,7 @@ void ATSimulator::StartNativeTracing(const ATNativeTraceSettings& settings) {
 #endif
 	}
 
-	extern vdrefptr<IVDRefCount> ATCreateNativeTracer(ATTraceContext& context, const ATNativeTraceSettings& settings);
-
-	mpPrivateData->mpNativeTracer = ATCreateNativeTracer(*context, settings);
+	mpPrivateData->mpNativeTracer = mpPrivateData->mpCreateNativeTracer(*context, settings);
 }
 
 
@@ -3106,7 +3144,7 @@ void ATSimulator::InitNewCartridge(uint32 index) {
 
 void ATSimulator::UnloadCartridge(uint32 index) {
 	if (index == 0) {
-		IATDebugger *d = ATGetDebugger();
+		IATDebugger *d = GetDebugger();
 
 		if (d) {
 			for(int i=0; i<3; ++i) {
@@ -3172,7 +3210,7 @@ void ATSimulator::LoadCartridge(uint32 unit, const wchar_t *origPath, IATCartrid
 
 	UpdateXLCartridgeLine();
 
-	IATDebugger *d = ATGetDebugger();
+	IATDebugger *d = GetDebugger();
 	if (d && d->IsSymbolLoadingEnabled() && origPath) {
 		static const wchar_t *const kSymExts[]={
 			// Need to load .lab before .lst in case there are symbol-relative
@@ -4918,16 +4956,16 @@ bool ATSimulator::UpdateKernel(bool trackChanges, bool forceReload) {
 			changed = true;
 	}
 
-	IATDebugger *deb = ATGetDebugger();
+	IATDebugger *deb = GetDebugger();
 
 	for(auto& kmid : mKernelSymbolsModuleIds) {
 		if (kmid) {
-			deb->UnloadSymbols(kmid);
+			if (deb) deb->UnloadSymbols(kmid);
 			kmid = 0;
 		}
 	}
 
-	if (mbAutoLoadKernelSymbols && !kernelPath.empty()) {
+	if (deb && mbAutoLoadKernelSymbols && !kernelPath.empty()) {
 		static const wchar_t *const kSymExts[]={
 			// Need to load .lab before .lst in case there are symbol-relative
 			// ASSERTs in the listing file.

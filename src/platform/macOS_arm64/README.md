@@ -1,7 +1,7 @@
 # macOS ARM64 platform
 
-This directory contains the native macOS ARM64 build entry point and is the
-home for future macOS-specific implementations. The build compiles every C++
+This directory contains the native macOS ARM64 implementations and build entry
+point. The build compiles every C++
 translation unit below `src/` except for the Windows-only
 `src/platform/Windows_x64` subtree.
 
@@ -16,6 +16,15 @@ test runner is written to `out/macOS_arm64/AltirraPortableTests`. Object reuse
 is content-based, so a restored GitHub Actions cache remains useful after a
 fresh checkout with different file timestamps.
 
+The full shared `ATSimulator` now boots the bundled Altirra OS and ATBasic on
+macOS through the real CPU, memory bus and peripheral services. Integration
+tests type a BASIC calculation through POKEY, execute XEX code, restore complete
+snapshots and rewind, and display CPU-driven firmware frames in an AppKit view.
+The complete native application entry point, presentation factory, physical
+input/configuration UI and remaining platform features are still in development.
+The component notes below record successive porting checkpoints; the final
+section describes the latest integration and validation.
+
 The shared GTIA scanline renderer (`src/Altirra/source/gtiarenderer.cpp`) now
 uses platform-specific SSSE3 kernels on Windows and bounded NEON kernels on
 macOS. `Altirra_GTIARenderer` checks pixel output, partial spans, register
@@ -24,8 +33,8 @@ timing, SECAM, priority, light-pen sensing, and JSON snapshot continuation
 
 `Altirra_GTIADisplayMac` connects actual indexed GTIA output and the Atari
 palette generator to a native AppKit window/display and checks its rendered
-pixels against captures. This is a video-pipeline test, not a running emulator:
-Simulator integration is still in the Windows-only subtree.
+pixels against captures. The separate `Altirra_SimulatorMacBootFrame` integration
+test drives that same production presentation path from the complete machine.
 
 The full software artifacting engine (`src/Altirra/source/artifacting.cpp`)
 is shared too: indexed/RGB conversion, NTSC/PAL artifacting (including 14MHz
@@ -2482,3 +2491,38 @@ unfinished.
 All 2322 native groups pass. All 58 selected presentation, native AppKit,
 audio-monitor, SlightSID and POKEY hardware groups pass ASan/UBSan and a separate
 ThreadSanitizer build, with all 839 translation units instrumented in each build.
+
+The complete original machine implementation, `Altirra/source/simulator.cpp`,
+is now shared, with SDK-neutral simulator/debugger/joystick/media interfaces.
+`Init(ATSimulatorHostServices)` accepts the actual presentation factory and
+optional debugger/native-host-trace services. Windows' existing zero-argument
+entry point binds its real application services in `simulatoradapter.cpp`.
+Native host tracing requires a supplied backend; an absent backend reports an
+error before replacing an active emulated-machine trace. The native application
+presentation factory and host tracing backend remain to be implemented.
+
+The original SIO, CIO, program-loader, CPU-verifier, disk-interface and rewind
+adapters now bind the real shared machine on both platforms. Sector breakpoints
+target their owning simulator instead of the Windows global instance. Newly
+allocated machines initialize their scalar/array members, including all three
+kernel/cartridge symbol IDs. The port manager now disconnects while its PIA and
+light-pen owners are still alive, fixing a shutdown use-after-free found by ASan.
+
+Seventeen portable integration groups use the real bundled Altirra OS/ATBasic,
+CPU and buses to check NTSC/PAL startup to the BASIC banner and `Ready`, a typed
+`PRINT 2+2` calculation through POKEY keyboard IRQs, pause/resume, power-on delay,
+RAM/ROM writes, complete snapshot restoration, isolated disk breakpoints,
+XEX loading/execution and BASIC-overlap detection, CPU tracing/verifier binding,
+dual POKEY monitor rebinding and actual rewind capture/restoration. The
+presentation observer is a test-only boundary, never the application's renderer.
+Tests initialize the real native audio backend with muted output.
+
+`Altirra_SimulatorMacBootFrame` boots the complete machine into an AppKit video
+view, checks the real framebuffer and captured firmware text/background pixels,
+and continues live CPU-driven frames. A captured native BASIC screen was also
+visually inspected. These are full machine integration tests; assembling the
+complete native application and the rest of its UI/features remains unfinished.
+
+All 2340 native groups pass. All 58 selected full-machine, native boot-frame and
+rewind lifecycle groups pass ASan/UBSan and a separate ThreadSanitizer build,
+with all 848 translation units instrumented in each build.

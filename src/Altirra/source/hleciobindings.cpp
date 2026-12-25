@@ -1,4 +1,3 @@
-#include <stdafx.h>
 #include <utility>
 #include "hleciohook.h"
 #include "simulator.h"

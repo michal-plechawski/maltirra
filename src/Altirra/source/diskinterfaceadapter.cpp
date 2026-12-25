@@ -15,15 +15,12 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
 #include <utility>
 #include "diskinterface.h"
 #include "simulator.h"
 #include "uirender.h"
 
-extern ATSimulator g_sim;
-
-void ATDiskInterface::Init(uint32 index, IATUIRenderer *renderer) {
+void ATDiskInterface::Init(uint32 index, IATUIRenderer *renderer, ATSimulator& simulator) {
 	const uint32 errorSource = renderer->AllocateErrorSourceId();
 	ATDiskInterfaceConnections c;
 	c.mpSetDiskErrorState = [renderer](uint32 i, bool v) { renderer->SetDiskErrorState(i, v); };
@@ -33,6 +30,6 @@ void ATDiskInterface::Init(uint32 index, IATUIRenderer *renderer) {
 	c.mpResetStatusFlags = [renderer](uint32 mask, uint32 hold) { renderer->ResetStatusFlags(mask, hold); };
 	c.mpSetDiskLEDState = [renderer](uint32 i, sint32 v) { renderer->SetDiskLEDState(i, v); };
 	c.mpReportError = [renderer, errorSource](const wchar_t *s) { renderer->ReportError(errorSource, s); };
-	c.mpOnSectorBreakpoint = [] { g_sim.PostInterruptingEvent(kATSimEvent_DiskSectorBreakpoint); };
+	c.mpOnSectorBreakpoint = [&simulator] { simulator.PostInterruptingEvent(kATSimEvent_DiskSectorBreakpoint); };
 	Init(index, std::move(c));
 }

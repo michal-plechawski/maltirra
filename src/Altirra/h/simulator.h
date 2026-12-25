@@ -29,6 +29,7 @@
 #include "pia.h"
 #include "simeventmanager.h"
 #include "constants.h"
+#include "uirender.h"
 
 enum ATAddressSpace : uint32;
 enum ATCartridgePriority : uint8;
@@ -36,6 +37,8 @@ enum ATImageType : uint8;
 
 struct ATCartLoadContext;
 class ATMemoryManager;
+class ATIRQController;
+class IATDebugger;
 class ATMMUEmulator;
 class ATPBIManager;
 class ATSIOManager;
@@ -107,6 +110,14 @@ public:
 	virtual void LogRegisterWrites(vdspan<const ATMemoryWriteLogEntry> entries) = 0;
 };
 
+// Host/UI thread only. Supply the real presentation factory; the debugger is
+// optional. No global Windows application object is needed by the machine core.
+struct ATSimulatorHostServices {
+	vdfunction<vdrefptr<IATUIRenderer>()> mpCreateUIRenderer;
+	vdfunction<IATDebugger *()> mpGetDebugger;
+	vdfunction<vdrefptr<IVDRefCount>(ATTraceContext&, const ATNativeTraceSettings&)> mpCreateNativeTracer;
+};
+
 class ATSimulator final : ATCPUEmulatorCallbacks,
 					ATAnticEmulatorConnections,
 					IATPokeyEmulatorConnections,
@@ -117,6 +128,7 @@ public:
 	~ATSimulator();
 
 	void Init();
+	void Init(const ATSimulatorHostServices& host);
 	void Shutdown();
 
 	void SetJoystickManager(IATJoystickManager *jm);
@@ -146,6 +158,7 @@ public:
 	ATCPUEmulator& GetCPU() { return mCPU; }
 	ATCPUEmulatorMemory& GetCPUMemory() { return *mpMemMan; }
 	IATDebugTarget *GetDebugTarget() { return mpDebugTarget; }
+	IATDebugger *GetDebugger() const;
 	ATMemoryManager *GetMemoryManager() { return mpMemMan; }
 	ATMMUEmulator *GetMMU() { return mpMMU; }
 	ATAnticEmulator& GetAntic() { return mAntic; }
@@ -540,146 +553,146 @@ private:
 	void UpdateAudioStatus();
 	void UpdatePBIHookDevice();
 
-	bool mbRunning;
+	bool mbRunning {};
 	bool mbRunSingleCycle = false;
-	bool mbPowered;
-	bool mbPaused;
-	bool mbBreak;
-	bool mbBreakOnFrameEnd;
-	bool mbTurbo;
-	bool mbFrameSkip;
-	ATVideoStandard mVideoStandard;
-	ATMemoryClearMode mMemoryClearMode;
-	bool mbFloatingIoBus;
-	bool mbRandomFillEXEEnabled;
+	bool mbPowered {};
+	bool mbPaused {};
+	bool mbBreak {};
+	bool mbBreakOnFrameEnd {};
+	bool mbTurbo {};
+	bool mbFrameSkip {};
+	ATVideoStandard mVideoStandard {};
+	ATMemoryClearMode mMemoryClearMode {};
+	bool mbFloatingIoBus {};
+	bool mbRandomFillEXEEnabled {};
 	bool mbRandomizeLaunchDelay = true;
-	bool mbDiskSIOOverrideDetectEnabled;
-	bool mbDiskSectorCounterEnabled;
-	bool mbCassetteSIOPatchEnabled;
-	bool mbCassetteAutoBootEnabled;
+	bool mbDiskSIOOverrideDetectEnabled {};
+	bool mbDiskSectorCounterEnabled {};
+	bool mbCassetteSIOPatchEnabled {};
+	bool mbCassetteAutoBootEnabled {};
 	bool mbCassetteAutoBasicBootEnabled = false;
 	bool mbCassetteAutoBootUseBasic = false;
-	bool mbCassetteRandomizedStartEnabled;
-	bool mbFPPatchEnabled;
-	bool mbBASICEnabled;
-	bool mbROMAutoReloadEnabled;
-	bool mbAutoLoadKernelSymbols;
-	bool mbDualPokeys;
-	bool mbFastBoot;
-	bool mbKeyboardPresent;
-	bool mbForcedSelfTest;
-	bool mbCartridgeSwitch;
-	bool mbMapRAM;
-	bool mbPreserveExtRAM;
-	bool mbShadowROM;
-	bool mbShadowCartridge;
+	bool mbCassetteRandomizedStartEnabled {};
+	bool mbFPPatchEnabled {};
+	bool mbBASICEnabled {};
+	bool mbROMAutoReloadEnabled {};
+	bool mbAutoLoadKernelSymbols {};
+	bool mbDualPokeys {};
+	bool mbFastBoot {};
+	bool mbKeyboardPresent {};
+	bool mbForcedSelfTest {};
+	bool mbCartridgeSwitch {};
+	bool mbMapRAM {};
+	bool mbPreserveExtRAM {};
+	bool mbShadowROM {};
+	bool mbShadowCartridge {};
 	bool mbAudioMonitorEnabled = false;
 	bool mbAudioScopeEnabled = false;
 	bool mbAudioStatusEnabled = false;
-	int mBreakOnScanline;
+	int mBreakOnScanline {};
 	ATHLEProgramLoadMode mProgramLoadMode {};
 
 	int	mPowerOnDelay = -1;
 	uint32	mPoweronDelayCounter = 0;
-	int		mStartupDelay;
-	int		mStartupDelay2;
+	int		mStartupDelay {};
+	int		mStartupDelay2 {};
 	bool	mbStartupHeldKey = false;
 	int		mPendingHeldKey = -1;
 	uint8	mPendingHeldSwitches = 0;
 
-	ATMemoryMode	mMemoryMode;
-	ATKernelMode	mKernelMode;
-	uint64			mKernelId;
-	uint64			mActualKernelId;
-	uint32			mActualKernelFlags;
+	ATMemoryMode	mMemoryMode {};
+	ATKernelMode	mKernelMode {};
+	uint64			mKernelId {};
+	uint64			mActualKernelId {};
+	uint32			mActualKernelFlags {};
 	uint32			mKernelFlagsMask = 0;
-	uint64			mBasicId;
-	uint64			mActualBasicId;
-	ATHardwareMode	mHardwareMode;
-	ATSimulatorEvent	mPendingEvent;
+	uint64			mBasicId {};
+	uint64			mActualBasicId {};
+	ATHardwareMode	mHardwareMode {};
+	ATSimulatorEvent	mPendingEvent {};
 
 	class PrivateData;
 	friend class PrivateData;
 
-	PrivateData		*mpPrivateData;
-	ATMemoryManager	*mpMemMan;
-	ATMMUEmulator	*mpMMU;
-	ATPBIManager	*mpPBIManager;
-	ATSIOManager	*mpSIOManager;
-	ATCPUHookManager *mpCPUHookManager;
+	PrivateData		*mpPrivateData {};
+	ATMemoryManager	*mpMemMan {};
+	ATMMUEmulator	*mpMMU {};
+	ATPBIManager	*mpPBIManager {};
+	ATSIOManager	*mpSIOManager {};
+	ATCPUHookManager *mpCPUHookManager {};
 	ATCPUHookInitNode *mpCPUHookInitHook = nullptr;
-	ATSimulatorEventManager	*mpSimEventManager;
+	ATSimulatorEventManager	*mpSimEventManager {};
 
-	ATCPUEmulator	mCPU;
-	ATAnticEmulator	mAntic;
-	ATGTIAEmulator	mGTIA;
-	ATPokeyEmulator	mPokey;
-	ATPokeyEmulator	mPokey2;
-	IATAudioOutput	*mpAudioOutput;
-	ATPokeyTables	*mpPokeyTables;
-	ATScheduler		mScheduler;
-	ATScheduler		mSlowScheduler;
-	ATDiskEmulator	*mpDiskDrives[15];
-	ATAudioMonitor	*mpAudioMonitors[2];
-	ATCassetteEmulator	*mpCassette;
-	IATJoystickManager	*mpJoysticks;
-	ATCartridgeEmulator	*mpCartridge[2];
-	ATInputManager	*mpInputManager;
-	ATLightPenPort *mpLightPen;
-	ATVBXEEmulator *mpVBXE;
-	ATCheatEngine *mpCheatEngine;
-	IATUIRenderer *mpUIRenderer;
-	ATUltimate1MBEmulator *mpUltimate1MB;
-	IATVirtualScreenHandler *mpVirtualScreenHandler;
+	ATCPUEmulator	mCPU {};
+	ATAnticEmulator	mAntic {};
+	ATGTIAEmulator	mGTIA {};
+	ATPokeyEmulator	mPokey {false};
+	ATPokeyEmulator	mPokey2 {true};
+	IATAudioOutput	*mpAudioOutput {};
+	ATPokeyTables	*mpPokeyTables {};
+	ATScheduler		mScheduler {};
+	ATScheduler		mSlowScheduler {};
+	ATDiskEmulator	*mpDiskDrives[15] {};
+	ATAudioMonitor	*mpAudioMonitors[2] {};
+	ATCassetteEmulator	*mpCassette {};
+	IATJoystickManager	*mpJoysticks {};
+	ATCartridgeEmulator	*mpCartridge[2] {};
+	ATInputManager	*mpInputManager {};
+	ATLightPenPort *mpLightPen {};
+	ATVBXEEmulator *mpVBXE {};
+	ATCheatEngine *mpCheatEngine {};
+	IATUIRenderer *mpUIRenderer {};
+	ATUltimate1MBEmulator *mpUltimate1MB {};
+	IATVirtualScreenHandler *mpVirtualScreenHandler {};
 	vdsize32 mVirtualScreenSize { 80, 24 };
 
-	ATHLEBasicLoader *mpHLEBasicLoader;
-	ATHLEProgramLoader *mpHLEProgramLoader;
-	IATHLEFPAccelerator *mpHLEFPAccelerator;
-	ATHLEFastBootHook *mpHLEFastBootHook;
-	IATHLECIOHook *mpHLECIOHook;
+	ATHLEBasicLoader *mpHLEBasicLoader {};
+	ATHLEProgramLoader *mpHLEProgramLoader {};
+	IATHLEFPAccelerator *mpHLEFPAccelerator {};
+	ATHLEFastBootHook *mpHLEFastBootHook {};
+	IATHLECIOHook *mpHLECIOHook {};
 
-	ATPIAEmulator mPIA;
+	ATPIAEmulator mPIA {};
 
-	uint8	mHookPage;
+	uint8	mHookPage {};
 
-	uint8	mAxlonMemoryBits;
-	bool	mbAxlonAliasingEnabled;
-	sint32	mHighMemoryBanks;
+	uint8	mAxlonMemoryBits {};
+	bool	mbAxlonAliasingEnabled {};
+	sint32	mHighMemoryBanks {};
 
-	uint32	mConfigChangeCounter;
+	uint32	mConfigChangeCounter {};
 
-	const uint8 *mpKernelUpperROM;
-	const uint8 *mpKernelLowerROM;
-	const uint8 *mpKernelSelfTestROM;
-	const uint8 *mpKernel5200ROM;
-	uint32	mKernelSymbolsModuleIds[3];
+	const uint8 *mpKernelUpperROM {};
+	const uint8 *mpKernelLowerROM {};
+	const uint8 *mpKernelSelfTestROM {};
+	const uint8 *mpKernel5200ROM {};
+	uint32	mKernelSymbolsModuleIds[3] {};
 
-	uint32		mCartModuleIds[3];
+	uint32		mCartModuleIds[3] {};
 
-	ATCPUProfiler	*mpProfiler;
-	ATCPUVerifier	*mpVerifier;
-	ATCPUHeatMap	*mpHeatMap;
-	IATDebugTarget	*mpDebugTarget;
+	ATCPUProfiler	*mpProfiler {};
+	ATCPUVerifier	*mpVerifier {};
+	ATCPUHeatMap	*mpHeatMap {};
+	IATDebugTarget	*mpDebugTarget {};
 
-	ATMemoryLayer	*mpMemLayerLoRAM;
-	ATMemoryLayer	*mpMemLayerHiRAM;
-	ATMemoryLayer	*mpMemLayerExtendedRAM;
-	ATMemoryLayer	*mpMemLayerLowerKernelROM;
-	ATMemoryLayer	*mpMemLayerUpperKernelROM;
-	ATMemoryLayer	*mpMemLayerBASICROM;
-	ATMemoryLayer	*mpMemLayerSelfTestROM;
-	ATMemoryLayer	*mpMemLayerGameROM;
-	ATMemoryLayer	*mpMemLayerPBIRAM;
-	ATMemoryLayer	*mpMemLayerHiddenRAM;
-	ATMemoryLayer	*mpMemLayerANTIC;
-	ATMemoryLayer	*mpMemLayerGTIA;
-	ATMemoryLayer	*mpMemLayerPOKEY;
-	ATMemoryLayer	*mpMemLayerPIA;
-	ATMemoryLayer	*mpMemLayerIoBusFloat;
+	ATMemoryLayer	*mpMemLayerLoRAM {};
+	ATMemoryLayer	*mpMemLayerHiRAM {};
+	ATMemoryLayer	*mpMemLayerExtendedRAM {};
+	ATMemoryLayer	*mpMemLayerLowerKernelROM {};
+	ATMemoryLayer	*mpMemLayerUpperKernelROM {};
+	ATMemoryLayer	*mpMemLayerBASICROM {};
+	ATMemoryLayer	*mpMemLayerSelfTestROM {};
+	ATMemoryLayer	*mpMemLayerGameROM {};
+	ATMemoryLayer	*mpMemLayerPBIRAM {};
+	ATMemoryLayer	*mpMemLayerHiddenRAM {};
+	ATMemoryLayer	*mpMemLayerANTIC {};
+	ATMemoryLayer	*mpMemLayerGTIA {};
+	ATMemoryLayer	*mpMemLayerPOKEY {};
+	ATMemoryLayer	*mpMemLayerPIA {};
+	ATMemoryLayer	*mpMemLayerIoBusFloat {};
 
-	ATFirmwareManager	*mpFirmwareManager;
-	ATDeviceManager		*mpDeviceManager;
+	ATFirmwareManager	*mpFirmwareManager {};
+	ATDeviceManager		*mpDeviceManager {};
 
 	vdblock<uint8> mAxlonMemory;
 };

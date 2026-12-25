@@ -1,5 +1,4 @@
-// Bind the shared rewind manager to the complete Windows machine.
-#include <stdafx.h>
+// Bind the shared rewind manager to the complete machine on either platform.
 #include <utility>
 #include <at/atcore/devicesnapshot.h>
 #include "autosavemanager.h"
