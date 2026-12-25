@@ -320,7 +320,9 @@
     <ClCompile Include="source\cputracer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\cs8900a.cpp" />
+    <ClCompile Include="source\cs8900a.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevicevmtypes.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice_win32.cpp" />
@@ -912,7 +914,7 @@
     <ClInclude Include="h\cpuhookmanager.h" />
     <ClInclude Include="h\cpumemory.h" />
     <ClInclude Include="h\cpustates.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\cs8900a.h" />
+    <ClInclude Include="h\cs8900a.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugdisplay.h" />
     <ClInclude Include="h\debugger.h" />
     <ClInclude Include="h\debuggerexp.h" />

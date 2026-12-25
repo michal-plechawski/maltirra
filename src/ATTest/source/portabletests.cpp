@@ -631,6 +631,26 @@ bool ATTestAltirraAssemblerProductionArithmetic(ATPortableTestContext& context);
 bool ATTestAltirraAssemblerProductionWide(ATPortableTestContext& context);
 bool ATTestAltirraAssemblerProductionPostincrement(ATPortableTestContext& context);
 bool ATTestAltirraAssemblerProductionMachine(ATPortableTestContext& context);
+bool ATTestAltirraCS8900ALifecycle(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AProduct(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AResetRegisters(ATPortableTestContext& context);
+bool ATTestAltirraCS8900APageRegisters(ATPortableTestContext& context);
+bool ATTestAltirraCS8900APointer(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AAutoIncrement(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AUnicast(ATPortableTestContext& context);
+bool ATTestAltirraCS8900ABroadcast(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AFilter(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceiveQueue(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceiveSkip(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceiveEvent(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceiveOdd(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceivePadding(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AReceiveBounds(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AQueueCapacity(ATPortableTestContext& context);
+bool ATTestAltirraCS8900ATransmit(ATPortableTestContext& context);
+bool ATTestAltirraCS8900ATransmitBounds(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AResetTransfer(ATPortableTestContext& context);
+bool ATTestAltirraCS8900AEthernetBus(ATPortableTestContext& context);
 bool ATTestAltirraExpressionInversion(ATPortableTestContext& context);
 bool ATTestAltirraExpressionExtractConditions(ATPortableTestContext& context);
 bool ATTestAltirraExpressionProductionCPU(ATPortableTestContext& context);
@@ -3036,6 +3056,26 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_AssemblerProductionWide", ATTestAltirraAssemblerProductionWide },
 		{ "Altirra_AssemblerProductionPostincrement", ATTestAltirraAssemblerProductionPostincrement },
 		{ "Altirra_AssemblerProductionMachine", ATTestAltirraAssemblerProductionMachine },
+		{ "Altirra_CS8900ALifecycle", ATTestAltirraCS8900ALifecycle },
+		{ "Altirra_CS8900AProduct", ATTestAltirraCS8900AProduct },
+		{ "Altirra_CS8900AResetRegisters", ATTestAltirraCS8900AResetRegisters },
+		{ "Altirra_CS8900APageRegisters", ATTestAltirraCS8900APageRegisters },
+		{ "Altirra_CS8900APointer", ATTestAltirraCS8900APointer },
+		{ "Altirra_CS8900AAutoIncrement", ATTestAltirraCS8900AAutoIncrement },
+		{ "Altirra_CS8900AUnicast", ATTestAltirraCS8900AUnicast },
+		{ "Altirra_CS8900ABroadcast", ATTestAltirraCS8900ABroadcast },
+		{ "Altirra_CS8900AFilter", ATTestAltirraCS8900AFilter },
+		{ "Altirra_CS8900AReceiveQueue", ATTestAltirraCS8900AReceiveQueue },
+		{ "Altirra_CS8900AReceiveSkip", ATTestAltirraCS8900AReceiveSkip },
+		{ "Altirra_CS8900AReceiveEvent", ATTestAltirraCS8900AReceiveEvent },
+		{ "Altirra_CS8900AReceiveOdd", ATTestAltirraCS8900AReceiveOdd },
+		{ "Altirra_CS8900AReceivePadding", ATTestAltirraCS8900AReceivePadding },
+		{ "Altirra_CS8900AReceiveBounds", ATTestAltirraCS8900AReceiveBounds },
+		{ "Altirra_CS8900AQueueCapacity", ATTestAltirraCS8900AQueueCapacity },
+		{ "Altirra_CS8900ATransmit", ATTestAltirraCS8900ATransmit },
+		{ "Altirra_CS8900ATransmitBounds", ATTestAltirraCS8900ATransmitBounds },
+		{ "Altirra_CS8900AResetTransfer", ATTestAltirraCS8900AResetTransfer },
+		{ "Altirra_CS8900AEthernetBus", ATTestAltirraCS8900AEthernetBus },
 		{ "Altirra_ExpressionInversion", ATTestAltirraExpressionInversion },
 		{ "Altirra_ExpressionExtractConditions", ATTestAltirraExpressionExtractConditions },
 		{ "Altirra_ExpressionProductionCPU", ATTestAltirraExpressionProductionCPU },

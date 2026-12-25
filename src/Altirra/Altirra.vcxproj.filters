@@ -142,7 +142,7 @@
     <ClCompile Include="source\cpuhookmanager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\cs8900a.cpp">
+    <ClCompile Include="source\cs8900a.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugdisplay.cpp">
@@ -1281,7 +1281,7 @@
     <ClInclude Include="h\cpustates.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\cs8900a.h">
+    <ClInclude Include="h\cs8900a.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugdisplay.h">

@@ -2616,3 +2616,28 @@ All 2400 native groups pass. All 24 assembler groups pass ASan/UBSan and a
 separate ThreadSanitizer build, with all 861 units instrumented in each. The
 complete debugger host, command interface and native AppKit panels remain
 unfinished; CS8900A and DragonCart are the next lower-level dependencies.
+
+The complete original `cs8900a.cpp` and its interface are now shared. Twenty
+portable groups cover register defaults and writable masks, packet-page aliases,
+non-destructive debug reads, 8-bit auto-increment, destination filtering,
+broadcast/unicast reception, padding, odd lengths, ring-buffer wrap, event/skip
+semantics, transmit framing, reset and endpoint lifecycle. An integration test
+sends through two real CS8900A instances and the production `ATEthernetBus`,
+including its queued clock event. The macOS link now includes the existing
+shared Ethernet bus and Ethernet/IP/TCP frame decoders.
+
+Regression tests repair wrong reset register IDs, the missing RxEvent ID,
+the auto-increment flag in debug reads and incorrect per-byte pointer advances.
+Register expectations were checked against the
+[Cirrus Logic DS271F5 datasheet](https://www.mouser.com/datasheet/2/76/cs8900a_f5-1160167.pdf).
+Receive bounds account for both the packet-page window and synthesized padding
+before reserving ring-buffer space. Oversized transmit requests report a bid
+error before data can wrap through the transmit page. Reinitialization and
+destruction unregister endpoints; a detached endpoint cannot transmit to a
+previous host. The original source/destination receive-page layout and minimum
+frame padding are retained. The original model's incomplete RxCTL error/hash
+filtering and detailed MAC timing remain limitations of the hardware emulation.
+
+All 2420 native groups pass. All 20 CS8900A groups pass ASan/UBSan and a separate
+ThreadSanitizer build, with all 863 units instrumented in each. DragonCart is
+the next lower-level dependency of the complete debugger host.

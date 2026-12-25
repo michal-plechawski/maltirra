@@ -18,6 +18,7 @@
 #ifndef f_AT_CS8900A_H
 #define f_AT_CS8900A_H
 
+#include <vd2/system/vdtypes.h>
 #include <at/atnetwork/ethernet.h>
 
 class ATCS8900AEmulator : public IATEthernetEndpoint {

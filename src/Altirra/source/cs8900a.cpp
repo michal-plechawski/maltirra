@@ -15,8 +15,9 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/binary.h>
+#include <vd2/system/error.h>
 #include <vd2/system/VDString.h>
 #include <at/atnetwork/socket.h>
 #include <at/atnetwork/ethernet.h>
@@ -33,14 +34,19 @@ ATDebuggerLogChannel g_ATLCCS8900AD(false, false, "CS8900AD", "CS8900A network d
 ATCS8900AEmulator::ATCS8900AEmulator()
 	: mpEthernetSegment(NULL)
 	, mEthernetEndpointId(0)
+	, mEthernetClockIndex(0)
 {
 	ColdReset();
 }
 
 ATCS8900AEmulator::~ATCS8900AEmulator() {
+	Shutdown();
 }
 
 void ATCS8900AEmulator::Init(IATEthernetSegment *ethSeg, uint32 ethClockIndex) {
+	if (!ethSeg)
+		throw MyError("The CS8900A requires an Ethernet segment.");
+	Shutdown();
 	mpEthernetSegment = ethSeg;
 	mEthernetEndpointId = mpEthernetSegment->AddEndpoint(this);
 	mEthernetClockIndex = ethClockIndex;
@@ -148,15 +154,15 @@ void ATCS8900AEmulator::ColdReset() {
 	mPacketPage[0x10B] = 0x00;
 
 	// Line control (RW, base + 0112h)
-	mPacketPage[0x112] = 0x23;
+	mPacketPage[0x112] = 0x13;
 	mPacketPage[0x113] = 0x00;
 
 	// Self control (RW, base + 0114h)
-	mPacketPage[0x112] = 0x15;
-	mPacketPage[0x113] = 0x00;
+	mPacketPage[0x114] = 0x15;
+	mPacketPage[0x115] = 0x00;
 
 	// Bus control (RW, base + 0116h)
-	mPacketPage[0x116] = 0x16;
+	mPacketPage[0x116] = 0x17;
 	mPacketPage[0x117] = 0x00;
 
 	// Test control (RW, base + 0118h)
@@ -167,6 +173,9 @@ void ATCS8900AEmulator::ColdReset() {
 	mPacketPage[0x120] = 0x00;
 	mPacketPage[0x121] = 0x00;
 
+	// Receiver event (RO, base + 0124h)
+	mPacketPage[0x124] = 0x04;
+
 	// Transmitter event (RO, base + 0128h)
 	mPacketPage[0x128] = 0x08;
 	mPacketPage[0x129] = 0x00;
@@ -176,15 +185,15 @@ void ATCS8900AEmulator::ColdReset() {
 	mPacketPage[0x12D] = 0x00;
 
 	// Receiver miss counter (RO, base + 0130h)
-	mPacketPage[0x130] = 0x20;
+	mPacketPage[0x130] = 0x10;
 	mPacketPage[0x131] = 0x00;
 
 	// Transmit collision counter (RO, base + 0132h)
-	mPacketPage[0x132] = 0x22;
+	mPacketPage[0x132] = 0x12;
 	mPacketPage[0x133] = 0x00;
 
 	// Line status (RO, base + 0134h)
-	mPacketPage[0x134] = 0x24;
+	mPacketPage[0x134] = 0x14;
 	mPacketPage[0x135] = 0x00;
 
 	// Self status (RO, base + 0136h)
@@ -253,7 +262,7 @@ uint8 ATCS8900AEmulator::DebugReadByte(uint8 address) {
 			return (uint8)mPacketPtr;
 
 		case 0x0B:	// PacketPage pointer, high byte
-			return (uint8)(((mPacketPtr >> 8) & 0x8F) + 0x60);
+			return (uint8)(((mPacketPtr >> 8) & 0x0F) + 0x60 + mPacketPtrAutoInc);
 
 		case 0x0C:	// PacketPage data port 0, low byte
 		case 0x0E:	// PacketPage data port 1, low byte
@@ -339,15 +348,14 @@ uint8 ATCS8900AEmulator::ReadByte(uint8 address) {
 			value = ReadPacketPage(mPacketPtr & 0xfff);
 			g_ATLCCS8900AR("Read PP[$%03X] = $%02X\n", mPacketPtr & 0xfff, value);
 			if (mPacketPtrAutoInc)
-				mPacketPtr += 2;
+				mPacketPtr = (mPacketPtr + 2) & 0xfff;
 			break;
 
 		case 0x0D:	// PacketPage data port 0, high byte
 		case 0x0F:	// PacketPage data port 1, high byte
 			value = ReadPacketPage((mPacketPtr + 1) & 0xfff);
 			g_ATLCCS8900AR("Read PP[$%03X] = $%02X\n", (mPacketPtr + 1) & 0xfff, value);
-			if (mPacketPtrAutoInc)
-				mPacketPtr += 2;
+			// In 8-bit mode register reads complete on the low byte, read last.
 			break;
 	}
 
@@ -402,8 +410,6 @@ void ATCS8900AEmulator::WriteByte(uint8 address, uint8 value) {
 		case 0x0E:	// PacketPage data port 1, low byte
 			g_ATLCCS8900AW("Write PP[$%03X] = $%02X\n", mPacketPtr & 0xfff, value);
 			WritePacketPage(mPacketPtr, value);
-			if (mPacketPtrAutoInc)
-				++mPacketPtr;
 			break;
 
 		case 0x0D:	// PacketPage data port 0, high byte
@@ -411,7 +417,7 @@ void ATCS8900AEmulator::WriteByte(uint8 address, uint8 value) {
 			g_ATLCCS8900AW("Write PP[$%03X] = $%02X\n", (mPacketPtr + 1) & 0xfff, value);
 			WritePacketPage(mPacketPtr + 1, value);
 			if (mPacketPtrAutoInc)
-				++mPacketPtr;
+				mPacketPtr = (mPacketPtr + 2) & 0xfff;
 			break;
 	}
 }
@@ -650,6 +656,11 @@ namespace {
 }
 
 void ATCS8900AEmulator::ReceiveFrame(const ATEthernetPacket& packet, ATEthernetFrameDecodedType decType, const void *decInfo) {
+	// The receive-page window ends where the transmit page starts. Check before
+	// length arithmetic or decoding so a host packet cannot overrun that window.
+	if (packet.mLength > 0x5fc - 12 || (packet.mLength && !packet.mpData))
+		return;
+
 	if (g_ATLCCS8900AN.IsEnabled()) {
 		VDStringA s;
 
@@ -684,7 +695,7 @@ void ATCS8900AEmulator::ReceiveFrame(const ATEthernetPacket& packet, ATEthernetF
 		return;
 
 	// check if we have room in the receive buffer
-	uint32 reqLen = packet.mLength + 16;
+	const uint32 reqLen = (packet.mLength < 48 ? 48 : packet.mLength) + 16;
 	if (mReceiveBufferLevel + reqLen > sizeof mReceiveBuffer) {
 		g_ATLCCS8900AN("Dropping packet due to lack of space!\n");
 		return;
@@ -874,7 +885,15 @@ void ATCS8900AEmulator::WritePacketPage(uint32 address, uint8 value) {
 				mTransmitWritePtr = 0x0A00;
 				mTransmitWriteLen = VDReadUnalignedLEU16(&mPacketPage[0x0146]);
 				mTransmitWriteLevel = 0;
-				UpdateTransmitBufferStatus();
+				if (mTransmitWriteLen > sizeof mPacketPage - 0xa00) {
+					mTransmitState = kTransmitState_WaitForCmd;
+					mTransmitWriteLen = 0;
+					mPacketPage[0x0138] |= 0x80; // TxBidErr
+					mPacketPage[0x0139] &= 0xfe; // not ready for this frame
+				} else {
+					mPacketPage[0x0138] &= 0x7f;
+					UpdateTransmitBufferStatus();
+				}
 			break;
 		}
 	} else if (address >= 0x150 && address <= 0x15d) {
@@ -972,7 +991,7 @@ void ATCS8900AEmulator::TransmitFrame() {
 	}
 
 	// send packet across the Ethernet bus
-	if (mTransmitWriteLen >= 12) {
+	if (mpEthernetSegment && mTransmitWriteLen >= 12) {
 		ATEthernetPacket pkt;
 		pkt.mTimestamp = 100;
 		pkt.mClockIndex = mEthernetClockIndex;
