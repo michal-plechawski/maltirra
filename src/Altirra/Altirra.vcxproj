@@ -208,7 +208,10 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\artifacting_sse2_intrin.cpp">
       <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\assembler.cpp" />
+    <ClCompile Include="source\assembler.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="h\assembler.h" />
     <ClCompile Include="source\audiomonitor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

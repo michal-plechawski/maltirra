@@ -607,6 +607,30 @@ bool ATTestAltirraExpressionImmediate(ATPortableTestContext& context);
 bool ATTestAltirraExpressionMalformed(ATPortableTestContext& context);
 bool ATTestAltirraExpressionRoundTrip(ATPortableTestContext& context);
 bool ATTestAltirraExpressionClone(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraAssembler6502(ATPortableTestContext& context);
+bool ATTestAltirraAssembler65C02(ATPortableTestContext& context);
+bool ATTestAltirraAssembler65C816(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerWidths(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerBranches(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerLabels(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerExpressions(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerOriginAndStacking(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerRepeatPseudos(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerSkipPseudos(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerJumpPseudos(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerArithmeticPseudos(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerMoves(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerWideCompare(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerErrorsAtomic(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerMetadataAtomic(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerReentry(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerReleaseDuringOutput(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerProductionCPU(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerProductionArithmetic(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerProductionWide(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerProductionPostincrement(ATPortableTestContext& context);
+bool ATTestAltirraAssemblerProductionMachine(ATPortableTestContext& context);
 bool ATTestAltirraExpressionInversion(ATPortableTestContext& context);
 bool ATTestAltirraExpressionExtractConditions(ATPortableTestContext& context);
 bool ATTestAltirraExpressionProductionCPU(ATPortableTestContext& context);
@@ -2988,6 +3012,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExpressionMalformed", ATTestAltirraExpressionMalformed },
 		{ "Altirra_ExpressionRoundTrip", ATTestAltirraExpressionRoundTrip },
 		{ "Altirra_ExpressionClone", ATTestAltirraExpressionClone },
+		{ "Altirra_AssemblerLifecycle", ATTestAltirraAssemblerLifecycle },
+		{ "Altirra_Assembler6502", ATTestAltirraAssembler6502 },
+		{ "Altirra_Assembler65C02", ATTestAltirraAssembler65C02 },
+		{ "Altirra_Assembler65C816", ATTestAltirraAssembler65C816 },
+		{ "Altirra_AssemblerWidths", ATTestAltirraAssemblerWidths },
+		{ "Altirra_AssemblerBranches", ATTestAltirraAssemblerBranches },
+		{ "Altirra_AssemblerLabels", ATTestAltirraAssemblerLabels },
+		{ "Altirra_AssemblerExpressions", ATTestAltirraAssemblerExpressions },
+		{ "Altirra_AssemblerOriginAndStacking", ATTestAltirraAssemblerOriginAndStacking },
+		{ "Altirra_AssemblerRepeatPseudos", ATTestAltirraAssemblerRepeatPseudos },
+		{ "Altirra_AssemblerSkipPseudos", ATTestAltirraAssemblerSkipPseudos },
+		{ "Altirra_AssemblerJumpPseudos", ATTestAltirraAssemblerJumpPseudos },
+		{ "Altirra_AssemblerArithmeticPseudos", ATTestAltirraAssemblerArithmeticPseudos },
+		{ "Altirra_AssemblerMoves", ATTestAltirraAssemblerMoves },
+		{ "Altirra_AssemblerWideCompare", ATTestAltirraAssemblerWideCompare },
+		{ "Altirra_AssemblerErrorsAtomic", ATTestAltirraAssemblerErrorsAtomic },
+		{ "Altirra_AssemblerMetadataAtomic", ATTestAltirraAssemblerMetadataAtomic },
+		{ "Altirra_AssemblerReentry", ATTestAltirraAssemblerReentry },
+		{ "Altirra_AssemblerReleaseDuringOutput", ATTestAltirraAssemblerReleaseDuringOutput },
+		{ "Altirra_AssemblerProductionCPU", ATTestAltirraAssemblerProductionCPU },
+		{ "Altirra_AssemblerProductionArithmetic", ATTestAltirraAssemblerProductionArithmetic },
+		{ "Altirra_AssemblerProductionWide", ATTestAltirraAssemblerProductionWide },
+		{ "Altirra_AssemblerProductionPostincrement", ATTestAltirraAssemblerProductionPostincrement },
+		{ "Altirra_AssemblerProductionMachine", ATTestAltirraAssemblerProductionMachine },
 		{ "Altirra_ExpressionInversion", ATTestAltirraExpressionInversion },
 		{ "Altirra_ExpressionExtractConditions", ATTestAltirraExpressionExtractConditions },
 		{ "Altirra_ExpressionProductionCPU", ATTestAltirraExpressionProductionCPU },

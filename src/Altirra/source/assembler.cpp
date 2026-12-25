@@ -15,14 +15,21 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <climits>
+#include <cctype>
+#include <cstring>
+#include <vd2/system/error.h>
 #include <vd2/system/hash.h>
+#include <vd2/system/vdstl_hashmap.h>
+#include <at/atdebugger/symbols.h>
+#include "assembler.h"
 #include "debugger.h"
-#include "console.h"
+#include "consoletext.h"
 
 class ATDebuggerCmdAssemble : public vdrefcounted<IATDebuggerActiveCommand> {
 public:
-	ATDebuggerCmdAssemble(uint32 address);
+	ATDebuggerCmdAssemble(uint32 address,const ATDebuggerAssemblerServices& services={});
 
 	virtual bool IsBusy() const { return false; }
 	virtual const char *GetPrompt();
@@ -255,7 +262,10 @@ protected:
 		uint8 mPsuedoOp;
 	};
 
-	IATDebugger *mpDebugger;
+	ATDebuggerAssemblerServices mServices;
+	bool mbProcessing = false;
+	VDStringA mPendingLabel;
+	uint32 mLabelAddress = 0;
 	uint32	mAddress;
 	bool	mbLongM;
 	bool	mbLongX;
@@ -950,7 +960,7 @@ const ATDebuggerCmdAssemble::CommandEntry ATDebuggerCmdAssemble::kCommands[] = {
 	{ "RCC", NULL, kPsuedoOp_RCC },
 	{ "RCS", NULL, kPsuedoOp_RCS },
 	{ "RVC", NULL, kPsuedoOp_RVC },
-	{ "RVS", NULL, kPsuedoOp_RCS },
+	{ "RVS", NULL, kPsuedoOp_RVS },
 	{ "SEQ", NULL, kPsuedoOp_SEQ },
 	{ "SNE", NULL, kPsuedoOp_SNE },
 	{ "SPL", NULL, kPsuedoOp_SPL },
@@ -958,7 +968,7 @@ const ATDebuggerCmdAssemble::CommandEntry ATDebuggerCmdAssemble::kCommands[] = {
 	{ "SCC", NULL, kPsuedoOp_SCC },
 	{ "SCS", NULL, kPsuedoOp_SCS },
 	{ "SVC", NULL, kPsuedoOp_SVC },
-	{ "SVS", NULL, kPsuedoOp_SCS },
+	{ "SVS", NULL, kPsuedoOp_SVS },
 	{ "JEQ", NULL, kPsuedoOp_JEQ },
 	{ "JNE", NULL, kPsuedoOp_JNE },
 	{ "JPL", NULL, kPsuedoOp_JPL },
@@ -966,7 +976,7 @@ const ATDebuggerCmdAssemble::CommandEntry ATDebuggerCmdAssemble::kCommands[] = {
 	{ "JCC", NULL, kPsuedoOp_JCC },
 	{ "JCS", NULL, kPsuedoOp_JCS },
 	{ "JVC", NULL, kPsuedoOp_JVC },
-	{ "JVS", NULL, kPsuedoOp_JCS },
+	{ "JVS", NULL, kPsuedoOp_JVS },
 	{ "ADD", NULL, kPsuedoOp_ADD },
 	{ "SUB", NULL, kPsuedoOp_SUB },
 	{ "PHR", NULL, kPsuedoOp_PHR },
@@ -1101,8 +1111,9 @@ const ATDebuggerCmdAssemble::CommandEntry ATDebuggerCmdAssemble::kCommands[] = {
 
 //////////////////////////////////////////////////////////////////////////
 
-ATDebuggerCmdAssemble::ATDebuggerCmdAssemble(uint32 address)
-	: mAddress(address)
+ATDebuggerCmdAssemble::ATDebuggerCmdAssemble(uint32 address,const ATDebuggerAssemblerServices& services)
+	: mServices(services)
+	, mAddress(address)
 	, mbLongM(false)
 	, mbLongX(false)
 {
@@ -1126,10 +1137,19 @@ const char *ATDebuggerCmdAssemble::GetPrompt() {
 }
 
 void ATDebuggerCmdAssemble::BeginCommand(IATDebugger *debugger) {
-	mpDebugger = debugger;
+	if (mbProcessing)
+		throw MyError("Cannot rebind the assembler during a command.");
+	if (debugger) {
+		mServices.mpDefineSymbol=[debugger](uint32 address,const char *name) { debugger->AddCustomSymbol(address,1,name,kATSymbol_Any); };
+		mServices.mpResolveSymbol=[debugger](const char *name) { return debugger->ResolveSymbol(name,false,false,false); };
+		mServices.mpWriteMemory=[debugger](uint32 address,const void *data,uint32 length) { debugger->WriteGlobalMemory(address,data,length); };
+	}
+	if (!mServices.mpDefineSymbol || !mServices.mpResolveSymbol || !mServices.mpWriteMemory)
+		throw MyError("The assembler requires symbol and memory services.");
 }
 
 void ATDebuggerCmdAssemble::EndCommand() {
+	vdrefptr<ATDebuggerCmdAssemble> pin(this);
 	if (mAddress >= 0x10000)
 		ATConsolePrintf("%02X:%04X: end\n", mAddress >> 16, mAddress & 0xffff);
 	else
@@ -1137,6 +1157,22 @@ void ATDebuggerCmdAssemble::EndCommand() {
 }
 
 bool ATDebuggerCmdAssemble::ProcessSubCommand(const char *s) {
+	vdrefptr<ATDebuggerCmdAssemble> pin(this);
+	if (mbProcessing)
+		throw MyError("Cannot reenter the assembler during a command.");
+	if (!mServices.mpDefineSymbol || !mServices.mpResolveSymbol || !mServices.mpWriteMemory)
+		throw MyError("Begin the assembler command before submitting input.");
+	struct ProcessScope {
+		ATDebuggerCmdAssemble& owner;
+		uint32 address;
+		bool longM,longX,committed=false;
+		~ProcessScope() {
+			owner.mbProcessing=false; owner.mPendingLabel.clear();
+			if(!committed) { owner.mAddress=address; owner.mbLongM=longM; owner.mbLongX=longX; }
+		}
+	} scope {*this,mAddress,mbLongM,mbLongX};
+	mbProcessing=true;
+	mPendingLabel.clear(); mLabelAddress=mAddress;
 	const char *const s0 = s;
 
 	mEmittedBytes.clear();
@@ -1251,7 +1287,7 @@ bool ATDebuggerCmdAssemble::ProcessSubCommand(const char *s) {
 		}
 
 		if (labstart)
-			mpDebugger->AddCustomSymbol(mAddress, 1, VDStringA(labstart, labend).c_str(), kATSymbol_Any);
+			mPendingLabel.assign(labstart,labend);
 
 		if (!allowMulti && !commands.empty()) {
 			const CommandEntry& cmd = *commands.front();
@@ -1385,7 +1421,7 @@ bool ATDebuggerCmdAssemble::ProcessSubCommand(const char *s) {
 					kOpcodes_BCC,
 					kOpcodes_BCS,
 					kOpcodes_BVC,
-					kOpcodes_BCS,
+					kOpcodes_BVS,
 				};
 
 				static const uint8 kBranchOpVals[]={
@@ -1452,7 +1488,7 @@ bool ATDebuggerCmdAssemble::ProcessSubCommand(const char *s) {
 						break;
 					case kPsuedoOp_SUB:
 						EmitOpcode(s, kOpcodes_SEC, implied, false);
-						EmitOpcode(s, kOpcodes_ADC, operand, multicmd);
+						EmitOpcode(s, kOpcodes_SBC, operand, multicmd);
 						break;
 					case kPsuedoOp_PHR:
 						EmitOpcode(s, kOpcodes_PHA, implied, false);
@@ -1525,13 +1561,16 @@ bool ATDebuggerCmdAssemble::ProcessSubCommand(const char *s) {
 		}
 
 		output.append_sprintf("   %s\n", s0);
-		ATConsoleWrite(output.c_str());
 
 		if (!mEmittedBytes.empty())
-			mpDebugger->WriteGlobalMemory(mAddress, mEmittedBytes.data(), (uint32)mEmittedBytes.size());
+			mServices.mpWriteMemory(mAddress, mEmittedBytes.data(), (uint32)mEmittedBytes.size());
+		if (!mPendingLabel.empty())
+			mServices.mpDefineSymbol(mLabelAddress,mPendingLabel.c_str());
 
 		mAddress += n;
 		mAddress &= 0xFFFFFF;
+		scope.committed=true;
+		ATConsoleWrite(output.c_str());
 	} catch(const ParseException& e) {
 		if (e.mpMsg) {
 			ATConsolePrintf("ERROR: %s\n       %s\n", e.mpMsg, s0);
@@ -1848,7 +1887,7 @@ const char *ATDebuggerCmdAssemble::ParseExpression(const char *s, sint32& value)
 					if (v >= 10)
 						break;
 
-					val = (val * 10) + v;
+					val = sint32(uint32(val) * 10U + v);
 				}
 
 				--s;
@@ -1858,12 +1897,14 @@ const char *ATDebuggerCmdAssemble::ParseExpression(const char *s, sint32& value)
 			} else if (IsIdentStart(c)) {
 				const char *identStart = s-1;
 
-				while(IsIdentNext(*++s))
-					;
+				while(IsIdentNext(*s))
+					++s;
 
 				const char *identEnd = s;
 
-				sint32 val = mpDebugger->ResolveSymbol(VDStringA(identStart, identEnd).c_str(), false, false, false);
+				const VDStringA name(identStart,identEnd);
+				sint32 val = !mPendingLabel.empty() && !name.comparei(mPendingLabel.c_str())
+					? sint32(mLabelAddress) : mServices.mpResolveSymbol(name.c_str());
 
 				if (val < 0)
 					throw ParseException(identStart, "Unknown symbol");
@@ -1896,7 +1937,7 @@ const char *ATDebuggerCmdAssemble::ParseExpression(const char *s, sint32& value)
 			}
 
 			uint32 opprec = (opcode & 0xffffff00);
-			while((opstack.back() & 0xffffff00) > opprec) {
+			while(opstack.back() && (opstack.back() & 0xffffff00) >= opprec) {
 				sint32 *sp = &valstack.back();
 				uint32 reduceOp = opstack.back() & 0xff;
 
@@ -1904,15 +1945,15 @@ const char *ATDebuggerCmdAssemble::ParseExpression(const char *s, sint32& value)
 
 				switch(reduceOp) {
 					case kOpAdd:
-						sp[-1] += *sp;
+						sp[-1] = sint32(uint32(sp[-1]) + uint32(*sp));
 						valstack.pop_back();
 						break;
 					case kOpSubtract:
-						sp[-1] -= *sp;
+						sp[-1] = sint32(uint32(sp[-1]) - uint32(*sp));
 						valstack.pop_back();
 						break;
 					case kOpMultiply:
-						sp[-1] *= *sp;
+						sp[-1] = sint32(uint32(sp[-1]) * uint32(*sp));
 						valstack.pop_back();
 						break;
 					case kOpDivide:
@@ -1926,7 +1967,7 @@ const char *ATDebuggerCmdAssemble::ParseExpression(const char *s, sint32& value)
 						valstack.pop_back();
 						break;
 					case kOpNegate:
-						*sp = -*sp;
+						*sp = sint32(0U - uint32(*sp));
 						break;
 					case kOpTakeLowByte:
 						*sp &= 0xff;
@@ -1975,30 +2016,50 @@ void ATDebuggerCmdAssemble::ShiftOperand(const OperandInfo& opinfo, OperandInfo&
 	if (opinfo.mOpModes & kModeFlag_Imm)
 		opdst.mOpValue = (opinfo.mOpValue >> (offset * 8)) & 0xff;
 	else
-		opdst.mOpValue += offset;
+		opdst.mOpValue = sint32(uint32(opdst.mOpValue) + offset);
 }
 
 void ATDebuggerCmdAssemble::EmitCompositeINCDEC(const char *loc, const OpcodeEntry *opcode, const OperandInfo& opinfo, uint32 len) {
-	VDASSERT(len <= 4);
-
-	OperandInfo optemp(opinfo);
-
-	MakeOperandShiftable(loc, optemp, len);
-
+	VDASSERT(len >= 2 && len <= 4);
+	OperandInfo base(opinfo), operand;
+	MakeOperandShiftable(loc, base, len);
 	size_t patchloc[3];
 
-	EmitOpcode(loc, opcode, optemp, false);
-	for(uint32 i=1; i<len; ++i) {
-		mEmittedBytes.push_back(0xD0);		// BNE
-		mEmittedBytes.push_back(0);
-		patchloc[i-1] = mEmittedBytes.size();
-		++optemp.mOpValue;
-		EmitOpcode(loc, opcode, optemp, false);
+	if (opcode == kOpcodes_DEC) {
+		// Test each original lower byte without clobbering A or the stack.
+		// DEC/INC restores that byte and leaves Z set exactly when it was zero.
+		for(uint32 i=0;i<len-1;++i) {
+			ShiftOperand(base,operand,i);
+			EmitOpcode(loc,kOpcodes_DEC,operand,false,false);
+			EmitOpcode(loc,kOpcodes_INC,operand,false,false);
+			mEmittedBytes.push_back(0xD0);
+			mEmittedBytes.push_back(0);
+			patchloc[i]=mEmittedBytes.size();
+		}
+		ShiftOperand(base,operand,len-1);
+		EmitOpcode(loc,kOpcodes_DEC,operand,false,false);
+		for(uint32 i=len-1;i;--i) {
+			mEmittedBytes[patchloc[i-1]-1]=uint8(mEmittedBytes.size()-patchloc[i-1]);
+			ShiftOperand(base,operand,i-1);
+			EmitOpcode(loc,kOpcodes_DEC,operand,false,false);
+		}
+	} else {
+		ShiftOperand(base,operand,0);
+		EmitOpcode(loc,opcode,operand,false,false);
+		for(uint32 i=1;i<len;++i) {
+			mEmittedBytes.push_back(0xD0);
+			mEmittedBytes.push_back(0);
+			patchloc[i-1]=mEmittedBytes.size();
+			ShiftOperand(base,operand,i);
+			EmitOpcode(loc,opcode,operand,false,false);
+		}
+		for(uint32 i=1;i<len;++i)
+			mEmittedBytes[patchloc[i-1]-1]=uint8(mEmittedBytes.size()-patchloc[i-1]);
 	}
-
-	size_t n = mEmittedBytes.size();
-	for(uint32 i=1; i<len; ++i)
-		mEmittedBytes[patchloc[i-1] - 1] = (uint8)(n - patchloc[i-1]);
+	// All paths consume the same operand width, even when carry/borrow stops early.
+	base.mPostIncX*=len;
+	base.mPostIncY*=len;
+	EmitPostIncrements(base,false);
 }
 
 const char *ATDebuggerCmdAssemble::EmitCompositeADx(const char *s, const OpcodeEntry *flagsOpcode, const OpcodeEntry *aluOpcode, uint32 len) {
@@ -2325,4 +2386,10 @@ void ATCreateDebuggerCmdAssemble(uint32 address, IATDebuggerActiveCommand **ppcm
 	cmd->AddRef();
 
 	*ppcmd = cmd;
+}
+
+void ATCreateDebuggerCmdAssemble(uint32 address,const ATDebuggerAssemblerServices& services,IATDebuggerActiveCommand **command) {
+	vdrefptr<ATDebuggerCmdAssemble> instance=vdmakerefptr(new ATDebuggerCmdAssemble(address,services));
+	instance->BeginCommand(nullptr);
+	*command=instance.release();
 }

@@ -79,9 +79,12 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\artifacting_sse2_intrin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\assembler.cpp">
+    <ClCompile Include="source\assembler.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClInclude Include="h\assembler.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClCompile Include="source\audiomonitor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

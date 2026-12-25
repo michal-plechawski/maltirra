@@ -2595,3 +2595,24 @@ All 2376 native groups pass. All 20 new expression groups pass ASan/UBSan and a
 separate ThreadSanitizer build, with all 859 units instrumented in each. This is
 the expression-engine dependency of the debugger; the complete debugger host,
 command interface and its native AppKit panels remain to be ported.
+
+The complete original interactive assembler, `Altirra/source/assembler.cpp`,
+is now shared. Explicit symbol-definition, symbol-resolution and memory-write
+services connect native hosts to the same implementation; the existing Windows
+debugger entry point binds its original services. All 6502, 65C02 and 65C816
+instruction tables, width directives, expression parsing and pseudo-instructions
+are retained. Invalid lines leave the assembly address, widths and labels intact;
+command callbacks are protected against reentry and release during output.
+
+Twenty-four portable groups check golden encodings, branch ranges, expression
+arithmetic, labels, invalid input and command lifecycle. Generated instructions
+also run on the real CPU and a booted full-machine context. These tests exposed
+and repair SUB emitting ADC, overflow-condition pseudo-branches, one-character
+symbol scanning, arithmetic associativity, wide decrement borrow propagation
+and inconsistent indexed postincrements. All six wide increment/decrement
+pseudo-instructions are executed over carry, borrow and wrap boundaries.
+
+All 2400 native groups pass. All 24 assembler groups pass ASan/UBSan and a
+separate ThreadSanitizer build, with all 861 units instrumented in each. The
+complete debugger host, command interface and native AppKit panels remain
+unfinished; CS8900A and DragonCart are the next lower-level dependencies.

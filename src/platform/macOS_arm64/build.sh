@@ -179,6 +179,7 @@ portable_test_sources=(
 	src/ATTest/source/portabletests.cpp
 	src/ATTest/source/TestAltirra_UIPresentationPortable.cpp
 	src/ATTest/source/TestAltirra_DebuggerExpressionPortable.cpp
+	src/ATTest/source/TestAltirra_AssemblerPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/ATTest/source/TestAltirra_ArtifactingFiltersPortable.cpp
@@ -669,6 +670,7 @@ portable_test_sources=(
 	src/Altirra/source/settingsnvram.cpp
 	src/Altirra/source/debuggerlog.cpp
 	src/Altirra/source/debuggerexp.cpp
+	src/Altirra/source/assembler.cpp
 	src/Altirra/source/cpu6502.cpp
 	src/Altirra/source/cpu6502ill.cpp
 	src/Altirra/source/cpu65c02.cpp
