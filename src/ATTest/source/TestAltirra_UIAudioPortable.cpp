@@ -102,7 +102,11 @@ bool ATTestAltirraUIAudioPokeyWaveformOrder(ATPortableTestContext& context) {
 	log.mpStates=samples; log.mMaxSamples=262; log.mFullScaleValue=100; log.mLastFrameSampleCount=262;
 	for(unsigned i=0;i<262;++i) for(unsigned ch=0;ch<4;++ch) samples[i].mChannelOutputs[ch]=int(i+ch);
 	const auto view=ATUIBuildPokeyView(r,15,1,&log);
-	for(unsigned ch=0;ch<4;++ch) for(unsigned i=0;i<262;++i) AT_PORTABLE_TEST_ASSERT(context, view.channels[ch].waveform[i]==float(i+ch)/100);
+	// Constant and run-time normalization can round differently under MSVC.
+	// Compare to an independent double reference; the 0.01 step still makes
+	// sample rotation/reordering fail by orders of magnitude above tolerance.
+	for(unsigned ch=0;ch<4;++ch) for(unsigned i=0;i<262;++i)
+		AT_PORTABLE_TEST_ASSERT(context, std::abs(double(view.channels[ch].waveform[i])-double(i+ch)/100.0)<0.000001);
 	samples[0].mChannelOutputs[0]=999;
 	AT_PORTABLE_TEST_ASSERT(context, view.channels[0].waveform[0]==0);
 	return true;
