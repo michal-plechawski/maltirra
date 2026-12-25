@@ -874,6 +874,13 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClInclude Include="source\cs8900aportablefixture.h" />
+    <ClCompile Include="source\TestAltirra_EthernetClockPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_DragonCartPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\dragoncartportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

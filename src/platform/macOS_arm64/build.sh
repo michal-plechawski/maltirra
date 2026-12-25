@@ -181,6 +181,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DebuggerExpressionPortable.cpp
 	src/ATTest/source/TestAltirra_AssemblerPortable.cpp
 	src/ATTest/source/TestAltirra_CS8900APortable.cpp
+	src/ATTest/source/TestAltirra_EthernetClockPortable.cpp
+	src/ATTest/source/TestAltirra_DragonCartPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/ATTest/source/TestAltirra_ArtifactingFiltersPortable.cpp
@@ -673,6 +675,14 @@ portable_test_sources=(
 	src/Altirra/source/debuggerexp.cpp
 	src/Altirra/source/assembler.cpp
 	src/Altirra/source/cs8900a.cpp
+	src/Altirra/source/dragoncart.cpp
+	src/Altirra/source/ethernetclock.cpp
+	src/ATNetwork/source/dhcpd.cpp
+	src/ATNetwork/source/gatewayserver.cpp
+	src/ATNetwork/source/ipstack.cpp
+	src/ATNetwork/source/tcpstack.cpp
+	src/ATNetwork/source/udp.cpp
+	src/ATNetwork/source/udpstack.cpp
 	src/ATNetwork/source/ethernetbus.cpp
 	src/ATNetwork/source/ethernetframe.cpp
 	src/ATNetwork/source/tcp.cpp

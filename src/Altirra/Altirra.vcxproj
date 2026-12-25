@@ -411,7 +411,12 @@
     <ClCompile Include="source\diskvirtimagesdfs.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\dragoncart.cpp" />
+    <ClCompile Include="source\dragoncart.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\ethernetclock.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\encode_png.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -924,7 +929,8 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\directorywatcher.h" />
     <ClInclude Include="h\disasm.h" />
     <ClInclude Include="h\disk.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\dragoncart.h" />
+    <ClInclude Include="h\dragoncart.h" />
+    <ClInclude Include="h\ethernetclock.h" />
     <ClInclude Include="h\encode_png.h" />
     <ClInclude Include="h\firmwaredetect.h" />
     <ClInclude Include="h\firmwaremanager.h" />

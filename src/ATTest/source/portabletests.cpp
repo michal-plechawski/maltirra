@@ -651,6 +651,37 @@ bool ATTestAltirraCS8900ATransmit(ATPortableTestContext& context);
 bool ATTestAltirraCS8900ATransmitBounds(ATPortableTestContext& context);
 bool ATTestAltirraCS8900AResetTransfer(ATPortableTestContext& context);
 bool ATTestAltirraCS8900AEthernetBus(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockUnits(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockOrder(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockCancelRoot(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockCancelInterior(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockReuse(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockImmediate(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockWrap(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockLongDeadline(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockRearm(ATPortableTestContext& context);
+bool ATTestAltirraEthernetClockShutdown(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartSettingsDefaults(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartSettingsRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartSettingsPorts(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartMemoryMapping(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartDebugReads(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartColdReset(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartShutdown(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartDiagnosticsNone(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartDiagnosticsNAT(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapHeader(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapFrames(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapClose(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapReset(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapReopen(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartPCapOpenError(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartGatewayARP(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartVXLAN(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartNATUDP(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartDeviceFactory(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartDeviceReconfigure(ATPortableTestContext& context);
+bool ATTestAltirraDragonCartSimulator(ATPortableTestContext& context);
 bool ATTestAltirraExpressionInversion(ATPortableTestContext& context);
 bool ATTestAltirraExpressionExtractConditions(ATPortableTestContext& context);
 bool ATTestAltirraExpressionProductionCPU(ATPortableTestContext& context);
@@ -3076,6 +3107,37 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_CS8900ATransmitBounds", ATTestAltirraCS8900ATransmitBounds },
 		{ "Altirra_CS8900AResetTransfer", ATTestAltirraCS8900AResetTransfer },
 		{ "Altirra_CS8900AEthernetBus", ATTestAltirraCS8900AEthernetBus },
+		{ "Altirra_EthernetClockUnits", ATTestAltirraEthernetClockUnits },
+		{ "Altirra_EthernetClockOrder", ATTestAltirraEthernetClockOrder },
+		{ "Altirra_EthernetClockCancelRoot", ATTestAltirraEthernetClockCancelRoot },
+		{ "Altirra_EthernetClockCancelInterior", ATTestAltirraEthernetClockCancelInterior },
+		{ "Altirra_EthernetClockReuse", ATTestAltirraEthernetClockReuse },
+		{ "Altirra_EthernetClockImmediate", ATTestAltirraEthernetClockImmediate },
+		{ "Altirra_EthernetClockWrap", ATTestAltirraEthernetClockWrap },
+		{ "Altirra_EthernetClockLongDeadline", ATTestAltirraEthernetClockLongDeadline },
+		{ "Altirra_EthernetClockRearm", ATTestAltirraEthernetClockRearm },
+		{ "Altirra_EthernetClockShutdown", ATTestAltirraEthernetClockShutdown },
+		{ "Altirra_DragonCartSettingsDefaults", ATTestAltirraDragonCartSettingsDefaults },
+		{ "Altirra_DragonCartSettingsRoundTrip", ATTestAltirraDragonCartSettingsRoundTrip },
+		{ "Altirra_DragonCartSettingsPorts", ATTestAltirraDragonCartSettingsPorts },
+		{ "Altirra_DragonCartMemoryMapping", ATTestAltirraDragonCartMemoryMapping },
+		{ "Altirra_DragonCartDebugReads", ATTestAltirraDragonCartDebugReads },
+		{ "Altirra_DragonCartColdReset", ATTestAltirraDragonCartColdReset },
+		{ "Altirra_DragonCartShutdown", ATTestAltirraDragonCartShutdown },
+		{ "Altirra_DragonCartDiagnosticsNone", ATTestAltirraDragonCartDiagnosticsNone },
+		{ "Altirra_DragonCartDiagnosticsNAT", ATTestAltirraDragonCartDiagnosticsNAT },
+		{ "Altirra_DragonCartPCapHeader", ATTestAltirraDragonCartPCapHeader },
+		{ "Altirra_DragonCartPCapFrames", ATTestAltirraDragonCartPCapFrames },
+		{ "Altirra_DragonCartPCapClose", ATTestAltirraDragonCartPCapClose },
+		{ "Altirra_DragonCartPCapReset", ATTestAltirraDragonCartPCapReset },
+		{ "Altirra_DragonCartPCapReopen", ATTestAltirraDragonCartPCapReopen },
+		{ "Altirra_DragonCartPCapOpenError", ATTestAltirraDragonCartPCapOpenError },
+		{ "Altirra_DragonCartGatewayARP", ATTestAltirraDragonCartGatewayARP },
+		{ "Altirra_DragonCartVXLAN", ATTestAltirraDragonCartVXLAN },
+		{ "Altirra_DragonCartNATUDP", ATTestAltirraDragonCartNATUDP },
+		{ "Altirra_DragonCartDeviceFactory", ATTestAltirraDragonCartDeviceFactory },
+		{ "Altirra_DragonCartDeviceReconfigure", ATTestAltirraDragonCartDeviceReconfigure },
+		{ "Altirra_DragonCartSimulator", ATTestAltirraDragonCartSimulator },
 		{ "Altirra_ExpressionInversion", ATTestAltirraExpressionInversion },
 		{ "Altirra_ExpressionExtractConditions", ATTestAltirraExpressionExtractConditions },
 		{ "Altirra_ExpressionProductionCPU", ATTestAltirraExpressionProductionCPU },

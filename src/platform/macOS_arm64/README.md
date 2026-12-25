@@ -2641,3 +2641,33 @@ filtering and detailed MAC timing remain limitations of the hardware emulation.
 All 2420 native groups pass. All 20 CS8900A groups pass ASan/UBSan and a separate
 ThreadSanitizer build, with all 863 units instrumented in each. DragonCart is
 the next lower-level dependency of the complete debugger host.
+
+The complete original `dragoncart.cpp` and interface are now shared, including
+the device factory, memory mapping, settings, HostOnly/NAT gateway, native socket
+bridge, VXLAN tunnel, diagnostics and PCAP capture. Its original slow-scheduler
+clock is extracted into shared `ethernetclock.cpp` for direct portable tests.
+Windows and macOS compile the same device, clock and Ethernet/IP/UDP/TCP stack.
+
+Ten clock groups exercise units, ordering, root/interior cancellation, reused
+event IDs, immediate/past deadlines, counter wrap, long deadlines, callback
+rearming and shutdown/reinitialization. Repairs restore heap order in both
+directions when removing an interior event, keep future deadlines from firing
+early, respect the underlying scheduler's maximum request size and clear queued
+callbacks during shutdown. Expired and immediate deadlines run on the next tick.
+
+Twenty-one DragonCart groups use the real memory manager, scheduler, device
+manager and native socket backends. They check settings and port validation,
+mapped versus pass-through accesses, debug reads, reset/removal/reconfiguration,
+diagnostics with and without a gateway, PCAP headers/frames/timestamps, trace
+replacement, failed opens and cancellation on reset. Network integration checks
+HostOnly/NAT ARP replies, bidirectional VXLAN over localhost UDP, and UDP data
+from the emulated CS8900A through the complete NAT stack to a real localhost
+socket and back, including decoded IP/UDP headers and payload. The booted
+full-machine test runs real CPU instructions that read the mapped CS8900A ID.
+Diagnostics now handle disabled gateways, and out-of-range tunnel ports retain
+their default values instead of wrapping to unintended ports.
+
+All 2451 native groups pass. All 31 new groups pass ASan/UBSan and a separate
+ThreadSanitizer build, with all 867 units instrumented in each. The complete
+debugger host and native AppKit command/disassembly/source panels are next;
+the broader native device/configuration frontend remains unfinished.

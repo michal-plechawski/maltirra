@@ -15,7 +15,12 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <cwchar>
+#include <vd2/system/error.h>
+#include <vd2/system/vdstl_hashmap.h>
 #include <vd2/system/binary.h>
 #include <vd2/system/date.h>
 #include <vd2/system/math.h>
@@ -32,6 +37,7 @@
 #include <at/atnetworksockets/worker.h>
 #include "dragoncart.h"
 #include "memorymanager.h"
+#include "ethernetclock.h"
 
 // libpcap format. Reference: https://wiki.wireshark.org/Development/LibpcapFileFormat
 struct ATPCapHeader {
@@ -58,217 +64,6 @@ struct ATPCapRecordHeader {
 	uint32 orig_len;
 };
 
-class ATEthernetSimClock final : public IATSchedulerCallback, public IATEthernetClock {
-public:
-	static const float kTicksPerSecond;
-	static const float kSecondsPerTick;
-
-	ATEthernetSimClock();
-	~ATEthernetSimClock();
-
-	void Init(ATScheduler *slowSched);
-	void Shutdown();
-
-	uint32 GetTimestamp(sint32 offsetMS) override;
-	sint32 SubtractTimestamps(uint32 t1, uint32 t2) override;
-	uint32 AddClockEvent(uint32 timestamp, IATEthernetClockEventSink *sink, uint32 userid) override;
-	void RemoveClockEvent(uint32 eventid) override;
-
-public:
-	void OnScheduledEvent(uint32 id) override;
-
-protected:
-	void DispatchEvents();
-
-	ATScheduler *mpSlowScheduler;
-	ATEvent *mpNextEvent;
-
-	struct HeapEvent {
-		uint32 mTimestamp;
-		uint32 mEventIdx;
-	};
-
-	vdfastvector<HeapEvent> mHeap;
-
-	struct Event {
-		IATEthernetClockEventSink *mpSink;
-		uint32 mHeapIdx;
-		uint32 mUserId;
-	};
-
-	vdfastvector<Event> mEvents;
-	uint32 mEventFreeChain;
-};
-
-const float ATEthernetSimClock::kTicksPerSecond = 15699.75877192982456140350877193f;
-const float ATEthernetSimClock::kSecondsPerTick = 6.3695246183523324891850779917559e-5f;
-
-ATEthernetSimClock::ATEthernetSimClock()
-	: mpSlowScheduler(NULL)
-	, mpNextEvent(NULL)
-	, mEventFreeChain(0)
-{
-}
-
-ATEthernetSimClock::~ATEthernetSimClock() {
-	Shutdown();
-}
-
-void ATEthernetSimClock::Init(ATScheduler *slowSched) {
-	mpSlowScheduler = slowSched;
-}
-
-void ATEthernetSimClock::Shutdown() {
-	if (mpNextEvent) {
-		mpSlowScheduler->RemoveEvent(mpNextEvent);
-		mpNextEvent = NULL;
-	}
-
-	mpSlowScheduler = NULL;
-}
-
-uint32 ATEthernetSimClock::GetTimestamp(sint32 offsetMS) {
-	return (uint32)(ATSCHEDULER_GETTIME(mpSlowScheduler) + VDRoundToInt32(offsetMS * (kTicksPerSecond / 1000.0f)));
-}
-
-sint32 ATEthernetSimClock::SubtractTimestamps(uint32 t1, uint32 t2) {
-	sint32 tdelta = (sint32)(t1 - t2);
-
-	return VDRoundToInt32((float)tdelta * (kSecondsPerTick * 1000.0f));
-}
-
-uint32 ATEthernetSimClock::AddClockEvent(uint32 timestamp, IATEthernetClockEventSink *sink, uint32 userid) {
-	const uint32 t = ATSCHEDULER_GETTIME(mpSlowScheduler);
-	uint32 relativeDelay = timestamp - t;
-
-	if (relativeDelay >= 0x1000000) {
-		relativeDelay = 1;
-		timestamp = t+1;
-	}
-
-	uint32 eventIdx;
-
-	if (mEventFreeChain) {
-		eventIdx = mEventFreeChain - 1;
-
-		VDASSERT(!mEvents[eventIdx].mpSink);
-
-		mEventFreeChain = mEvents[eventIdx].mHeapIdx;
-	} else {
-		eventIdx = (uint32)mEvents.size();
-		mEvents.push_back();
-	}
-
-	Event& ev = mEvents[eventIdx];
-	ev.mpSink = sink;
-	ev.mUserId = userid;
-
-	uint32 holeIdx = (uint32)mHeap.size();
-	mHeap.push_back();
-
-	while(holeIdx != 0) {
-		uint32 parentIdx = (holeIdx - 1) >> 1;
-
-		if (mHeap[parentIdx].mTimestamp - t <= relativeDelay)
-			break;
-
-		mHeap[holeIdx] = mHeap[parentIdx];
-		mEvents[mHeap[holeIdx].mEventIdx].mHeapIdx = holeIdx;
-
-		holeIdx = parentIdx;
-	}
-
-	ev.mHeapIdx = holeIdx;
-
-	HeapEvent he = { timestamp, eventIdx };
-	mHeap[holeIdx] = he;
-
-	if (holeIdx == 0)
-		mpSlowScheduler->SetEvent(relativeDelay, this, 1, mpNextEvent);
-
-	return eventIdx + 1;
-}
-
-void ATEthernetSimClock::RemoveClockEvent(uint32 eventId) {
-	if (!eventId)
-		return;
-
-	const uint32 eventIdx = eventId - 1;
-
-	Event& ev = mEvents[eventIdx];
-	VDASSERT(ev.mpSink);
-
-	uint32 holeIdx = ev.mHeapIdx;
-
-	ev.mpSink = NULL;
-	ev.mHeapIdx = mEventFreeChain;
-	mEventFreeChain = eventId;
-
-	const uint32 n = (uint32)mHeap.size() - 1;
-
-	if (holeIdx < n) {
-		const uint32 t = ATSCHEDULER_GETTIME(mpSlowScheduler);
-		const HeapEvent heCopy = mHeap[n];
-		const uint32 relDelay = heCopy.mTimestamp - t;
-
-		for(;;) {
-			uint32 childIdx = holeIdx * 2 + 1;
-
-			if (childIdx >= n)
-				break;
-
-			const uint32 leftDelay = mHeap[childIdx].mTimestamp - t;
-			if (leftDelay < relDelay) {
-				if (childIdx + 1 < n && mHeap[childIdx + 1].mTimestamp - t < leftDelay)
-					++childIdx;
-			} else {
-				++childIdx;
-
-				if (childIdx >= n || mHeap[childIdx].mTimestamp - t >= relDelay)
-					break;
-			}
-
-			mHeap[holeIdx] = mHeap[childIdx];
-			mEvents[mHeap[holeIdx].mEventIdx].mHeapIdx = holeIdx;
-
-			holeIdx = childIdx;
-		}
-
-		mHeap[holeIdx] = heCopy;
-		mEvents[heCopy.mEventIdx].mHeapIdx = holeIdx;
-	}
-
-	mHeap.pop_back();
-}
-
-void ATEthernetSimClock::OnScheduledEvent(uint32 id) {
-	mpNextEvent = NULL;
-
-	DispatchEvents();
-
-	if (!mHeap.empty()) {
-		const uint32 t = ATSCHEDULER_GETTIME(mpSlowScheduler);
-		const uint32 relDelay = mHeap.front().mTimestamp - t;
-
-		VDASSERT(relDelay > 0);
-
-		mpSlowScheduler->SetEvent(relDelay, this, 1, mpNextEvent);
-	}
-}
-
-void ATEthernetSimClock::DispatchEvents() {
-	const uint32 t = ATSCHEDULER_GETTIME(mpSlowScheduler);
-
-	while(!mHeap.empty() && (mHeap.front().mTimestamp - t - 1) >= 0x100000) {
-		const uint32 nextEventIdx = mHeap.front().mEventIdx;
-		const uint32 nextEventId = nextEventIdx + 1;
-		const Event evCopy = mEvents[nextEventIdx];
-
-		RemoveClockEvent(nextEventId);
-
-		evCopy.mpSink->OnClockEvent(nextEventId, evCopy.mUserId);
-	}
-}
 
 ///////////////////////////////////////////////////////////////////////////
 
@@ -315,10 +110,10 @@ void ATDragonCartSettings::LoadFromProps(const ATPropertySet& pset) {
 	pset.TryGetUint32("tunaddr", mTunnelAddr);
 
 	uint32 port;
-	if (pset.TryGetUint32("tunsrcport", port))
+	if (pset.TryGetUint32("tunsrcport", port) && port < 65536)
 		mTunnelSrcPort = (uint16)port;
 
-	if (pset.TryGetUint32("tuntgtport", port))
+	if (pset.TryGetUint32("tuntgtport", port) && port < 65536)
 		mTunnelTgtPort = (uint16)port;
 }
 
@@ -336,6 +131,8 @@ void ATDragonCartSettings::SaveToProps(ATPropertySet& pset) {
 			break;
 		case kAccessMode_NAT:
 			pset.SetString("access", L"nat");
+			break;
+		default:
 			break;
 	}
 
@@ -546,7 +343,7 @@ void ATDragonCartEmulator::ReceiveFrame(const ATEthernetPacket& packet, ATEthern
 	hdr.ts_usec = 0;
 
 	if (intSeconds >= 0) {
-		if (intSeconds >= UINT64_C(0x100000000)) {
+		if (intSeconds >= INT64_C(0x100000000)) {
 			hdr.ts_sec = UINT64_C(0xFFFFFFFF);
 			hdr.ts_usec = 999999;
 		} else {
@@ -568,7 +365,8 @@ void ATDragonCartEmulator::DumpConnectionInfo(ATConsoleOutput& output) {
 	typedef vdfastvector<ATNetConnectionInfo> ConnInfos;
 	ConnInfos connInfos;
 
-	mpGateway->GetConnectionInfo(connInfos);
+	if (mpGateway)
+		mpGateway->GetConnectionInfo(connInfos);
 
 	std::sort(connInfos.begin(), connInfos.end(), ConnectionSort());
 
@@ -599,7 +397,7 @@ void ATDragonCartEmulator::DumpConnectionInfo(ATConsoleOutput& output) {
 
 		ATSocketAddress hostAddr;
 		ATSocketAddress remoteAddr;
-		if (mpNetSockWorker->GetHostAddressesForLocalAddress(!strcmp(conn.mpProtocol, "TCP"), VDReadUnalignedU32(conn.mLocalAddr), conn.mLocalPort, VDReadUnalignedU32(conn.mRemoteAddr), conn.mRemotePort, hostAddr, remoteAddr)) {
+		if (mpNetSockWorker && mpNetSockWorker->GetHostAddressesForLocalAddress(!strcmp(conn.mpProtocol, "TCP"), VDReadUnalignedU32(conn.mLocalAddr), conn.mLocalPort, VDReadUnalignedU32(conn.mRemoteAddr), conn.mRemotePort, hostAddr, remoteAddr)) {
 			if (line.size() < 67)
 				line.resize(67, ' ');
 

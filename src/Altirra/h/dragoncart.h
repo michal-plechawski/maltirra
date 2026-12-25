@@ -19,6 +19,7 @@
 #define f_AT_DRAGONCART_H
 
 #include <vd2/system/file.h>
+#include <vd2/system/VDString.h>
 #include <at/atnetwork/ethernet.h>
 #include "cs8900a.h"
 
