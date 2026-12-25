@@ -2574,3 +2574,24 @@ compression modes, including an image exceeding the 64KiB history buffer. All
 ASan/UBSan and a separate ThreadSanitizer build; all 857 units are instrumented
 in each build. Both instrumented standalone apps also passed their real AppKit
 BASIC calculation checks.
+
+The complete original debugger expression engine, `Altirra/source/debuggerexp.cpp`,
+and its evaluation/parse interfaces are now shared. This includes constants,
+symbols, banked/address-space syntax, CPU registers, debug memory reads, ANTIC
+and MMU state, breakpoint access variables, clock/tape callbacks, immediate
+expressions, conditional nodes, cloning, inversion and breakpoint-condition
+extraction. No replacement parser or reduced debugger language is used.
+
+Twenty portable groups cover these contracts, including the real 6502 memory
+bus and a booted full-machine context. They also check parsed/textual round trips,
+independent cloned trees, invalid input, unavailable host state, and constant
+folding versus runtime 32-bit arithmetic. Repairs include explicit two's-complement
+wrap, the minimum-integer modulo edge, safe address increments, Windows-width
+bare-address parsing on LP64, returned Z80 stack addresses, address metadata,
+operator associativity, ternary inversion ownership and boolean normalization
+when optimizing double negations. Empty evaluation contexts initialize safely.
+
+All 2376 native groups pass. All 20 new expression groups pass ASan/UBSan and a
+separate ThreadSanitizer build, with all 859 units instrumented in each. This is
+the expression-engine dependency of the debugger; the complete debugger host,
+command interface and its native AppKit panels remain to be ported.

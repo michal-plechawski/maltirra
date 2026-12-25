@@ -1044,6 +1044,9 @@
     <ClCompile Include="source\TestAltirra_UIPresentationPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DebuggerExpressionPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

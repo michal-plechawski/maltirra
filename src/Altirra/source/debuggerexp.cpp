@@ -14,7 +14,10 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <cstring>
+#include <cstdlib>
+#include <type_traits>
+#include <algorithm>
 #include <ctype.h>
 #include <at/atcore/address.h>
 #include <vd2/system/vdstl.h>
@@ -139,7 +142,7 @@ public:
 			sint32 v;
 
 			if (Evaluate(v, ATDebugExpEvalContext())) {
-				*result = new ATDebugExpNodeConst(v, static_cast<ATDebugExpNodeConst *>(&*mpArg)->IsHex(), false);
+				*result = new ATDebugExpNodeConst(v, static_cast<ATDebugExpNodeConst *>(&*mpArg)->IsHex(), IsAddress());
 				return true;
 			}
 		}
@@ -185,7 +188,7 @@ public:
 		if (!mpArg->Evaluate(x, context, cache))
 			return false;
 
-		result = -x;
+		result = sint32(0U - uint32(x));
 		return true;
 	}
 
@@ -252,7 +255,7 @@ protected:
 			s += ')';
 	}
 
-	virtual int GetAssociativity() const { return -1; }
+	virtual int GetAssociativity() const { return 1; }
 	virtual int GetPrecedence() const = 0;
 	virtual void EmitBinaryOp(VDStringA& s) = 0;
 
@@ -603,7 +606,7 @@ public:
 			!mpRight->Evaluate(y, context, cache))
 			return false;
 
-		result = x + y;
+		result = sint32(uint32(x) + uint32(y));
 		return true;
 	}
 
@@ -658,7 +661,7 @@ public:
 			!mpRight->Evaluate(y, context, cache))
 			return false;
 
-		result = x - y;
+		result = sint32(uint32(x) - uint32(y));
 		return true;
 	}
 
@@ -713,7 +716,7 @@ public:
 			!mpRight->Evaluate(y, context, cache))
 			return false;
 
-		result = x * y;
+		result = sint32(uint32(x) * uint32(y));
 		return true;
 	}
 
@@ -752,7 +755,7 @@ public:
 		return false;
 	}
 
-	int GetAssociativity() const override { return 0; }
+	int GetAssociativity() const override { return 1; }
 	int GetPrecedence() const override { return kNodePrecMul; }
 	void EmitBinaryOp(VDStringA& s) override {
 		s += '*';
@@ -781,7 +784,7 @@ public:
 		if (!y)
 			return false;
 
-		result = x % y;
+		result = x == (-0x7fffffff-1) && y == -1 ? 0 : x % y;
 		return true;
 	}
 
@@ -1174,6 +1177,27 @@ bool ATDebugExpNodeNE::OptimizeInvert(ATDebugExpNode **result) {
 
 ///////////////////////////////////////////////////////////////////////////
 
+namespace {
+bool ATDebugExpHasBooleanResult(const ATDebugExpNode& node) {
+	switch(node.mType) {
+		case kATDebugExpNodeType_Invert:
+		case kATDebugExpNodeType_And:
+		case kATDebugExpNodeType_Or:
+		case kATDebugExpNodeType_LT:
+		case kATDebugExpNodeType_LE:
+		case kATDebugExpNodeType_GT:
+		case kATDebugExpNodeType_GE:
+		case kATDebugExpNodeType_EQ:
+		case kATDebugExpNodeType_NE:
+			return true;
+		case kATDebugExpNodeType_Const: {
+			const auto value=static_cast<const ATDebugExpNodeConst&>(node).GetValue();
+			return value==0 || value==1;
+		}
+		default: return false;
+	}
+}
+}
 class ATDebugExpNodeInvert final : public ATDebugExpNodeUnary {
 public:
 	ATDebugExpNodeInvert(ATDebugExpNode *x)
@@ -1192,12 +1216,15 @@ public:
 	}
 
 	bool OptimizeInvert(ATDebugExpNode **result) override {
+		if (!CanOptimizeInvert())
+			return false;
 		*result = mpArg;
 		mpArg.release();
 		return true;
 	}
 
-	bool CanOptimizeInvert() const override { return true; }
+	// Removing two logical inversions must still yield exactly zero or one.
+	bool CanOptimizeInvert() const override { return ATDebugExpHasBooleanResult(*mpArg); }
 
 	bool Evaluate(sint32& result, const ATDebugExpEvalContext& context, ATDebugExpEvalCache& cache) const override {
 		sint32 x;
@@ -1293,7 +1320,7 @@ public:
 			return false;
 
 		uint8 c0 = context.mpTarget->DebugReadByte(AdjustAddress(x));
-		uint8 c1 = context.mpTarget->DebugReadByte(AdjustAddress(x+1));
+		uint8 c1 = context.mpTarget->DebugReadByte(AdjustAddress(uint32(x)+1));
 		result = (sint16)(c0 + (c1 << 8));
 		return true;
 	}
@@ -1324,10 +1351,10 @@ public:
 			return false;
 
 		uint8 c0 = context.mpTarget->DebugReadByte(AdjustAddress(x));
-		uint8 c1 = context.mpTarget->DebugReadByte(AdjustAddress(x+1));
-		uint8 c2 = context.mpTarget->DebugReadByte(AdjustAddress(x+2));
-		uint8 c3 = context.mpTarget->DebugReadByte(AdjustAddress(x+3));
-		result = (sint32)(c0 + (c1 << 8) + (c2 << 16) + (c3 << 24));
+		uint8 c1 = context.mpTarget->DebugReadByte(AdjustAddress(uint32(x)+1));
+		uint8 c2 = context.mpTarget->DebugReadByte(AdjustAddress(uint32(x)+2));
+		uint8 c3 = context.mpTarget->DebugReadByte(AdjustAddress(uint32(x)+3));
+		result = sint32(uint32(c0) + (uint32(c1) << 8) + (uint32(c2) << 16) + (uint32(c3) << 24));
 		return true;
 	}
 
@@ -1357,7 +1384,7 @@ public:
 			return false;
 
 		result = context.mpTarget->DebugReadByte(AdjustAddress(x))
-			+ ((sint32)context.mpTarget->DebugReadByte(AdjustAddress(x + 1)) << 8);
+			+ ((sint32)context.mpTarget->DebugReadByte(AdjustAddress(uint32(x) + 1)) << 8);
 		return true;
 	}
 
@@ -1870,7 +1897,7 @@ public:
 	bool OptimizeInvert(ATDebugExpNode **result) override {
 		ATDebugExpNode *newArg;
 
-		if (CanOptimizeInvert())
+		if (!CanOptimizeInvert())
 			return false;
 
 		VDVERIFY(mpArgTrue->OptimizeInvert(&newArg));
@@ -1878,6 +1905,10 @@ public:
 
 		VDVERIFY(mpArgFalse->OptimizeInvert(&newArg));
 		mpArgFalse = newArg;
+		*result = new ATDebugExpNodeTernary(mpArgCond, mpArgTrue, mpArgFalse);
+		mpArgCond.release();
+		mpArgTrue.release();
+		mpArgFalse.release();
 
 		return true;
 	}
@@ -1981,7 +2012,8 @@ bool ATDebugExpNodeTernary::Optimize2(ATDebugExpNode **result) {
 
 	// Check if we have an inversion on both paths. If so, unify it.
 	if (mpArgFalse->mType == kATDebugExpNodeType_Invert
-		&& mpArgTrue->mType == kATDebugExpNodeType_Invert)
+		&& mpArgTrue->mType == kATDebugExpNodeType_Invert
+		&& mpArgFalse->CanOptimizeInvert() && mpArgTrue->CanOptimizeInvert())
 	{
 		// strip the invert node from both paths
 		VDVERIFY(mpArgFalse->OptimizeInvert(&newArg));
@@ -2054,6 +2086,7 @@ public:
 				s = state->mZ80.mSP;
 				addr = context.mpTarget->DebugReadByte(s);
 				addr += (uint32)context.mpTarget->DebugReadByte((s + 1) & 0xffff) << 8;
+				result = addr;
 				break;
 
 			case kATDebugDisasmMode_65C816:
@@ -2368,7 +2401,9 @@ ATDebugExpNode *ATDebuggerParseExpression(const char *s, IATDebuggerSymbolLookup
 			s = t;
 			needValue = false;
 
-			valstack.push_back(new ATDebugExpNodeConst((sint32)result, true, true));
+			// Windows unsigned long is 32 bits; retain its saturating strtoul
+			// result when parsing bare addresses on LP64 hosts.
+			valstack.push_back(new ATDebugExpNodeConst(sint32(std::min<uint64>(result,0xffffffffU)), true, true));
 		}
 	}
 

@@ -18,6 +18,7 @@
 #define f_AT_DEBUGGEREXP_H
 
 #include <stdarg.h>
+#include <utility>
 #include <vd2/system/vdalloc.h>
 #include <vd2/system/error.h>
 #include <at/atdebugger/expression.h>
@@ -32,37 +33,37 @@ class ATMMUEmulator;
 class IATDebuggerSymbolLookup;
 
 struct ATDebugExpEvalContext {
-	IATDebugTarget *mpTarget;
-	ATAnticEmulator *mpAntic;
-	ATMMUEmulator *mpMMU;
-	const sint32 *mpTemporaries;
+	IATDebugTarget *mpTarget = nullptr;
+	ATAnticEmulator *mpAntic = nullptr;
+	ATMMUEmulator *mpMMU = nullptr;
+	const sint32 *mpTemporaries = nullptr;
 
-	uint32 (*mpClockFn)(void *p);
-	void *mpClockFnData;
+	uint32 (*mpClockFn)(void *p) = nullptr;
+	void *mpClockFnData = nullptr;
 
-	uint32 (*mpCpuClockFn)(void *p);
-	void *mpCpuClockFnData;
+	uint32 (*mpCpuClockFn)(void *p) = nullptr;
+	void *mpCpuClockFnData = nullptr;
 
-	uint32 (*mpXPCFn)(void *p);
-	void *mpXPCFnData;
+	uint32 (*mpXPCFn)(void *p) = nullptr;
+	void *mpXPCFnData = nullptr;
 
-	uint32 (*mpTapePosFn)(void *p);
-	void *mpTapePosData;
+	uint32 (*mpTapePosFn)(void *p) = nullptr;
+	void *mpTapePosData = nullptr;
 
-	sint32 (*mpHwWriteRegFn)(void *p, sint32 addr);
-	void *mpHwWriteRegFnData;
+	sint32 (*mpHwWriteRegFn)(void *p, sint32 addr) = nullptr;
+	void *mpHwWriteRegFnData = nullptr;
 
-	bool mbAccessValid;
-	bool mbAccessReadValid;
-	bool mbAccessWriteValid;
-	sint32 mAccessAddress;
-	uint8 mAccessValue;
+	bool mbAccessValid = false;
+	bool mbAccessReadValid = false;
+	bool mbAccessWriteValid = false;
+	sint32 mAccessAddress = 0;
+	uint8 mAccessValue = 0;
 };
 
 struct ATDebugExpEvalCache {
 	bool mbExecStateValid = false;
-	ATDebugDisasmMode mExecMode;
-	ATCPUExecState mExecState;
+	ATDebugDisasmMode mExecMode {};
+	ATCPUExecState mExecState {};
 
 	const ATCPUExecState *GetExecState(const ATDebugExpEvalContext& ctx);
 };

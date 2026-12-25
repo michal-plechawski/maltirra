@@ -20,6 +20,7 @@
 
 #ifndef f_AT_ATCORE_ADDRESS_H
 #define f_AT_ATCORE_ADDRESS_H
+#include <vd2/system/vdtypes.h>
 
 enum ATAddressSpace : uint32 {
 	// CPU view of address space. 0000-FFFF is 6502 space, 010000-FFFFFF

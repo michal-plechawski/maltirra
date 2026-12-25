@@ -324,7 +324,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugdisplay.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugger.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggerautotest.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggerexp.cpp" />
+    <ClCompile Include="source\debuggerexp.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\debuggerlog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -910,7 +912,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\cs8900a.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\debugdisplay.h" />
     <ClInclude Include="h\debugger.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\debuggerexp.h" />
+    <ClInclude Include="h\debuggerexp.h" />
     <ClInclude Include="h\debuggerlog.h" />
     <ClInclude Include="h\debugtarget.h" />
     <ClInclude Include="h\decmath.h" />

@@ -591,6 +591,26 @@ bool ATTestAltirraKeyboardAlphabet(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardText(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardNames(ATPortableTestContext& context);
 bool ATTestAltirraUIWatchFormatting(ATPortableTestContext& context);
+bool ATTestAltirraExpressionArithmetic(ATPortableTestContext& context);
+bool ATTestAltirraExpressionIntegerEdges(ATPortableTestContext& context);
+bool ATTestAltirraExpressionBases(ATPortableTestContext& context);
+bool ATTestAltirraExpressionLogical(ATPortableTestContext& context);
+bool ATTestAltirraExpressionConditional(ATPortableTestContext& context);
+bool ATTestAltirraExpressionMissingContext(ATPortableTestContext& context);
+bool ATTestAltirraExpressionRegistersAndCache(ATPortableTestContext& context);
+bool ATTestAltirraExpressionMemory(ATPortableTestContext& context);
+bool ATTestAltirraExpressionMemoryBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraExpressionReturnAddresses(ATPortableTestContext& context);
+bool ATTestAltirraExpressionHostVariables(ATPortableTestContext& context);
+bool ATTestAltirraExpressionSymbolsAndSpaces(ATPortableTestContext& context);
+bool ATTestAltirraExpressionImmediate(ATPortableTestContext& context);
+bool ATTestAltirraExpressionMalformed(ATPortableTestContext& context);
+bool ATTestAltirraExpressionRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraExpressionClone(ATPortableTestContext& context);
+bool ATTestAltirraExpressionInversion(ATPortableTestContext& context);
+bool ATTestAltirraExpressionExtractConditions(ATPortableTestContext& context);
+bool ATTestAltirraExpressionProductionCPU(ATPortableTestContext& context);
+bool ATTestAltirraExpressionProductionMachine(ATPortableTestContext& context);
 bool ATTestAltirraUIHeldInputFormatting(ATPortableTestContext& context);
 bool ATTestAltirraUICounterFormatting(ATPortableTestContext& context);
 bool ATTestAltirraPaletteConfigHandlers(ATPortableTestContext& context);
@@ -2952,6 +2972,26 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_KeyboardText", ATTestAltirraKeyboardText },
 		{ "Altirra_KeyboardNames", ATTestAltirraKeyboardNames },
 		{ "Altirra_UIWatchFormatting", ATTestAltirraUIWatchFormatting },
+		{ "Altirra_ExpressionArithmetic", ATTestAltirraExpressionArithmetic },
+		{ "Altirra_ExpressionIntegerEdges", ATTestAltirraExpressionIntegerEdges },
+		{ "Altirra_ExpressionBases", ATTestAltirraExpressionBases },
+		{ "Altirra_ExpressionLogical", ATTestAltirraExpressionLogical },
+		{ "Altirra_ExpressionConditional", ATTestAltirraExpressionConditional },
+		{ "Altirra_ExpressionMissingContext", ATTestAltirraExpressionMissingContext },
+		{ "Altirra_ExpressionRegistersAndCache", ATTestAltirraExpressionRegistersAndCache },
+		{ "Altirra_ExpressionMemory", ATTestAltirraExpressionMemory },
+		{ "Altirra_ExpressionMemoryBoundaries", ATTestAltirraExpressionMemoryBoundaries },
+		{ "Altirra_ExpressionReturnAddresses", ATTestAltirraExpressionReturnAddresses },
+		{ "Altirra_ExpressionHostVariables", ATTestAltirraExpressionHostVariables },
+		{ "Altirra_ExpressionSymbolsAndSpaces", ATTestAltirraExpressionSymbolsAndSpaces },
+		{ "Altirra_ExpressionImmediate", ATTestAltirraExpressionImmediate },
+		{ "Altirra_ExpressionMalformed", ATTestAltirraExpressionMalformed },
+		{ "Altirra_ExpressionRoundTrip", ATTestAltirraExpressionRoundTrip },
+		{ "Altirra_ExpressionClone", ATTestAltirraExpressionClone },
+		{ "Altirra_ExpressionInversion", ATTestAltirraExpressionInversion },
+		{ "Altirra_ExpressionExtractConditions", ATTestAltirraExpressionExtractConditions },
+		{ "Altirra_ExpressionProductionCPU", ATTestAltirraExpressionProductionCPU },
+		{ "Altirra_ExpressionProductionMachine", ATTestAltirraExpressionProductionMachine },
 		{ "Altirra_UIHeldInputFormatting", ATTestAltirraUIHeldInputFormatting },
 		{ "Altirra_UICounterFormatting", ATTestAltirraUICounterFormatting },
 		{ "Altirra_PaletteConfigHandlers", ATTestAltirraPaletteConfigHandlers },
