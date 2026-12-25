@@ -586,6 +586,33 @@ bool ATTestAltirraSX212NetworkInputBackpressure(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusDefaults(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioStatusLines(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioStatusInvalidRate(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyDividers(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyClocks(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyModes(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyMasks(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyWaveformBounds(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyWaveformOrder(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyPoints(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyActual(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioPokeyDetached(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioSIDRegisters(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioSIDEnvelopes(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioSIDActual(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeRates(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeActual(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeStereoWait(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeDownsample(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeWidths(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeSharedMonitor(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeRebind(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeRateChange(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeDetached(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopeInvalidBuffer(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopePoints(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioScopePublisher(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusDiskColors(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusFlagHolds(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusPulse(ATPortableTestContext& context);
@@ -2241,6 +2268,13 @@ bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacControls(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacControls(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacStereoCapture(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacRateButtons(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacSID(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacChild(ATPortableTestContext& context);
+bool ATTestAltirraUIAudioMacCloseDuringUpdate(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacTimer(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacSegments(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacChild(ATPortableTestContext& context);
@@ -2879,6 +2913,33 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkModeSwitch", ATTestAltirraSX212NetworkModeSwitch },
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
 		{ "Altirra_UIStatusDefaults", ATTestAltirraUIStatusDefaults },
+		{ "Altirra_UIAudioStatusLines", ATTestAltirraUIAudioStatusLines },
+		{ "Altirra_UIAudioStatusInvalidRate", ATTestAltirraUIAudioStatusInvalidRate },
+		{ "Altirra_UIAudioPokeyDividers", ATTestAltirraUIAudioPokeyDividers },
+		{ "Altirra_UIAudioPokeyClocks", ATTestAltirraUIAudioPokeyClocks },
+		{ "Altirra_UIAudioPokeyModes", ATTestAltirraUIAudioPokeyModes },
+		{ "Altirra_UIAudioPokeyMasks", ATTestAltirraUIAudioPokeyMasks },
+		{ "Altirra_UIAudioPokeyWaveformBounds", ATTestAltirraUIAudioPokeyWaveformBounds },
+		{ "Altirra_UIAudioPokeyWaveformOrder", ATTestAltirraUIAudioPokeyWaveformOrder },
+		{ "Altirra_UIAudioPokeyPoints", ATTestAltirraUIAudioPokeyPoints },
+		{ "Altirra_UIAudioPokeyActual", ATTestAltirraUIAudioPokeyActual },
+		{ "Altirra_UIAudioPokeyDetached", ATTestAltirraUIAudioPokeyDetached },
+		{ "Altirra_UIAudioSIDRegisters", ATTestAltirraUIAudioSIDRegisters },
+		{ "Altirra_UIAudioSIDEnvelopes", ATTestAltirraUIAudioSIDEnvelopes },
+		{ "Altirra_UIAudioSIDActual", ATTestAltirraUIAudioSIDActual },
+		{ "Altirra_UIAudioScopeRates", ATTestAltirraUIAudioScopeRates },
+		{ "Altirra_UIAudioScopeLifecycle", ATTestAltirraUIAudioScopeLifecycle },
+		{ "Altirra_UIAudioScopeActual", ATTestAltirraUIAudioScopeActual },
+		{ "Altirra_UIAudioScopeStereoWait", ATTestAltirraUIAudioScopeStereoWait },
+		{ "Altirra_UIAudioScopeDownsample", ATTestAltirraUIAudioScopeDownsample },
+		{ "Altirra_UIAudioScopeWidths", ATTestAltirraUIAudioScopeWidths },
+		{ "Altirra_UIAudioScopeSharedMonitor", ATTestAltirraUIAudioScopeSharedMonitor },
+		{ "Altirra_UIAudioScopeRebind", ATTestAltirraUIAudioScopeRebind },
+		{ "Altirra_UIAudioScopeRateChange", ATTestAltirraUIAudioScopeRateChange },
+		{ "Altirra_UIAudioScopeDetached", ATTestAltirraUIAudioScopeDetached },
+		{ "Altirra_UIAudioScopeInvalidBuffer", ATTestAltirraUIAudioScopeInvalidBuffer },
+		{ "Altirra_UIAudioScopePoints", ATTestAltirraUIAudioScopePoints },
+		{ "Altirra_UIAudioScopePublisher", ATTestAltirraUIAudioScopePublisher },
 		{ "Altirra_UIStatusDiskColors", ATTestAltirraUIStatusDiskColors },
 		{ "Altirra_UIStatusFlagHolds", ATTestAltirraUIStatusFlagHolds },
 		{ "Altirra_UIStatusPulse", ATTestAltirraUIStatusPulse },
@@ -4534,6 +4595,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },
 		{ "Altirra_ConsoleMac", ATTestAltirraConsoleMac },
 		{ "Altirra_UIStatusMacControls", ATTestAltirraUIStatusMacControls },
+		{ "Altirra_UIAudioMacControls", ATTestAltirraUIAudioMacControls },
+		{ "Altirra_UIAudioMacStereoCapture", ATTestAltirraUIAudioMacStereoCapture },
+		{ "Altirra_UIAudioMacRateButtons", ATTestAltirraUIAudioMacRateButtons },
+		{ "Altirra_UIAudioMacLifecycle", ATTestAltirraUIAudioMacLifecycle },
+		{ "Altirra_UIAudioMacSID", ATTestAltirraUIAudioMacSID },
+		{ "Altirra_UIAudioMacChild", ATTestAltirraUIAudioMacChild },
+		{ "Altirra_UIAudioMacCloseDuringUpdate", ATTestAltirraUIAudioMacCloseDuringUpdate },
 		{ "Altirra_UIStatusMacTimer", ATTestAltirraUIStatusMacTimer },
 		{ "Altirra_UIStatusMacSegments", ATTestAltirraUIStatusMacSegments },
 		{ "Altirra_UIStatusMacChild", ATTestAltirraUIStatusMacChild },

@@ -623,6 +623,9 @@
     <ClCompile Include="source\uistatus.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\uiaudio.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\settingsnvram.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1020,6 +1023,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiqueue.h" />
     <ClInclude Include="h\uirender.h" />
     <ClInclude Include="h\uistatus.h" />
+    <ClInclude Include="h\uiaudio.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h" />
     <ClInclude Include="h\ultimate1mb.h" />

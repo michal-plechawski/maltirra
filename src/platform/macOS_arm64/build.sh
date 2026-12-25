@@ -250,6 +250,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_MPP1000EPortable.cpp
 	src/ATTest/source/TestAltirra_SX212Portable.cpp
 	src/ATTest/source/TestAltirra_UIStatusPortable.cpp
+	src/ATTest/source/TestAltirra_UIAudioPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIAudioMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIStatusMac.mm
 	src/ATTest/source/TestAltirra_SettingsProfilesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -642,6 +644,8 @@ portable_test_sources=(
 	src/Altirra/source/autosavemanager.cpp
 	src/Altirra/source/settingsprofiles.cpp
 	src/Altirra/source/uistatus.cpp
+	src/Altirra/source/uiaudio.cpp
+	src/platform/macOS_arm64/Altirra/source/uiaudio_macos.mm
 	src/platform/macOS_arm64/Altirra/source/uistatus_macos.mm
 	src/Altirra/source/settingsnvram.cpp
 	src/Altirra/source/debuggerlog.cpp

@@ -38,6 +38,7 @@ public:
 	void Shutdown();
 
 	void SetMixedSampleCount(uint32 len);
+	bool IsAttached() const { return mpPokey != nullptr; }
 
 	// Returns no enabled channels while detached; buffer pointers remain valid.
 	uint8 Update(ATPokeyAudioLog **log, ATPokeyRegisterState **rstate);

@@ -2451,3 +2451,34 @@ console and callback groups pass ASan/UBSan and a separate ThreadSanitizer build
 with all 835 translation units instrumented in each build. Complete simulator
 assembly, Atari/BASIC boot, remaining devices and the complete native application
 UI remain unfinished.
+
+Audio presentation is now shared in `Altirra/source/uiaudio.cpp`. Windows
+`uirender.cpp` delegates POKEY divisors, clock/link/high-pass and distortion
+labels, bounded per-channel waveform snapshots, SlightSID pitch/duty/envelope
+and filter metadata, output-device status text, and oscilloscope capture to
+these models. The scope retains the original eleven timebases and power-of-two
+averaging, and waits for both complete stereo buffers before consuming either.
+Rate changes discard captures from the previous timebase; rebinding and closure
+release old requests. Aliasing one monitor into both channels is supported.
+
+`ATUIAudioWindowMac` provides an AppKit window or embedded child with selectable
+text, native level indicators, POKEY waveform views, SlightSID details, output
+status and a stereo scope over a shared grid with native timebase buttons.
+Bind the real monitor publication callback to `SetAudioMonitor`; monitor/SID
+objects must outlive attachment. `Update` captures at machine-frame boundaries.
+`Refresh`, native drawing and resize only use owned snapshots, so UI events do
+not consume partial audio buffers. Closing releases scope buffers, reopening
+retains view preferences, and parent closure tears down child views safely.
+
+Twenty-seven portable groups cover these calculations, readiness/bounds and
+buffer lifecycle, including actual production POKEY and SlightSID integration.
+Seven native groups check controls, copied status values, cached redraws, rendered
+waveform pixels, stereo capture, timebase button actions, closure/reopening,
+monitor shutdown, child embedding and closure during native text notifications.
+Watches, input/pad and overlay customization still need native presentation;
+the complete renderer/application factory and actual Atari/BASIC boot remain
+unfinished.
+
+All 2322 native groups pass. All 58 selected presentation, native AppKit,
+audio-monitor, SlightSID and POKEY hardware groups pass ASan/UBSan and a separate
+ThreadSanitizer build, with all 839 translation units instrumented in each build.

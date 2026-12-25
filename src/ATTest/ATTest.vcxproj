@@ -857,6 +857,10 @@
     <ClCompile Include="source\TestAltirra_UIStatusPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_UIAudioPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\uiaudioportablefixture.h" />
     <ClInclude Include="source\settingsportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SettingsProfilesPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

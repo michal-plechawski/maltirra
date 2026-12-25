@@ -33,6 +33,7 @@
 #include <at/atcore/notifylist.h>
 #include "uirender.h"
 #include "uistatus.h"
+#include "uiaudio.h"
 #include "audiomonitor.h"
 #include "slightsid.h"
 #include <at/atui/uianchor.h>
@@ -984,43 +985,7 @@ void ATUIAudioStatusDisplay::AutoSize() {
 }
 
 void ATUIAudioStatusDisplay::FormatLine(int idx, const ATUIAudioStatus& status) {
-	switch(idx) {
-	case 0:
-		mText.sprintf(L"Underflow count: %d", status.mUnderflowCount);
-		break;
-
-	case 1:
-		mText.sprintf(L"Overflow count: %d", status.mOverflowCount);
-		break;
-
-	case 2:
-		mText.sprintf(L"Drop count: %d", status.mDropCount);
-		break;
-
-	case 3:
-		mText.sprintf(L"Measured range: %5d-%5d (%.1f ms)"
-			, status.mMeasuredMin
-			, status.mMeasuredMax
-			, (float)status.mMeasuredMin * 1000.0f / (status.mSamplingRate * 4.0f)
-		);
-		break;
-
-	case 4:
-		mText.sprintf(L"Target range: %5d-%5d", status.mTargetMin, status.mTargetMax);
-		break;
-
-	case 5:
-		mText.sprintf(L"Incoming data rate: %.2f samples/sec", status.mIncomingRate);
-		break;
-
-	case 6:
-		mText.sprintf(L"Expected data rate: %.2f samples/sec", status.mExpectedRate);
-		break;
-
-	case 7:
-		mText.sprintf(L"Mixing mode: %ls", status.mbStereoMixing ? L"stereo" : L"mono");
-		break;
-	}
+	mText = ATUIFormatAudioStatusLine(unsigned(idx), status);
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -1121,284 +1086,77 @@ void ATUIAudioDisplay::Paint(IVDDisplayRenderer& rdr, sint32 w, sint32 h) {
 }
 
 void ATUIAudioDisplay::PaintSID(IVDDisplayRenderer& rdr, VDDisplayTextRenderer& tr, sint32 w, sint32 h) {
-	const int fontw = mBigFontW;
-	const int fonth = mBigFontH;
-	const int fontsmw = mSmallFontW;
-	const int fontsmh = mSmallFontH;
-
-	const int chanht = 5 + fonth + fontsmh;
-
-	const int x = 0;
-	const int y = 0;
-
-	const int x_freq = x + fontw * 8;
-	const int x_note1 = x;
-	const int x_note2 = x + fontsmw * 5;
-	const int x_modes = x_freq + 4;
-	const int x_duty = x_freq + 4;
-	const int x_volbar = x_modes + 9*fontsmw;
-	const int x_adsr = x_volbar + 5;
-
-	wchar_t buf[128];
-
-	const uint8 *regbase = mpSlightSID->GetRegisters();
-	for(int ch=0; ch<3; ++ch) {
-		const uint8 *chreg = regbase + 7*ch;
-		const int chy = y + chanht*ch;
-		const int chy_freq = chy;
-		const int chy_modes = chy;
-		const int chy_duty = chy + fontsmh;
-		const int chy_note = chy + fonth;
-		const int chy_adsr = chy + 1;
-		const int chy_envelope = chy_adsr + fontsmh;
-		const uint32 color = (ch != 2 || !(regbase[0x18] & 0x80)) ? 0xFFFFFF : 0x006e6e6e;
-
-		const uint32 freq = chreg[0] + chreg[1]*256;
-		//const float hz = (float)freq * (17897725.0f / 18.0f / 16777216.0f);
-		const float hz = (float)freq * (985248.0f / 16777216.0f);
-		swprintf(buf, 128, L"%.1f", hz);
-
+	const auto view = ATUICaptureSIDView(mpSlightSID);
+	const int chanht = 5 + mBigFontH + mSmallFontH;
+	const int x_freq = mBigFontW * 8, x_modes = x_freq + 4;
+	const int x_volbar = x_modes + 9 * mSmallFontW, x_adsr = x_volbar + 5;
+	for(unsigned ch = 0; ch < 3; ++ch) {
+		const auto& channel = view.channels[ch];
+		const int chy = chanht * ch;
+		const uint32 color = channel.enabled ? 0xFFFFFF : 0x6E6E6E;
 		tr.SetFont(mpBigFont);
 		tr.SetColorRGB(color);
 		tr.SetAlignment(VDDisplayTextRenderer::kAlignRight, VDDisplayTextRenderer::kVertAlignTop);
-		tr.DrawTextLine(x_freq, chy_freq, buf);
+		tr.DrawTextLine(x_freq, chy, channel.frequencyText.c_str());
 		tr.SetFont(mpSmallFont);
-
-		buf[0] = chreg[4] & 0x80 ? 'N' : ' ';
-		buf[1] = chreg[4] & 0x40 ? 'P' : ' ';
-		buf[2] = chreg[4] & 0x20 ? 'S' : ' ';
-		buf[3] = chreg[4] & 0x10 ? 'T' : ' ';
-		buf[4] = chreg[4] & 0x08 ? 'E' : ' ';
-		buf[5] = chreg[4] & 0x04 ? 'R' : ' ';
-		buf[6] = chreg[4] & 0x02 ? 'S' : ' ';
-		buf[7] = chreg[4] & 0x01 ? 'G' : ' ';
-		buf[8] = 0;
 		tr.SetAlignment(VDDisplayTextRenderer::kAlignLeft, VDDisplayTextRenderer::kVertAlignTop);
-		tr.DrawTextLine(x_modes, chy_modes, buf);
-
-		swprintf(buf, 128, L"%3.0f%%", (chreg[2] + (chreg[3] & 15)*256) * 100.0f / 4096.0f);
-		tr.DrawTextLine(x_duty, chy_duty, buf);
-
-		float midiNote = 69.0f + logf(hz + 0.0001f) * 17.312340490667560888319096172023f - 105.37631656229591524883618971458f;
-
-		if (midiNote < 0)
-			midiNote = 0;
-		else if (midiNote > 140)
-			midiNote = 140;
-
-		int midiNoteInt = (int)(0.5f + midiNote);
-		swprintf(buf, 128, L"%04X", freq);
-		tr.DrawTextLine(x_note1, chy_note, buf);
-
-		swprintf(buf, 128, L"%3u%+1.0f", midiNoteInt, (midiNote - midiNoteInt) * 10.0f);
-		tr.DrawTextLine(x_note2, chy_note, buf);
-
+		tr.DrawTextLine(x_modes, chy, channel.modes.c_str());
+		tr.DrawTextLine(x_modes, chy + mSmallFontH, channel.duty.c_str());
+		tr.DrawTextLine(0, chy + mBigFontH, channel.rawFrequency.c_str());
+		tr.DrawTextLine(mSmallFontW * 5, chy + mBigFontH, channel.note.c_str());
 		const int maxbarht = chanht - 2;
-
-		int env = mpSlightSID->GetEnvelopeValue(ch);
-		int ht = (env >> 4) * maxbarht / 15;
-
-		int sustain = (chreg[6] >> 4);
-		int sustainht = (sustain * maxbarht)/15;
-		rdr.SetColorRGB(0x003b3b3b);
-		rdr.FillRect(x_volbar, chy+chanht-1-sustainht, 2, sustainht);
-
+		const int ht = VDRoundToInt32(channel.envelope * 15) * maxbarht / 15;
+		const int sustainht = VDRoundToInt32(channel.sustain * 15) * maxbarht / 15;
+		rdr.SetColorRGB(0x3B3B3B);
+		rdr.FillRect(x_volbar, chy + chanht - 1 - sustainht, 2, sustainht);
 		rdr.SetColorRGB(color);
-		rdr.FillRect(x_volbar, chy+chanht-1-ht, 2, ht);
-
-		int envmode = mpSlightSID->GetEnvelopeMode(ch);
-		bool sustainMode = env <= sustain*17;
-
-		int x2 = x_adsr;
-		tr.SetColorRGB(envmode == 0 ? 0xFFFFFF : 0x007a4500);
-		tr.DrawTextLine(x2, chy_adsr, L"A");
-		x2 += mpSmallFont->MeasureString(L"A", 1, false).w;
-
-		tr.SetColorRGB(envmode == 1 && !sustainMode ? 0xFFFFFF : 0x007a4500);
-		tr.DrawTextLine(x2, chy_adsr, L"D");
-		x2 += mpSmallFont->MeasureString(L"D", 1, false).w;
-
-		tr.SetColorRGB(envmode == 1 && sustainMode ? 0xFFFFFF : 0x007a4500);
-		tr.DrawTextLine(x2, chy_adsr, L"S");
-		x2 += mpSmallFont->MeasureString(L"S", 1, false).w;
-
-		tr.SetColorRGB(envmode == 2 ? 0xFFFFFF : 0x007a4500);
-		tr.DrawTextLine(x2, chy_adsr, L"R");
-
-		swprintf(buf, 128, L"%02X%02X", chreg[5], chreg[6]);
+		rdr.FillRect(x_volbar, chy + chanht - 1 - ht, 2, ht);
+		int x = x_adsr;
+		for(wchar_t stage : {L'A', L'D', L'S', L'R'}) {
+			const wchar_t text[] = {stage, 0};
+			tr.SetColorRGB(channel.envelopeStage == stage ? 0xFFFFFF : 0x7A4500);
+			tr.DrawTextLine(x, chy + 1, text);
+			x += mpSmallFont->MeasureString(text, 1, false).w;
+		}
 		tr.SetColorRGB(color);
-		tr.DrawTextLine(x_adsr, chy_envelope, buf);
+		tr.DrawTextLine(x_adsr, chy + 1 + mSmallFontH, channel.adsr.c_str());
 	}
-
-	swprintf(buf, 128, L"%ls %ls %ls @ $%04X [%X] -> CH%lc%lc%lc"
-		, regbase[24] & 0x10 ? L"LP" : L"  "
-		, regbase[24] & 0x20 ? L"BP" : L"  "
-		, regbase[24] & 0x40 ? L"HP" : L"  "
-		, (regbase[21] & 7) + 8*regbase[22]
-		, regbase[23] >> 4
-		, regbase[23] & 0x01 ? L'1' : L' '
-		, regbase[23] & 0x02 ? L'2' : L' '
-		, regbase[23] & 0x04 ? L'3' : L' '
-	);
-
 	tr.SetColorRGB(0xFFFFFF);
-	tr.DrawTextLine(x, y + chanht*3 + 6, buf);
+	tr.DrawTextLine(0, chanht * 3 + 6, view.filter.c_str());
 }
 
 void ATUIAudioDisplay::PaintPOKEY(IVDDisplayRenderer& rdr, VDDisplayTextRenderer& tr, sint32 w, sint32 h) {
-	if (!mpAudioMonitor)
-		return;
-
-	const int fontw = mBigFontW;
-	const int fonth = mBigFontH;
-	const int fontsmw = mSmallFontW;
-	const int fontsmh = mSmallFontH;
-
-	ATPokeyAudioLog *log;
-	ATPokeyRegisterState *rstate;
-
-	const uint8 chanMask = mpAudioMonitor->Update(&log, &rstate);
-
-	const uint8 audctl = rstate->mReg[8];
-	const uint8 skctl = rstate->mReg[15];
-
-	int slowRate = audctl & 0x01 ? 114 : 28;
-	int divisors[4];
-
-	const int borrowOffset12 = (skctl & 8) ? 6 : 4;
-
-	divisors[0] = (audctl & 0x40) ? (int)rstate->mReg[0] + borrowOffset12 : ((int)rstate->mReg[0] + 1) * slowRate;
-
-	divisors[1] = (audctl & 0x10)
-		? (audctl & 0x40) ? rstate->mReg[0] + ((int)rstate->mReg[2] << 8) + borrowOffset12 + 3 : (rstate->mReg[0] + ((int)rstate->mReg[2] << 8) + 1) * slowRate
-		: ((int)rstate->mReg[2] + 1) * slowRate;
-
-	divisors[2] = (audctl & 0x20) ? (int)rstate->mReg[4] + borrowOffset12 : ((int)rstate->mReg[4] + 1) * slowRate;
-
-	divisors[3] = (audctl & 0x08)
-		? (audctl & 0x20) ? rstate->mReg[4] + ((int)rstate->mReg[6] << 8) + 7 : (rstate->mReg[4] + ((int)rstate->mReg[6] << 8) + 1) * slowRate
-		: ((int)rstate->mReg[6] + 1) * slowRate;
-
-	// layout
-	const int chanht = 5 + fonth + fontsmh;
-
-	const int x = 0;
-	const int y = 0;
-
-	const int x_link = x;
-	const int x_clock = x + 1*fontsmw;
-	const int x_highpass = x + 5*fontsmw + (fontsmw >> 1);
-	const int x_mode = x + 7*fontsmw;
-	const int x_waveform = x + std::max<int>(11*fontsmw, 8*fontw) + 4;
-
-	const int chanw = w;
-
-	const float hstepf = log->mLastFrameSampleCount ? (float)(chanw - x_waveform - 4) / (float)log->mLastFrameSampleCount : 0;
-	const sint32 hstep = (sint32)(0.5f + hstepf * 0x10000);
-
-	Shade(rdr, x, y, chanw, chanht * 4);
-
-	wchar_t buf[128];
+	const auto view = ATUICapturePokeyView(mpAudioMonitor, mCyclesPerSecond);
+	if (!view.attached) return;
+	const int chanht = 5 + mBigFontH + mSmallFontH;
+	const int x_waveform = std::max<int>(11 * mSmallFontW, 8 * mBigFontW) + 4;
+	Shade(rdr, 0, 0, w, chanht * 4);
 	vdfastvector<vdfloat2> fpts;
 	vdfastvector<vdpoint32> pts;
-
-	for(int ch=0; ch<4; ++ch) {
-		const int chy = y + chanht*ch;
-		const int chanfreqy = chy + 4;
-		const int chandetaily = chy + 4 + fonth + 1;
-
-		// draw frequency
-		swprintf(buf, 128, L"%.1f", (mCyclesPerSecond * 0.5) / divisors[ch]);
-
-		tr.SetColorRGB(chanMask & (1 << ch) ? 0xFFFFFF : 0x808080);
+	for(unsigned ch = 0; ch < 4; ++ch) {
+		const auto& channel = view.channels[ch];
+		const int chy = chanht * ch, detailY = chy + 5 + mBigFontH;
+		tr.SetColorRGB(channel.enabled ? 0xFFFFFF : 0x808080);
 		tr.SetFont(mpBigFont);
 		tr.SetAlignment(VDDisplayTextRenderer::kAlignRight, VDDisplayTextRenderer::kVertAlignTop);
-		tr.DrawTextLine(x_waveform - 4, chanfreqy, buf);
-
+		tr.DrawTextLine(x_waveform - 4, chy + 4, channel.frequencyText.c_str());
 		tr.SetAlignment(VDDisplayTextRenderer::kAlignLeft, VDDisplayTextRenderer::kVertAlignTop);
 		tr.SetFont(mpSmallFont);
-
-		// draw link/clock indicator
-		if ((ch == 1 && (audctl & 0x10)) || (ch == 3 && (audctl & 0x08)))
-			tr.DrawTextLine(x_link, chandetaily, L"16");
-		else if ((ch == 0 && (audctl & 0x40)) || (ch == 2 && (audctl & 0x20)))
-			tr.DrawTextLine(x_clock, chandetaily, L"1.79");
-		else
-			tr.DrawTextLine(x_clock, chandetaily, audctl & 1 ? L" 15K" : L" 64K");
-
-		// draw high-pass indicator
-		if ((ch == 0 && (audctl & 4)) || (ch == 1 && (audctl & 2)))
-			tr.DrawTextLine(x_highpass, chandetaily, L"H");
-
-		// draw mode indicator
-		const uint8 ctl = rstate->mReg[ch*2 + 1];
-		if (ctl & 0x10)
-			tr.DrawTextLine(x_mode, chandetaily, L"V");
-		else {
-			buf[0] = (ctl & 0x80) ? L'L' : L'5';
-
-			if (ch < 2)
-				buf[1] = (skctl & 0x08) ? L'2' : L' ';
-			else
-				buf[1] = (skctl & 0x10) ? L'A' : L' ';
-
-			buf[3] = L' ';
-			buf[4] = 0;
-
-			if (ctl & 0x20)
-				buf[2] = L'T';
-			else if (ctl & 0x40)
-				buf[2] = L'4';
-			else if (audctl & 0x80)
-				buf[2] = L'9';
-			else {
-				buf[2] = L'1';
-				buf[3] = L'7';
-			}
-
-			tr.DrawTextLine(x_mode, chandetaily, buf);
-		}
-
-		// draw volume indicator
-		int vol = (ctl & 15) * (chanht - 3) / 15;
-
-		rdr.FillRect(x_waveform, chy + chanht - 1 - vol, 1, vol);
-
-		// draw waveform -- note that the log starts at scan 248, so we must rotate it around
-		const uint32 n = log->mLastFrameSampleCount;
-
-		if (n > 248) {
-			const int waveformHeight = chanht - 3;
-			const int pybase = chy + chanht - 1;
-			const float waveformScale = -(float)waveformHeight / (float)log->mFullScaleValue;
-			const float waveformOffset = (float)pybase + 0.5f;
-
-			if (rdr.GetCaps().mbSupportsPolyLineF) {
-				float px = (float)x_waveform + 2.0f + 0.5f;
-
-				fpts.resize(n);
-				for(uint32 pos = 0; pos < n; ++pos) {
-					float py = log->mpStates[pos].mChannelOutputs[ch] * waveformScale + waveformOffset;
-					fpts[pos] = vdfloat2{px, py};
-
-					px += hstepf;
-				}
-
-				rdr.PolyLineF(fpts.data(), n - 1, true);
-			} else {
-				uint32 hpos = 0x8000 + ((x_waveform + 2) << 16);
-				pts.resize(n);
-				for(uint32 pos = 0; pos < n; ++pos) {
-					int px = hpos >> 16;
-					hpos += hstep;
-
-					int py = (int)(log->mpStates[pos].mChannelOutputs[ch] * waveformScale + waveformOffset);
-
-					pts[pos] = vdpoint32(px, py);
-				}
-
-				rdr.PolyLine(pts.data(), n - 1);
-			}
+		tr.DrawTextLine(channel.linked ? 0 : mSmallFontW, detailY, channel.clock.c_str());
+		if (channel.highPass) tr.DrawTextLine(5 * mSmallFontW + (mSmallFontW >> 1), detailY, L"H");
+		tr.DrawTextLine(7 * mSmallFontW, detailY, channel.mode.c_str());
+		const int volume = channel.volume * (chanht - 3) / 15;
+		rdr.FillRect(x_waveform, chy + chanht - 1 - volume, 1, volume);
+		const auto points = ATUIPokeyWaveformPoints(channel, x_waveform + 2, chy + 2, w - x_waveform - 4, chanht - 3);
+		if (points.size() < 2) continue;
+		if (rdr.GetCaps().mbSupportsPolyLineF) {
+			fpts.resize(points.size());
+			for(size_t i = 0; i < points.size(); ++i) fpts[i] = vdfloat2{points[i].x, points[i].y};
+			rdr.PolyLineF(fpts.data(), uint32(fpts.size() - 1), true);
+		} else {
+			pts.resize(points.size());
+			for(size_t i = 0; i < points.size(); ++i) pts[i] = vdpoint32(sint32(points[i].x), sint32(points[i].y));
+			rdr.PolyLine(pts.data(), uint32(pts.size() - 1));
 		}
 	}
 }
@@ -1419,32 +1177,11 @@ protected:
 	void Paint(IVDDisplayRenderer& rdr, sint32 w, sint32 h) override;
 	void AdjustRate(int delta);
 	void UpdateRateLabel();
-	void UpdateSampleCounts(int i);
 
-	ATAudioMonitor *mpAudioMonitors[2] {};
-
-	vdfastvector<float> mWaveforms[2];
+	ATUIAudioScopeModel mModel;
 	vdfastvector<vdpoint32> mLineData;
 	vdfastvector<vdfloat2> mLineDataF;
 	vdrefptr<ATUILabel> mpRateLabel;
-
-	static constexpr float kUsPerDiv[] = {
-		100.0f,
-		200.0f,
-		500.0f,
-		1000.0f,
-		2000.0f,
-		5000.0f,
-		10000.0f,
-		20000.0f,
-		50000.0f,
-		100000.0f,
-		200000.0f,
-	};
-
-	uint32 mRateIndex = 3;
-	uint32 mSamplesRequested = 0;
-	uint32 mSampleScale = 1;
 };
 
 ATUIAudioScope::ATUIAudioScope() {
@@ -1452,85 +1189,13 @@ ATUIAudioScope::ATUIAudioScope() {
 }
 
 void ATUIAudioScope::SetAudioMonitor(bool secondary, ATAudioMonitor *mon) {
-	const int i = secondary ? 1 : 0;
-	if (mpAudioMonitors[i] == mon)
-		return;
-
-	if (mpAudioMonitors[i])
-		mpAudioMonitors[i]->SetMixedSampleCount(0);
-
-	mpAudioMonitors[i] = mon;
-
-	UpdateSampleCounts(i);
-}
-
-namespace {
-	template<size_t T_Step>
-	static void Downsample(float * VDRESTRICT dst, const float * VDRESTRICT src, sint32 n) {
-		constexpr float scale = 1.0f / (float)T_Step;
-
-		for (sint32 j = 0; j < n; ++j) {
-			float v = 0;
-
-			// need to use a loop here to autovectorize -- fold expression won't work
-			for(size_t k = 0; k < T_Step; ++k)
-				v += src[k];
-
-			*dst++ = v * scale;
-
-			src += T_Step;
-		}
-	}
+	mModel.SetAudioMonitor(secondary, mon);
+	Invalidate();
 }
 
 void ATUIAudioScope::Update() {
-	ATPokeyAudioLog *logs[2] {};
-
-	for(int i=0; i<2; ++i) {
-		ATAudioMonitor *mon = mpAudioMonitors[i];
-		if (!mon)
-			continue;
-
-		ATPokeyRegisterState *rstate;
-		mon->Update(&logs[i], &rstate);
-
-		if (logs[i]->mNumMixedSamples < logs[i]->mMaxMixedSamples)
-			return;
-	}
-
-	sint32 w = GetArea().width();
-	sint32 n = (sint32)mSamplesRequested;
-
-	mSampleScale = 1;
-
-	while(mSampleScale < 64 && n > w*2) {
-		mSampleScale += mSampleScale;
-		n >>= 1;
-	}
-
-	for(int i=0; i<2; ++i) {
-		ATPokeyAudioLog *log = logs[i];
-		if (!log)
-			continue;
-
-		auto& wf = mWaveforms[i];
-		wf.resize(n);
-
-		const float *src = log->mpMixedSamples;
-		float *dst = wf.data();
-
-		     if (mSampleScale <=  1)	Downsample< 1>(dst, src, n);
-		else if (mSampleScale <=  2)	Downsample< 2>(dst, src, n);
-		else if (mSampleScale <=  4)	Downsample< 4>(dst, src, n);
-		else if (mSampleScale <=  8)	Downsample< 8>(dst, src, n);
-		else if (mSampleScale <= 16)	Downsample<16>(dst, src, n);
-		else if (mSampleScale <= 32)	Downsample<32>(dst, src, n);
-		else							Downsample<64>(dst, src, n);
-
-		log->mNumMixedSamples = 0;
-
-		Invalidate();
-	}
+	mModel.SetWidth(GetArea().width());
+	if (mModel.Update()) Invalidate();
 }
 
 void ATUIAudioScope::OnCreate() {
@@ -1572,9 +1237,7 @@ void ATUIAudioScope::OnCreate() {
 
 void ATUIAudioScope::OnSize() {
 	ATUIContainer::OnSize();
-
-	UpdateSampleCounts(0);
-	UpdateSampleCounts(1);
+	mModel.SetWidth(GetArea().width());
 }
 
 ATUIWidgetMetrics ATUIAudioScope::OnMeasure() {
@@ -1584,110 +1247,41 @@ ATUIWidgetMetrics ATUIAudioScope::OnMeasure() {
 }
 
 void ATUIAudioScope::Paint(IVDDisplayRenderer& rdr, sint32 w, sint32 h) {
-	if (h <= 0 || w <= 0)
-		return;
-
-	float divsPerView = 10.0f;
-	float usPerDiv = kUsPerDiv[mRateIndex];
-	float usPerView = usPerDiv * divsPerView;
-	float secsPerView = usPerView / 1000000.0f;
-	float samplesPerSec = 63920.8f;
-	float samplesPerViewF = samplesPerSec * secsPerView;
-
-	sint32 ymid = (h - 1) >> 1;
-	float yscale = -(float)ymid;
-	float yoffset = -yscale;
-	float xscale = w / samplesPerViewF * (float)mSampleScale;
-	float xoffset = xscale * 0.5f - 0.5f;
-
+	if (h <= 0 || w <= 0) return;
+	const sint32 ymid = (h - 1) >> 1;
 	if (rdr.GetCaps().mbSupportsAlphaBlending) {
-		for(int i=1; i<10; ++i) {
-			sint32 x = (w * i + 5) / 10;
-
-			rdr.AlphaFillRect(x, 0, 1, h, 0x80808080);
-		}
-
+		for(int i = 1; i < 10; ++i) rdr.AlphaFillRect(sint32((sint64(w) * i + 5) / 10), 0, 1, h, 0x80808080);
 		rdr.AlphaFillRect(0, ymid, w, 1, 0x80808080);
 	} else {
 		rdr.SetColorRGB(0x80808080);
-		for(int i=1; i<10; ++i) {
-			sint32 x = (w * i + 5) / 10;
-
-			rdr.FillRect(x, 0, 1, h);
-		}
-
+		for(int i = 1; i < 10; ++i) rdr.FillRect(sint32((sint64(w) * i + 5) / 10), 0, 1, h);
 		rdr.FillRect(0, ymid, w, 1);
 	}
-
-	for(int i=0; i<2; ++i) {
-		ATAudioMonitor *mon = mpAudioMonitors[i];
-		if (!mon)
-			continue;
-
-		const vdfastvector<float>& waveform = mWaveforms[i];
-		if (waveform.empty())
-			continue;
-
-		size_t n = waveform.size();
-
-		rdr.SetColorRGB(i ? 0x008A00 : 0xFF0000);
-
+	for(unsigned channel = 0; channel < 2; ++channel) {
+		const auto points = ATUIAudioScopePoints(mModel.GetWaveforms()[channel], w, h, mModel.GetSamplesPerView(), mModel.GetSampleScale());
+		if (points.size() < 2) continue;
+		rdr.SetColorRGB(channel ? 0x008A00 : 0xFF0000);
 		if (rdr.GetCaps().mbSupportsPolyLineF) {
-			float xoffset2 = xoffset + 0.5f;
-			float yoffset2 = yoffset + 0.5f;
-
-			mLineDataF.resize(n);
-
-			for(size_t j=0; j<n; ++j) {
-				mLineDataF[j] = vdfloat2{(float)j * xscale + xoffset2, waveform[j] * yscale + yoffset2};
-			}
-
-			rdr.PolyLineF(mLineDataF.data(), n - 1, true);
+			mLineDataF.resize(points.size());
+			for(size_t i = 0; i < points.size(); ++i) mLineDataF[i] = vdfloat2{points[i].x, points[i].y};
+			rdr.PolyLineF(mLineDataF.data(), uint32(points.size() - 1), true);
 		} else {
-			mLineData.resize(n);
-
-			for(size_t j=0; j<n; ++j) {
-				mLineData[j] = vdpoint32(VDRoundToInt32((float)j * xscale + xoffset), VDRoundToInt32(waveform[j] * yscale + yoffset));
-			}
-
-			rdr.PolyLine(mLineData.data(), n - 1);
+			mLineData.resize(points.size());
+			for(size_t i = 0; i < points.size(); ++i) mLineData[i] = vdpoint32(VDRoundToInt32(points[i].x - 0.5f), VDRoundToInt32(points[i].y - 0.5f));
+			rdr.PolyLine(mLineData.data(), uint32(points.size() - 1));
 		}
 	}
-
 	ATUIContainer::Paint(rdr, w, h);
 }
 
 void ATUIAudioScope::AdjustRate(int delta) {
-	mRateIndex = (uint32)std::clamp<int>((int)mRateIndex + delta, 0, (int)vdcountof(kUsPerDiv) - 1);
-
-	UpdateSampleCounts(0);
-	UpdateSampleCounts(1);
+	mModel.AdjustRate(delta);
 	UpdateRateLabel();
+	Invalidate();
 }
 
 void ATUIAudioScope::UpdateRateLabel() {
-	float usPerDiv = kUsPerDiv[mRateIndex];
-
-	if (usPerDiv < 1000.0f)
-		mpRateLabel->SetTextF(L"%.1f ms/div", usPerDiv / 1000.0f);
-	else
-		mpRateLabel->SetTextF(L"%.0f ms/div", usPerDiv / 1000.0f);
-}
-
-void ATUIAudioScope::UpdateSampleCounts(int i) {
-	float divsPerView = 10.0f;
-	float usPerDiv = kUsPerDiv[mRateIndex];
-	float usPerView = usPerDiv * divsPerView;
-	float secsPerView = usPerView / 1000000.0f;
-	float samplesPerSec = 63920.8f;
-	float samplesPerViewF = samplesPerSec * secsPerView;
-
-	uint32 n = (uint32)VDCeilToInt(samplesPerViewF);
-
-	mSamplesRequested = n;
-
-	if (mpAudioMonitors[i])
-		mpAudioMonitors[i]->SetMixedSampleCount(n);
+	mpRateLabel->SetText(mModel.GetRateLabel().c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////

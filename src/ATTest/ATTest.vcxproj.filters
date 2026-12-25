@@ -1038,6 +1038,9 @@
     <ClCompile Include="source\TestAltirra_UIStatusPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_UIAudioPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SettingsProfilesPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
