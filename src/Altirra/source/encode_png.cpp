@@ -559,12 +559,12 @@ void VDPNGDeflateEncoder::ForceNewBlock() {
 	EndBlock(false);
 }
 
-#define HASH(pos) (((uint32)hist[(pos)] ^ ((uint32)hist[(pos)+1] << 2) ^ ((uint32)hist[(pos)+2] << 4) ^ ((uint32)hist[(pos)+3] << 6) ^ ((uint32)hist[(pos)+4] << 7) ^ ((uint32)hist[(pos)+5] << 8)) & 0xffff)
+#define HASH(pos) (((uint32)hist[(pos)-mHistoryBase] ^ ((uint32)hist[(pos)-mHistoryBase+1] << 2) ^ ((uint32)hist[(pos)-mHistoryBase+2] << 4) ^ ((uint32)hist[(pos)-mHistoryBase+3] << 6) ^ ((uint32)hist[(pos)-mHistoryBase+4] << 7) ^ ((uint32)hist[(pos)-mHistoryBase+5] << 8)) & 0xffff)
 
 void VDPNGDeflateEncoder::EndBlock(bool term) {
 	if (mpCode > mCodeBuf) {
 		if (mPendingLen) {
-			const uint8 *hist = mHistoryBuffer - mHistoryBase;
+			const uint8 *hist = mHistoryBuffer;
 			int bestlen = mPendingLen - 1;
 			mPendingLen = 0;
 
@@ -591,7 +591,9 @@ void VDPNGDeflateEncoder::Compress(bool flush) {
 	uint16	*codeptr = mpCode;
 	uint16	*distptr = mpDist;
 
-	const uint8 *hist = mHistoryBuffer - mHistoryBase;
+	// Positions in the hash chains are absolute stream offsets. Subtract the
+	// history base from each index, keeping every pointer within the buffer.
+	const uint8 *hist = mHistoryBuffer;
 
 	uint32 pos = mHistoryPos;
 	uint32 len = mHistoryBase + mHistoryTail;
@@ -614,7 +616,7 @@ void VDPNGDeflateEncoder::Compress(bool flush) {
 			continue;
 		}
 
-		uint8 c = hist[pos];
+		uint8 c = hist[pos - mHistoryBase];
 		uint32 hcode = HASH(pos);
 
 		sint32 hpos = mHashTable[hcode];
@@ -631,14 +633,14 @@ void VDPNGDeflateEncoder::Compress(bool flush) {
 
 		if (hpos >= hlimit && limit >= 6) {
 			sint32 hstart = hpos;
-			const unsigned char *s2 = hist + pos;
-			uint32 matchWord1 = *(const uint32 *)s2;
-			uint16 matchWord2 = *(const uint16 *)(s2 + 4);
+			const unsigned char *s2 = hist + (pos - mHistoryBase);
+			uint32 matchWord1 = VDReadUnalignedU32(s2);
+			uint16 matchWord2 = VDReadUnalignedU16(s2 + 4);
 			do {
-				const unsigned char *s1 = hist + hpos - bestlen + 5;
+				const unsigned char *s1 = hist + (hpos - bestlen + 5 - mHistoryBase);
 				uint32 mlen = 0;
 
-				if (s1[bestlen] == s2[bestlen] && *(const uint32 *)s1 == matchWord1 && *(const uint16 *)(s1 + 4) == matchWord2) {
+				if (s1[bestlen] == s2[bestlen] && VDReadUnalignedU32(s1) == matchWord1 && VDReadUnalignedU16(s1 + 4) == matchWord2) {
 					mlen = 6;
 					while(mlen < limit && s1[mlen] == s2[mlen])
 						++mlen;
@@ -672,7 +674,7 @@ void VDPNGDeflateEncoder::Compress(bool flush) {
 			// check for an illegal match
 			VDASSERT((uint32)(bestoffset-1) < 32768U);
 			VDASSERT(bestlen < 259);
-			VDASSERT(!memcmp(hist+pos, hist+pos-bestoffset, bestlen));
+			VDASSERT(!memcmp(hist+(pos-mHistoryBase), hist+(pos-bestoffset-mHistoryBase), bestlen));
 			VDASSERT(pos >= bestoffset);
 			VDASSERT(pos+bestlen <= len);
 			VDASSERT(pos-bestoffset >= mHistoryBase);
@@ -707,7 +709,7 @@ void VDPNGDeflateEncoder::Compress(bool flush) {
 			}
 		} else {
 			if (bestlen > mPendingLen) {
-				codeptr[-2] = hist[pos - 1];
+				codeptr[-2] = hist[pos - 1 - mHistoryBase];
 				distptr[-2] = distptr[-1];
 				--distptr;
 				lenptr[-2] = lenptr[-1];

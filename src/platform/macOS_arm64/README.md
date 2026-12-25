@@ -2564,3 +2564,13 @@ BASIC calculation through AppKit input and verifies all 129 packaged resources;
 its captured native frame shows the command, answer and following prompt.
 This establishes a usable native application foundation. The broader frontend,
 debugger, input/configuration UI and other platform features remain in progress.
+
+The saved-state thumbnail path also exposed two older PNG deflate issues under
+UBSan: unaligned integer loads and pointers formed before the sliding history
+buffer. Reads now use the shared unaligned accessors and buffer-relative indices.
+The encoder test checks every decoded pixel, PNG checksums and Adler-32 for both
+compression modes, including an image exceeding the 64KiB history buffer. All
+37 selected application, full-machine, native input, palette and PNG groups pass
+ASan/UBSan and a separate ThreadSanitizer build; all 857 units are instrumented
+in each build. Both instrumented standalone apps also passed their real AppKit
+BASIC calculation checks.
