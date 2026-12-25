@@ -8,11 +8,6 @@
 
 extern ATConfigVarRGBColor g_ATCVDisplayMonoColorWhite;
 
-#if !defined(_WIN32)
-ATConfigVarRGBColor g_ATCVDisplayMonoColorWhite(
-	"test.display.mono_color_white", 0xFFFFFF);
-#endif
-
 namespace {
 	ATColorParams MakeNTSCTestParams() {
 		ATColorParams params {};

@@ -41,6 +41,7 @@
 #include "gtiatables.h"
 #include "gtiarenderer.h"
 #include "palettegenerator.h"
+#include "paletteconfig.h"
 #include "consoletext.h"
 #include "artifacting.h"
 #include "savestate.h"
@@ -727,9 +728,12 @@ ATGTIAEmulator::ATGTIAEmulator()
 	mbForcedBorder = false;
 
 	SetPALMode(false);
+	mPaletteConfigChanged=[this] { RecomputePalette(); };
+	ATAddPaletteConfigChangedHandler(&mPaletteConfigChanged);
 }
 
 ATGTIAEmulator::~ATGTIAEmulator() {
+	ATRemovePaletteConfigChangedHandler(&mPaletteConfigChanged);
 	SetVideoOutput(nullptr);
 
 	mpLastFrame = NULL;

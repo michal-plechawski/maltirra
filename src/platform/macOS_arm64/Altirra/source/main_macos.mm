@@ -1,0 +1,184 @@
+// Native macOS application entry point. GPL v2 or later.
+#import <AppKit/AppKit.h>
+#include <application_macos.h>
+#include <oshelper.h>
+#include <consoletext.h>
+#include <console_macos.h>
+#include <vd2/system/cpuaccel.h>
+#include <vd2/system/error.h>
+#include <vd2/system/strutil.h>
+#include <vd2/system/registrymemory.h>
+#include <memory>
+#include <cstdlib>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+
+namespace {
+int gExitCode=0;
+VDStringW Wide(NSString *text) { const char *bytes=text.UTF8String; return bytes ? VDTextU8ToW(bytes,int(std::strlen(bytes))) : VDStringW(); }
+NSString *String(const wchar_t *text) { const auto utf8=VDTextWToU8(VDStringW(text)); return [NSString stringWithUTF8String:utf8.c_str()]; }
+void ShowError(const MyError& error) {
+	NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"Altirra"; alert.informativeText=[NSString stringWithUTF8String:error.c_str()]; [alert runModal];
+}
+std::string Screen(ATSimulator& sim) {
+	const uint16 base=sim.DebugReadWord(0x58); std::string text;
+	for(unsigned i=0;i<960;++i) { const uint8 c=sim.DebugReadByte(uint16(base+i))&127; text.push_back(char(c<64 ? c+32 : c<96 ? c-64 : c)); }
+	return text;
+}
+}
+@interface ATApplicationDelegate : NSObject<NSApplicationDelegate,NSMenuItemValidation> {
+@public
+	vdrefptr<ATMacApplication> application;
+	BOOL smoke;
+	NSString *initialPath;
+	NSTimer *smokeTimer;
+	unsigned smokePhase;
+	std::chrono::steady_clock::time_point smokeStart;
+	std::chrono::steady_clock::time_point smokeReady;
+}
+-(void)openFile:(id)sender;
+-(void)saveState:(id)sender;
+-(void)pause:(id)sender;
+-(void)warmReset:(id)sender;
+-(void)coldReset:(id)sender;
+-(void)toggleBasic:(id)sender;
+-(void)setNTSC:(id)sender;
+-(void)setPAL:(id)sender;
+-(void)audio:(id)sender;
+-(void)customize:(id)sender;
+-(void)diagnostics:(id)sender;
+-(void)help:(id)sender;
+-(void)paste:(id)sender;
+-(void)quitAfterClose;
+-(void)checkSmoke:(NSTimer *)timer;
+-(void)finishSmoke;
+@end
+@implementation ATApplicationDelegate
+-(void)applicationDidFinishLaunching:(NSNotification *)notification {
+	application=ATCreateMacApplication();
+	application->SetOnClosed([self] { if(!smoke) [self performSelector:@selector(quitAfterClose) withObject:nil afterDelay:0]; });
+	try {
+		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke;
+		application->Create(options);
+		if(initialPath) application->OpenFile(Wide(initialPath).c_str(),true);
+		if(smoke) {
+			smokeStart=std::chrono::steady_clock::now(); smokePhase=0;
+			smokeTimer=[[NSTimer scheduledTimerWithTimeInterval:0.02 target:self selector:@selector(checkSmoke:) userInfo:nil repeats:YES] retain];
+		}
+	} catch(const MyError& error) {
+		if(smoke) { std::fprintf(stderr,"APP SMOKE FAILED: %s\n",error.c_str()); gExitCode=1; [self performSelector:@selector(finishSmoke) withObject:nil afterDelay:0]; }
+		else { ShowError(error); [NSApp terminate:nil]; }
+	}
+}
+-(void)applicationWillTerminate:(NSNotification *)notification { [smokeTimer invalidate]; application->Destroy(); }
+-(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
+-(BOOL)application:(NSApplication *)sender openFile:(NSString *)filename {
+	if(!application || !application->GetWindow().IsValid()) { [initialPath release]; initialPath=[filename copy]; return YES; }
+	try { application->OpenFile(Wide(filename).c_str(),true); return YES; } catch(const MyError& error) { ShowError(error); return NO; }
+}
+-(void)quitAfterClose { [NSApp terminate:nil]; }
+-(void)openFile:(id)sender {
+	NSOpenPanel *panel=NSOpenPanel.openPanel; panel.canChooseFiles=YES; panel.canChooseDirectories=NO; panel.allowsMultipleSelection=NO;
+	if([panel runModal]!=NSModalResponseOK) return;
+	try {
+		const auto path=Wide(panel.URL.path); const auto result=application->OpenFile(path.c_str());
+		if(result!=ATMacMediaResult::Loaded) {
+			NSAlert *question=[[[NSAlert alloc] init] autorelease]; question.messageText=@"Change machine configuration?";
+			question.informativeText=result==ATMacMediaResult::NeedsBasicDisabled ? @"This program overlaps BASIC memory. Disable BASIC and restart to load it?" : result==ATMacMediaResult::Needs5200 ? @"Switch to an Atari 5200 and restart to load this cartridge?" : @"Switch to an Atari 800XL and restart to load this image?";
+			[question addButtonWithTitle:@"Load and restart"]; [question addButtonWithTitle:@"Cancel"];
+			if([question runModal]==NSAlertFirstButtonReturn) application->OpenFile(path.c_str(),true);
+		}
+	} catch(const MyError& error) { ShowError(error); }
+}
+-(void)saveState:(id)sender {
+	NSSavePanel *panel=NSSavePanel.savePanel; panel.nameFieldStringValue=@"Altirra.atstate";
+	if([panel runModal]==NSModalResponseOK) try { application->SaveSnapshot(Wide(panel.URL.path).c_str()); } catch(const MyError& error) { ShowError(error); }
+}
+-(void)pause:(id)sender { application->Pause(!application->GetSimulator().IsPaused()); }
+-(void)warmReset:(id)sender { application->Reset(false); }
+-(void)coldReset:(id)sender { application->Reset(true); }
+-(void)toggleBasic:(id)sender { application->SetBASIC(!application->GetSimulator().IsBASICEnabled()); }
+-(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
+-(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
+-(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
+-(void)customize:(id)sender { application->GetRenderer().BeginCustomization(); }
+-(void)diagnostics:(id)sender { ATOpenConsole(); }
+-(void)help:(id)sender { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:String(ATGetHelpPath().c_str())]]; }
+-(void)paste:(id)sender {
+	NSString *text=[NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString]; if(!text) return;
+	const VDStringW wide=Wide(text); std::u32string scalars; for(wchar_t c:wide) scalars.push_back(char32_t(c));
+	application->TypeText(scalars); application->GetWindow().Focus();
+}
+-(BOOL)validateMenuItem:(NSMenuItem *)item {
+	if(!application || !application->GetWindow().IsValid()) return NO;
+	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(setPAL:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOff : NSControlStateValueOn;
+	if(item.action==@selector(audio:)) item.state=application->GetRenderer().GetAudioWindow().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
+	return YES;
+}
+-(void)checkSmoke:(NSTimer *)timer {
+	if(!application || !application->GetWindow().IsValid()) return;
+	const auto text=Screen(application->GetSimulator());
+	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
+		NSWindow *window=reinterpret_cast<NSWindow *>(application->GetWindow().GetWindowHandle());
+		[window makeFirstResponder:reinterpret_cast<NSView *>(application->GetWindow().GetClientViewHandle())];
+		id responder=window.firstResponder;
+		if(![responder respondsToSelector:@selector(insertText:replacementRange:)]) { std::fprintf(stderr,"APP SMOKE FAILED: native text input unavailable\n"); gExitCode=1; [self finishSmoke]; return; }
+		[(id<NSTextInputClient>)responder insertText:@"PRINT 2+2\r" replacementRange:NSMakeRange(NSNotFound,0)]; smokePhase=1;
+	}
+	const auto command=text.find("PRINT 2+2");
+	const auto value=command==std::string::npos ? std::string::npos : text.find('4',command+9);
+	if(smokePhase==1 && value!=std::string::npos && text.find("Ready",value)!=std::string::npos) {
+		smokePhase=2; smokeReady=std::chrono::steady_clock::now();
+	}
+	if(smokePhase==2 && std::chrono::steady_clock::now()-smokeReady>=std::chrono::milliseconds(100)) {
+		if(const char *path=std::getenv("ALTIRRA_APPLICATION_SNAPSHOT")) {
+			NSView *view=reinterpret_cast<NSView *>(application->GetWindow().GetClientViewHandle());
+			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
+			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save native view capture\n"); gExitCode=1; [self finishSmoke]; return; }
+		}
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, BASIC PRINT 2+2 = 4\n"); std::fflush(stdout);
+		[self finishSmoke];
+	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
+		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
+	}
+}
+-(void)finishSmoke {
+	[smokeTimer invalidate]; if(application) application->Destroy(); [NSApp stop:nil];
+	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
+-(void)dealloc { [smokeTimer invalidate]; [smokeTimer release]; [initialPath release]; application=nullptr; [super dealloc]; }
+@end
+
+namespace {
+NSMenu *Menu(NSMenu *bar,NSString *title) {
+	NSMenuItem *heading=[[[NSMenuItem alloc] initWithTitle:title action:nil keyEquivalent:@""] autorelease]; NSMenu *menu=[[[NSMenu alloc] initWithTitle:title] autorelease]; heading.submenu=menu; [bar addItem:heading]; return menu;
+}
+void Item(NSMenu *menu,NSString *title,SEL action,NSString *key,id target) { NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key] autorelease]; item.target=target; [menu addItem:item]; }
+void CreateMenu(ATApplicationDelegate *delegate) {
+	NSMenu *bar=[[[NSMenu alloc] initWithTitle:@""] autorelease];
+	NSMenu *app=Menu(bar,@"Altirra"); Item(app,@"About Altirra",@selector(orderFrontStandardAboutPanel:),@"",NSApp); [app addItem:NSMenuItem.separatorItem]; Item(app,@"Hide Altirra",@selector(hide:),@"h",NSApp); [app addItem:NSMenuItem.separatorItem]; Item(app,@"Quit Altirra",@selector(terminate:),@"q",NSApp);
+	NSMenu *file=Menu(bar,@"File"); Item(file,@"Open…",@selector(openFile:),@"o",delegate); Item(file,@"Save State…",@selector(saveState:),@"s",delegate);
+	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
+	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
+	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *help=Menu(bar,@"Help"); Item(help,@"Altirra Help",@selector(help:),@"",delegate); NSApp.helpMenu=help;
+	NSApp.mainMenu=bar;
+}
+}
+int main(int argc,char **argv) {
+	@autoreleasepool {
+		CPUEnableExtensions(CPUCheckForExtensions()); [NSApplication sharedApplication];
+		ATApplicationDelegate *delegate=[[ATApplicationDelegate alloc] init];
+		for(int i=1;i<argc;++i) { if(!std::strcmp(argv[i],"--smoke-test")) delegate->smoke=YES; else if(argv[i][0]!='-') { [delegate->initialPath release]; delegate->initialPath=[[NSString alloc] initWithUTF8String:argv[i]]; } }
+		IVDRegistryProvider *previousRegistry=VDGetRegistryProvider(); std::unique_ptr<VDRegistryProviderMemory> smokeRegistry;
+		if(delegate->smoke) { smokeRegistry=std::make_unique<VDRegistryProviderMemory>(); VDSetRegistryProvider(smokeRegistry.get()); }
+		[NSApp setActivationPolicy:delegate->smoke ? NSApplicationActivationPolicyProhibited : NSApplicationActivationPolicyRegular];
+		NSApp.delegate=delegate; CreateMenu(delegate); [NSApp run];
+		if(delegate->application) delegate->application->Destroy(); NSApp.delegate=nil; [delegate release]; VDSetRegistryProvider(previousRegistry); VDCPUCleanupExtensions();
+	}
+	return gExitCode;
+}

@@ -533,6 +533,10 @@
     <ClCompile Include="source\palettegenerator.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\paletteconfig.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="h\paletteconfig.h" />
     <ClCompile Include="source\palettesolver.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -633,6 +637,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\uiaudio.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\keyboardmap.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\uipresentation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\settingsnvram.cpp">
@@ -1040,6 +1050,8 @@
     <ClInclude Include="h\uirender.h" />
     <ClInclude Include="h\uistatus.h" />
     <ClInclude Include="h\uiaudio.h" />
+    <ClInclude Include="h\keyboardmap.h" />
+    <ClInclude Include="h\uipresentation.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h" />
     <ClInclude Include="h\ultimate1mb.h" />

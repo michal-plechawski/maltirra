@@ -27,7 +27,8 @@ basic = root / "src/ATBasic"
 names = ["kernel.rom", "kernelxl.rom", "kernel816.rom", "nokernel.rom", "atbasic.bin",
          "superkernel.rom", "nocartridge.rom", "nohdbios.rom", "nogame.rom",
          "ultimate.lzrom", "nomio.lzrom", "noblackbox.lzrom", "850relocator.bin",
-         "850handler.bin", "1030firmware.bin", "rapidflash.lzrom", "rapidpbi16.bin"]
+         "850handler.bin", "1030firmware.bin", "rapidflash.lzrom", "rapidpbi16.bin",
+         "atdiskloader128.bin"]
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -66,6 +67,7 @@ if not hit:
     assemble("source/atbasic.s", "atbasic.bin", "-c", "-d:CART=1", "-b:$a000", directory=basic)
     assemble("source/superkernel/main.xasm", "superkernel.rom", "-b:$f800")
     assemble("source/nocartridge/main.s", "nocartridge.rom", "-b:$b000")
+    assemble("source/ATDiskLoader/main.s", "atdiskloader128.bin", "-d:MEMORY=128", "-b:$0700")
     assemble("source/NoHDBIOS/main.s", "nohdbios.rom", "-b:$d800")
     assemble("source/NoGame/main.s", "nogame.rom", "-b:$a000")
     assemble("source/Ultimate/main.s", "ultimate.rom")

@@ -11,6 +11,7 @@ output_root=${OUTPUT_ROOT:-$repository_root/out/macOS_arm64}
 common_flags=(
 	-std=c++23
 	-arch arm64
+	-mmacosx-version-min=15.0
 	-O2
 	-DNDEBUG
 	-Isrc/platform/macOS_arm64/ATNetworkSockets/h
@@ -176,6 +177,9 @@ bash src/platform/macOS_arm64/build-help.sh "$help_output"
 portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/main.cpp
 	src/ATTest/source/portabletests.cpp
+	src/ATTest/source/TestAltirra_UIPresentationPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/ATTest/source/TestAltirra_ArtifactingFiltersPortable.cpp
 	src/ATTest/source/TestAltirra_ArtifactingParamsPortable.cpp
 	src/ATTest/source/TestAltirra_ArtifactingEnginePortable.cpp
@@ -647,6 +651,10 @@ portable_test_sources=(
 	src/Altirra/source/settingsprofiles.cpp
 	src/Altirra/source/uistatus.cpp
 	src/Altirra/source/uiaudio.cpp
+	src/Altirra/source/keyboardmap.cpp
+	src/Altirra/source/uipresentation.cpp
+	src/platform/macOS_arm64/Altirra/source/uirender_macos.mm
+	src/platform/macOS_arm64/Altirra/source/application_macos.mm
 	src/Altirra/source/simulator.cpp
 	src/Altirra/source/diskinterfaceadapter.cpp
 	src/ATIO/source/programimage.cpp
@@ -799,6 +807,7 @@ portable_test_sources=(
 	src/Altirra/source/memorymanager.cpp
 	src/Altirra/source/oshelpercommon.cpp
 	src/Altirra/source/palettegenerator.cpp
+	src/Altirra/source/paletteconfig.cpp
 	src/Altirra/source/palettesolver.cpp
 	src/Altirra/source/rtime8.cpp
 	src/Altirra/source/rverter.cpp
@@ -956,25 +965,33 @@ for test_source in "${portable_test_sources[@]}"; do
 	portable_test_objects+=("$build_root/$test_source.o")
 done
 
-"$compiler" -arch arm64 "${portable_test_objects[@]}" \
-	-framework AppKit \
-	-framework AudioToolbox \
-	-framework AudioUnit \
-	-framework CoreFoundation \
-	-framework CoreAudio \
-	-framework CoreGraphics \
-	-framework CoreServices \
-	-framework CoreText \
-	-framework ImageIO \
-	-framework Security \
-	-o "$portable_test_executable"
+native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
+	-framework AppKit -framework AudioToolbox -framework AudioUnit
+	-framework CoreFoundation -framework CoreAudio -framework CoreGraphics
+	-framework CoreServices -framework CoreText -framework ImageIO -framework Security)
+"$compiler" "${portable_test_objects[@]}" "${native_link_flags[@]}" -o "$portable_test_executable"
+
+# The application links production objects only. In particular, its renderer,
+# firmware loading and keyboard input never depend on test fixtures.
+application_bundle="$output_root/Altirra.app"
+mkdir -p "$application_bundle/Contents/MacOS"
+application_objects=("$build_root/src/platform/macOS_arm64/Altirra/source/main_macos.mm.o")
+for source_file in "${portable_test_sources[@]}"; do
+	case "$source_file" in src/ATTest/*|src/platform/macOS_arm64/ATTest/*) continue ;; esac
+	application_objects+=("$build_root/$source_file.o")
+done
+"$compiler" "${application_objects[@]}" "${native_link_flags[@]}" -o "$application_bundle/Contents/MacOS/Altirra"
 
 manifest="$build_root/build-manifest.txt"
 compiler_objects=("$build_root"/src/ATCompiler/source/*.cpp.o)
-"$compiler" -arch arm64 "${compiler_objects[@]}" -o "$output_root/ATCompiler"
+"$compiler" -arch arm64 -mmacosx-version-min=15.0 "${compiler_objects[@]}" -o "$output_root/ATCompiler"
 python3 src/platform/macOS_arm64/build-firmware.py \
 	--mads "${MADS:-mads}" --compiler "$output_root/ATCompiler" \
 	--cache-root "$build_root/firmware" --output-root "$output_root/firmware"
+python3 src/platform/macOS_arm64/package-app.py --bundle "$application_bundle" \
+	--firmware "$output_root/firmware" --help-directory "$help_output"
+codesign --force --sign - "$application_bundle"
+ditto -c -k --sequesterRsrc --keepParent "$application_bundle" "$output_root/Altirra-macOS-arm64.zip"
 
 {
 	printf 'platform=macOS_arm64\n'
@@ -984,6 +1001,7 @@ python3 src/platform/macOS_arm64/build-firmware.py \
 	printf 'compiled_objects=%s\n' "$compiled_count"
 	printf 'build_signature=%s\n' "$MACOS_ARM64_BUILD_SIGNATURE"
 	printf 'portable_test_executable=%s\n' "${portable_test_executable#$repository_root/}"
+	printf 'application_bundle=%s\n' "${application_bundle#$repository_root/}"
 	printf 'help_index=%s\n' "${help_output#$repository_root/}/contents.html"
 	printf '\nobjects:\n'
 	while IFS= read -r source_file; do

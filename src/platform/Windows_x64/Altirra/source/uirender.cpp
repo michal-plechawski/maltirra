@@ -34,6 +34,7 @@
 #include "uirender.h"
 #include "uistatus.h"
 #include "uiaudio.h"
+#include "uipresentation.h"
 #include "audiomonitor.h"
 #include "slightsid.h"
 #include <at/atui/uianchor.h>
@@ -1757,7 +1758,7 @@ void ATUIRenderer::SetTracingSize(sint64 size) {
 
 		if (size >= 0) {
 			if ((mTracingSize ^ size) >> 18) {
-				mpTracingLabel->SetTextF(L"Tracing %.1fM", (double)size / 1048576.0);
+				mpTracingLabel->SetText(ATUIFormatTraceSize(size).c_str());
 			}
 		}
 
@@ -1819,44 +1820,12 @@ void ATUIRenderer::ClearWatchedValue(int index) {
 }
 
 void ATUIRenderer::SetWatchedValue(int index, uint32 value, WatchFormat format) {
-	if ((unsigned)index >= 8)
-		return;
-
-	bool changed = false;
-
-	if (mWatchedValueFormats[index] != format) {
-		mWatchedValueFormats[index] = format;
-		mpWatchLabels[index]->SetVisible(true);
-		changed = true;
-	}
-
-	if (mWatchedValues[index] != value) {
-		mWatchedValues[index] = value;
-		changed = true;
-	}
-
-	if (changed) {
-		// draw watched values
-		ATUILabel& label = *mpWatchLabels[index];
-
-		switch(format) {
-			case WatchFormat::Dec:
-				label.SetTextF(L"%d", (int)value);
-				break;
-
-			case WatchFormat::Hex8:
-				label.SetTextF(L"%02X", value);
-				break;
-
-			case WatchFormat::Hex16:
-				label.SetTextF(L"%04X", value);
-				break;
-
-			case WatchFormat::Hex32:
-				label.SetTextF(L"%08X", value);
-				break;
-		}
-	}
+	if ((unsigned)index >= 8) return;
+	if (mWatchedValueFormats[index] == format && mWatchedValues[index] == value) return;
+	mWatchedValueFormats[index] = format;
+	mWatchedValues[index] = value;
+	mpWatchLabels[index]->SetVisible(format != WatchFormat::None);
+	mpWatchLabels[index]->SetText(ATUIFormatWatchValue(value,format).c_str());
 }
 
 void ATUIRenderer::SetAudioStatus(const ATUIAudioStatus *status) {
@@ -1973,16 +1942,11 @@ void ATUIRenderer::SetPadInputEnabled(bool enable) {
 }
 
 void ATUIRenderer::SetFpsIndicator(float fps) {
-	if (mFps != fps) {
-		mFps = fps;
-
-		if (fps < 0) {
-			mpFpsLabel->SetVisible(false);
-		} else {
-			mpFpsLabel->SetVisible(true);
-			mpFpsLabel->SetTextF(L"%.3f fps", fps);
-		}
-	}
+	if (mFps == fps) return;
+	mFps = fps;
+	const auto text = ATUIFormatFPS(fps);
+	mpFpsLabel->SetVisible(!text.empty());
+	mpFpsLabel->SetText(text.c_str());
 }
 
 void ATUIRenderer::SetMessage(StatusPriority priority, const wchar_t *msg) {
@@ -2265,38 +2229,9 @@ void ATUIRenderer::Relayout(int w, int h) {
 }
 
 void ATUIRenderer::UpdatePendingHoldLabel() {
-	if (mbPendingHoldMode || mPendingHeldButtons || mPendingHeldKey >= 0) {
-		VDStringW s;
-
-		if (mbPendingHoldMode)
-			s = L"Press keys to hold on next reset: ";
-
-		if (mPendingHeldButtons & 1)
-			s += L"Start+";
-
-		if (mPendingHeldButtons & 2)
-			s += L"Select+";
-
-		if (mPendingHeldButtons & 4)
-			s += L"Option+";
-
-		if (mPendingHeldKey >= 0) {
-			const wchar_t *label = ATUIGetNameForKeyCode((uint8)mPendingHeldKey);
-			
-			if (label)
-				s += label;
-			else
-				s.append_sprintf(L"[$%02X]", mPendingHeldKey);
-		}
-
-		if (!s.empty() && s.back() == L'+')
-			s.pop_back();
-
-		mpPendingHeldKeyLabel->SetText(s.c_str());
-		mpPendingHeldKeyLabel->SetVisible(true);
-	} else {
-		mpPendingHeldKeyLabel->SetVisible(false);
-	}
+	const auto text = ATUIFormatPendingHeldInput(mbPendingHoldMode,mPendingHeldKey,mPendingHeldButtons);
+	mpPendingHeldKeyLabel->SetText(text.c_str());
+	mpPendingHeldKeyLabel->SetVisible(!text.empty());
 }
 
 void ATUIRenderer::RelayoutErrors() {

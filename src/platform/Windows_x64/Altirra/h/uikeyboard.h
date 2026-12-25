@@ -17,6 +17,7 @@
 
 #ifndef f_AT_UIKEYBOARD_H
 #define f_AT_UIKEYBOARD_H
+#include <keyboardmap.h>
 
 struct VDAccelTableEntry;
 class VDAccelTableDefinition;
@@ -74,14 +75,6 @@ enum ATUIKeyboardMappingModifier : uint32 {
 	kATUIKeyboardMappingModifier_Cooked = 0x20000000
 };
 
-enum ATUIKeyScanCode : uint32 {
-	kATUIKeyScanCodeFirst = 0x100,
-	kATUIKeyScanCode_Start = 0x100,
-	kATUIKeyScanCode_Select = 0x101,
-	kATUIKeyScanCode_Option = 0x102,
-	kATUIKeyScanCode_Break = 0x103,
-	kATUIKeyScanCodeLast = 0x103
-};
 
 inline uint32 ATUIPackKeyboardMapping(uint32 scancode, uint32 vk, uint32 modifiers) {
 	return scancode + (vk << 9) + modifiers;

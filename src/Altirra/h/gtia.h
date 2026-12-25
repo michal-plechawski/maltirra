@@ -626,6 +626,7 @@ protected:
 	ATVBXEEmulator *mpVBXE;
 
 	vdfunction<void()> mpOnRetryFrame;
+	vdfunction<void()> mPaletteConfigChanged;
 	bool mbWaitingForFrame = false;
 
 	ATGTIAColorTrace mColorTrace {};

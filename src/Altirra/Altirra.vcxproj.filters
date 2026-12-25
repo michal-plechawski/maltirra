@@ -649,6 +649,12 @@
     <ClCompile Include="source\uiaudio.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\keyboardmap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\uipresentation.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingsnvram.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -874,6 +880,12 @@
     <ClCompile Include="source\palettegenerator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\paletteconfig.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="h\paletteconfig.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClCompile Include="source\palettesolver.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1507,6 +1519,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\uiaudio.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardmap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uipresentation.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h">

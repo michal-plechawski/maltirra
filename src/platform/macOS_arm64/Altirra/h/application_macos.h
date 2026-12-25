@@ -1,0 +1,36 @@
+#ifndef f_AT_APPLICATION_MACOS_H
+#define f_AT_APPLICATION_MACOS_H
+#include <simulator.h>
+#include <uirender_macos.h>
+#include <at/atnativeui/nativeinput.h>
+#include <at/atnativeui/uinativewindow.h>
+#include <string>
+
+enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
+struct ATMacApplicationOptions {
+	bool visible=true,runTimer=true,persistPreferences=true,muted=false;
+};
+// Real native application controller. The NSTimer and deterministic Advance
+// entry share the same production scheduler path. Destruction requested by UI
+// notifications is deferred until the current machine operation completes.
+class ATMacApplication : public IVDRefCount {
+public:
+	virtual void Create(const ATMacApplicationOptions& options={})=0;
+	virtual void Destroy()=0;
+	virtual ATUINativeWindow& GetWindow()=0;
+	virtual ATSimulator& GetSimulator()=0;
+	virtual ATUIRendererMac& GetRenderer()=0;
+	virtual void Advance(double seconds)=0;
+	virtual bool HandleInput(const ATNativeInputEvent& event)=0;
+	virtual void TypeText(const std::u32string& text)=0;
+	virtual void Pause(bool pause)=0;
+	virtual void Reset(bool cold)=0;
+	virtual void SetVideoStandard(ATVideoStandard standard)=0;
+	virtual void SetBASIC(bool enabled)=0;
+	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false)=0;
+	virtual void SaveSnapshot(const wchar_t *path)=0;
+	virtual void ShowAudio(bool visible)=0;
+	virtual void SetOnClosed(vdfunction<void()> callback)=0;
+};
+vdrefptr<ATMacApplication> ATCreateMacApplication();
+#endif

@@ -56,5 +56,7 @@ public:
 
 IATSaveStateSerializer *ATCreateSaveStateSerializer(const wchar_t *rootFileName = L"");
 IATSaveStateDeserializer *ATCreateSaveStateDeserializer(const wchar_t *rootFileName = L"");
+// Installs the shared archive reader used by automatic media loading.
+void ATInitSaveStateDeserializer();
 
 #endif

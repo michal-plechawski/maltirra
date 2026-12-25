@@ -587,6 +587,14 @@ bool ATTestAltirraSX212NetworkModeSwitch(ATPortableTestContext& context);
 bool ATTestAltirraSX212NetworkOutgoing(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusDefaults(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioStatusLines(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAlphabet(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardText(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardNames(ATPortableTestContext& context);
+bool ATTestAltirraUIWatchFormatting(ATPortableTestContext& context);
+bool ATTestAltirraUIHeldInputFormatting(ATPortableTestContext& context);
+bool ATTestAltirraUICounterFormatting(ATPortableTestContext& context);
+bool ATTestAltirraPaletteConfigHandlers(ATPortableTestContext& context);
+bool ATTestAltirraPaletteConfigLive(ATPortableTestContext& context);
 bool ATTestAltirraSimulatorConstruction(ATPortableTestContext& context);
 bool ATTestAltirraSimulatorBootPAL(ATPortableTestContext& context);
 bool ATTestAltirraSimulatorKeyboardBASIC(ATPortableTestContext& context);
@@ -2284,6 +2292,14 @@ bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
+bool ATTestAltirraUIRenderMacControls(ATPortableTestContext& context);
+bool ATTestAltirraUIRenderMacLayout(ATPortableTestContext& context);
+bool ATTestAltirraUIRenderMacCloseDuringUpdate(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacCloseDuringAdvance(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacTimer(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacControls(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacControls(ATPortableTestContext& context);
 bool ATTestAltirraSimulatorMacBootFrame(ATPortableTestContext& context);
@@ -2932,6 +2948,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SX212NetworkOutgoing", ATTestAltirraSX212NetworkOutgoing },
 		{ "Altirra_UIStatusDefaults", ATTestAltirraUIStatusDefaults },
 		{ "Altirra_UIAudioStatusLines", ATTestAltirraUIAudioStatusLines },
+		{ "Altirra_KeyboardAlphabet", ATTestAltirraKeyboardAlphabet },
+		{ "Altirra_KeyboardText", ATTestAltirraKeyboardText },
+		{ "Altirra_KeyboardNames", ATTestAltirraKeyboardNames },
+		{ "Altirra_UIWatchFormatting", ATTestAltirraUIWatchFormatting },
+		{ "Altirra_UIHeldInputFormatting", ATTestAltirraUIHeldInputFormatting },
+		{ "Altirra_UICounterFormatting", ATTestAltirraUICounterFormatting },
+		{ "Altirra_PaletteConfigHandlers", ATTestAltirraPaletteConfigHandlers },
+		{ "Altirra_PaletteConfigLive", ATTestAltirraPaletteConfigLive },
 		{ "Altirra_SimulatorConstruction", ATTestAltirraSimulatorConstruction },
 		{ "Altirra_SimulatorBootPAL", ATTestAltirraSimulatorBootPAL },
 		{ "Altirra_SimulatorKeyboardBASIC", ATTestAltirraSimulatorKeyboardBASIC },
@@ -4629,6 +4653,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },
 		{ "Altirra_ConsoleMac", ATTestAltirraConsoleMac },
+		{ "Altirra_UIRenderMacControls", ATTestAltirraUIRenderMacControls },
+		{ "Altirra_UIRenderMacLayout", ATTestAltirraUIRenderMacLayout },
+		{ "Altirra_UIRenderMacCloseDuringUpdate", ATTestAltirraUIRenderMacCloseDuringUpdate },
+		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
+		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
+		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },
+		{ "Altirra_ApplicationMacCloseDuringAdvance", ATTestAltirraApplicationMacCloseDuringAdvance },
+		{ "Altirra_ApplicationMacTimer", ATTestAltirraApplicationMacTimer },
 		{ "Altirra_UIStatusMacControls", ATTestAltirraUIStatusMacControls },
 		{ "Altirra_UIAudioMacControls", ATTestAltirraUIAudioMacControls },
 		{ "Altirra_SimulatorMacBootFrame", ATTestAltirraSimulatorMacBootFrame },

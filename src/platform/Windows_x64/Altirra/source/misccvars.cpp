@@ -17,17 +17,6 @@
 #include "stdafx.h"
 #include <vd2/VDDisplay/display.h>
 #include <at/atcore/configvar.h>
-#include "simulator.h"
-#include "gtia.h"
-
-extern ATSimulator g_sim;
-
-ATConfigVarRGBColor g_ATCVDisplayMonoColorWhite("display.mono_color_white", 0xFFFFFF,
-	[] {
-		g_sim.GetGTIA().RecomputePalette();
-	}
-);
-
 void ATDispUpdateBloomCoeffs();
 
 ATConfigVarFloat g_VDCVDisplayBloomCoeffWidthBase	("display.bloom.coeff_width_base",	VDDBloomV2Settings().mCoeffWidthBase, ATDispUpdateBloomCoeffs);

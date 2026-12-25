@@ -155,6 +155,10 @@ namespace {
 		e.mNativeKeyCode = [event keyCode];
 		e.mModifiers = Modifiers(event);
 		e.mbRepeat = [event type] == NSEventTypeKeyDown && [event isARepeat];
+		if ([event type] == NSEventTypeKeyDown || [event type] == NSEventTypeKeyUp) {
+			const auto text = DecodeText([event charactersIgnoringModifiers]);
+			if (text.size() == 1) e.mCodePoint = text.front();
+		}
 		return e;
 	}
 	ATNativeInputEvent PointerEvent(NSView *view, NSEvent *event, ATNativeInputType type) {

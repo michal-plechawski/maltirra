@@ -20,8 +20,23 @@ The full shared `ATSimulator` now boots the bundled Altirra OS and ATBasic on
 macOS through the real CPU, memory bus and peripheral services. Integration
 tests type a BASIC calculation through POKEY, execute XEX code, restore complete
 snapshots and rewind, and display CPU-driven firmware frames in an AppKit view.
-The complete native application entry point, presentation factory, physical
-input/configuration UI and remaining platform features are still in development.
+The build also creates the standalone `out/macOS_arm64/Altirra.app` and
+`Altirra-macOS-arm64.zip` for Apple Silicon macOS 15 or later. Open the app in
+Finder, or run its `Contents/MacOS/Altirra` executable. It uses its own AppKit
+renderer, native menus and keyboard/text input, with real media loading,
+snapshot save/restore, pause/reset, BASIC and PAL/NTSC controls, device status,
+watches, indicator layout and the audio monitor/oscilloscope. F2/F3/F4 are
+Start/Select/Option; F5 resets (Shift-F5 cold resets), and F7 is Break.
+
+Firmware, mechanical audio samples, images, HTML help and licenses are packaged
+inside the app. `python3 src/platform/macOS_arm64/smoke-app.py
+out/macOS_arm64/Altirra.app` validates the resources, copies the app outside the
+repository, then boots BASIC and enters `PRINT 2+2` through its actual
+`NSTextInputClient`, requiring the answer `4` and another `Ready` prompt. CI
+runs the same check and uploads the app ZIP, preserving executable permissions.
+
+The rest of the native configuration/frontend, debugger, native host tracing
+and remaining platform features are still in development.
 The component notes below record successive porting checkpoints; the final
 section describes the latest integration and validation.
 
@@ -2526,3 +2541,26 @@ complete native application and the rest of its UI/features remains unfinished.
 All 2340 native groups pass. All 58 selected full-machine, native boot-frame and
 rewind lifecycle groups pass ASan/UBSan and a separate ThreadSanitizer build,
 with all 848 translation units instrumented in each build.
+
+The standalone AppKit application now uses a production presentation factory and
+controller, without linking any test objects. Native menus operate the real
+machine, media loader and snapshot service; native text input feeds POKEY.
+Closing during a frame defers machine shutdown until the operation completes.
+Reopening creates a fresh machine, respecting the original core's initialization
+lifecycle. Snapshot loading installs the real shared deserializer and preserves
+the restored state instead of performing another cold reset.
+
+The keyboard character/scancode table and key names are shared with Windows,
+as are watch, held-input, FPS and trace-size formatting. Native watch labels,
+held console keys, pause/trace/FPS displays, device status, audio monitor and
+layout controls implement the real presentation interface. The monochrome
+palette setting is production code on both platforms, with immediate updates
+to every live GTIA instance; the former test-only definition has been removed.
+
+All 2356 native groups pass, including eight new shared keyboard/presentation/
+palette checks and eight native renderer/application checks. The build compiles
+857 translation units. The relocated packaged app independently passes a real
+BASIC calculation through AppKit input and verifies all 129 packaged resources;
+its captured native frame shows the command, answer and following prompt.
+This establishes a usable native application foundation. The broader frontend,
+debugger, input/configuration UI and other platform features remain in progress.

@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile portable sources
+    name: Build native app and portable tests
     runs-on: macos-15
     timeout-minutes: 45
 
@@ -100,6 +100,11 @@ jobs:
             exit "$test_exit"
           fi
 
+      - name: Boot the standalone native application
+        timeout-minutes: 2
+        run: |
+          python3 src/platform/macOS_arm64/smoke-app.py out/macOS_arm64/Altirra.app
+
       - name: Upload macOS ARM64 build artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -110,5 +115,6 @@ jobs:
             out/macOS_arm64/ATCompiler
             out/macOS_arm64/firmware/
             out/macOS_arm64/Help/
+            out/macOS_arm64/Altirra-macOS-arm64.zip
           if-no-files-found: error
           retention-days: 14

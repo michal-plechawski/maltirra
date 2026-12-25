@@ -93,6 +93,7 @@ bool ATTestNativeUIWindowEventsMac(ATPortableTestContext& context) {
 		AT_PORTABLE_TEST_ASSERT(context, childCounts.mFocus > 0);
 		[view keyDown:Key(NSEventTypeKeyDown, 0, NSEventModifierFlagShift | NSEventModifierFlagOption)];
 		AT_PORTABLE_TEST_ASSERT(context, childCounts.mEvents.back().mType == ATNativeInputType::KeyDown);
+		AT_PORTABLE_TEST_ASSERT(context, childCounts.mEvents.back().mCodePoint == 'a');
 		AT_PORTABLE_TEST_ASSERT(context, childCounts.mEvents.back().mModifiers == (kATNativeInputShift | kATNativeInputAlt));
 		[view keyUp:Key(NSEventTypeKeyUp)];
 		AT_PORTABLE_TEST_ASSERT(context, childCounts.mEvents.back().mType == ATNativeInputType::KeyUp);
