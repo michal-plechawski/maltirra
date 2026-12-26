@@ -914,6 +914,9 @@
     <ClCompile Include="source\TestDevices_SIOHelpersPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestDevices_CorvusPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="source\sioguestportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

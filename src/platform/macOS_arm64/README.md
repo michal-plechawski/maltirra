@@ -2865,3 +2865,19 @@ the byte values actually emitted, and asynchronous raw completion re-enters
 the SIO queue so the interface accepts the next command. All 2613 native
 groups pass; all nine diagnostic-SIO groups pass ASan/UBSan and ThreadSanitizer
 with all 886 units instrumented.
+
+The original Corvus disk interface is now linked with its public header in the
+shared include tree. Eight portable groups use actual raw disk images, the
+device manager, child bus and PIA to cover geometry/status, 128/256/512-byte
+sector reads/writes and aliases, adjacent-sector preservation, capacity bounds,
+read-only failures, missing media, command timeouts, firmware preparation and
+read/write/verify, reset, and live port selection. A booted-machine 6502 program
+transfers all 129 parameter bytes through the real PORTA clock/nibble protocol.
+
+Read activity now reports the physical sector actually accessed. Initial and
+rebound PIA output samples use the selected port's normalized bit positions,
+preventing a false clock edge when the alternative port starts with clock low.
+Ambiguous-command logging compares the previous output sample. All 2621 native
+groups pass; all eight Corvus groups pass ASan/UBSan and ThreadSanitizer with all
+887 units instrumented. Windows CI for the preceding SIO checkpoint passed;
+its macOS job never acquired a hosted runner and reported capacity constraints.

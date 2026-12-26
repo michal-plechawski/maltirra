@@ -811,6 +811,14 @@ bool ATTestAltirraTestSIOHighSpeedRejectsAndStops(ATPortableTestContext& context
 bool ATTestAltirraTestSIOHighSpeedAbortStopsRawTransfer(ATPortableTestContext& context);
 bool ATTestAltirraTestSIOHighSpeedLongGet(ATPortableTestContext& context);
 bool ATTestAltirraTestSIOPollFullMachineHandler(ATPortableTestContext& context);
+bool ATTestAltirraCorvusParametersAndReset(ATPortableTestContext& context);
+bool ATTestAltirraCorvusReadWriteSectorAndBounds(ATPortableTestContext& context);
+bool ATTestAltirraCorvusReadOnlyFailureAndPrepFirmware(ATPortableTestContext& context);
+bool ATTestAltirraCorvusActualPIAAndBus(ATPortableTestContext& context);
+bool ATTestAltirraCorvusNoMediaAndCommandTimeout(ATPortableTestContext& context);
+bool ATTestAltirraCorvusPrepFirmwareWriteAndVerify(ATPortableTestContext& context);
+bool ATTestAltirraCorvusAltPortInitialClock(ATPortableTestContext& context);
+bool ATTestAltirraCorvusFullMachinePIA(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3429,6 +3437,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_TestSIOHighSpeedAbortStopsRawTransfer", ATTestAltirraTestSIOHighSpeedAbortStopsRawTransfer },
 		{ "Altirra_TestSIOHighSpeedLongGet", ATTestAltirraTestSIOHighSpeedLongGet },
 		{ "Altirra_TestSIOPollFullMachineHandler", ATTestAltirraTestSIOPollFullMachineHandler },
+		{ "Altirra_CorvusParametersAndReset", ATTestAltirraCorvusParametersAndReset },
+		{ "Altirra_CorvusReadWriteSectorAndBounds", ATTestAltirraCorvusReadWriteSectorAndBounds },
+		{ "Altirra_CorvusReadOnlyFailureAndPrepFirmware", ATTestAltirraCorvusReadOnlyFailureAndPrepFirmware },
+		{ "Altirra_CorvusActualPIAAndBus", ATTestAltirraCorvusActualPIAAndBus },
+		{ "Altirra_CorvusNoMediaAndCommandTimeout", ATTestAltirraCorvusNoMediaAndCommandTimeout },
+		{ "Altirra_CorvusPrepFirmwareWriteAndVerify", ATTestAltirraCorvusPrepFirmwareWriteAndVerify },
+		{ "Altirra_CorvusAltPortInitialClock", ATTestAltirraCorvusAltPortInitialClock },
+		{ "Altirra_CorvusFullMachinePIA", ATTestAltirraCorvusFullMachinePIA },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

@@ -1089,6 +1089,9 @@
     <ClCompile Include="source\TestDevices_SIOHelpersPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestDevices_CorvusPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -95,7 +95,7 @@
     <ClInclude Include="h\exeloader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="h\at\atdevices\corvus.h">
+    <ClInclude Include="..\h\at\atdevices\corvus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\h\at\atdevices\dongle.h">

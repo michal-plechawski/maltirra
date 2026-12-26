@@ -25,6 +25,7 @@
 #include <at/atcore/deviceparentimpl.h>
 
 class ATPropertySet;
+class IATDevicePortManager;
 
 class ATCorvusEmulator {
 public:

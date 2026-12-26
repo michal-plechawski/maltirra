@@ -260,7 +260,7 @@ void ATCorvusEmulator::DoCommand() {
 					InitReply(sectorSize + 1, kReturnCode_Fault | kReturnCode_RecoverableError);
 				}
 		
-				mpIndMgr->SetIDEActivity(false, mUserAreaBlockStart + (lba >> sectorToBlockShift));
+				mpIndMgr->SetIDEActivity(false, lba);
 			}
 			break;
 
@@ -406,9 +406,6 @@ void ATDeviceCorvus::Init() {
 
 	ReinitPortOutput();
 
-	mLastPortState = mpPortManager->GetOutputState();
-
-
 	mDeviceParent.Init(IATBlockDevice::kTypeID, "harddisk", L"Hard disk bus", "hdbus", this);
 	mDeviceParent.SetOnAttach([this] { mCorvusEmu.SetAttachedDevice(mDeviceParent.GetChild<IATBlockDevice>()); });
 	mDeviceParent.SetOnDetach([this] { mCorvusEmu.SetAttachedDevice(nullptr); });
@@ -459,7 +456,7 @@ void ATDeviceCorvus::OnPortOutputChanged(uint32 outputState) {
 		// x011xxxx - read upper nibble
 		// x100xxxx - read interface status (bit 1 = /receive, bit 0 = /ready)
 
-		if ((outputState ^ mLastPortState) & 0x7000) {
+		if ((outputState ^ lastState) & 0x7000) {
 			g_ATLCCorvus("Ambiguous command received: $%02X -> $%02X\n", (lastState >> 8) & 0xFF, (outputState >> 8) & 0xFF);
 		}
 
@@ -508,6 +505,10 @@ void ATDeviceCorvus::OnPortOutputChanged(uint32 outputState) {
 void ATDeviceCorvus::ReinitPortOutput() {
 	if (mPortOutput >= 0)
 		mpPortManager->FreeOutput(mPortOutput);
+
+	// Edge detection uses the selected port normalized to PORTB's bit positions.
+	// Sample it on both initial attachment and a live port change.
+	mLastPortState = mpPortManager->GetOutputState() << mPortShift;
 
 	mPortOutput = mpPortManager->AllocOutput(
 		[](void *pThis, uint32 outputState) {
