@@ -142,6 +142,7 @@ void ATDeviceTestSIOPoll::GetDeviceInfo(ATDeviceInfo& info) {
 }
 
 void ATDeviceTestSIOPoll::Shutdown() {
+	mpSIOInterface = nullptr;
 	mpSIOMgr = nullptr;
 }
 

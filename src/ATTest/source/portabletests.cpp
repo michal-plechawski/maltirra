@@ -802,6 +802,15 @@ bool ATTestAltirraParFileWriterSerialAndErrorRecovery(ATPortableTestContext& con
 bool ATTestAltirraParallelToSerialUsesAttachedWriter(ATPortableTestContext& context);
 bool ATTestAltirraParFileWriterTextSessionBoundaries(ATPortableTestContext& context);
 bool ATTestAltirraParFileWriterTextModeBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOPollDiscoveryAndHandlerBlocks(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOPollResetAndType4(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOPollShutdownUnregisters(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOHighSpeedGetChecksum(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOHighSpeedSectorWrapChecksum(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOHighSpeedRejectsAndStops(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOHighSpeedAbortStopsRawTransfer(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOHighSpeedLongGet(ATPortableTestContext& context);
+bool ATTestAltirraTestSIOPollFullMachineHandler(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3411,6 +3420,15 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ParallelToSerialUsesAttachedWriter", ATTestAltirraParallelToSerialUsesAttachedWriter },
 		{ "Altirra_ParFileWriterTextSessionBoundaries", ATTestAltirraParFileWriterTextSessionBoundaries },
 		{ "Altirra_ParFileWriterTextModeBoundaries", ATTestAltirraParFileWriterTextModeBoundaries },
+		{ "Altirra_TestSIOPollDiscoveryAndHandlerBlocks", ATTestAltirraTestSIOPollDiscoveryAndHandlerBlocks },
+		{ "Altirra_TestSIOPollResetAndType4", ATTestAltirraTestSIOPollResetAndType4 },
+		{ "Altirra_TestSIOPollShutdownUnregisters", ATTestAltirraTestSIOPollShutdownUnregisters },
+		{ "Altirra_TestSIOHighSpeedGetChecksum", ATTestAltirraTestSIOHighSpeedGetChecksum },
+		{ "Altirra_TestSIOHighSpeedSectorWrapChecksum", ATTestAltirraTestSIOHighSpeedSectorWrapChecksum },
+		{ "Altirra_TestSIOHighSpeedRejectsAndStops", ATTestAltirraTestSIOHighSpeedRejectsAndStops },
+		{ "Altirra_TestSIOHighSpeedAbortStopsRawTransfer", ATTestAltirraTestSIOHighSpeedAbortStopsRawTransfer },
+		{ "Altirra_TestSIOHighSpeedLongGet", ATTestAltirraTestSIOHighSpeedLongGet },
+		{ "Altirra_TestSIOPollFullMachineHandler", ATTestAltirraTestSIOPollFullMachineHandler },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

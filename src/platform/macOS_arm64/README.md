@@ -2848,3 +2848,20 @@ All 2604 native groups pass. All 13 serial/parallel/file groups pass natively,
 under ASan/UBSan and under ThreadSanitizer, with all 885 units instrumented.
 The complete device catalog and its native configuration/profile UI remain
 unfinished.
+
+The original SIO type 3/type 4 poll and high-speed diagnostic devices are
+linked. Nine portable groups use the real SIO manager, POKEY and schedulers
+for discovery counts, poll reset, handler data and zero padding, NAK bounds,
+name-specific polls, shutdown/reinitialization and external-clock transfers.
+High-speed cases compare the checksum of actual received bytes for wrapped
+sector addresses and GET lengths of 259, 1024 and 65535 bytes, then issue
+another command on the same connection. Abort tests verify cancellation of
+the raw sender and clock. A booted OS test executes CIO OPEN/GET/CLOSE on the
+original T: handler loaded over SIO, exercising type 3 startup loading and
+type 4 provisional OPEN followed by real HNDLOD/DVSTAT relocation.
+
+Poll shutdown now releases its SIO interface. High-speed checksums accumulate
+the byte values actually emitted, and asynchronous raw completion re-enters
+the SIO queue so the interface accepts the next command. All 2613 native
+groups pass; all nine diagnostic-SIO groups pass ASan/UBSan and ThreadSanitizer
+with all 886 units instrumented.

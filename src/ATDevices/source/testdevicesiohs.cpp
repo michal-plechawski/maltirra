@@ -65,6 +65,7 @@ private:
 	uint32 mTransferIndex = 0;
 	uint32 mTransferLength = 0;
 	uint32 mTransferSector = 0;
+	uint32 mTransferChecksum = 0;
 	uint32 mCyclesPerBit = 6;
 	uint32 mCyclesPerByte = 60;
 };
@@ -227,6 +228,7 @@ void ATDeviceTestSIOHighSpeed::OnSendReady() {
 	VDASSERT(mbRawActive);
 
 	if (mTransferIndex == 0) {
+		mTransferChecksum = 0;
 		mpScheduler->SetEvent(mCyclesPerByte + 1000, this, 1, mpTransferEvent);
 
 		mpSIOMgr->SendRawByte(0x43, mCyclesPerBit);
@@ -235,9 +237,11 @@ void ATDeviceTestSIOHighSpeed::OnSendReady() {
 		mpScheduler->SetEvent(mCyclesPerByte, this, 1, mpTransferEvent);
 
 		if (mTransferIndex <= mTransferLength) {
-			mpSIOMgr->SendRawByte((uint8)((mTransferIndex - 1) + mTransferSector), mCyclesPerBit);
+			const uint8 value = (uint8)((mTransferIndex - 1) + mTransferSector);
+			mTransferChecksum += value;
+			mpSIOMgr->SendRawByte(value, mCyclesPerBit);
 		} else {
-			uint32 sum = ((mTransferLength + mTransferSector*2 - 1) * mTransferLength) >> 1;
+			uint32 sum = mTransferChecksum;
 			
 			sum = (sum >> 16) + (sum & 0xffff);
 			sum = (sum >> 16) + (sum & 0xffff);
@@ -257,6 +261,9 @@ void ATDeviceTestSIOHighSpeed::OnSendReady() {
 			mpSIOMgr->RemoveRawDevice(this);
 		}
 
+		// Re-enter the SIO step queue after finishing the asynchronous raw
+		// transfer so EndCommand is consumed and the next command can start.
+		mpSIOInterface->Delay(1);
 		mpSIOInterface->EndCommand();
 	}
 }
