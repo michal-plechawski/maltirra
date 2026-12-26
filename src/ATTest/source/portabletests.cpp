@@ -773,6 +773,23 @@ bool ATTestBlockFilterPortableSkipStorageSnapshot(ATPortableTestContext& context
 bool ATTestBlockFilterPortableClearAndReuse(ATPortableTestContext& context);
 bool ATTestBlockFilterPortableRawImageBasePreserved(ATPortableTestContext& context);
 bool ATTestBlockFilterPortableSnapshotRejectsTruncatedSector(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockFactory(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockAPETime(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockAspeQt(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockSIO2USB(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockUnhandled(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockAPETimeWire(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockAspeQtWire(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockSIO2USBWire(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockChecksumAndLifecycle(ATPortableTestContext& context);
+bool ATTestDevicesSIOClockFullMachine(ATPortableTestContext& context);
+bool ATTestAltirraDongleFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraDongleMappingThroughRealPIA(ATPortableTestContext& context);
+bool ATTestAltirraDonglePortSelection(ATPortableTestContext& context);
+bool ATTestAltirraDongleRemovalDetachesPIAInput(ATPortableTestContext& context);
+bool ATTestAltirraDongleSettingsUpdateRefreshesPort(ATPortableTestContext& context);
+bool ATTestAltirraDongleLiveRebind(ATPortableTestContext& context);
+bool ATTestAltirraDongleFullMachine(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -3352,6 +3369,23 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Devices_BlockFilterClearAndReuse", ATTestBlockFilterPortableClearAndReuse },
 		{ "Devices_BlockFilterRawImageBasePreserved", ATTestBlockFilterPortableRawImageBasePreserved },
 		{ "Devices_BlockFilterSnapshotRejectsTruncatedSector", ATTestBlockFilterPortableSnapshotRejectsTruncatedSector },
+		{ "Devices_SIOClockFactory", ATTestDevicesSIOClockFactory },
+		{ "Devices_SIOClockAPETime", ATTestDevicesSIOClockAPETime },
+		{ "Devices_SIOClockAspeQt", ATTestDevicesSIOClockAspeQt },
+		{ "Devices_SIOClockSIO2USB", ATTestDevicesSIOClockSIO2USB },
+		{ "Devices_SIOClockUnhandled", ATTestDevicesSIOClockUnhandled },
+		{ "Devices_SIOClockAPETimeWire", ATTestDevicesSIOClockAPETimeWire },
+		{ "Devices_SIOClockAspeQtWire", ATTestDevicesSIOClockAspeQtWire },
+		{ "Devices_SIOClockSIO2USBWire", ATTestDevicesSIOClockSIO2USBWire },
+		{ "Devices_SIOClockChecksumAndLifecycle", ATTestDevicesSIOClockChecksumAndLifecycle },
+		{ "Devices_SIOClockFullMachine", ATTestDevicesSIOClockFullMachine },
+		{ "Altirra_DongleFactorySettings", ATTestAltirraDongleFactorySettings },
+		{ "Altirra_DongleMappingThroughRealPIA", ATTestAltirraDongleMappingThroughRealPIA },
+		{ "Altirra_DonglePortSelection", ATTestAltirraDonglePortSelection },
+		{ "Altirra_DongleRemovalDetachesPIAInput", ATTestAltirraDongleRemovalDetachesPIAInput },
+		{ "Altirra_DongleSettingsUpdateRefreshesPort", ATTestAltirraDongleSettingsUpdateRefreshesPort },
+		{ "Altirra_DongleLiveRebind", ATTestAltirraDongleLiveRebind },
+		{ "Altirra_DongleFullMachine", ATTestAltirraDongleFullMachine },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },

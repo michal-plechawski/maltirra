@@ -82,8 +82,8 @@ bool ATDeviceDongle::SetSettings(const ATPropertySet& pset) {
 				break;
 		}
 
-		UpdatePortOutput();
 	}
+	UpdatePortOutput();
 
 	return true;
 }

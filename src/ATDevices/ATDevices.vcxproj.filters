@@ -98,7 +98,7 @@
     <ClInclude Include="h\at\atdevices\corvus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="h\at\atdevices\dongle.h">
+    <ClInclude Include="..\h\at\atdevices\dongle.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\h\at\atdevices\modemsound.h">

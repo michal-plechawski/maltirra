@@ -2806,3 +2806,23 @@ All 2574 native groups pass. All 26 Veronica/write-filter groups pass ASan/UBSan
 and ThreadSanitizer with all 881 units instrumented. The device catalog,
 native device configuration/profile frontend and remaining device backends
 still need work.
+
+The original SIO real-time clock and joystick-port dongle are now linked.
+Ten clock groups exercise APETime, AspeQt and SIO2USB binary/BCD date formats,
+strict command matching, checksum rejection, removal/reinitialization and
+real POKEY wire transfers. A booted-machine 6502 test calls the actual OS SIOV
+for all three protocols with SIO acceleration disabled. Date comparisons
+bracket the native local wall clock, allowing second/day/year rollovers.
+The shared guest-SIO helper now takes AUX bytes and also serves the SDrive
+and SIO2SD full-machine regressions.
+
+Seven dongle groups cover response-table parsing, all selector indices, four
+controller ports, removal, live settings/rebinding and a booted 6502 reading
+PORTA before/after device removal. Missing mapping settings now immediately
+release the previously driven input lines. Tests account for the hardware
+difference between PORTA pin reads and PORTB output-latch reads.
+
+The full native suite passes 2591 groups. All 58 clock/dongle/SD/Veronica
+contracts pass natively, under ASan/UBSan and under ThreadSanitizer with all
+883 units instrumented. Large Veronica test fixtures reside on the heap to
+fit Windows thread stacks; the remote Windows regression is being rechecked.

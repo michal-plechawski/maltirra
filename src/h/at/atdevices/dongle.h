@@ -24,6 +24,7 @@
 
 class ATPropertySet;
 class IATDevicePortManager;
+class IATDeviceControllerPort;
 
 class ATDeviceDongle final
 	: public ATDevice
