@@ -92,6 +92,8 @@ void ATDeviceComputerEyes::Shutdown() {
 
 void ATDeviceComputerEyes::ColdReset() {
 	mVSyncTimeBase = mpScheduler->GetTick64();
+	mScanStartFrame = 0;
+	OnPIAOutputChanged(mpPIA->GetOutputState());
 }
 
 uint8 ATDeviceComputerEyes::ReadPortASignals() const {

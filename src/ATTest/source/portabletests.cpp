@@ -831,6 +831,13 @@ bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& con
 bool ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialFlushResetAndShutdownCallbacks(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialRemovalWithPendingSocketClose(ATPortableTestContext& context);
+bool ATTestAltirraVideoGeneratorFrameContract(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesBrightnessSettings(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesInitialPIAOutputState(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesTimedAcquisitionAndLiveBrightness(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesDetachShutdownAndReinit(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesExactTimingAndReset(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesFullMachine6502(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3470,6 +3477,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Devices_NetSerialConnectModeBidirectionalAndBaudZero", ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero },
 		{ "Devices_NetSerialFlushResetAndShutdownCallbacks", ATTestDevicesNetSerialFlushResetAndShutdownCallbacks },
 		{ "Devices_NetSerialRemovalWithPendingSocketClose", ATTestDevicesNetSerialRemovalWithPendingSocketClose },
+		{ "Altirra_VideoGeneratorFrameContract", ATTestAltirraVideoGeneratorFrameContract },
+		{ "Altirra_ComputerEyesBrightnessSettings", ATTestAltirraComputerEyesBrightnessSettings },
+		{ "Altirra_ComputerEyesInitialPIAOutputState", ATTestAltirraComputerEyesInitialPIAOutputState },
+		{ "Altirra_ComputerEyesTimedAcquisitionAndLiveBrightness", ATTestAltirraComputerEyesTimedAcquisitionAndLiveBrightness },
+		{ "Altirra_ComputerEyesDetachShutdownAndReinit", ATTestAltirraComputerEyesDetachShutdownAndReinit },
+		{ "Altirra_ComputerEyesExactTimingAndReset", ATTestAltirraComputerEyesExactTimingAndReset },
+		{ "Altirra_ComputerEyesFullMachine6502", ATTestAltirraComputerEyesFullMachine6502 },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

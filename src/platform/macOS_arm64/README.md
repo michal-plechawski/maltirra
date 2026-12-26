@@ -2917,3 +2917,20 @@ ASan/UBSan and ThreadSanitizer with all 889 units instrumented; the five socket
 groups were also rechecked after improving the asynchronous-listen wait.
 The standalone app smoke test passes outside the source tree with 129 packaged
 resources, BASIC text input/PRINT, and native debugger breakpoint/single-step.
+
+The original video generator and ComputerEyes acquisition device are now linked.
+Seven portable groups exercise their real factories, image samples and bounds,
+brightness settings, the video-input child bus and dynamic PIA inputs, live
+threshold changes, attach/detach/recreate, and a 6502 program reading PA6 before
+and after source/device removal. An independent production scheduler/PIA fixture
+checks stretched vertical/horizontal sync pulses, black and white image samples,
+the 50-to-370-frame acquisition window, and reset after a scan starts at a
+nonzero frame.
+
+ComputerEyes reset now reads the existing PIA outputs and rebases scan start
+along with its video clock. This fixes differing behavior when added before or
+after configuring identical pins, and prevents scan-time underflow after reset.
+All seven video groups pass natively, with ASan/UBSan, and with ThreadSanitizer;
+all 890 units are instrumented in sanitizer builds. The last full local suite
+passed 2634 groups before these video changes. Full regression of this checkpoint
+is pending CI; it has not been run locally.
