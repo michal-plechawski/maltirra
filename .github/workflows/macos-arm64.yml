@@ -92,7 +92,10 @@ jobs:
           set -e
 
           if (( test_exit != 0 )); then
-            details=$(tail -50 "$test_log")
+            details=$(grep -E 'FAILED:|FATAL ERROR|Debugger toolbar layout:|AddressSanitizer|runtime error:' "$test_log" | head -50 || true)
+            if [[ -z "$details" ]]; then
+              details=$(tail -50 "$test_log")
+            fi
             details=${details//'%'/'%25'}
             details=${details//$'\r'/'%0D'}
             details=${details//$'\n'/'%0A'}

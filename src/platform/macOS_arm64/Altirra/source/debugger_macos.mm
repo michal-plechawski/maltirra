@@ -38,7 +38,7 @@ NSTextView *TextPane(NSView *parent,NSRect frame,NSString *identifier) {
 	scroll.documentView=text; [parent addSubview:scroll]; return text;
 }
 NSTextField *Label(NSView *parent,NSRect frame,NSString *identifier) {
-	NSTextField *label=[NSTextField labelWithString:@""]; label.frame=frame; label.autoresizingMask=NSViewWidthSizable|NSViewMinYMargin; label.identifier=identifier;
+	NSTextField *label=[NSTextField labelWithString:@""]; label.translatesAutoresizingMaskIntoConstraints=YES; label.frame=frame; label.autoresizingMask=NSViewWidthSizable|NSViewMinYMargin; label.identifier=identifier;
 	label.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular]; label.selectable=YES; [parent addSubview:label]; return label;
 }
 void SetText(NSTextView *view,NSString *text) { if(![view.string isEqualToString:text]) view.string=text; }
@@ -159,10 +159,13 @@ private:
 		mWindow=[[NSWindow alloc] initWithContentRect:NSMakeRect(120,120,1200,780) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable|NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
 		mWindow.releasedWhenClosed=NO; mWindow.title=@"Altirra Debugger"; mWindow.identifier=@"altirra.debugger"; mWindow.delegate=mActions; mWindow.minSize=NSMakeSize(800,520);
 		NSView *root=mWindow.contentView;
-		NSStackView *toolbar=[NSStackView stackViewWithViews:@[]]; toolbar.frame=NSMakeRect(8,742,1184,30); toolbar.autoresizingMask=NSViewWidthSizable|NSViewMinYMargin; toolbar.orientation=NSUserInterfaceLayoutOrientationHorizontal; toolbar.spacing=6;
+		NSStackView *toolbar=[NSStackView stackViewWithViews:@[]]; toolbar.translatesAutoresizingMaskIntoConstraints=NO; toolbar.orientation=NSUserInterfaceLayoutOrientationHorizontal; toolbar.spacing=6; toolbar.distribution=NSStackViewDistributionFill;
 		NSArray<NSString *> *names=@[@"Break",@"Continue",@"Step Into",@"Step Over",@"Step Out",@"Breakpoint at PC"];
-		for(NSInteger i=0;i<NSInteger(names.count);++i) { NSButton *button=[NSButton buttonWithTitle:names[i] target:mActions action:@selector(action:)]; button.tag=i; button.identifier=[@"altirra.debugger.action." stringByAppendingFormat:@"%ld",long(i)]; [toolbar addArrangedSubview:button]; }
-		mTargets=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,0,180,28) pullsDown:NO] autorelease]; mTargets.target=mActions; mTargets.action=@selector(target:); mTargets.identifier=@"altirra.debugger.target"; [toolbar addArrangedSubview:mTargets]; [root addSubview:toolbar];
+		for(NSInteger i=0;i<NSInteger(names.count);++i) { NSButton *button=[NSButton buttonWithTitle:names[i] target:mActions action:@selector(action:)]; button.tag=i; button.identifier=[@"altirra.debugger.action." stringByAppendingFormat:@"%ld",long(i)]; [button setContentHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationHorizontal]; [toolbar addArrangedSubview:button]; }
+		mTargets=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,0,180,28) pullsDown:NO] autorelease]; mTargets.translatesAutoresizingMaskIntoConstraints=NO; mTargets.target=mActions; mTargets.action=@selector(target:); mTargets.identifier=@"altirra.debugger.target"; [toolbar addArrangedSubview:mTargets]; [root addSubview:toolbar];
+		[mTargets setContentHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+		[mTargets setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+		[NSLayoutConstraint activateConstraints:@[[toolbar.leadingAnchor constraintEqualToAnchor:root.leadingAnchor constant:8],[toolbar.trailingAnchor constraintEqualToAnchor:root.trailingAnchor constant:-8],[toolbar.topAnchor constraintEqualToAnchor:root.topAnchor constant:8],[toolbar.heightAnchor constraintEqualToConstant:30]]];
 		mRegisters=Label(root,NSMakeRect(8,704,1184,30),@"altirra.debugger.registers");
 		NSSplitView *split=[[[NSSplitView alloc] initWithFrame:NSMakeRect(8,48,1184,648)] autorelease]; split.vertical=YES; split.dividerStyle=NSSplitViewDividerStyleThin; split.autoresizingMask=NSViewWidthSizable|NSViewHeightSizable;
 		NSView *console=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,560,648)] autorelease]; [split addSubview:console]; mConsole=TextPane(console,console.bounds,@"altirra.debugger.console"); mConsole.string=Native(mTranscript.c_str());

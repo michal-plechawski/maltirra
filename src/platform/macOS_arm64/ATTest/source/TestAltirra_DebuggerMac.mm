@@ -10,6 +10,7 @@
 #include <vd2/system/registrymemory.h>
 #include <vd2/system/strutil.h>
 #include <cstring>
+#include <cstdio>
 #include <string>
 extern const ATDeviceDefinition g_ATDeviceDefDiskDriveIndusGT;
 
@@ -82,9 +83,19 @@ bool ATTestAltirraDebuggerMacBindingAndCommands(ATPortableTestContext& context) 
 	@autoreleasepool {
 		Fixture f; AT_PORTABLE_TEST_ASSERT(context,f.Boot() && !f.app->GetDebuggerUI().IsVisible() && f.app->GetSimulator().GetDebugger()==&f.app->GetDebuggerUI().GetDebugger());
 		f.app->ShowDebugger(); AT_PORTABLE_TEST_ASSERT(context,f.Window() && f.app->GetDebuggerUI().IsVisible() && !f.app->GetSimulator().IsRunning() && f.Command());
-		[f.Window().contentView layoutSubtreeIfNeeded]; NSButton *pause=(NSButton *)f.View(@"altirra.debugger.action.0");
-		const NSRect buttonRect=[pause convertRect:pause.bounds toView:f.Window().contentView];
-		AT_PORTABLE_TEST_ASSERT(context,pause.frame.size.width>24 && pause.frame.size.height>10 && NSContainsRect(f.Window().contentView.bounds,buttonRect) && !pause.hiddenOrHasHiddenAncestor);
+		for(const auto size:{NSMakeSize(1200,780),NSMakeSize(800,520),NSMakeSize(1024,640)}) {
+			[f.Window() setContentSize:size]; [f.Window().contentView layoutSubtreeIfNeeded]; NSButton *pause=(NSButton *)f.View(@"altirra.debugger.action.0");
+			const NSRect buttonRect=[pause convertRect:pause.bounds toView:f.Window().contentView];
+			const bool valid=pause.frame.size.width>24 && pause.frame.size.height>10 && NSContainsRect(f.Window().contentView.bounds,buttonRect) && !pause.hiddenOrHasHiddenAncestor;
+			if(!valid) std::fprintf(stderr,"Debugger toolbar layout: content=%s button=%s present=%d hidden=%d\n",NSStringFromRect(f.Window().contentView.bounds).UTF8String,NSStringFromRect(buttonRect).UTF8String,pause!=nil,pause.hiddenOrHasHiddenAncestor);
+			AT_PORTABLE_TEST_ASSERT(context,valid);
+			for(NSString *identifier in @[@"altirra.debugger.registers",@"altirra.debugger.command",@"altirra.debugger.target"]) {
+				NSView *view=f.View(identifier); const NSRect rect=[view convertRect:view.bounds toView:f.Window().contentView];
+				const bool contained=view && rect.size.width>0 && rect.size.height>0 && NSContainsRect(f.Window().contentView.bounds,rect);
+				if(!contained) std::fprintf(stderr,"Debugger toolbar layout: view=%s content=%s rect=%s\n",identifier.UTF8String,NSStringFromRect(f.Window().contentView.bounds).UTF8String,NSStringFromRect(rect).UTF8String);
+				AT_PORTABLE_TEST_ASSERT(context,contained);
+			}
+		}
 		f.Send(@"e $7000 $A5"); f.Send(@"r a $42"); f.Send(@"r pc $2000");
 		AT_PORTABLE_TEST_ASSERT(context,f.app->GetSimulator().DebugReadByte(0x7000)==0xa5 && f.app->GetSimulator().GetCPU().GetA()==0x42 && [[(NSTextField *)f.View(@"altirra.debugger.registers") stringValue] containsString:@"PC=2000  A=42"]);
 		AT_PORTABLE_TEST_ASSERT(context,[f.Console() containsString:@"Altirra Debugger"] && [f.Console() containsString:@"e $7000 $A5"] && [(NSTextView *)f.View(@"altirra.debugger.disassembly") string].length>0);
