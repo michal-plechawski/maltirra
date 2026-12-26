@@ -2676,7 +2676,9 @@ void ATDebugger::DumpCallStack() {
 
 void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
 	ATDebuggerContextScope debuggerContextScope(*this);
-	if (mCurrentTargetIndex) {
+	// The main CPU must use the bound target too. Its legacy Windows console
+	// adapter disassembles through the process-global simulator.
+	if (mpCurrentTarget) {
 		IATDebugTarget *target = mpCurrentTarget;
 
 		ATCPUExecState tstate;
@@ -2883,9 +2885,6 @@ void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
 				);
 			}
 		}
-	} else {
-		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
-		cpu.DumpStatus(true);
 	}
 }
 

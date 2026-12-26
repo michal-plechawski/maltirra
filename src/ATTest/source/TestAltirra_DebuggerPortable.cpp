@@ -122,6 +122,8 @@ bool ATTestAltirraDebuggerCancellation(ATPortableTestContext& context) {
 bool ATTestAltirraDebuggerTwoMachines(ATPortableTestContext& context) {
 	auto a=std::make_unique<Fixture>(),b=std::make_unique<Fixture>(); AT_PORTABLE_TEST_ASSERT(context,a->Exec("e $7000 $11") && b->Exec("e $7000 $22") && a->Read(0x7000)==0x11 && b->Read(0x7000)==0x22);
 	AT_PORTABLE_TEST_ASSERT(context,a->Exec("r a $31") && b->Exec("r a $42") && a->Sim().GetCPU().GetA()==0x31 && b->Sim().GetCPU().GetA()==0x42);
+	a->Program({0xa9,0x11}); b->Program({0xa2,0x22});
+	AT_PORTABLE_TEST_ASSERT(context,a->Exec("r") && b->Exec("r") && a->output.text.find("LDA #$11")!=std::string::npos && b->output.text.find("LDX #$22")!=std::string::npos && a->output.text.find("LDX #$22")==std::string::npos);
 	AT_PORTABLE_TEST_ASSERT(context,a->Exec("ya PRIVATE $7001") && a->Debugger().ResolveSymbol("PRIVATE",false,false,false)==0x7001 && b->Debugger().ResolveSymbol("PRIVATE",false,false,false)<0);
 	return true;
 }
