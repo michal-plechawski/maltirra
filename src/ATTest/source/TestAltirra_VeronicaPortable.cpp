@@ -1,4 +1,5 @@
 #include <array>
+#include <memory>
 #include <vector>
 #include <at/attest/portabletest.h>
 #include <at/atcore/propertyset.h>
@@ -60,7 +61,7 @@ struct VeronicaPortableFixture {
 }
 
 bool ATTestVeronicaPortableInterfaces(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	ATDeviceInfo info {};
 	f.mDevice.GetDeviceInfo(info);
 	AT_PORTABLE_TEST_ASSERT(context, info.mpDef == &g_ATDeviceDefVeronica);
@@ -74,7 +75,7 @@ bool ATTestVeronicaPortableInterfaces(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableMappedRange(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	uint32 lo = 0, hi = 0;
 	AT_PORTABLE_TEST_ASSERT(context, f.mDevice.GetMappedRange(0, lo, hi) && lo == 0xD5C0 && hi == 0xD5C1);
 	AT_PORTABLE_TEST_ASSERT(context, !f.mDevice.GetMappedRange(1, lo, hi));
@@ -82,7 +83,7 @@ bool ATTestVeronicaPortableMappedRange(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableColdReset(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	ATCPUExecState state {};
 	f.mDevice.GetExecState(state);
 	AT_PORTABLE_TEST_ASSERT(context, state.m6502.mPC == 0);
@@ -95,7 +96,7 @@ bool ATTestVeronicaPortableColdReset(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableWindowBanking(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	f.mDevice.SetCartEnables(true, true, true);
 	AT_PORTABLE_TEST_ASSERT(context, f.MainRead(0x8000) == 0xEA);
 	f.MainWrite(0xD5C0, 0xF1);
@@ -112,7 +113,7 @@ bool ATTestVeronicaPortableWindowBanking(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableCoProcessorExecution(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	// 65C816 reset vector -> LDA #$5A; STA $0010; loop at $8005.
 	f.mDevice.SetCartEnables(true, true, true);
 	f.mDevice.ColdReset();
@@ -131,7 +132,7 @@ bool ATTestVeronicaPortableCoProcessorExecution(ATPortableTestContext& context) 
 }
 
 bool ATTestVeronicaPortableHistory(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	AT_PORTABLE_TEST_ASSERT(context, !f.mDevice.GetHistoryEnabled());
 	f.mDevice.SetHistoryEnabled(true);
 	AT_PORTABLE_TEST_ASSERT(context, f.mDevice.GetHistoryEnabled());
@@ -145,7 +146,7 @@ bool ATTestVeronicaPortableHistory(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableRegisterMirrors(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	for(unsigned reg=0;reg<16;++reg) AT_PORTABLE_TEST_ASSERT(context,f.CPURead(uint16(0x200+reg))==0x3F);
 	f.MainWrite(0xD5C0,0x4C);
 	AT_PORTABLE_TEST_ASSERT(context,f.MainRead(0xD5C0)==0x4C);
@@ -165,7 +166,7 @@ bool ATTestVeronicaPortableRegisterMirrors(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableAllMainBanksAndGating(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	const uint8 controls[] {0xF0,0xF8,0xF2,0xFA};
 	for(unsigned i=0;i<4;++i) {
 		f.MainWrite(0xD5C0,controls[i]); f.MainWrite(0x8000,uint8(0x20+i)); f.MainWrite(0xA000,uint8(0x30+i));
@@ -182,7 +183,7 @@ bool ATTestVeronicaPortableAllMainBanksAndGating(ATPortableTestContext& context)
 }
 
 bool ATTestVeronicaPortableCoProcessorWindows(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	f.MainWrite(0xD5C0,0xF0); f.CPUWrite(0xC000,0xA6);
 	f.CPUWrite(0x200,0x1F); f.CPUWrite(0xC000,0x37);
 	f.MainWrite(0xD5C0,0xF2);
@@ -199,7 +200,7 @@ bool ATTestVeronicaPortableCoProcessorWindows(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableMemoryBoundsAndHandlers(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	const uint8 bytes[] {0xA6,0x37,0x5A,0x6B};
 	f.mDevice.WriteMemory(0xFFFE,bytes,4); std::array<uint8,4> read {};
 	f.mDevice.DebugReadMemory(0xFFFE,read.data(),4);
@@ -212,7 +213,7 @@ bool ATTestVeronicaPortableMemoryBoundsAndHandlers(ATPortableTestContext& contex
 }
 
 bool ATTestVeronicaPortableHistoryExecution(ATPortableTestContext& context) {
-	VeronicaPortableFixture f; f.mDevice.SetHistoryEnabled(true);
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage; f.mDevice.SetHistoryEnabled(true);
 	const uint32 start=f.mScheduler.GetTick();
 	f.Start({0xEA,0xA9,0xA6,0x8D,0x10,0x00,0x4C,0x06,0x80});
 	f.Tick(10); AT_PORTABLE_TEST_ASSERT(context,f.mDevice.GetTimeSkew()==-10); f.mDevice.StepUpdate();
@@ -227,7 +228,7 @@ bool ATTestVeronicaPortableHistoryExecution(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableBreakpoints(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	struct Observer final : IATCPUBreakpointHandler {
 		unsigned hits=0; uint32 address=0;
 		bool CheckBreakpoint(uint32 pc) override { ++hits; address=pc; return true; }
@@ -243,7 +244,7 @@ bool ATTestVeronicaPortableBreakpoints(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableStepIntoOverOut(ATPortableTestContext& context) {
-	VeronicaPortableFixture f; std::vector<bool> done;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage; std::vector<bool> done;
 	AT_PORTABLE_TEST_ASSERT(context,!f.mDevice.StepInto([&](bool ok) { done.push_back(ok); }));
 	f.Start({0xA9,0x5A,0x8D,0x10,0,0x20,0x00,0x81,0x4C,0x08,0x80});
 	const uint8 subroutine[] {0xEE,0x10,0,0x60}; f.mDevice.WriteMemory(0x8100,subroutine,4);
@@ -261,7 +262,7 @@ bool ATTestVeronicaPortableStepIntoOverOut(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableStepOverCall(ATPortableTestContext& context) {
-	VeronicaPortableFixture f; std::vector<bool> done;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage; std::vector<bool> done;
 	f.Start({0x20,0x00,0x81,0x4C,0x03,0x80});
 	const uint8 subroutine[] {0xEE,0x10,0,0x60}; f.mDevice.WriteMemory(0x8100,subroutine,4);
 	AT_PORTABLE_TEST_ASSERT(context,f.mDevice.StepOver([&](bool ok) { done.push_back(ok); }));
@@ -271,7 +272,7 @@ bool ATTestVeronicaPortableStepOverCall(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableStepCancellation(ATPortableTestContext& context) {
-	VeronicaPortableFixture f; std::vector<bool> done;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage; std::vector<bool> done;
 	f.Start({0xEA,0x4C,0,0x80});
 	AT_PORTABLE_TEST_ASSERT(context,f.mDevice.StepInto([&](bool ok) { done.push_back(ok); }));
 	f.mDevice.Break();
@@ -326,7 +327,7 @@ bool ATTestVeronicaPortableDebuggerSession(ATPortableTestContext& context) {
 }
 
 bool ATTestVeronicaPortableShutdownReinitialize(ATPortableTestContext& context) {
-	VeronicaPortableFixture f;
+	auto storage=std::make_unique<VeronicaPortableFixture>(); auto& f=*storage;
 	f.mDevice.Shutdown();
 	f.mDevice.Shutdown();
 	f.mDevice.InitMemMap(&f.mMemory);
