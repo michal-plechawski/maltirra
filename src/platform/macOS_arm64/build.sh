@@ -183,6 +183,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_CS8900APortable.cpp
 	src/ATTest/source/TestAltirra_EthernetClockPortable.cpp
 	src/ATTest/source/TestAltirra_DragonCartPortable.cpp
+	src/ATTest/source/TestAltirra_DebuggerPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/ATTest/source/TestAltirra_ArtifactingFiltersPortable.cpp
@@ -673,6 +674,13 @@ portable_test_sources=(
 	src/Altirra/source/settingsnvram.cpp
 	src/Altirra/source/debuggerlog.cpp
 	src/Altirra/source/debuggerexp.cpp
+	src/Altirra/source/debugger.cpp
+	src/Altirra/source/bkptmanageradapter.cpp
+	src/ATDebugger/source/target.cpp
+	src/ATDebugger/source/debugdevice.cpp
+	src/ATDebugger/source/defsymbols.cpp
+	src/ATDebugger/source/symbols.cpp
+	src/ATDebugger/source/symbolio.cpp
 	src/Altirra/source/assembler.cpp
 	src/Altirra/source/cs8900a.cpp
 	src/Altirra/source/dragoncart.cpp

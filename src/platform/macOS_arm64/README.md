@@ -2671,3 +2671,27 @@ All 2451 native groups pass. All 31 new groups pass ASan/UBSan and a separate
 ThreadSanitizer build, with all 867 units instrumented in each. The complete
 debugger host and native AppKit command/disassembly/source panels are next;
 the broader native device/configuration frontend remains unfinished.
+
+The complete original `debugger.cpp` and CPU/breakpoint adapter are now shared.
+The full command registry, parser, aliases, expression evaluation, interactive
+assembler, symbols, source mapping, watches, targets, breakpoint conditions and
+execution/stepping logic remain in the original engine. Explicit host services
+bind the machine, native console and source/disassembly activation. Windows
+retains its singleton API through a thin adapter using the existing real UI.
+Owned sessions isolate machines and restore nested command contexts and output;
+command/tick calls pin their session and defer detach until they return. Shutdown
+unregisters simulator callbacks before releasing breakpoint/device connections.
+
+Thirty-four portable debugger groups boot the real OS/BASIC and check command
+effects, queueing, assembly, PC/access/conditional/one-shot breakpoints, the
+current-PC skip rule, step into/over/out, cycle runs, source navigation and its
+rejected-file rule, cancellation, client updates, independent machines, nested
+commands, returned evaluation contexts, output routing and callback lifetimes.
+A separate poisoned-storage CPU regression fixes uninitialized extension/bank
+registers in dynamically created 6502 machines; those values had affected
+debugger expressions and bank-qualified breakpoint matching.
+
+All 2486 native groups pass. All 38 debugger/CPU-state groups pass ASan/UBSan
+and a separate ThreadSanitizer build, with all 870 units instrumented in each.
+The native AppKit debugger panels and application integration are the next step;
+the broader native device/configuration frontend remains unfinished.

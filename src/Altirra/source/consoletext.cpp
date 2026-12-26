@@ -10,7 +10,7 @@
 namespace {
 	VDFileStream *g_pLogFile = nullptr;
 	VDTextOutputStream *g_pLogOutput = nullptr;
-	IATUIDebuggerConsoleWindow *g_pTextOutputOverride = nullptr;
+	thread_local IATUIDebuggerConsoleWindow *g_pTextOutputOverride = nullptr;
 	vdfunction<bool(ATConsoleBeamPosition&)> g_beamPositionProviderOverride;
 
 	IATUIDebuggerConsoleWindow *GetTextOutput() {

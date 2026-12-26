@@ -105,9 +105,10 @@ struct Machine {
 	vdrefptr<Presentation> ui=vdmakerefptr(new Presentation);
 	std::unique_ptr<ATSimulator> sim=std::make_unique<ATSimulator>();
 	vdfunction<void()> pump;
-	Machine() {
+	Machine(vdfunction<IATDebugger *()> getDebugger=nullptr) {
 		ATSimulatorHostServices host;
 		host.mpCreateUIRenderer=[this]() -> vdrefptr<IATUIRenderer> { return ui; };
+		host.mpGetDebugger=std::move(getDebugger);
 		sim->Init(host);
 	}
 	~Machine() { sim->Shutdown(); }

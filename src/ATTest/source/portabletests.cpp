@@ -129,6 +129,7 @@ bool ATTestAltirraMainCPUAcceleration(ATPortableTestContext& context);
 bool ATTestAltirraMainCPUHistory(ATPortableTestContext& context);
 bool ATTestAltirraMainCPUSnapshot(ATPortableTestContext& context);
 bool ATTestAltirraMainCPUDebug(ATPortableTestContext& context);
+bool ATTestAltirraMainCPUInitialExtendedRegisters(ATPortableTestContext& context);
 bool ATTestAltirraMainCPUDiagnostics(ATPortableTestContext& context);
 bool ATTestAltirraCPULiveProfiler(ATPortableTestContext& context);
 bool ATTestAltirraCovoxMemory(ATPortableTestContext& context);
@@ -682,6 +683,40 @@ bool ATTestAltirraDragonCartNATUDP(ATPortableTestContext& context);
 bool ATTestAltirraDragonCartDeviceFactory(ATPortableTestContext& context);
 bool ATTestAltirraDragonCartDeviceReconfigure(ATPortableTestContext& context);
 bool ATTestAltirraDragonCartSimulator(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerHostValidation(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerBinding(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMemoryCommands(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerFill(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerRegisters(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerSymbols(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerAliases(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerQueue(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerAssembler(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerPCBreakpoint(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerCurrentPCSkip(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerConsoleHost(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerSourceNavigation(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerSourceRejected(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerOutputRouting(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerNestedOutputRouting(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerBreakpointOutputRouting(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerThreadOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerStepInto(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerStepOver(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerStepOut(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerRunCycles(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerInvalidInput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerCancellation(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerTwoMachines(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerReturnedContext(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerNestedSessions(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerReleaseDuringOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerDeferredDetach(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerDestructorUnregister(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerClients(ATPortableTestContext& context);
 bool ATTestAltirraExpressionInversion(ATPortableTestContext& context);
 bool ATTestAltirraExpressionExtractConditions(ATPortableTestContext& context);
 bool ATTestAltirraExpressionProductionCPU(ATPortableTestContext& context);
@@ -2585,6 +2620,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_MainCPUHistory", ATTestAltirraMainCPUHistory },
 		{ "Altirra_MainCPUSnapshot", ATTestAltirraMainCPUSnapshot },
 		{ "Altirra_MainCPUDebug", ATTestAltirraMainCPUDebug },
+		{ "Altirra_MainCPUInitialExtendedRegisters", ATTestAltirraMainCPUInitialExtendedRegisters },
 		{ "Altirra_MainCPUDiagnostics", ATTestAltirraMainCPUDiagnostics },
 		{ "Altirra_CPULiveProfiler", ATTestAltirraCPULiveProfiler },
 		{ "Altirra_CovoxMemory", ATTestAltirraCovoxMemory },
@@ -3138,6 +3174,40 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DragonCartDeviceFactory", ATTestAltirraDragonCartDeviceFactory },
 		{ "Altirra_DragonCartDeviceReconfigure", ATTestAltirraDragonCartDeviceReconfigure },
 		{ "Altirra_DragonCartSimulator", ATTestAltirraDragonCartSimulator },
+		{ "Altirra_DebuggerHostValidation", ATTestAltirraDebuggerHostValidation },
+		{ "Altirra_DebuggerBinding", ATTestAltirraDebuggerBinding },
+		{ "Altirra_DebuggerMemoryCommands", ATTestAltirraDebuggerMemoryCommands },
+		{ "Altirra_DebuggerFill", ATTestAltirraDebuggerFill },
+		{ "Altirra_DebuggerRegisters", ATTestAltirraDebuggerRegisters },
+		{ "Altirra_DebuggerSymbols", ATTestAltirraDebuggerSymbols },
+		{ "Altirra_DebuggerAliases", ATTestAltirraDebuggerAliases },
+		{ "Altirra_DebuggerQueue", ATTestAltirraDebuggerQueue },
+		{ "Altirra_DebuggerAssembler", ATTestAltirraDebuggerAssembler },
+		{ "Altirra_DebuggerPCBreakpoint", ATTestAltirraDebuggerPCBreakpoint },
+		{ "Altirra_DebuggerCurrentPCSkip", ATTestAltirraDebuggerCurrentPCSkip },
+		{ "Altirra_DebuggerConsoleHost", ATTestAltirraDebuggerConsoleHost },
+		{ "Altirra_DebuggerSourceNavigation", ATTestAltirraDebuggerSourceNavigation },
+		{ "Altirra_DebuggerSourceRejected", ATTestAltirraDebuggerSourceRejected },
+		{ "Altirra_DebuggerOutputRouting", ATTestAltirraDebuggerOutputRouting },
+		{ "Altirra_DebuggerNestedOutputRouting", ATTestAltirraDebuggerNestedOutputRouting },
+		{ "Altirra_DebuggerBreakpointOutputRouting", ATTestAltirraDebuggerBreakpointOutputRouting },
+		{ "Altirra_DebuggerThreadOutput", ATTestAltirraDebuggerThreadOutput },
+		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
+		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
+		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },
+		{ "Altirra_DebuggerStepInto", ATTestAltirraDebuggerStepInto },
+		{ "Altirra_DebuggerStepOver", ATTestAltirraDebuggerStepOver },
+		{ "Altirra_DebuggerStepOut", ATTestAltirraDebuggerStepOut },
+		{ "Altirra_DebuggerRunCycles", ATTestAltirraDebuggerRunCycles },
+		{ "Altirra_DebuggerInvalidInput", ATTestAltirraDebuggerInvalidInput },
+		{ "Altirra_DebuggerCancellation", ATTestAltirraDebuggerCancellation },
+		{ "Altirra_DebuggerTwoMachines", ATTestAltirraDebuggerTwoMachines },
+		{ "Altirra_DebuggerReturnedContext", ATTestAltirraDebuggerReturnedContext },
+		{ "Altirra_DebuggerNestedSessions", ATTestAltirraDebuggerNestedSessions },
+		{ "Altirra_DebuggerReleaseDuringOutput", ATTestAltirraDebuggerReleaseDuringOutput },
+		{ "Altirra_DebuggerDeferredDetach", ATTestAltirraDebuggerDeferredDetach },
+		{ "Altirra_DebuggerDestructorUnregister", ATTestAltirraDebuggerDestructorUnregister },
+		{ "Altirra_DebuggerClients", ATTestAltirraDebuggerClients },
 		{ "Altirra_ExpressionInversion", ATTestAltirraExpressionInversion },
 		{ "Altirra_ExpressionExtractConditions", ATTestAltirraExpressionExtractConditions },
 		{ "Altirra_ExpressionProductionCPU", ATTestAltirraExpressionProductionCPU },

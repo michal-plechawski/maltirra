@@ -1059,6 +1059,9 @@
     <ClCompile Include="source\TestAltirra_DragonCartPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DebuggerPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -373,13 +373,15 @@ protected:
 	uint16	mData16;
 	uint8	mAddrBank;
 
-	uint8	mB;		// data bank register
-	uint8	mK;		// program bank register
-	uint8	mSH;
-	uint8	mAH;
-	uint8	mXH;
-	uint8	mYH;
-	uint16	mDP;
+	// Defined even in 6502 mode: debugger contexts read these fields before a
+	// CPU-mode change. A dynamically allocated machine has no static zeroing.
+	uint8	mB = 0;		// data bank register
+	uint8	mK = 0;		// program bank register
+	uint8	mSH = 0;
+	uint8	mAH = 0;
+	uint8	mXH = 0;
+	uint8	mYH = 0;
+	uint16	mDP = 0;
 
 	// These are in bitfields so the insn fetch code can check them all at once.
 	enum : uint8 {

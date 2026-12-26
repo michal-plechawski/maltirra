@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <cstring>
 #include <vector>
 
 #include <at/attest/portabletest.h>
@@ -225,4 +226,12 @@ bool ATTestAltirraMainCPUSnapshot(ATPortableTestContext& context) {
 
 bool ATTestAltirraMainCPUDebug(ATPortableTestContext& context) {
 	return TestMainCPUDebug(context);
+}
+
+bool ATTestAltirraMainCPUInitialExtendedRegisters(ATPortableTestContext& context) {
+	struct Storage { alignas(ATCPUEmulator) unsigned char bytes[sizeof(ATCPUEmulator)]; };
+	auto storage=std::make_unique<Storage>(); std::memset(storage->bytes,0xBE,sizeof storage->bytes);
+	std::unique_ptr<ATCPUEmulator,void(*)(ATCPUEmulator *)> cpu(std::construct_at(reinterpret_cast<ATCPUEmulator *>(storage->bytes)),[](ATCPUEmulator *p) { std::destroy_at(p); });
+	AT_PORTABLE_TEST_ASSERT(context,cpu->GetCPUMode()==kATCPUMode_6502 && !cpu->GetB() && !cpu->GetK() && !cpu->GetSH() && !cpu->GetAH() && !cpu->GetXH() && !cpu->GetYH() && !cpu->GetD());
+	return true;
 }

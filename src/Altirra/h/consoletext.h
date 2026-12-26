@@ -21,6 +21,7 @@ struct ATConsoleBeamPosition {
 IATUIDebuggerConsoleWindow *ATConsoleGetNativeTextOutput();
 bool ATConsoleGetNativeBeamPosition(ATConsoleBeamPosition& position);
 
+// Override for the calling thread; restore the returned sink after nested use.
 IATUIDebuggerConsoleWindow *ATConsoleSetTextOutput(IATUIDebuggerConsoleWindow *output);
 vdfunction<bool(ATConsoleBeamPosition&)> ATConsoleSetBeamPositionProvider(vdfunction<bool(ATConsoleBeamPosition&)> provider);
 

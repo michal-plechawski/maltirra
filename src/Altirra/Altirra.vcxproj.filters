@@ -94,7 +94,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\aviwriter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\bkptmanageradapter.cpp">
+    <ClCompile Include="source\bkptmanageradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\bkptmanager.cpp">
@@ -148,9 +148,15 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugdisplay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugger.cpp">
+    <ClCompile Include="source\debugger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggeradapter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="h\debuggerhost.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClCompile Include="source\debuggerexp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

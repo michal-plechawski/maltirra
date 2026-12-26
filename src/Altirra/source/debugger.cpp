@@ -15,7 +15,16 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <cwchar>
+#include <deque>
+#include <memory>
+#include <vector>
 #include <list>
 #include <vd2/system/binary.h>
 #include <vd2/system/file.h>
@@ -43,8 +52,8 @@
 #include <at/atio/cassetteimage.h>
 #include <at/atcore/enumparseimpl.h>
 #include <at/atcore/vfs.h>
-#include <at/atnativeui/uiframe.h>
-#include "console.h"
+#include "consoletext.h"
+#include "debuggerhost.h"
 #include "cpu.h"
 #include "cpuheatmap.h"
 #include "simulator.h"
@@ -60,7 +69,7 @@
 #include "cassette.h"
 #include "vbxe.h"
 #include "uirender.h"
-#include "resource.h"
+#include "../res/resource.h"
 #include "oshelper.h"
 #include "bkptmanager.h"
 #include "mmu.h"
@@ -82,10 +91,21 @@
 #include <at/atemulation/ctc.h>
 #include <at/atemulation/via.h>
 
-extern ATSimulator g_sim;
+class ATDebugger;
+static thread_local ATDebugger *g_activeDebugger = nullptr;
+class ATDebuggerContextScope {
+public:
+    explicit ATDebuggerContextScope(const ATDebugger& debugger);
+    ~ATDebuggerContextScope();
+private:
+    ATDebugger *mpPrevious;
+    IATUIDebuggerConsoleWindow *mpPreviousOutput;
+    bool mbOutputOverride;
+};
+static ATDebugger& ATGetDebuggerImpl();
+static ATSimulator& ATGetDebuggerMachine();
+static const ATDebuggerHostServices& ATGetDebuggerHost();
 
-void ATSetFullscreen(bool enabled);
-bool ATConsoleCheckBreak();
 void ATCreateDebuggerCmdAssemble(uint32 address, IATDebuggerActiveCommand **);
 void ATConsoleExecuteCommand(const char *s, bool echo = true);
 void ATDebuggerInitCommands();
@@ -251,6 +271,8 @@ public:
 	void SetTempString(const char *s) override { mTempString = s; }
 
 	bool Init();
+	void Attach(const ATDebuggerHostServices& host);
+	const ATDebuggerHostServices& GetHost() const { return mHost; }
 	void Shutdown();
 
 	bool IsEnabled() const override { return mbEnabled; }
@@ -658,18 +680,18 @@ protected:
 	} mRunState;
 	bool	mbRunQuiet = false;
 
-	uint32	mNextModuleId;
+	uint32	mNextModuleId {};
 	uint32	mFrameExtPC = 0;
 	uint32	mSysBPTraceCIO = 0;
 	uint32	mSysBPTraceSIO = 0;
-	uint32	mSysBPEEXRun;
-	bool	mbSourceMode;
-	bool	mbBreakOnEXERunAddr;
-	bool	mbClientUpdatePending;
-	bool	mbClientLastRunState;
+	uint32	mSysBPEEXRun {};
+	bool	mbSourceMode {};
+	bool	mbBreakOnEXERunAddr {};
+	bool	mbClientUpdatePending {};
+	bool	mbClientLastRunState {};
 	bool	mbSymbolUpdatePending = false;
 	bool	mbMemoryUpdatePending = false;
-	bool	mbEnabled;
+	bool	mbEnabled {};
 	bool	mbBannerDisplayed = false;
 	bool	mbSymbolLoadingEnabled = true;
 	bool	mbSystemSymbolsEnabled = true;
@@ -680,12 +702,12 @@ protected:
 	ATDebuggerScriptAutoLoadMode mScriptAutoLoadMode = ATDebuggerScriptAutoLoadMode::AskToLoad;
 
 	VDStringA	mRepeatCommand;
-	uint32	mContinuationAddress;
+	uint32	mContinuationAddress {};
 
-	uint32	mExprAddress;
-	uint8	mExprValue;
+	uint32	mExprAddress {};
+	uint8	mExprValue {};
 
-	sint32	mExprTemporaries[10];
+	sint32	mExprTemporaries[10] {};
 
 	VDStringA mTempString;
 
@@ -694,15 +716,15 @@ protected:
 
 	typedef std::vector<IATDebuggerClient *> Clients;
 	Clients mClients;
-	int mClientsBusy;
-	bool mbClientsChanged;
+	int mClientsBusy {};
+	bool mbClientsChanged {};
 
-	ATDebuggerExprParseOpts mExprOpts;
+	ATDebuggerExprParseOpts mExprOpts {};
 
 	struct WatchInfo {
-		uint32 mAddress;
+		uint32 mAddress = 0;
 		ATDebuggerWatchMode mMode = ATDebuggerWatchMode::None;
-		uint32 mTargetIndex;
+		uint32 mTargetIndex = 0;
 		vdautoptr<ATDebugExpNode> mpExpr;
 	};
 
@@ -750,7 +772,7 @@ protected:
 	typedef vdhashmap<uint32, uint32> SysBPToUserBPMap;
 	SysBPToUserBPMap mSysBPToUserBPMap;
 
-	ATBreakpointManager *mpBkptManager;
+	ATBreakpointManager *mpBkptManager {};
 	VDDelegate	mDelBreakpointHit;
 
 	std::deque<VDStringA> mCommandQueue;
@@ -769,34 +791,91 @@ protected:
 
 	typedef vdfastvector<ATDebuggerStepRange> StepRanges;
 	StepRanges mStepRanges;
-	uint8 mStepS;
-	bool mbStepInto;
+	uint8 mStepS {};
+	bool mbStepInto {};
 
 	ATEvent *mpEventRunToCycle = nullptr;
 
-	IATDebugTarget *mpCurrentTarget;
-	uint32 mCurrentTargetIndex;
+	IATDebugTarget *mpCurrentTarget {};
+	uint32 mCurrentTargetIndex {};
 	vdfastvector<IATDebugTarget *> mDebugTargets;
 	vdfunction<bool()> mpScriptAutoLoadConfirmFn;
 	vdfunction<void(ATDebuggerRequestFileEvent&)> mpRequestFile;
 
 	vdrefptr<IATDevice> mpDebugDevice;
 
-	ATCPUStepCondition mDebugStepCondition;
+	ATCPUStepCondition mDebugStepCondition {};
+	ATDebuggerHostServices mHost;
 };
 
-ATDebugger g_debugger;
-
-IATDebugger *ATGetDebugger() { return &g_debugger; }
-IATDebuggerSymbolLookup *ATGetDebuggerSymbolLookup() { return &g_debugger; }
-
-void ATInitDebugger() {
-	g_debugger.Init();
+ATDebuggerContextScope::ATDebuggerContextScope(const ATDebugger& debugger)
+	: mpPrevious(g_activeDebugger)
+	, mpPreviousOutput(nullptr)
+	, mbOutputOverride(debugger.GetHost().mpConsoleOutput != nullptr)
+{
+	g_activeDebugger = const_cast<ATDebugger *>(&debugger);
+	if (mbOutputOverride)
+		mpPreviousOutput = ATConsoleSetTextOutput(debugger.GetHost().mpConsoleOutput);
+}
+ATDebuggerContextScope::~ATDebuggerContextScope() {
+	if (mbOutputOverride)
+		ATConsoleSetTextOutput(mpPreviousOutput);
+	g_activeDebugger = mpPrevious;
 }
 
-void ATShutdownDebugger() {
-	g_debugger.Shutdown();
+static ATDebugger g_legacyDebugger;
+
+IATDebugger *ATGetDebugger() { return &ATGetDebuggerImpl(); }
+IATDebuggerSymbolLookup *ATGetDebuggerSymbolLookup() { return &ATGetDebuggerImpl(); }
+
+static ATDebugger& ATGetDebuggerImpl() { return g_activeDebugger ? *g_activeDebugger : g_legacyDebugger; }
+static const ATDebuggerHostServices& ATGetDebuggerHost() { return ATGetDebuggerImpl().GetHost(); }
+static ATSimulator& ATGetDebuggerMachine() {
+	auto *machine = ATGetDebuggerHost().mpSimulator;
+	if (!machine) throw MyError("The debugger is not attached to a machine.");
+	return *machine;
 }
+static ATDisasmServices ATGetDebuggerDisasmServices() {
+	ATDisasmServices services;
+	auto *debugger = &ATGetDebuggerImpl();
+	auto *machine = &ATGetDebuggerMachine();
+	services.mpLookupSymbol = [debugger](uint32 address, uint32 flags, ATSymbol& symbol) { return debugger->LookupSymbol(address, flags, symbol); };
+	services.mpIsPathStart = [machine](uint16 address) { const auto& cpu = machine->GetCPU(); return cpu.IsPathfindingEnabled() && cpu.IsPathStart(address); };
+	return services;
+}
+void ATInitDebugger(const ATDebuggerHostServices& host) { g_legacyDebugger.Attach(host); }
+void ATShutdownDebugger() { g_legacyDebugger.Shutdown(); }
+
+void ATDebugger::Attach(const ATDebuggerHostServices& host) {
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (mHost.mpSimulator) throw MyError("Detach the debugger before attaching another machine.");
+	if (!host.mpSimulator || !host.mpIsConsoleActive || !host.mpOpenConsole || !host.mpSetFullscreen || !host.mpCheckBreak || !host.mpActivateDisassembly || !host.mpOpenSource)
+		throw MyError("The debugger requires a machine and complete UI host services.");
+	mHost = host;
+	try { Init(); } catch (...) { Shutdown(); throw; }
+}
+
+class ATDebuggerSession final : public vdrefcounted<IATDebuggerSession> {
+	struct Operation {
+		vdrefptr<ATDebuggerSession> pin;
+		explicit Operation(ATDebuggerSession& owner) : pin(&owner) { ++pin->mDepth; }
+		~Operation() { if (!--pin->mDepth && pin->mDetachPending) { pin->mDetachPending = false; pin->mDebugger.Shutdown(); } }
+	};
+public:
+	~ATDebuggerSession() override { mDebugger.Shutdown(); }
+	void Attach(const ATDebuggerHostServices& host) override { Operation operation(*this); mDebugger.Attach(host); }
+	void Detach() override { if (mDepth) { mDetachPending = true; return; } Operation operation(*this); mDebugger.Shutdown(); }
+	bool IsAttached() const override { return mDebugger.GetHost().mpSimulator != nullptr; }
+	IATDebugger& GetDebugger() override { return mDebugger; }
+	IATDebuggerSymbolLookup& GetSymbolLookup() override { return mDebugger; }
+	void ExecuteCommand(const char *text, bool echo) override { Operation operation(*this); if (!IsAttached()) throw MyError("The debugger is not attached to a machine."); ATDebuggerContextScope context(mDebugger); ATConsoleExecuteCommand(text, echo); }
+	bool Tick() override { Operation operation(*this); return IsAttached() && mDebugger.Tick(); }
+private:
+	ATDebugger mDebugger;
+	uint32 mDepth = 0;
+	bool mDetachPending = false;
+};
+vdrefptr<IATDebuggerSession> ATCreateDebuggerSession() { return vdmakerefptr(new ATDebuggerSession); }
 
 ATDebugger::ATDebugger()
 	: mRunState(kRunState_Run)
@@ -812,6 +891,7 @@ ATDebugger::ATDebugger()
 	, mbClientsChanged(false)
 	, mpBkptManager(NULL)
 {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	SetSymbolLoadMode(false, ATDebuggerSymbolLoadMode::Default);
 	SetSymbolLoadMode(true, ATDebuggerSymbolLoadMode::Default);
 	SetPromptDefault();
@@ -825,33 +905,37 @@ ATDebugger::ATDebugger()
 }
 
 ATDebugger::~ATDebugger() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	TerminateActiveCommands();
 }
 
 bool ATDebugger::IsRunning() const {
-	return g_sim.IsRunning();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	return mHost.mpSimulator && mHost.mpSimulator->IsRunning();
 }
 
 bool ATDebugger::AreCommandsQueued() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return !mActiveCommands.empty() || !mCommandQueue.empty();
 }
 
 bool ATDebugger::Init() {
-	g_sim.GetEventManager()->AddCallback(this);
+	ATDebuggerContextScope debuggerContextScope(*this);
+	ATGetDebuggerMachine().GetEventManager()->AddCallback(this);
 
 	if (!mpBkptManager) {
 		mpBkptManager = new ATBreakpointManager;
-		mpBkptManager->Init(&g_sim.GetCPU(), g_sim.GetMemoryManager(), &g_sim);
+		mpBkptManager->Init(&ATGetDebuggerMachine().GetCPU(), ATGetDebuggerMachine().GetMemoryManager(), &ATGetDebuggerMachine());
 		mpBkptManager->OnBreakpointHit() += mDelBreakpointHit.Bind(this, &ATDebugger::OnBreakpointHit);
 	}
 
-	mDebugTargets = { g_sim.GetDebugTarget() };
+	mDebugTargets = { ATGetDebuggerMachine().GetDebugTarget() };
 	mCurrentTargetIndex = 0;
 	mpCurrentTarget = mDebugTargets[0];
 
 	mpBkptManager->AttachTarget(0, mpCurrentTarget);
 
-	auto *pDM = g_sim.GetDeviceManager();
+	auto *pDM = ATGetDebuggerMachine().GetDeviceManager();
 	pDM->AddDeviceChangeCallback(IATDeviceDebugTarget::kTypeID, this);
 
 	for(IATDeviceDebugTarget *dev : pDM->GetInterfaces<IATDeviceDebugTarget>(false, false, false)) {
@@ -868,6 +952,9 @@ bool ATDebugger::Init() {
 }
 
 void ATDebugger::Shutdown() {
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (!mHost.mpSimulator) return;
+	ATGetDebuggerMachine().GetEventManager()->RemoveCallback(this);
 	TerminateActiveCommands();
 
 	mbEnabled = false;
@@ -876,7 +963,7 @@ void ATDebugger::Shutdown() {
 	mDebugTargets.clear();
 	mpCurrentTarget = nullptr;
 
-	g_sim.GetDeviceManager()->RemoveDeviceChangeCallback(IATDeviceDebugTarget::kTypeID, this);
+	ATGetDebuggerMachine().GetDeviceManager()->RemoveDeviceChangeCallback(IATDeviceDebugTarget::kTypeID, this);
 
 	ClearAllBreakpoints(false);
 
@@ -888,9 +975,11 @@ void ATDebugger::Shutdown() {
 		delete mpBkptManager;
 		mpBkptManager = NULL;
 	}
+	mHost = {};
 }
 
 void ATDebugger::SetEnabled(bool enabled) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mbEnabled = enabled;
 	UpdateSymbolLoadMode();
 
@@ -907,10 +996,12 @@ void ATDebugger::SetEnabled(bool enabled) {
 }
 
 ATDebuggerScriptAutoLoadMode ATDebugger::GetScriptAutoLoadMode() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mScriptAutoLoadMode;
 }
 
 void ATDebugger::SetScriptAutoLoadMode(ATDebuggerScriptAutoLoadMode mode) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mode == ATDebuggerScriptAutoLoadMode::Default)
 		mode = ATDebuggerScriptAutoLoadMode::AskToLoad;
 
@@ -918,10 +1009,12 @@ void ATDebugger::SetScriptAutoLoadMode(ATDebuggerScriptAutoLoadMode mode) {
 }
 
 bool ATDebugger::GetDebugLinkEnabled() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mbDebugLinkEnabled;
 }
 
 void ATDebugger::SetDebugLinkEnabled(bool enabled) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mbDebugLinkEnabled != enabled) {
 		mbDebugLinkEnabled = enabled;
 
@@ -930,6 +1023,7 @@ void ATDebugger::SetDebugLinkEnabled(bool enabled) {
 }
 
 void ATDebugger::ShowBannerOnce() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mbBannerDisplayed)
 		return;
 
@@ -970,6 +1064,7 @@ void ATDebugger::ShowBannerOnce() {
 }
 
 void ATDebugger::SetSourceMode(ATDebugSrcMode sourceMode) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	switch(sourceMode) {
 		case kATDebugSrcMode_Disasm:
 			mbSourceMode = false;
@@ -985,7 +1080,9 @@ void ATDebugger::SetSourceMode(ATDebugSrcMode sourceMode) {
 }
 
 bool ATDebugger::Tick() {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (!mHost.mpSimulator) return false;
+	if (ATGetDebuggerMachine().IsRunning())
 		return false;
 
 	if (!mActiveCommands.empty()) {
@@ -1014,7 +1111,7 @@ bool ATDebugger::Tick() {
 				ec->StepUpdate();
 
 			if (mRunState == kRunState_TargetStepInto) {
-				g_sim.ResumeSingleCycle();
+				ATGetDebuggerMachine().ResumeSingleCycle();
 				return true;
 			}
 		}
@@ -1060,7 +1157,7 @@ bool ATDebugger::Tick() {
 
 	if (mCommandQueue.empty()) {
 		if (mRunState) {
-			g_sim.Resume();
+			ATGetDebuggerMachine().Resume();
 			return true;
 		}
 	}
@@ -1069,8 +1166,9 @@ bool ATDebugger::Tick() {
 }
 
 void ATDebugger::Break() {
-	if (g_sim.IsRunning()) {
-		g_sim.Suspend();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning()) {
+		ATGetDebuggerMachine().Suspend();
 		mRunState = kRunState_Stopped;
 
 		ATCPUExecState execState;
@@ -1102,10 +1200,11 @@ void ATDebugger::Break() {
 }
 
 void ATDebugger::Stop() {
-	if (!g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (!ATGetDebuggerMachine().IsRunning())
 		return;
 
-	g_sim.Suspend();
+	ATGetDebuggerMachine().Suspend();
 
 	mRunState = kRunState_Stopped;
 
@@ -1121,7 +1220,8 @@ void ATDebugger::Stop() {
 }
 
 void ATDebugger::Run(ATDebugSrcMode sourceMode) {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
 	SetSourceMode(sourceMode);
@@ -1129,11 +1229,12 @@ void ATDebugger::Run(ATDebugSrcMode sourceMode) {
 	ClearRunConditions();
 
 	mRunState = kRunState_Run;
-	g_sim.Resume();
+	ATGetDebuggerMachine().Resume();
 }
 
 void ATDebugger::RunTraced() {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
 	if (mCurrentTargetIndex != 0)
@@ -1141,38 +1242,42 @@ void ATDebugger::RunTraced() {
 
 	ClearRunConditions();
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	cpu.SetTrace(true);
 
 	mRunState = kRunState_Run;
-	g_sim.Resume();
+	ATGetDebuggerMachine().Resume();
 }
 
 void ATDebugger::RunToScanline(int scan) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mRunState = kRunState_RunToScanline;
 	mbClientUpdatePending = true;
-	g_sim.SetBreakOnScanline(scan);
-	g_sim.Resume();
+	ATGetDebuggerMachine().SetBreakOnScanline(scan);
+	ATGetDebuggerMachine().Resume();
 }
 
 void ATDebugger::RunToVBI() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ClearRunConditions();
 
-	g_sim.SetBreakOnScanline(248);
+	ATGetDebuggerMachine().SetBreakOnScanline(248);
 
 	mRunState = kRunState_RunToVBI1;
-	g_sim.Resume();
+	ATGetDebuggerMachine().Resume();
 }
 
 void ATDebugger::RunToEndOfFrame(bool quiet) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mRunState = kRunState_RunToEndOfFrame;
 	mbRunQuiet = quiet;
 
-	g_sim.SetBreakOnFrameEnd(true);
-	g_sim.Resume();
+	ATGetDebuggerMachine().SetBreakOnFrameEnd(true);
+	ATGetDebuggerMachine().Resume();
 }
 
 void ATDebugger::RunCycles(uint32 cycles) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mCurrentTargetIndex)
 		throw MyError("Cycle stepping is not supported on the current target.");
 
@@ -1186,19 +1291,22 @@ void ATDebugger::RunCycles(uint32 cycles) {
 
 	mRunState = kRunState_RunToCycle;
 
-	g_sim.GetScheduler()->SetEvent(cycles, this, 1, mpEventRunToCycle);
-	g_sim.Resume();
+	ATGetDebuggerMachine().GetScheduler()->SetEvent(cycles, this, 1, mpEventRunToCycle);
+	ATGetDebuggerMachine().Resume();
 }
 
 bool ATDebugger::ArePCBreakpointsSupported() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mCurrentTargetIndex == 0 || mpBkptManager->AreBreakpointsSupported(mCurrentTargetIndex);
 }
 
 bool ATDebugger::AreAccessBreakpointsSupported() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mCurrentTargetIndex == 0;
 }
 
 bool ATDebugger::IsDeferredBreakpointSet(const char *fn, uint32 line) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (!*fn)
 		return false;
 
@@ -1214,6 +1322,7 @@ bool ATDebugger::IsDeferredBreakpointSet(const char *fn, uint32 line) {
 }
 
 bool ATDebugger::ClearUserBreakpoint(uint32 useridx, bool notify) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (useridx >= mUserBPs.size())
 		return false;
 
@@ -1247,12 +1356,13 @@ bool ATDebugger::ClearUserBreakpoint(uint32 useridx, bool notify) {
 		group->pop_back();
 
 	if (notify)
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 
 	return true;
 }
 
 void ATDebugger::ClearOnResetBreakpoints() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	size_t n = mUserBPs.size();
 	bool notify = false;
 
@@ -1266,14 +1376,16 @@ void ATDebugger::ClearOnResetBreakpoints() {
 	}
 
 	if (notify)
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 void ATDebugger::ClearAllBreakpoints() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ClearAllBreakpoints(false);
 }
 
 void ATDebugger::ClearAllBreakpoints(bool notify) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	size_t n = mUserBPs.size();
 
 	for(uint32 i=0; i<n; ++i) {
@@ -1284,10 +1396,11 @@ void ATDebugger::ClearAllBreakpoints(bool notify) {
 	}
 
 	if (notify)
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 bool ATDebugger::IsBreakpointAtPC(uint32 pc) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATBreakpointIndices indices;
 
 	mpBkptManager->GetAtPC(mCurrentTargetIndex, pc, indices);
@@ -1303,6 +1416,7 @@ bool ATDebugger::IsBreakpointAtPC(uint32 pc) const {
 }
 
 void ATDebugger::ToggleBreakpoint(uint32 addr) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATBreakpointIndices indices;
 
 	mpBkptManager->GetAtPC(mCurrentTargetIndex, addr, indices);
@@ -1327,10 +1441,11 @@ void ATDebugger::ToggleBreakpoint(uint32 addr) {
 		RegisterUserBreakpoint(useridx, nullptr);
 	}
 
-	g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+	ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 void ATDebugger::ToggleAccessBreakpoint(uint32 addr, bool write) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATBreakpointIndices indices;
 
 	mpBkptManager->GetAtAccessAddress(addr, indices);
@@ -1370,10 +1485,11 @@ void ATDebugger::ToggleAccessBreakpoint(uint32 addr, bool write) {
 		RegisterUserBreakpoint(useridx, nullptr);
 	}
 
-	g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+	ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 void ATDebugger::ToggleSourceBreakpoint(const char *fn, uint32 line) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	UserBPs::iterator it(mUserBPs.begin()), itEnd(mUserBPs.end());
 	for(; it != itEnd; ++it) {
 		UserBP& ubp = *it;
@@ -1395,10 +1511,11 @@ void ATDebugger::ToggleSourceBreakpoint(const char *fn, uint32 line) {
 
 	const uint32 useridx = SetSourceBreakpoint(fn, line, NULL, NULL);
 	RegisterUserBreakpoint(useridx, nullptr);
-	g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+	ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 sint32 ATDebugger::LookupUserBreakpoint(uint32 useridx) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (useridx >= mUserBPs.size())
 		return -1;
 
@@ -1406,6 +1523,7 @@ sint32 ATDebugger::LookupUserBreakpoint(uint32 useridx) const {
 }
 
 sint32 ATDebugger::LookupUserBreakpointByNum(uint32 number, const char *groupName) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const UserBPGroup *group = &mUserNumberedBPs;
 
 	if (groupName && *groupName) {
@@ -1424,6 +1542,7 @@ sint32 ATDebugger::LookupUserBreakpointByNum(uint32 number, const char *groupNam
 }
 
 sint32 ATDebugger::LookupUserBreakpointByAddr(uint32 address) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATBreakpointIndices indices;
 	mpBkptManager->GetAtPC(mCurrentTargetIndex, address, indices);
 
@@ -1440,6 +1559,7 @@ sint32 ATDebugger::LookupUserBreakpointByAddr(uint32 address) const {
 }
 
 uint32 ATDebugger::SetBreakpoint(sint32 useridx, const ATDebuggerBreakpointInfo& bpInfo) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdautoptr<ATDebugExpNode> condition;
 
 	if (bpInfo.mpCondition)
@@ -1494,12 +1614,13 @@ uint32 ATDebugger::SetBreakpoint(sint32 useridx, const ATDebuggerBreakpointInfo&
 	if (sysidx)
 		mSysBPToUserBPMap[sysidx] = useridx;
 
-	g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+	ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 
 	return useridx;
 }
 
 uint32 ATDebugger::SetSourceBreakpoint(const char *fn, uint32 line, ATDebugExpNode *condexp, const char *command, bool continueExecution) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	sint32 address = ResolveSourceLocation(fn, line);
 	uint32 sysidx = 0;
 
@@ -1534,6 +1655,7 @@ uint32 ATDebugger::SetSourceBreakpoint(const char *fn, uint32 line, ATDebugExpNo
 }
 
 uint32 ATDebugger::SetConditionalBreakpoint(ATDebugExpNode *exp0, const char *command, bool continueExecution) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdautoptr<ATDebugExpNode> exp(exp0);
 
 	if (exp->mType == kATDebugExpNodeType_Const) {
@@ -1660,19 +1782,19 @@ uint32 ATDebugger::SetConditionalBreakpoint(ATDebugExpNode *exp0, const char *co
 	}
 
 	if (isrange || extread || extwrite) {
-		if (!g_debugger.AreAccessBreakpointsSupported())
+		if (!ATGetDebuggerImpl().AreAccessBreakpointsSupported())
 			throw MyError("Memory access breakpoints are not supported on the current target.");
 	} else {
-		if (!g_debugger.ArePCBreakpointsSupported())
+		if (!ATGetDebuggerImpl().ArePCBreakpointsSupported())
 			throw MyError("PC breakpoints are not supported on the current target.");
 	}
 
 	ATBreakpointManager *bpm = GetBreakpointManager();
 	const uint32 sysidx = isrange ? bpm->SetAccessRangeBP(rangeloaddr, rangehiaddr - rangeloaddr + 1, !israngewrite, israngewrite)
-						: extpc ? bpm->SetAtPC(g_debugger.GetTargetIndex(), (uint32)addr)
+						: extpc ? bpm->SetAtPC(ATGetDebuggerImpl().GetTargetIndex(), (uint32)addr)
 						: extread ? bpm->SetAccessBP(addr, true, false)
 						: extwrite ? bpm->SetAccessBP(addr, false, true)
-						: isinsn ? bpm->SetInsnBP(g_debugger.GetTargetIndex())
+						: isinsn ? bpm->SetInsnBP(ATGetDebuggerImpl().GetTargetIndex())
 						: bpm->SetAccessBP(addr, false, true);
 
 	uint32 useridx = RegisterSystemBreakpoint(sysidx, rem, command, continueExecution);
@@ -1682,18 +1804,22 @@ uint32 ATDebugger::SetConditionalBreakpoint(ATDebugExpNode *exp0, const char *co
 }
 
 void ATDebugger::SetBreakpointClearOnReset(uint32 useridx, bool clearOnReset) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mUserBPs[useridx].mbClearOnReset = clearOnReset;
 }
 
 void ATDebugger::SetBreakpointOneShot(uint32 useridx, bool clearOnReset) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mUserBPs[useridx].mbOneShot = clearOnReset;
 }
 
 void ATDebugger::SetBreakpointHidden(uint32 useridx, bool hidden) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mUserBPs[useridx].mbHidden = hidden;
 }
 
 sint32 ATDebugger::RegisterUserBreakpoint(uint32 useridx, const char *groupName) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	UserBPGroup *group = &mUserNumberedBPs;
 
 	if (groupName) {
@@ -1723,6 +1849,7 @@ sint32 ATDebugger::RegisterUserBreakpoint(uint32 useridx, const char *groupName)
 }
 
 uint32 ATDebugger::RegisterSystemBreakpoint(uint32 sysidx, ATDebugExpNode *condexp, const char *command, bool continueExecution) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	UserBPs::iterator it(std::find_if(mUserBPs.begin(), mUserBPs.end(), UserBPFreePred()));
 	uint32 useridx = (uint32)(it - mUserBPs.begin());
 
@@ -1747,6 +1874,7 @@ uint32 ATDebugger::RegisterSystemBreakpoint(uint32 sysidx, ATDebugExpNode *conde
 }
 
 vdvector<VDStringA> ATDebugger::GetBreakpointGroups() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdvector<VDStringA> groups;
 
 	groups.push_back();
@@ -1758,6 +1886,7 @@ vdvector<VDStringA> ATDebugger::GetBreakpointGroups() const {
 }
 
 VDStringA ATDebugger::GetBreakpointName(uint32 useridx) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const UserBP& ubp = mUserBPs[useridx];
 	VDStringA s;
 
@@ -1771,6 +1900,7 @@ VDStringA ATDebugger::GetBreakpointName(uint32 useridx) const {
 }
 
 bool ATDebugger::GetBreakpointInfo(uint32 useridx, ATDebuggerBreakpointInfo& info) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (useridx >= mUserBPs.size())
 		return false;
 
@@ -1803,6 +1933,7 @@ bool ATDebugger::GetBreakpointInfo(uint32 useridx, ATDebuggerBreakpointInfo& inf
 }
 
 void ATDebugger::GetBreakpointList(vdfastvector<uint32>& bps, const char *groupName) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const UserBPGroup *group = &mUserNumberedBPs;
 
 	if (groupName && *groupName) {
@@ -1831,6 +1962,7 @@ ATDebugExpNode *ATDebugger::GetBreakpointCondition(uint32 useridx) const {
 }
 
 void ATDebugger::SetBreakpointCondition(uint32 useridx, vdautoptr<ATDebugExpNode>& expr) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (useridx >= mUserBPs.size())
 		return;
 
@@ -1853,8 +1985,9 @@ const char *ATDebugger::GetBreakpointCommand(uint32 useridx) const {
 }
 
 bool ATDebugger::GetBreakpointSourceLocation(uint32 useridx, VDStringA& file, uint32& line) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (useridx >= mUserBPs.size())
-		return NULL;
+		return false;
 
 	const UserBP& ubp = mUserBPs[useridx];
 	if (ubp.mSource.empty())
@@ -1866,7 +1999,8 @@ bool ATDebugger::GetBreakpointSourceLocation(uint32 useridx, VDStringA& file, ui
 }
 
 void ATDebugger::StepInto(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *stepRanges, uint32 stepRangeCount) {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
 	IATDebugTargetExecutionControl *ec = nullptr;
@@ -1895,9 +2029,9 @@ void ATDebugger::StepInto(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *
 		ec->StepInto([this, targetIndex](bool successful) { OnTargetStepComplete(targetIndex, successful); });
 
 		if (mRunState == kRunState_TargetStepInto)
-			g_sim.ResumeSingleCycle();
+			ATGetDebuggerMachine().ResumeSingleCycle();
 	} else {
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 		if (mbSourceMode && stepRangeCount > 0)
 			SetupRangeStep(true, stepRanges, stepRangeCount, false);
@@ -1907,12 +2041,13 @@ void ATDebugger::StepInto(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *
 		}
 
 		mRunState = kRunState_StepInto;
-		g_sim.Resume();
+		ATGetDebuggerMachine().Resume();
 	}
 }
 
 void ATDebugger::StepOver(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *stepRanges, uint32 stepRangeCount) {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
 	IATDebugTargetExecutionControl *ec = nullptr;
@@ -1941,11 +2076,11 @@ void ATDebugger::StepOver(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *
 		ec->StepOver([this, targetIndex](bool successful) { OnTargetStepComplete(targetIndex, successful); });
 
 		if (mRunState == kRunState_TargetStepInto)
-			g_sim.ResumeSingleCycle();
+			ATGetDebuggerMachine().ResumeSingleCycle();
 	} else {
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
-		uint8 opcode = g_sim.DebugExtReadByte(cpu.GetInsnPC() + ((uint32)cpu.GetK() << 16));
+		uint8 opcode = ATGetDebuggerMachine().DebugExtReadByte(cpu.GetInsnPC() + ((uint32)cpu.GetK() << 16));
 
 		struct OpInfo {
 			bool mbIsCall : 1;
@@ -1999,12 +2134,13 @@ void ATDebugger::StepOver(ATDebugSrcMode sourceMode, const ATDebuggerStepRange *
 		}
 
 		mRunState = kRunState_StepOver;
-		g_sim.Resume();
+		ATGetDebuggerMachine().Resume();
 	}
 }
 
 void ATDebugger::StepOut(ATDebugSrcMode sourceMode) {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
 	IATDebugTargetExecutionControl *ec = nullptr;
@@ -2029,9 +2165,9 @@ void ATDebugger::StepOut(ATDebugSrcMode sourceMode) {
 		ec->StepOut([this, targetIndex](bool successful) { OnTargetStepComplete(targetIndex, successful); });
 
 		if (mRunState == kRunState_TargetStepInto)
-			g_sim.ResumeSingleCycle();
+			ATGetDebuggerMachine().ResumeSingleCycle();
 	} else {
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 		uint8 s = cpu.GetS();
 
 		// By default, ignore everything at this stack level or nested within
@@ -2059,11 +2195,12 @@ void ATDebugger::StepOut(ATDebugSrcMode sourceMode) {
 		cpu.SetTrace(false);
 
 		mRunState = kRunState_StepOut;
-		g_sim.Resume();
+		ATGetDebuggerMachine().Resume();
 	}
 }
 
 uint16 ATDebugger::GetPC() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATCPUExecState state;
 	mpCurrentTarget->GetExecState(state);
 
@@ -2071,16 +2208,18 @@ uint16 ATDebugger::GetPC() const {
 }
 
 void ATDebugger::SetPC(uint16 pc) {
-	if (g_sim.IsRunning())
+	ATDebuggerContextScope debuggerContextScope(*this);
+	if (ATGetDebuggerMachine().IsRunning())
 		return;
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	cpu.SetPC(pc);
 	mFrameExtPC = pc + ((uint32)cpu.GetK() << 16);
 	mbClientUpdatePending = true;
 }
 
 uint32 ATDebugger::GetExtPC() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATCPUExecState state;
 	mpCurrentTarget->GetExecState(state);
 
@@ -2100,18 +2239,22 @@ uint32 ATDebugger::GetExtPC() const {
 }
 
 uint16 ATDebugger::GetFramePC() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mFrameExtPC & 0xFFFF;
 }
 
 void ATDebugger::SetFramePC(uint16 pc) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	SetFrameExtPC(pc);
 }
 
 uint32 ATDebugger::GetFrameExtPC() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mFrameExtPC;
 }
 
 void ATDebugger::SetFrameExtPC(uint32 xpc) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mFrameExtPC != xpc) {
 		mFrameExtPC = xpc;
 
@@ -2120,6 +2263,7 @@ void ATDebugger::SetFrameExtPC(uint32 xpc) {
 }
 
 uint32 ATDebugger::GetCallStack(ATCallStackFrame *dst, uint32 maxCount) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	switch(mpCurrentTarget->GetDisasmMode()) {
 		case kATDebugDisasmMode_Z80:
 			return GetCallStackZ80(dst, maxCount);
@@ -2130,6 +2274,7 @@ uint32 ATDebugger::GetCallStack(ATCallStackFrame *dst, uint32 maxCount) {
 };
 
 uint32 ATDebugger::GetCallStackZ80(ATCallStackFrame *dst, uint32 maxCount) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	struct StackStateZ80 {
 		uint16 mPC;
 		uint16 mSP;
@@ -2326,6 +2471,7 @@ found:
 }
 
 uint32 ATDebugger::GetCallStack6502(ATCallStackFrame *dst, uint32 maxCount) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	struct StackState {
 		uint16 mPC;
 		uint8 mS;
@@ -2508,6 +2654,7 @@ uint32 ATDebugger::GetCallStack6502(ATCallStackFrame *dst, uint32 maxCount) {
 }
 
 void ATDebugger::DumpCallStack() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATCallStackFrame frames[16];
 
 	uint32 frameCount = GetCallStack(frames, 16);
@@ -2528,6 +2675,7 @@ void ATDebugger::DumpCallStack() {
 }
 
 void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mCurrentTargetIndex) {
 		IATDebugTarget *target = mpCurrentTarget;
 
@@ -2540,9 +2688,9 @@ void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
 		VDString s;
 
 		// The target may be time skewed, so we have to emit the timestamp ourselves.
-		ATCPUTimestampDecoder timestamp = g_sim.GetTimestampDecoder();
+		ATCPUTimestampDecoder timestamp = ATGetDebuggerMachine().GetTimestampDecoder();
 
-		const auto beamPos = timestamp.GetBeamPosition(g_sim.GetTimestamp() + (uint32)target->GetTimeSkew());
+		const auto beamPos = timestamp.GetBeamPosition(ATGetDebuggerMachine().GetTimestamp() + (uint32)target->GetTimeSkew());
 
 		s.sprintf("(%3d:%3d,%3d) ", beamPos.mFrame, beamPos.mY, beamPos.mX);
 
@@ -2700,7 +2848,7 @@ void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
 		ATDisassembleCaptureRegisterContext(hent, *state, disasmMode);
 		ATDisassembleCaptureInsnContext(target, pc, k, hent);
 
-		ATDisassembleInsn(s, target, disasmMode, hent, false, false, true, true, false, false, false, false, false);
+		ATDisassembleInsn(s, ATGetDebuggerDisasmServices(), target, disasmMode, hent, false, false, true, true, false, false, false, false, false);
 		s += '\n';
 		ATConsoleWrite(s.c_str());
 
@@ -2736,12 +2884,13 @@ void ATDebugger::DumpState(bool verbose, const ATCPUExecState *state) {
 			}
 		}
 	} else {
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 		cpu.DumpStatus(true);
 	}
 }
 
 int ATDebugger::AddWatch(uint32 address, int length) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(int i=0; i<8; ++i) {
 		auto& watch = mWatches[i];
 
@@ -2757,6 +2906,7 @@ int ATDebugger::AddWatch(uint32 address, int length) {
 }
 
 int ATDebugger::AddWatchExpr(ATDebugExpNode *expr, ATDebuggerWatchMode mode) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(int i=0; i<8; ++i) {
 		auto& watch = mWatches[i];
 
@@ -2773,6 +2923,7 @@ int ATDebugger::AddWatchExpr(ATDebugExpNode *expr, ATDebuggerWatchMode mode) {
 }
 
 bool ATDebugger::ClearWatch(int idx) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (idx < 0 || idx > 7)
 		return false;
 
@@ -2784,6 +2935,7 @@ bool ATDebugger::ClearWatch(int idx) {
 }
 
 void ATDebugger::ClearAllWatches() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(auto& watch : mWatches) {
 		watch.mMode = ATDebuggerWatchMode::None;
 		watch.mpExpr.reset();
@@ -2792,6 +2944,7 @@ void ATDebugger::ClearAllWatches() {
 }
 
 int ATDebugger::FindWatch(uint32 address) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(int i=0; i<(int)vdcountof(mWatches); ++i) {
 		const auto& watch = mWatches[i];
 
@@ -2803,6 +2956,7 @@ int ATDebugger::FindWatch(uint32 address) const {
 }
 
 bool ATDebugger::GetWatchInfo(int idx, ATDebuggerWatchInfo& winfo) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if ((unsigned)idx >= 8)
 		return false;
 	
@@ -2818,6 +2972,7 @@ bool ATDebugger::GetWatchInfo(int idx, ATDebuggerWatchInfo& winfo) {
 }
 
 void ATDebugger::ListModules() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdfastvector<const Module *> modules(mModules.size());
 	std::transform(mModules.begin(), mModules.end(), modules.begin(), [](const Module& x) { return &x; });
 
@@ -2856,6 +3011,7 @@ void ATDebugger::ListModules() {
 }
 
 void ATDebugger::ReloadModules() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it!=itEnd; ++it) {
 		Module& mod = *it;
@@ -2884,20 +3040,21 @@ void ATDebugger::ReloadModules() {
 }
 
 void ATDebugger::DumpCIOParameters() {
-	const ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	const ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	uint8 iocb = cpu.GetX();
 	unsigned iocbIdx = iocb >> 4;
-	uint8 cmd = g_sim.DebugReadByte(iocb + ATKernelSymbols::ICCMD);
+	uint8 cmd = ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICCMD);
 	char devName[3];
 
 	if (cmd != 0x03) {
-		uint8 dev = g_sim.DebugReadByte(iocb + ATKernelSymbols::ICHID);
+		uint8 dev = ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICHID);
 
 		if (dev == 0xFF) {
 			devName[0] = '-';
 			devName[1] = 0;
 		} else {
-			dev = g_sim.DebugReadByte(dev + ATKernelSymbols::HATABS);
+			dev = ATGetDebuggerMachine().DebugReadByte(dev + ATKernelSymbols::HATABS);
 
 			if (dev > 0x20 && dev < 0x7F)
 				devName[0] = (char)dev;
@@ -2914,10 +3071,10 @@ void ATDebugger::DumpCIOParameters() {
 
 	if (cmd == 0x03 || cmd >= 0x0D) {
 		int idx = 0;
-		uint16 bufadr = g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBAL);
+		uint16 bufadr = ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBAL);
 
 		while(idx < 127) {
-			uint8 c = g_sim.DebugReadByte(bufadr + idx);
+			uint8 c = ATGetDebuggerMachine().DebugReadByte(bufadr + idx);
 
 			if (c < 0x20 || c >= 0x7f)
 				break;
@@ -2931,8 +3088,8 @@ void ATDebugger::DumpCIOParameters() {
 	switch(cmd) {
 		case 0x03:
 			{
-				const uint8 aux1 = g_sim.DebugReadByte(iocb + ATKernelSymbols::ICAX1);
-				const uint8 aux2 = g_sim.DebugReadByte(iocb + ATKernelSymbols::ICAX2);
+				const uint8 aux1 = ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICAX1);
+				const uint8 aux2 = ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICAX2);
 
 				ATConsolePrintf("CIO: IOCB=%u, CMD=$03 (open), AUX1=$%02X, AUX2=$%02X, filename=\"%s\"\n", iocbIdx, aux1, aux2, fn);
 			}
@@ -2942,8 +3099,8 @@ void ATDebugger::DumpCIOParameters() {
 			ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$05 (get record), buffer=$%04X, length=$%04X\n"
 				, iocbIdx
 				, devName
-				, g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBAL)
-				, g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBLL)
+				, ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBAL)
+				, ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBLL)
 				);
 			break;
 
@@ -2951,8 +3108,8 @@ void ATDebugger::DumpCIOParameters() {
 			ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$07 (get characters), buffer=$%04X, length=$%04X\n"
 				, iocbIdx
 				, devName
-				, g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBAL)
-				, g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBLL)
+				, ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBAL)
+				, ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBLL)
 				);
 			break;
 
@@ -2962,7 +3119,7 @@ void ATDebugger::DumpCIOParameters() {
 
 		case 0x0A:
 			{
-				const uint8 c = g_sim.GetCPU().GetA();
+				const uint8 c = ATGetDebuggerMachine().GetCPU().GetA();
 				ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$0A (put byte): char=$%02X (%c)\n"
 					, iocbIdx
 					, devName
@@ -2972,21 +3129,21 @@ void ATDebugger::DumpCIOParameters() {
 			break;
 		case 0x0B:
 			{
-				uint16 len = g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBLL);
+				uint16 len = ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBLL);
 
 				// Length=0 is a special case that uses the A register instead.
 				if (len) {
 					ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$07 (put characters): buf=$%04X, len=$%04X\n"
 						, iocbIdx
 						, devName
-						, g_sim.DebugReadWord(iocb + ATKernelSymbols::ICBAL)
+						, ATGetDebuggerMachine().DebugReadWord(iocb + ATKernelSymbols::ICBAL)
 						, len
 						);
 				} else {
 					ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$07 (put character): ch=$%02X\n"
 						, iocbIdx
 						, devName
-						, g_sim.GetCPU().GetA()
+						, ATGetDebuggerMachine().GetCPU().GetA()
 						);
 				}
 			}
@@ -3003,8 +3160,8 @@ void ATDebugger::DumpCIOParameters() {
 		default:
 			if (cmd >= 0x0E) {
 				ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$%02X (special): AUX=%02X,%02X; filename=\"%s\"\n", iocbIdx, devName, cmd
-					, g_sim.DebugReadByte(iocb + ATKernelSymbols::ICAX1)
-					, g_sim.DebugReadByte(iocb + ATKernelSymbols::ICAX1+1)
+					, ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICAX1)
+					, ATGetDebuggerMachine().DebugReadByte(iocb + ATKernelSymbols::ICAX1+1)
 					, fn);
 			} else {
 				ATConsolePrintf("CIO: IOCB=%u (%s), CMD=$%02X (unknown)\n", iocbIdx, devName, cmd);
@@ -3014,10 +3171,11 @@ void ATDebugger::DumpCIOParameters() {
 }
 
 void ATDebugger::DumpSIOParameters() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	uint8 params[12];
 
 	for(uint32 i=0; i<12; ++i)
-		params[i] = g_sim.DebugReadByte(0x300 + i);
+		params[i] = ATGetDebuggerMachine().DebugReadByte(0x300 + i);
 
 	const uint8 ddevic = params[0];
 	const uint8 dunit = params[1];
@@ -3036,12 +3194,13 @@ void ATDebugger::DumpSIOParameters() {
 		, dbuf
 		, dbyt
 		, VDReadUnalignedLEU16(daux)
-		, (float)dtimlo * 64.0f * (g_sim.IsVideo50Hz() ? 1.0f / 49.82f : 1.0f / 59.92f)
+		, (float)dtimlo * 64.0f * (ATGetDebuggerMachine().IsVideo50Hz() ? 1.0f / 49.82f : 1.0f / 59.92f)
 		, cmddesc
 	);
 }
 
 void ATDebugger::SetCIOTracingEnabled(bool enabled) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (enabled) {
 		if (mSysBPTraceCIO)
 			return;
@@ -3057,6 +3216,7 @@ void ATDebugger::SetCIOTracingEnabled(bool enabled) {
 }
 
 void ATDebugger::SetSIOTracingEnabled(bool enabled) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (enabled) {
 		if (mSysBPTraceSIO)
 			return;
@@ -3072,6 +3232,7 @@ void ATDebugger::SetSIOTracingEnabled(bool enabled) {
 }
 
 void ATDebugger::GetModuleIds(vdfastvector<uint32>& ids) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::const_iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it != itEnd; ++it) {
 		ids.push_back(it->mId);
@@ -3079,6 +3240,7 @@ void ATDebugger::GetModuleIds(vdfastvector<uint32>& ids) const {
 }
 
 uint32 ATDebugger::AddModule(uint32 targetId, uint32 base, uint32 size, IATSymbolStore *symbolStore, const char *name, const wchar_t *path) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module newmod;
 	newmod.mId = mNextModuleId++;
 	newmod.mTargetId = targetId;
@@ -3106,6 +3268,7 @@ const char *ATDebugger::GetModuleShortName(uint32 moduleId) const {
 }
 
 uint32 ATDebugger::GetModuleTargetId(uint32 moduleId) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const Module *mod = GetModuleById(moduleId);
 	if (!mod)
 		return 0;
@@ -3114,6 +3277,7 @@ uint32 ATDebugger::GetModuleTargetId(uint32 moduleId) const {
 }
 
 void ATDebugger::RemoveModule(uint32 base, uint32 size, IATSymbolStore *symbolStore) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it!=itEnd; ++it) {
 		const Module& mod = *it;
@@ -3126,6 +3290,7 @@ void ATDebugger::RemoveModule(uint32 base, uint32 size, IATSymbolStore *symbolSt
 }
 
 void ATDebugger::AddClient(IATDebuggerClient *client, bool requestUpdate) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Clients::const_iterator it(std::find(mClients.begin(), mClients.end(), client));
 
 	if (it == mClients.end()) {
@@ -3137,6 +3302,7 @@ void ATDebugger::AddClient(IATDebuggerClient *client, bool requestUpdate) {
 }
 
 void ATDebugger::RemoveClient(IATDebuggerClient *client) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Clients::iterator it(std::find(mClients.begin(), mClients.end(), client));
 	if (it != mClients.end()) {
 		if (mClientsBusy) {
@@ -3150,14 +3316,17 @@ void ATDebugger::RemoveClient(IATDebuggerClient *client) {
 }
 
 void ATDebugger::RequestClientUpdate(IATDebuggerClient *client) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	UpdateClientSystemState(client);
 }
 
 ATDebuggerSymbolLoadMode ATDebugger::GetSymbolLoadMode(bool whenEnabled) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mSymbolLoadModes[whenEnabled ? 1 : 0];
 }
 
 void ATDebugger::SetSymbolLoadMode(bool whenEnabled, ATDebuggerSymbolLoadMode mode) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mode == ATDebuggerSymbolLoadMode::Default)
 		mode = whenEnabled ? ATDebuggerSymbolLoadMode::Enabled : ATDebuggerSymbolLoadMode::Deferred;
 
@@ -3171,18 +3340,22 @@ void ATDebugger::SetSymbolLoadMode(bool whenEnabled, ATDebuggerSymbolLoadMode mo
 }
 
 void ATDebugger::SetAutoLoadSystemSymbols(bool enable) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mbSystemSymbolsEnabled = enable;
 }
 
 bool ATDebugger::IsAutoLoadSystemSymbolsEnabled() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mbSystemSymbolsEnabled;
 }
 
 bool ATDebugger::IsSymbolLoadingEnabled() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mbSymbolLoadingEnabled;
 }
 
 uint32 ATDebugger::LoadSymbols(const wchar_t *path, bool processDirectives, const uint32 *targetIdOverride, bool loadImmediately) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdrefptr<IATSymbolStore> symStore;
 	const uint32 targetId = targetIdOverride ? *targetIdOverride : mCurrentTargetIndex;
 
@@ -3227,7 +3400,7 @@ uint32 ATDebugger::LoadSymbols(const wchar_t *path, bool processDirectives, cons
 
 		mModules.push_back(Module());
 		Module& varmod = mModules.back();
-		if (g_sim.GetHardwareMode() == kATHardwareMode_5200) {
+		if (ATGetDebuggerMachine().GetHardwareMode() == kATHardwareMode_5200) {
 			ATCreateDefaultVariableSymbolStore5200(~varmod.mpSymbols);
 			varmod.mName = "Kernel Database (5200)";
 		} else {
@@ -3251,7 +3424,7 @@ uint32 ATDebugger::LoadSymbols(const wchar_t *path, bool processDirectives, cons
 		mModules.insert(mModules.begin(), Module());
 		Module& hwmod = mModules.front();
 
-		if (g_sim.GetHardwareMode() == kATHardwareMode_5200) {
+		if (ATGetDebuggerMachine().GetHardwareMode() == kATHardwareMode_5200) {
 			ATCreateDefault5200HardwareSymbolStore(~hwmod.mpSymbols);
 			hwmod.mName = "Hardware (5200)";
 		} else {
@@ -3301,6 +3474,7 @@ uint32 ATDebugger::LoadSymbols(const wchar_t *path, bool processDirectives, cons
 }
 
 void ATDebugger::UnloadSymbols(uint32 moduleId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (!moduleId)
 		return;
 
@@ -3319,6 +3493,7 @@ void ATDebugger::UnloadSymbols(uint32 moduleId) {
 }
 
 void ATDebugger::LoadDeferredSymbols(uint32 moduleId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module *module = GetModuleById(moduleId);
 	if (!module)
 		return;
@@ -3332,6 +3507,7 @@ void ATDebugger::LoadDeferredSymbols(uint32 moduleId) {
 }
 
 void ATDebugger::LoadAllDeferredSymbols() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdfastvector<uint32> loadedModIds;
 
 	for(Module& module : mModules) {
@@ -3361,6 +3537,7 @@ void ATDebugger::LoadAllDeferredSymbols() {
 }
 
 void ATDebugger::UpdateSymbolLoadMode() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATDebuggerSymbolLoadMode mode = mSymbolLoadModes[mbEnabled ? 1 : 0];
 
 	VDASSERT(mode != ATDebuggerSymbolLoadMode::Default);
@@ -3370,6 +3547,7 @@ void ATDebugger::UpdateSymbolLoadMode() {
 }
 
 void ATDebugger::LoadDeferredSymbols(Module& module) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (!module.mbDeferredLoad)
 		return;
 
@@ -3383,6 +3561,7 @@ void ATDebugger::LoadDeferredSymbols(Module& module) {
 }
 
 void ATDebugger::ClearSymbolDirectives(uint32 moduleId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	// scan all breakpoints and clear those from this module
 	uint32 n = (uint32)mUserBPs.size();
 
@@ -3395,6 +3574,7 @@ void ATDebugger::ClearSymbolDirectives(uint32 moduleId) {
 }
 
 void ATDebugger::ProcessSymbolDirectives(uint32 id) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module *mod = GetModuleById(id);
 	if (!mod)
 		return;
@@ -3523,6 +3703,7 @@ void ATDebugger::ProcessSymbolDirectives(uint32 id) {
 }
 
 sint32 ATDebugger::ResolveSourceLocation(const char *fn, uint32 line) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const VDStringW fnw(VDTextAToW(fn));
 
 	uint32 moduleId;
@@ -3546,6 +3727,7 @@ sint32 ATDebugger::ResolveSourceLocation(const char *fn, uint32 line) {
 }
 
 sint32 ATDebugger::ResolveSymbol(const char *s, bool allowGlobal, bool allowShortBase, bool allowNakedHex) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	// check for type prefix
 	uint32 addressSpace = kATAddressSpace_CPU;
 	uint32 addressLimit = 0xffff;
@@ -3578,7 +3760,7 @@ sint32 ATDebugger::ResolveSymbol(const char *s, bool allowGlobal, bool allowShor
 	}
 
 	if (!vdstricmp(s, "pc"))
-		return g_sim.GetCPU().GetInsnPC();
+		return ATGetDebuggerMachine().GetCPU().GetInsnPC();
 
 	bool forceHex = false;
 	if (s[0] == '$') {
@@ -3665,6 +3847,7 @@ sint32 ATDebugger::ResolveSymbol(const char *s, bool allowGlobal, bool allowShor
 }
 
 uint32 ATDebugger::ResolveSymbolThrow(const char *s, bool allowGlobal, bool allowShortBase) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	sint32 v = ResolveSymbol(s, allowGlobal, allowShortBase);
 
 	if (v < 0)
@@ -3674,6 +3857,7 @@ uint32 ATDebugger::ResolveSymbolThrow(const char *s, bool allowGlobal, bool allo
 }
 
 void ATDebugger::EnumModuleSymbols(uint32 moduleId, ATCallbackHandler1<void, const ATSymbolInfo&> callback) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	const Module *mod = GetModuleById(moduleId);
 	if (!mod)
 		return;
@@ -3695,6 +3879,7 @@ void ATDebugger::EnumModuleSymbols(uint32 moduleId, ATCallbackHandler1<void, con
 }
 
 void ATDebugger::EnumSourceFiles(const vdfunction<void(const wchar_t *, uint32)>& fn) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(const Module& mod : mModules) {
 		if (!mod.mpSymbols)
 			continue;
@@ -3716,6 +3901,7 @@ void ATDebugger::EnumSourceFiles(const vdfunction<void(const wchar_t *, uint32)>
 }
 
 uint32 ATDebugger::AddCustomModule(uint32 targetId, const char *name, const char *shortname) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	uint32 existingId = GetCustomModuleIdByShortName(shortname);
 	if (existingId)
 		return existingId;
@@ -3743,6 +3929,7 @@ uint32 ATDebugger::AddCustomModule(uint32 targetId, const char *name, const char
 }
 
 uint32 ATDebugger::GetCustomModuleIdByShortName(const char *shortname) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it!=itEnd; ++it) {
 		Module& mod = *it;
@@ -3755,6 +3942,7 @@ uint32 ATDebugger::GetCustomModuleIdByShortName(const char *shortname) {
 }
 
 void ATDebugger::AddCustomSymbol(uint32 address, uint32 len, const char *name, uint32 rwxmode, uint32 moduleId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module *mmod = NULL;
 
 	if (moduleId) {
@@ -3803,6 +3991,7 @@ void ATDebugger::AddCustomSymbol(uint32 address, uint32 len, const char *name, u
 }
 
 void ATDebugger::RemoveCustomSymbol(uint32 address) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module *mmod = NULL;
 
 	Modules::iterator it(mModules.begin()), itEnd(mModules.end());
@@ -3827,6 +4016,7 @@ void ATDebugger::RemoveCustomSymbol(uint32 address) {
 }
 
 void ATDebugger::LoadCustomSymbols(const wchar_t *filename) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	UnloadSymbols(kModuleId_Manual);
 
 	vdrefptr<IATSymbolStore> css;
@@ -3850,6 +4040,7 @@ void ATDebugger::LoadCustomSymbols(const wchar_t *filename) {
 }
 
 void ATDebugger::SaveCustomSymbols(const wchar_t *filename) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Module *mmod = NULL;
 
 	Modules::iterator it(mModules.begin()), itEnd(mModules.end());
@@ -3873,6 +4064,7 @@ void ATDebugger::SaveCustomSymbols(const wchar_t *filename) {
 }
 
 VDStringA ATDebugger::GetAddressText(uint32 globalAddr, bool useHexSpecifier, bool addSymbolInfo) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	VDStringA s;
 	const char *prefix = useHexSpecifier ? "$" : "";
 
@@ -3923,6 +4115,7 @@ VDStringA ATDebugger::GetAddressText(uint32 globalAddr, bool useHexSpecifier, bo
 }
 
 sint32 ATDebugger::EvaluateThrow(const char *s) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	vdautoptr<ATDebugExpNode> node;
 	try {
 		node = ATDebuggerParseExpression(s, this, GetExprOpts());
@@ -3938,6 +4131,7 @@ sint32 ATDebugger::EvaluateThrow(const char *s) {
 }
 
 std::pair<bool, sint32> ATDebugger::Evaluate(ATDebugExpNode *expr) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	sint32 v;
 	if (!expr->Evaluate(v, GetEvalContext()))
 		return { false, 0 };
@@ -3946,17 +4140,24 @@ std::pair<bool, sint32> ATDebugger::Evaluate(ATDebugExpNode *expr) {
 }
 
 ATDebugExpEvalContext ATDebugger::GetEvalContext() const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return GetEvalContextForTarget(mCurrentTargetIndex);
 }
 
 ATDebugExpEvalContext ATDebugger::GetEvalContextForTarget(uint32 targetIndex) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATDebugExpEvalContext ctx {};
+	ctx.mpXPCFnData = mHost.mpSimulator;
+	ctx.mpClockFnData = mHost.mpSimulator;
+	ctx.mpCpuClockFnData = mHost.mpSimulator;
+	ctx.mpTapePosData = mHost.mpSimulator;
+	ctx.mpHwWriteRegFnData = mHost.mpSimulator;
 
 	if (!targetIndex) {
-		ctx.mpAntic = &g_sim.GetAntic();
-		ctx.mpMMU = g_sim.GetMMU();
-		ctx.mpXPCFn = [](void *) -> uint32 {
-			const auto& cpu = g_sim.GetCPU();
+		ctx.mpAntic = &mHost.mpSimulator->GetAntic();
+		ctx.mpMMU = mHost.mpSimulator->GetMMU();
+		ctx.mpXPCFn = [](void *data) -> uint32 {
+			const auto& cpu = static_cast<ATSimulator *>(data)->GetCPU();
 
 			uint8 bank = cpu.GetK();
 			uint32 xpc = cpu.GetPC();
@@ -3972,23 +4173,23 @@ ATDebugExpEvalContext ATDebugger::GetEvalContextForTarget(uint32 targetIndex) co
 
 	ctx.mpTarget = mDebugTargets[targetIndex];
 	ctx.mpTemporaries = mExprTemporaries;
-	ctx.mpClockFn = [](void *) -> uint32 { return ATSCHEDULER_GETTIME(g_sim.GetScheduler()); };
-	ctx.mpCpuClockFn = [](void *) -> uint32 { return g_sim.GetCpuCycleCounter(); };
-	ctx.mpTapePosFn = [](void *) -> uint32 { return g_sim.GetCassette().GetSamplePos(); };
+	ctx.mpClockFn = [](void *data) -> uint32 { return ATSCHEDULER_GETTIME(static_cast<ATSimulator *>(data)->GetScheduler()); };
+	ctx.mpCpuClockFn = [](void *data) -> uint32 { return static_cast<ATSimulator *>(data)->GetCpuCycleCounter(); };
+	ctx.mpTapePosFn = [](void *data) -> uint32 { return static_cast<ATSimulator *>(data)->GetCassette().GetSamplePos(); };
 
 	if (targetIndex == 0) {
-		ctx.mpHwWriteRegFn = [](void *, sint32 addr) -> sint32 {
+		ctx.mpHwWriteRegFn = [](void *data, sint32 addr) -> sint32 {
 			switch(addr & 0xFF00) {
 				case 0xD000:	// GTIA
-					return g_sim.GetGTIA().ReadBackWriteRegister(addr & 0xFF);
+					return static_cast<ATSimulator *>(data)->GetGTIA().ReadBackWriteRegister(addr & 0xFF);
 
 				case 0xD100:	// PBI
 					if (addr == 0xD1FF)		// PDVS [$D1FF]
-						return g_sim.GetPBIManager().GetSelectRegister();
+						return static_cast<ATSimulator *>(data)->GetPBIManager().GetSelectRegister();
 					break;
 
 				case 0xD200:	// POKEY
-					return g_sim.GetPokey().ReadBackWriteRegister(addr & 0xFF);
+					return static_cast<ATSimulator *>(data)->GetPokey().ReadBackWriteRegister(addr & 0xFF);
 
 				case 0xD300:	// PIA
 					// The PIA is not supported here due to its overlapping registers,
@@ -3996,7 +4197,7 @@ ATDebugExpEvalContext ATDebugger::GetEvalContextForTarget(uint32 targetIndex) co
 					break;
 
 				case 0xD400:	// ANTIC
-					return g_sim.GetAntic().ReadBackWriteRegister(addr & 0xFF);
+					return static_cast<ATSimulator *>(data)->GetAntic().ReadBackWriteRegister(addr & 0xFF);
 
 				default:
 					break;
@@ -4016,6 +4217,7 @@ ATDebugExpEvalContext ATDebugger::GetEvalContextForTarget(uint32 targetIndex) co
 }
 
 void ATDebugger::GetDirtyStorage(vdfastvector<ATDebuggerStorageId>& ids) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::const_iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it!=itEnd; ++it) {
 		const Module& mod = *it;
@@ -4027,6 +4229,7 @@ void ATDebugger::GetDirtyStorage(vdfastvector<ATDebuggerStorageId>& ids) const {
 }
 
 bool ATDebugger::InvokeCommand(const char *name, ATDebuggerCmdParser& parser) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Commands::const_iterator it = mCommands.find_as(VDStringSpanA(name));
 
 	if (it == mCommands.end())
@@ -4037,10 +4240,12 @@ bool ATDebugger::InvokeCommand(const char *name, ATDebuggerCmdParser& parser) co
 }
 
 void ATDebugger::AddCommand(const char *name, void (*pfn)(ATDebuggerCmdParser&)) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mCommands[VDStringA(name)] = pfn;
 }
 
 void ATDebugger::QueueBatchFile(const wchar_t *path) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	VDTextInputFile tif(path);
 
 	std::deque<VDStringA> commands;
@@ -4062,6 +4267,7 @@ void ATDebugger::QueueBatchFile(const wchar_t *path) {
 }
 
 void ATDebugger::QueueAutoLoadBatchFile(const wchar_t *path) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (!mbSymbolLoadingEnabled)
 		return;
 
@@ -4084,9 +4290,9 @@ void ATDebugger::QueueAutoLoadBatchFile(const wchar_t *path) {
 	LoadAllDeferredSymbols();
 
 	try {
-		if (g_sim.IsRunning()) {
+		if (ATGetDebuggerMachine().IsRunning()) {
 			// give the debugger script a chance to run
-			g_sim.Suspend();
+			ATGetDebuggerMachine().Suspend();
 			QueueCommandFront("`g -n", false);
 		}
 
@@ -4099,6 +4305,7 @@ void ATDebugger::QueueAutoLoadBatchFile(const wchar_t *path) {
 }
 
 void ATDebugger::DefineCommands(const ATDebuggerCmdDef *defs, size_t numDefs) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	while(numDefs--) {
 		AddCommand(defs->mpName, defs->mpFunction);
 		++defs;
@@ -4106,10 +4313,12 @@ void ATDebugger::DefineCommands(const ATDebuggerCmdDef *defs, size_t numDefs) {
 }
 
 bool ATDebugger::IsCommandAliasPresent(const char *alias) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return mAliases.find_as(alias) != mAliases.end();
 }
 
 bool ATDebugger::MatchCommandAlias(const char *alias, const char *const *argv, int argc, vdfastvector<char>& tempstr, vdfastvector<const char *>& argptrs) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Aliases::const_iterator it = mAliases.find_as(alias);
 
 	if (it == mAliases.end())
@@ -4290,6 +4499,7 @@ const char *ATDebugger::GetCommandAlias(const char *alias, const char *args) con
 }
 
 void ATDebugger::SetCommandAlias(const char *alias, const char *args, const char *command) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (command) {
 		Aliases::iterator it(mAliases.insert_as(alias).first);
 
@@ -4338,12 +4548,13 @@ struct ATDebugger::AliasSorter {
 };
 
 void ATDebugger::ListCommandAliases() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mAliases.empty()) {
 		ATConsoleWrite("No command aliases defined.\n");
 		return;
 	}
 
-	typedef vdfastvector<std::pair<const char *, const AliasList *> > SortedAliases;
+	typedef vdvector<std::pair<const char *, const AliasList *> > SortedAliases;
 	SortedAliases sortedAliases;
 	sortedAliases.reserve(mAliases.size());
 
@@ -4383,20 +4594,24 @@ void ATDebugger::ListCommandAliases() {
 }
 
 void ATDebugger::ClearCommandAliases() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mAliases.clear();
 }
 
 void ATDebugger::OnExeQueueCmd(bool onrun, const char *s) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mOnExeCmds[onrun].push_back(VDStringA());
 	mOnExeCmds[onrun].back() = s;
 }
 
 void ATDebugger::OnExeClear() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mOnExeCmds[0].clear();
 	mOnExeCmds[1].clear();
 }
 
 bool ATDebugger::OnExeGetCmd(bool onrun, int index, VDStringA& s) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	OnExeCmds& cmds = mOnExeCmds[onrun];
 
 	if (index < 0 || (unsigned)index >= cmds.size())
@@ -4407,6 +4622,7 @@ bool ATDebugger::OnExeGetCmd(bool onrun, int index, VDStringA& s) {
 }
 
 bool ATDebugger::SetTarget(uint32 index) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (index == mCurrentTargetIndex)
 		return true;
 
@@ -4432,14 +4648,17 @@ bool ATDebugger::SetTarget(uint32 index) {
 }
 
 bool ATDebugger::IsValidTargetIndex(uint32 index) const {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	return index < mDebugTargets.size();
 }
 
 void ATDebugger::GetTargetList(vdfastvector<IATDebugTarget *>& targets) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	targets = mDebugTargets;
 }
 
 VDStringW ATDebugger::RequestFile(bool forSave) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATDebuggerRequestFileEvent event;
 
 	event.mbSave = forSave;
@@ -4451,6 +4670,7 @@ VDStringW ATDebugger::RequestFile(bool forSave) {
 }
 
 bool ATDebugger::GetSourceFilePath(uint32 moduleId, uint16 fileId, ATDebuggerSourceFileInfo& sourceFileInfo) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	for(const Module& mod : mModules) {
 		if (mod.mId == moduleId) {
 			if (!mod.mpSymbols)
@@ -4470,6 +4690,7 @@ bool ATDebugger::GetSourceFilePath(uint32 moduleId, uint16 fileId, ATDebuggerSou
 }
 
 bool ATDebugger::LookupSymbol(uint32 addr, uint32 flags, ATSymbol& symbol) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATDebuggerSymbol symbol2;
 
 	if (!LookupSymbol(addr, flags, symbol2))
@@ -4480,6 +4701,7 @@ bool ATDebugger::LookupSymbol(uint32 addr, uint32 flags, ATSymbol& symbol) {
 }
 
 bool ATDebugger::LookupSymbol(uint32 addr, uint32 flags, ATDebuggerSymbol& symbol) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	uint32 addrSpaceOffset = 0;
 
 	if ((addr & kATAddressSpaceMask) == kATAddressSpace_PORTB) {
@@ -4524,6 +4746,7 @@ bool ATDebugger::LookupSymbol(uint32 addr, uint32 flags, ATDebuggerSymbol& symbo
 }
 
 bool ATDebugger::LookupLine(uint32 addr, bool searchUp, uint32& moduleId, ATSourceLineInfo& lineInfo) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mCurrentTargetIndex)
 		return false;
 
@@ -4584,6 +4807,7 @@ bool ATDebugger::LookupLine(uint32 addr, bool searchUp, uint32& moduleId, ATSour
 }
 
 bool ATDebugger::LookupFile(const wchar_t *fileName, uint32& moduleId, uint16& fileId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	int bestQuality = 0;
 
 	Modules::const_iterator it(mModules.begin()), itEnd(mModules.end());
@@ -4607,6 +4831,7 @@ bool ATDebugger::LookupFile(const wchar_t *fileName, uint32& moduleId, uint16& f
 }
 
 void ATDebugger::GetLinesForFile(uint32 moduleId, uint16 fileId, vdfastvector<ATSourceLineInfo>& lines) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	Modules::const_iterator it(mModules.begin()), itEnd(mModules.end());
 	for(; it!=itEnd; ++it) {
 		const Module& mod = *it;
@@ -4620,6 +4845,7 @@ void ATDebugger::GetLinesForFile(uint32 moduleId, uint16 fileId, vdfastvector<AT
 }
 
 void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	switch(ev) {
 		case kATSimEvent_VBLANK:
 		case kATSimEvent_TracingLimitReached:
@@ -4633,7 +4859,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 
 	if (ev == kATSimEvent_VBI) {
 		if (mRunState == kRunState_RunToVBI2) {
-			ATCPUEmulator& cpu = g_sim.GetCPU();
+			ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 			cpu.RemoveStepCondition(mDebugStepCondition);
 			mDebugStepCondition = ATCPUStepCondition::CreateNMI();
@@ -4674,7 +4900,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 		return;
 	}
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 	if (ev == kATSimEvent_StateLoaded) {
 		ATConsoleWrite("Save state loaded.\n");
@@ -4685,7 +4911,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 		DumpState();
 	} else if (ev == kATSimEvent_EXELoad) {
 		if (!mOnExeCmds[0].empty()) {
-			g_sim.Suspend();
+			ATGetDebuggerMachine().Suspend();
 
 			for(OnExeCmds::const_iterator it(mOnExeCmds[0].begin()), itEnd(mOnExeCmds[0].end());
 				it != itEnd;
@@ -4701,7 +4927,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 		return;
 	} else if (ev == kATSimEvent_EXERunSegment) {
 		if (!mOnExeCmds[1].empty()) {
-			g_sim.Suspend();
+			ATGetDebuggerMachine().Suspend();
 
 			for(OnExeCmds::const_iterator it(mOnExeCmds[1].begin()), itEnd(mOnExeCmds[1].end());
 				it != itEnd;
@@ -4753,12 +4979,12 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 	}
 
 	if (ev == kATSimEvent_ScanlineBreakpoint && mRunState == kRunState_RunToVBI1) {
-		if (g_sim.GetAntic().IsVBIEnabled()) {
+		if (ATGetDebuggerMachine().GetAntic().IsVBIEnabled()) {
 			mRunState = kRunState_RunToVBI2;
 			cpu.RemoveStepCondition(mDebugStepCondition);
 			mDebugStepCondition = ATCPUStepCondition::CreateNMI();
 			cpu.AddStepCondition(mDebugStepCondition);
-			g_sim.SetBreakOnScanline(249);
+			ATGetDebuggerMachine().SetBreakOnScanline(249);
 			ATConsoleWrite("Vertical blank interrupt routine reached.\n");
 			return;
 		}
@@ -4766,7 +4992,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 		// fall through and allow normal stop
 	}
 
-	if (!ATIsDebugConsoleActive()) {
+	if (!ATGetDebuggerHost().mpIsConsoleActive()) {
 		ATDebuggerOpenEvent event;
 		event.mbAllowOpen = true;
 
@@ -4775,14 +5001,14 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 		if (!event.mbAllowOpen)
 			return;
 
-		ATSetFullscreen(false);
-		ATOpenConsole();
+		ATGetDebuggerHost().mpSetFullscreen(false);
+		ATGetDebuggerHost().mpOpenConsole();
 	}
 
 	switch(ev) {
 		case kATSimEvent_CPUSingleStep:
 			if (mRunState == kRunState_RunToVBI2)
-				g_sim.SetBreakOnScanline(-1);
+				ATGetDebuggerMachine().SetBreakOnScanline(-1);
 
 			// fall through
 		case kATSimEvent_CPUStackBreakpoint:
@@ -4812,7 +5038,7 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 			break;
 
 		case kATSimEvent_DiskSectorBreakpoint:
-			ATConsolePrintf("DISK: Sector breakpoint hit: %d\n", g_sim.GetDiskInterface(0).GetSectorBreakpoint());
+			ATConsolePrintf("DISK: Sector breakpoint hit: %d\n", ATGetDebuggerMachine().GetDiskInterface(0).GetSectorBreakpoint());
 			InterruptRun();
 			break;
 
@@ -4847,10 +5073,11 @@ void ATDebugger::OnSimulatorEvent(ATSimulatorEvent ev) {
 }
 
 void ATDebugger::OnDeviceAdded(uint32 iid, IATDevice *dev, void *iface) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	IATDeviceDebugTarget *devTarget = (IATDeviceDebugTarget *)iface;
 	uint32 idx = 0;
 
-	const bool enableHistory = g_sim.GetCPU().IsHistoryEnabled();
+	const bool enableHistory = ATGetDebuggerMachine().GetCPU().IsHistoryEnabled();
 	bool targetsChanged = false;
 
 	while(IATDebugTarget *target = devTarget->GetDebugTarget(idx++)) {
@@ -4880,6 +5107,7 @@ void ATDebugger::OnDeviceAdded(uint32 iid, IATDevice *dev, void *iface) {
 }
 
 void ATDebugger::OnDeviceRemoving(uint32 iid, IATDevice *dev, void *iface) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	IATDeviceDebugTarget *devTarget = (IATDeviceDebugTarget *)iface;
 	uint32 idx = 0;
 	bool targetsChanged = false;
@@ -4940,9 +5168,11 @@ void ATDebugger::OnDeviceRemoving(uint32 iid, IATDevice *dev, void *iface) {
 }
 
 void ATDebugger::OnDeviceRemoved(uint32 iid, IATDevice *dev, void *iface) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 }
 
 void ATDebugger::OnScheduledEvent(uint32 id) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	mpEventRunToCycle = nullptr;
 
 	if (mRunState == kRunState_RunToCycle) {
@@ -4950,7 +5180,7 @@ void ATDebugger::OnScheduledEvent(uint32 id) {
 
 		InterruptRun();
 
-		g_sim.PostInterruptingEvent(kATSimEvent_AnonymousInterrupt);
+		ATGetDebuggerMachine().PostInterruptingEvent(kATSimEvent_AnonymousInterrupt);
 
 		DumpState();
 
@@ -4959,31 +5189,37 @@ void ATDebugger::OnScheduledEvent(uint32 id) {
 }
 
 void ATDebugger::OnDebugLinkIdentify() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATConsoleWrite("Debugger link initiated from emulation\n");
 }
 
 void ATDebugger::OnSDXSymbolStart() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 }
 
 void ATDebugger::OnSDXSymbolAdd(uint32 addr, const char *name) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	uint32 moduleId = AddCustomModule(0, "SpartaDOS X", "sdx");
 
 	if (addr >= 0xC000)
 		addr += kATAddressSpace_RAM;
 	else
-		addr += g_sim.GetCPU().GetMemory()->mpCPUReadAddressPageMap[addr >> 8];
+		addr += ATGetDebuggerMachine().GetCPU().GetMemory()->mpCPUReadAddressPageMap[addr >> 8];
 
 	AddCustomSymbol(addr, 1, name, kATSymbol_Any, moduleId);
 }
 
 void ATDebugger::OnSDXSymbolEnd() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 }
 
 void ATDebugger::OnSDXProcessStart(const char *name) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ATConsolePrintf("Process loaded: %s\n", name);
 }
 
 void ATDebugger::ResolveDeferredBreakpoints() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	bool breakpointsChanged = false;
 
 	UserBPs::iterator it(mUserBPs.begin()), itEnd(mUserBPs.end());
@@ -5007,6 +5243,7 @@ void ATDebugger::ResolveDeferredBreakpoints() {
 }
 
 void ATDebugger::UpdateClientSystemState(IATDebuggerClient *client) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (!client)
 		mbClientUpdatePending = false;
 
@@ -5038,7 +5275,7 @@ void ATDebugger::UpdateClientSystemState(IATDebuggerClient *client) {
 		sysstate.mPCBank = 0;
 		sysstate.mInsnPC = sysstate.mPC;
 	} else {
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 		sysstate.mPC = cpu.GetPC();
 		sysstate.mPCBank = sysstate.mExecState.m6502.mK;
 		sysstate.mInsnPC = sysstate.mExecState.m6502.mPC;
@@ -5048,7 +5285,7 @@ void ATDebugger::UpdateClientSystemState(IATDebuggerClient *client) {
 	sysstate.mPCFileId = 0;
 	sysstate.mPCLine = 0;
 	sysstate.mFrameExtPC = mFrameExtPC;
-	sysstate.mbRunning = g_sim.IsRunning();
+	sysstate.mbRunning = ATGetDebuggerMachine().IsRunning();
 	sysstate.mpDebugTarget = mpCurrentTarget;
 
 	if (mbClientLastRunState != sysstate.mbRunning) {
@@ -5070,7 +5307,7 @@ void ATDebugger::UpdateClientSystemState(IATDebuggerClient *client) {
 		}
 	}
 
-	sysstate.mCycle = g_sim.GetScheduler()->GetTick();
+	sysstate.mCycle = ATGetDebuggerMachine().GetScheduler()->GetTick();
 
 	if (client)
 		client->OnDebuggerSystemStateUpdate(sysstate);
@@ -5085,6 +5322,7 @@ void ATDebugger::UpdateClientSystemState(IATDebuggerClient *client) {
 }
 
 void ATDebugger::ActivateSourceWindow() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	uint32 moduleId;
 	ATSourceLineInfo lineInfo;
 	IATDebuggerSymbolLookup *lookup = ATGetDebuggerSymbolLookup();
@@ -5102,20 +5340,17 @@ void ATDebugger::ActivateSourceWindow() {
 
 	ATDebuggerSourceFileInfo sourceFileInfo;
 	if (!lookup->GetSourceFilePath(moduleId, lineInfo.mFileId, sourceFileInfo)) {
-		if (ATGetUIPane(kATUIPaneId_Disassembly))
-			ATActivateUIPane(kATUIPaneId_Disassembly, true);
+		ATGetDebuggerHost().mpActivateDisassembly();
 		return;
 	}
 
-	IATSourceWindow *w = ATOpenSourceWindow(sourceFileInfo);
-	if (!w) {
+	if (!ATGetDebuggerHost().mpOpenSource(sourceFileInfo, lineInfo.mLine - 1)) {
 		if (mod)
 			mod->mSilentlyIgnoredFiles.insert(std::lower_bound(mod->mSilentlyIgnoredFiles.begin(), mod->mSilentlyIgnoredFiles.end(), lineInfo.mFileId), lineInfo.mFileId);
 
 		return;
 	}
 
-	w->ActivateLine(lineInfo.mLine - 1);
 }
 
 const ATDebugger::Module *ATDebugger::GetModuleById(uint32 id) const {
@@ -5143,6 +5378,7 @@ ATDebugger::Module *ATDebugger::GetModuleById(uint32 id) {
 }
 
 void ATDebugger::NotifyEvent(ATDebugEvent eventId) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	VDVERIFY(++mClientsBusy < 100);
 
 	// Note that this list may change on the fly.
@@ -5178,6 +5414,7 @@ void ATDebugger::NotifyEvent(ATDebugEvent eventId) {
 }
 
 void ATDebugger::OnBreakpointHit(ATBreakpointManager *sender, ATBreakpointEvent *event) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (event->mIndex == mSysBPTraceCIO) {
 		DumpCIOParameters();
 		return;
@@ -5296,7 +5533,7 @@ void ATDebugger::OnBreakpointHit(ATBreakpointManager *sender, ATBreakpointEvent 
 
 		// Because responding to the breakpoint causes a stop, we need to disable
 		// any step condition that has been set up.
-		ATCPUEmulator& cpu = g_sim.GetCPU();
+		ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 		if (cpu.IsStepConditionSatisfied(mDebugStepCondition))
 			interrupt = true;
@@ -5330,17 +5567,19 @@ namespace {
 }
 
 void ATDebugger::OnTargetStepComplete(uint32 targetIndex, bool successful) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mRunState != kRunState_TargetStepInto || !successful)
 		return;
 
 	mRunState = kRunState_TargetStepComplete;
 	mFrameExtPC = GetExtPC();
-	g_sim.PostInterruptingEvent(kATSimEvent_AnonymousInterrupt);
-	g_sim.Suspend();
+	ATGetDebuggerMachine().PostInterruptingEvent(kATSimEvent_AnonymousInterrupt);
+	ATGetDebuggerMachine().Suspend();
 }
 
 void ATDebugger::SetupRangeStep(bool stepInto, const ATDebuggerStepRange *stepRanges, uint32 stepRangeCount, bool includeEntryPoint) {
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	uint32 pc = cpu.GetInsnPC();
 
 	// copy ranges into mStepRanges
@@ -5399,6 +5638,7 @@ void ATDebugger::SetupRangeStep(bool stepInto, const ATDebuggerStepRange *stepRa
 }
 
 ATCPUStepResult ATDebugger::CPUSourceStepCallback(ATCPUEmulator *cpu, uint32 pc, bool call, void *data) {
+	ATDebuggerContextScope debuggerContextScope(*static_cast<ATDebugger *>(data));
 	ATDebugger *thisptr = (ATDebugger *)data;
 
 	if (call) {
@@ -5442,23 +5682,25 @@ ATCPUStepResult ATDebugger::CPUSourceStepCallback(ATCPUEmulator *cpu, uint32 pc,
 }
 
 void ATDebugger::ClearRunConditions() {
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 	cpu.RemoveStepCondition(mDebugStepCondition);
 
-	g_sim.SetBreakOnScanline(-1);
-	g_sim.SetBreakOnFrameEnd(false);
+	ATGetDebuggerMachine().SetBreakOnScanline(-1);
+	ATGetDebuggerMachine().SetBreakOnFrameEnd(false);
 
-	g_sim.GetScheduler()->UnsetEvent(mpEventRunToCycle);
+	ATGetDebuggerMachine().GetScheduler()->UnsetEvent(mpEventRunToCycle);
 }
 
 void ATDebugger::InterruptRun(bool leaveRunning) {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	ClearRunConditions();
 
 	if (leaveRunning)
-		g_sim.Resume();
+		ATGetDebuggerMachine().Resume();
 	else
-		g_sim.Suspend();
+		ATGetDebuggerMachine().Suspend();
 
 	if (mRunState == kRunState_TargetStepInto) {
 		auto *ec = vdpoly_cast<IATDebugTargetExecutionControl *>(mpCurrentTarget);
@@ -5475,7 +5717,8 @@ void ATDebugger::InterruptRun(bool leaveRunning) {
 }
 
 void ATDebugger::UpdateWatches() {
-	IATUIRenderer *r = g_sim.GetUIRenderer();
+	ATDebuggerContextScope debuggerContextScope(*this);
+	IATUIRenderer *r = ATGetDebuggerMachine().GetUIRenderer();
 
 	if (!r)
 		return;
@@ -5535,6 +5778,7 @@ void ATDebugger::UpdateWatches() {
 }
 
 void ATDebugger::UpdateDebugDevice() {
+	ATDebuggerContextScope debuggerContextScope(*this);
 	if (mbEnabled && mbDebugLinkEnabled) {
 		if (!mpDebugDevice) {
 			ATCreateDeviceDebug(ATPropertySet(), ~mpDebugDevice);
@@ -5543,13 +5787,13 @@ void ATDebugger::UpdateDebugDevice() {
 
 			vdpoly_cast<IATDebugDevice *>(mpDebugDevice)->SetDebugger(kDebuggerId, *this);
 
-			static_cast<ATSIOManager *>(g_sim.GetDeviceSIOManager())->SetDebuggerDeviceId(0x7E);
-			g_sim.GetDeviceManager()->AddDevice(mpDebugDevice);
+			static_cast<ATSIOManager *>(ATGetDebuggerMachine().GetDeviceSIOManager())->SetDebuggerDeviceId(0x7E);
+			ATGetDebuggerMachine().GetDeviceManager()->AddDevice(mpDebugDevice);
 		}
 	} else {
 		if (mpDebugDevice) {
-			static_cast<ATSIOManager *>(g_sim.GetDeviceSIOManager())->SetDebuggerDeviceId(0);
-			g_sim.GetDeviceManager()->RemoveDevice(mpDebugDevice);
+			static_cast<ATSIOManager *>(ATGetDebuggerMachine().GetDeviceSIOManager())->SetDebuggerDeviceId(0);
+			ATGetDebuggerMachine().GetDeviceManager()->RemoveDevice(mpDebugDevice);
 			mpDebugDevice = nullptr;
 		}
 	}
@@ -5712,7 +5956,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdSwitchExprNumA
 		}
 
 		sint32 v;
-		if (!node->Evaluate(v, g_debugger.GetEvalContext()))
+		if (!node->Evaluate(v, ATGetDebuggerImpl().GetEvalContext()))
 			throw MyError("Cannot evaluate '%s' in this context.", s);
 
 		if (v < sw.mMinVal || v > sw.mMaxVal)
@@ -5790,7 +6034,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdAddress& ad) {
 				ad.mbStar = true;
 				ad.mbValid = true;
 			} else {
-				ad.mAddress = g_debugger.ResolveSymbolThrow(s, ad.mbGeneral);
+				ad.mAddress = ATGetDebuggerImpl().ResolveSymbolThrow(s, ad.mbGeneral);
 				ad.mbValid = true;
 			}
 
@@ -5848,7 +6092,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdLength& ln) {
 				throw MyError("Unable to parse expression '%s': %s\n", s, ex.c_str());
 			}
 
-			if (!node->Evaluate(v, g_debugger.GetEvalContext()))
+			if (!node->Evaluate(v, ATGetDebuggerImpl().GetEvalContext()))
 				throw MyError("Cannot evaluate '%s' in this context.", s);
 
 			if (end_addr) {
@@ -5914,7 +6158,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdPath& nm) {
 		nm.mbValid = true;
 
 		if (nm.mPath == L"?") {
-			nm.mPath = g_debugger.RequestFile(nm.IsForWrite());
+			nm.mPath = ATGetDebuggerImpl().RequestFile(nm.IsForWrite());
 			if (nm.mPath.empty())
 				throw MyUserAbortError();
 		}
@@ -5937,7 +6181,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdString& nm) {
 			continue;
 
 		if (!strcmp(s, "@ts")) {
-			nm.mName = g_debugger.GetTempString();
+			nm.mName = ATGetDebuggerImpl().GetTempString();
 		} else if (s[0] == '"') {
 			++s;
 			const char *t = s + strlen(s);
@@ -5966,7 +6210,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdQuotedString& 
 		const char *s = *it;
 
 		if (!strcmp(s, "@ts")) {
-			nm.mName = g_debugger.GetTempString();
+			nm.mName = ATGetDebuggerImpl().GetTempString();
 			nm.mbValid = true;
 
 			mArgs.erase(it);
@@ -6077,7 +6321,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdExprNum& nu) {
 			throw MyError("Unable to parse expression '%s': %s\n", s, ex.c_str());
 		}
 
-		if (!node->Evaluate(v, g_debugger.GetEvalContext()))
+		if (!node->Evaluate(v, ATGetDebuggerImpl().GetEvalContext()))
 			throw MyError("Cannot evaluate '%s' in this context.", s);
 	}
 
@@ -6128,7 +6372,7 @@ ATDebuggerCmdParser& ATDebuggerCmdParser::operator>>(ATDebuggerCmdExprAddr& nu) 
 		throw MyError("Unable to parse expression '%s': %s\n", s, ex.c_str());
 	}
 
-	if (!node->Evaluate(v, g_debugger.GetEvalContext()))
+	if (!node->Evaluate(v, ATGetDebuggerImpl().GetEvalContext()))
 		throw MyError("Cannot evaluate '%s' in this context.", s);
 
 	nu.mbValid = true;
@@ -6159,7 +6403,7 @@ void ATConsoleCmdAssemble(ATDebuggerCmdParser& parser) {
 	vdrefptr<IATDebuggerActiveCommand> cmd;
 
 	ATCreateDebuggerCmdAssemble(addr.GetValue(), ~cmd);
-	g_debugger.StartActiveCommand(cmd);
+	ATGetDebuggerImpl().StartActiveCommand(cmd);
 }
 
 void ATConsoleCmdTrace(ATDebuggerCmdParser& parser) {
@@ -6181,7 +6425,7 @@ void ATConsoleCmdGoCycleRelative(ATDebuggerCmdParser& parser) {
 
 	parser >> numCycles >> 0;
 
-	g_debugger.RunCycles(numCycles.GetValue());
+	ATGetDebuggerImpl().RunCycles(numCycles.GetValue());
 }
 
 void ATConsoleCmdGoTraced(ATDebuggerCmdParser& parser) {
@@ -6192,7 +6436,7 @@ void ATConsoleCmdGoFrameEnd(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdSwitch swQuiet("q", false);
 	parser >> swQuiet >> 0;
 
-	g_debugger.RunToEndOfFrame(swQuiet);
+	ATGetDebuggerImpl().RunToEndOfFrame(swQuiet);
 }
 
 void ATConsoleCmdGoReturn(ATDebuggerCmdParser& parser) {
@@ -6205,21 +6449,21 @@ void ATConsoleCmdGoScanline(ATDebuggerCmdParser& parser) {
 
 	int scan = (int)scanline.GetValue();
 	if (!scanline.IsValid())
-		scan = g_debugger.GetContinuationAddress();
+		scan = ATGetDebuggerImpl().GetContinuationAddress();
 
-	if (scan < 0 || scan >= (g_sim.GetVideoStandard() == kATVideoStandard_NTSC || g_sim.GetVideoStandard() == kATVideoStandard_PAL60 ? 262 : 312)) {
+	if (scan < 0 || scan >= (ATGetDebuggerMachine().GetVideoStandard() == kATVideoStandard_NTSC || ATGetDebuggerMachine().GetVideoStandard() == kATVideoStandard_PAL60 ? 262 : 312)) {
 		ATConsoleWrite("Invalid scanline.\n");
 		return;
 	}
 
 	if (scanline.IsValid())
-		g_debugger.SetContinuationAddress(scan);
+		ATGetDebuggerImpl().SetContinuationAddress(scan);
 
-	g_debugger.RunToScanline(scan);
+	ATGetDebuggerImpl().RunToScanline(scan);
 }
 
 void ATConsoleCmdGoVBI(ATDebuggerCmdParser& parser) {
-	g_debugger.RunToVBI();
+	ATGetDebuggerImpl().RunToVBI();
 }
 
 void ATConsoleCmdCallStack(ATDebuggerCmdParser& parser) {
@@ -6315,7 +6559,7 @@ namespace {
 
 				if (!i && !strcmp(s, "@ts")) {
 					formatStr = "\"";
-					formatStr += g_debugger.GetTempString();
+					formatStr += ATGetDebuggerImpl().GetTempString();
 					formatStr += '"';
 					s = formatStr.c_str();
 				}
@@ -6331,7 +6575,7 @@ namespace {
 
 				if (!i && !strcmp(s, "@ts")) {
 					formatStr = "\"";
-					formatStr += g_debugger.GetTempString();
+					formatStr += ATGetDebuggerImpl().GetTempString();
 					formatStr += '"';
 					s = formatStr.c_str();
 				}
@@ -6362,10 +6606,10 @@ void ATConsoleCmdBreakpt(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdQuotedString command(false);
 	parser >> groupNameArg >> clearOnResetArg >> nonStopArg >> oneShotArg >> quietArg >> hiddenArg >> addrStr >> command >> 0;
 
-	if (!g_debugger.ArePCBreakpointsSupported())
+	if (!ATGetDebuggerImpl().ArePCBreakpointsSupported())
 		throw MyError("PC breakpoints are not supported on the current target.");
 
-	ATBreakpointManager *bpm = g_debugger.GetBreakpointManager();
+	ATBreakpointManager *bpm = ATGetDebuggerImpl().GetBreakpointManager();
 
 	const char *s = addrStr->c_str();
 	uint32 useridx;
@@ -6373,45 +6617,45 @@ void ATConsoleCmdBreakpt(ATDebuggerCmdParser& parser) {
 	uint32 line;
 
 	if (ParseBreakpointSourceLocation(s, filename, line)) {
-		useridx = g_debugger.SetSourceBreakpoint(filename.c_str(), line, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
-		g_debugger.RegisterUserBreakpoint(useridx, nullptr);
+		useridx = ATGetDebuggerImpl().SetSourceBreakpoint(filename.c_str(), line, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, nullptr);
 
-		sint32 sysidx = g_debugger.LookupUserBreakpoint(useridx);
+		sint32 sysidx = ATGetDebuggerImpl().LookupUserBreakpoint(useridx);
 
 		if (!sysidx) {
 			if (!quietArg)
-				ATConsolePrintf("Deferred breakpoint %s set at %s:%u.\n", g_debugger.GetBreakpointName(useridx).c_str(), filename.c_str(), line);
+				ATConsolePrintf("Deferred breakpoint %s set at %s:%u.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), filename.c_str(), line);
 		} else {
 			ATBreakpointInfo bpinfo;
-			g_debugger.GetBreakpointManager()->GetInfo(sysidx, bpinfo);
+			ATGetDebuggerImpl().GetBreakpointManager()->GetInfo(sysidx, bpinfo);
 
 			if (!quietArg)
-				ATConsolePrintf("Breakpoint %s set at `%s:%u` ($%04X)\n", g_debugger.GetBreakpointName(useridx).c_str(), filename.c_str(), line, bpinfo.mAddress);
+				ATConsolePrintf("Breakpoint %s set at `%s:%u` ($%04X)\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), filename.c_str(), line, bpinfo.mAddress);
 		}
 	} else {
-		const uint32 addr = (uint32)g_debugger.EvaluateThrow(s);
-		if (addr >= 0x1000000 && g_debugger.GetTargetIndex()) {
+		const uint32 addr = (uint32)ATGetDebuggerImpl().EvaluateThrow(s);
+		if (addr >= 0x1000000 && ATGetDebuggerImpl().GetTargetIndex()) {
 			throw MyError("Global PC breakpoints are only supported on target 0.");
 		}
 
-		const uint32 sysidx = bpm->SetAtPC(g_debugger.GetTargetIndex(), addr);
-		useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
+		const uint32 sysidx = bpm->SetAtPC(ATGetDebuggerImpl().GetTargetIndex(), addr);
+		useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
 
-		g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 		if (!quietArg)
-			ATConsolePrintf("Breakpoint %s set at %s.\n", g_debugger.GetBreakpointName(useridx).c_str(), g_debugger.GetAddressText(addr, true, true).c_str());
+			ATConsolePrintf("Breakpoint %s set at %s.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), ATGetDebuggerImpl().GetAddressText(addr, true, true).c_str());
 	}
 
 	if (clearOnResetArg)
-		g_debugger.SetBreakpointClearOnReset(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointClearOnReset(useridx, true);
 
 	if (oneShotArg)
-		g_debugger.SetBreakpointOneShot(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointOneShot(useridx, true);
 
 	if (hiddenArg)
-		g_debugger.SetBreakpointHidden(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointHidden(useridx, true);
 	else
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 void ATConsoleCmdBreakptTrace(ATDebuggerCmdParser& parser) {
@@ -6423,13 +6667,13 @@ void ATConsoleCmdBreakptTrace(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdString addrStr(true);
 	parser >> groupNameArg >> clearOnResetArg >> oneShotArg >> quietArg >> hiddenArg >> addrStr;
 
-	if (!g_debugger.ArePCBreakpointsSupported())
+	if (!ATGetDebuggerImpl().ArePCBreakpointsSupported())
 		throw MyError("PC breakpoints are not supported on the current target.");
 
 	VDStringA tracecmd;
 	MakeTracepointCommand(tracecmd, parser);
 
-	ATBreakpointManager *bpm = g_debugger.GetBreakpointManager();
+	ATBreakpointManager *bpm = ATGetDebuggerImpl().GetBreakpointManager();
 
 	const char *s = addrStr->c_str();
 	uint32 useridx;
@@ -6437,41 +6681,41 @@ void ATConsoleCmdBreakptTrace(ATDebuggerCmdParser& parser) {
 	uint32 line;
 
 	if (ParseBreakpointSourceLocation(s, filename, line)) {
-		useridx = g_debugger.SetSourceBreakpoint(filename.c_str(), line, NULL, tracecmd.c_str(), true);
-		g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+		useridx = ATGetDebuggerImpl().SetSourceBreakpoint(filename.c_str(), line, NULL, tracecmd.c_str(), true);
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
-		sint32 sysidx = g_debugger.LookupUserBreakpoint(useridx);
+		sint32 sysidx = ATGetDebuggerImpl().LookupUserBreakpoint(useridx);
 
 		if (!sysidx) {
 			if (!quietArg)
-				ATConsolePrintf("Deferred tracepoint %s set at %s:%u.\n", g_debugger.GetBreakpointName(useridx).c_str(), filename.c_str(), line);
+				ATConsolePrintf("Deferred tracepoint %s set at %s:%u.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), filename.c_str(), line);
 		} else {
 			ATBreakpointInfo bpinfo;
-			g_debugger.GetBreakpointManager()->GetInfo(sysidx, bpinfo);
+			ATGetDebuggerImpl().GetBreakpointManager()->GetInfo(sysidx, bpinfo);
 
 			if (!quietArg)
-				ATConsolePrintf("Tracepoint %s set at `%s:%u` ($%04X)\n", g_debugger.GetBreakpointName(useridx).c_str(), filename.c_str(), line, bpinfo.mAddress);
+				ATConsolePrintf("Tracepoint %s set at `%s:%u` ($%04X)\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), filename.c_str(), line, bpinfo.mAddress);
 		}
 	} else {
-		const uint32 addr = (uint32)g_debugger.EvaluateThrow(s);
-		const uint32 sysidx = bpm->SetAtPC(g_debugger.GetTargetIndex(), addr);
-		useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
-		g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+		const uint32 addr = (uint32)ATGetDebuggerImpl().EvaluateThrow(s);
+		const uint32 sysidx = bpm->SetAtPC(ATGetDebuggerImpl().GetTargetIndex(), addr);
+		useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
 		if (!quietArg)
-			ATConsolePrintf("Tracepoint %s set at %s.\n", g_debugger.GetBreakpointName(useridx).c_str(), g_debugger.GetAddressText(addr, true, true).c_str());
+			ATConsolePrintf("Tracepoint %s set at %s.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), ATGetDebuggerImpl().GetAddressText(addr, true, true).c_str());
 	}
 
 	if (clearOnResetArg)
-		g_debugger.SetBreakpointClearOnReset(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointClearOnReset(useridx, true);
 
 	if (oneShotArg)
-		g_debugger.SetBreakpointOneShot(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointOneShot(useridx, true);
 
 	if (hiddenArg)
-		g_debugger.SetBreakpointHidden(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointHidden(useridx, true);
 	else
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 }
 
 void ATConsoleCmdBreakptTraceAccess(ATDebuggerCmdParser& parser) {
@@ -6486,7 +6730,7 @@ void ATConsoleCmdBreakptTraceAccess(ATDebuggerCmdParser& parser) {
 
 	parser >> groupNameArg >> clearOnResetArg >> oneShotArg >> quietArg >> hiddenArg >> cmdAccessMode >> cmdAddress >> cmdLength;
 
-	if (!g_debugger.AreAccessBreakpointsSupported())
+	if (!ATGetDebuggerImpl().AreAccessBreakpointsSupported())
 		throw MyError("Memory access breakpoints are not supported on the current target.");
 
 	bool readMode = true;
@@ -6508,7 +6752,7 @@ void ATConsoleCmdBreakptTraceAccess(ATDebuggerCmdParser& parser) {
 		MakeTracepointCommand(tracecmd, parser);
 	}
 
-	ATBreakpointManager *bpm = g_debugger.GetBreakpointManager();
+	ATBreakpointManager *bpm = ATGetDebuggerImpl().GetBreakpointManager();
 	const uint32 address = cmdAddress.GetValue();
 	const uint32 length = cmdLength;
 
@@ -6525,29 +6769,29 @@ void ATConsoleCmdBreakptTraceAccess(ATDebuggerCmdParser& parser) {
 	if (length > 1) {
 		sysidx = bpm->SetAccessRangeBP(address, length, readMode, !readMode);
 
-		useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
-		g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+		useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
 		if (!quietArg)
-			ATConsolePrintf("Tracepoint %s set on %s at %04X-%04X.\n", g_debugger.GetBreakpointName(useridx).c_str(), modestr, address, address + length - 1);
+			ATConsolePrintf("Tracepoint %s set on %s at %04X-%04X.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), modestr, address, address + length - 1);
 	} else {
 		sysidx = bpm->SetAccessBP(address, readMode, !readMode);
 
-		useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
-		g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+		useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, tracecmd.c_str(), true);
+		ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
 		if (!quietArg)
-			ATConsolePrintf("Tracepoint %s set on %s at %04X.\n", g_debugger.GetBreakpointName(useridx).c_str(), modestr, address);
+			ATConsolePrintf("Tracepoint %s set on %s at %04X.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), modestr, address);
 	}
 
 	if (clearOnResetArg)
-		g_debugger.SetBreakpointClearOnReset(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointClearOnReset(useridx, true);
 
 	if (oneShotArg)
-		g_debugger.SetBreakpointOneShot(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointOneShot(useridx, true);
 
 	if (hiddenArg)
-		g_debugger.SetBreakpointHidden(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointHidden(useridx, true);
 }
 
 void ATConsoleCmdBreakptClear(ATDebuggerCmdParser& parser) {
@@ -6566,11 +6810,11 @@ void ATConsoleCmdBreakptClear(ATDebuggerCmdParser& parser) {
 
 	if (!strcmp(arg, "*")) {
 		vdfastvector<uint32> bps;
-		g_debugger.GetBreakpointList(bps, groupName.c_str());
+		ATGetDebuggerImpl().GetBreakpointList(bps, groupName.c_str());
 
 		if (!bps.empty()) {
 			for(uint32 useridx : bps)
-				g_debugger.ClearUserBreakpoint(useridx, true);
+				ATGetDebuggerImpl().ClearUserBreakpoint(useridx, true);
 		}
 
 		ATConsolePrintf("%u breakpoint(s) cleared.\n", (unsigned)bps.size());
@@ -6580,14 +6824,14 @@ void ATConsoleCmdBreakptClear(ATDebuggerCmdParser& parser) {
 		if (1 != sscanf(arg, "%u %c", &number, &dummy))
 			throw MyError("Invalid breakpoint number: %s", arg);
 
-		sint32 useridx = g_debugger.LookupUserBreakpointByNum(number, groupName.c_str());
+		sint32 useridx = ATGetDebuggerImpl().LookupUserBreakpointByNum(number, groupName.c_str());
 
 		if (useridx < 0)
 			throw MyError("Invalid breakpoint number: %s", arg);
 		else {
-			const VDStringA& name = g_debugger.GetBreakpointName(useridx);
+			const VDStringA& name = ATGetDebuggerImpl().GetBreakpointName(useridx);
 
-			g_debugger.ClearUserBreakpoint(useridx, true);
+			ATGetDebuggerImpl().ClearUserBreakpoint(useridx, true);
 			ATConsolePrintf("Breakpoint %s cleared.\n", name.c_str());
 		}
 	}
@@ -6606,7 +6850,7 @@ void ATConsoleCmdBreakptAccess(ATDebuggerCmdParser& parser) {
 
 	parser >> groupNameArg >> clearOnResetArg >> nonStopArg >> oneShotArg >> quietArg >> cmdAccessMode >> cmdAddress >> cmdLength >> command >> 0;
 
-	if (!g_debugger.AreAccessBreakpointsSupported())
+	if (!ATGetDebuggerImpl().AreAccessBreakpointsSupported())
 		throw MyError("Memory access breakpoints are not supported on the current target.");
 
 	bool readMode = true;
@@ -6617,10 +6861,10 @@ void ATConsoleCmdBreakptAccess(ATDebuggerCmdParser& parser) {
 		return;
 	}
 
-	ATBreakpointManager *bpm = g_debugger.GetBreakpointManager();
+	ATBreakpointManager *bpm = ATGetDebuggerImpl().GetBreakpointManager();
 	if (cmdAddress.IsStar()) {
 		ATBreakpointIndices indices;
-		g_debugger.GetBreakpointList(indices);
+		ATGetDebuggerImpl().GetBreakpointList(indices);
 
 		uint32 cleared = 0;
 		while(!indices.empty()) {
@@ -6628,10 +6872,10 @@ void ATConsoleCmdBreakptAccess(ATDebuggerCmdParser& parser) {
 			indices.pop_back();
 
 			ATDebuggerBreakpointInfo info;
-			g_debugger.GetBreakpointInfo(useridx, info);
+			ATGetDebuggerImpl().GetBreakpointInfo(useridx, info);
 
 			if (readMode ? info.mbBreakOnRead : info.mbBreakOnWrite) {
-				g_debugger.ClearUserBreakpoint(useridx, true);
+				ATGetDebuggerImpl().ClearUserBreakpoint(useridx, true);
 				++cleared;
 			}
 		}
@@ -6660,28 +6904,28 @@ void ATConsoleCmdBreakptAccess(ATDebuggerCmdParser& parser) {
 		if (length > 1) {
 			sysidx = bpm->SetAccessRangeBP(address, length, readMode, !readMode);
 
-			useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
-			g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+			useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
+			ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
 			if (!quietArg)
-				ATConsolePrintf("Breakpoint %s set on %s at %04X-%04X.\n", g_debugger.GetBreakpointName(useridx).c_str(), modestr, address, address + length - 1);
+				ATConsolePrintf("Breakpoint %s set on %s at %04X-%04X.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), modestr, address, address + length - 1);
 		} else {
 			sysidx = bpm->SetAccessBP(address, readMode, !readMode);
 
-			useridx = g_debugger.RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
-			g_debugger.RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
+			useridx = ATGetDebuggerImpl().RegisterSystemBreakpoint(sysidx, NULL, command.IsValid() ? command->c_str() : NULL, nonStopArg);
+			ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupNameArg.GetValue());
 
 			if (!quietArg)
-				ATConsolePrintf("Breakpoint %s set on %s at %04X.\n", g_debugger.GetBreakpointName(useridx).c_str(), modestr, address);
+				ATConsolePrintf("Breakpoint %s set on %s at %04X.\n", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str(), modestr, address);
 		}
 
 		if (clearOnResetArg)
-			g_debugger.SetBreakpointClearOnReset(useridx, true);
+			ATGetDebuggerImpl().SetBreakpointClearOnReset(useridx, true);
 
 		if (oneShotArg)
-			g_debugger.SetBreakpointOneShot(useridx, true);
+			ATGetDebuggerImpl().SetBreakpointOneShot(useridx, true);
 
-		g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+		ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 	}
 }
 
@@ -6692,7 +6936,7 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 
 	parser >> allArg >> anyTargetArg >> verboseArg >> 0;
 
-	if (!anyTargetArg && !g_debugger.ArePCBreakpointsSupported())
+	if (!anyTargetArg && !ATGetDebuggerImpl().ArePCBreakpointsSupported())
 		throw MyError("Breakpoints are not supported on the current target.");
 
 	ATConsoleWrite(verboseArg ? "User breakpoints:\n" : "Breakpoints:\n");
@@ -6700,15 +6944,15 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 	vdvector<VDStringA> groups;
 
 	if (allArg)
-		groups = g_debugger.GetBreakpointGroups();
+		groups = ATGetDebuggerImpl().GetBreakpointGroups();
 	else
 		groups.push_back();
 
-	const uint32 targetIndex = g_debugger.GetTargetIndex();
+	const uint32 targetIndex = ATGetDebuggerImpl().GetTargetIndex();
 
 	for(const VDStringA& groupName : groups) {
 		vdfastvector<uint32> indices;
-		g_debugger.GetBreakpointList(indices, groupName.c_str());
+		ATGetDebuggerImpl().GetBreakpointList(indices, groupName.c_str());
 
 		VDStringA line;
 		VDStringA file;
@@ -6717,13 +6961,13 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 			const uint32 useridx = *it;
 			ATDebuggerBreakpointInfo info;
 
-			g_debugger.GetBreakpointInfo(useridx, info);
+			ATGetDebuggerImpl().GetBreakpointInfo(useridx, info);
 
 			if (!anyTargetArg && info.mTargetIndex != targetIndex)
 				continue;
 
 			if (allArg)
-				line.sprintf("%-10s  ", g_debugger.GetBreakpointName(useridx).c_str());
+				line.sprintf("%-10s  ", ATGetDebuggerImpl().GetBreakpointName(useridx).c_str());
 			else
 				line.sprintf("%3u  ", info.mNumber);
 
@@ -6748,17 +6992,17 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 
 				if (info.mLength > 1)
 					line.append_sprintf("%s-%s"
-						, g_debugger.GetAddressText(info.mAddress, false, false).c_str()
-						, g_debugger.GetAddressText(info.mAddress + info.mLength - 1, false, false).c_str()
+						, ATGetDebuggerImpl().GetAddressText(info.mAddress, false, false).c_str()
+						, ATGetDebuggerImpl().GetAddressText(info.mAddress + info.mLength - 1, false, false).c_str()
 						);
 				else
-					line.append_sprintf("%s     ", g_debugger.GetAddressText(info.mAddress, false, true).c_str());
+					line.append_sprintf("%s     ", ATGetDebuggerImpl().GetAddressText(info.mAddress, false, true).c_str());
 			}
 
-			if (g_debugger.GetBreakpointSourceLocation(useridx, file, lineno))
+			if (ATGetDebuggerImpl().GetBreakpointSourceLocation(useridx, file, lineno))
 				line.append_sprintf("  `%s:%u`", file.c_str(), lineno);
 
-			ATDebugExpNode *node = g_debugger.GetBreakpointCondition(useridx);
+			ATDebugExpNode *node = ATGetDebuggerImpl().GetBreakpointCondition(useridx);
 
 			if (node) {
 				VDStringA expr;
@@ -6766,7 +7010,7 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 				line.append_sprintf(" (when %s)", expr.c_str());
 			}
 
-			const char *cmd = g_debugger.GetBreakpointCommand(useridx);
+			const char *cmd = ATGetDebuggerImpl().GetBreakpointCommand(useridx);
 			if (cmd) {
 				line.append_sprintf(" (run command: \"%s\")", cmd);
 			}
@@ -6776,14 +7020,14 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 		}
 	}
 
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(0);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(0);
 	int sb = diskIf.GetSectorBreakpoint();
 
 	if (sb >= 0)
 		ATConsolePrintf("Sector breakpoint:        %d\n", sb);
 
 	if (verboseArg) {
-		auto *const bm = g_debugger.GetBreakpointManager();
+		auto *const bm = ATGetDebuggerImpl().GetBreakpointManager();
 
 		ATConsoleWrite("\n");
 		ATConsoleWrite("System breakpoints:\n");
@@ -6808,7 +7052,7 @@ void ATConsoleCmdBreakptList(ATDebuggerCmdParser& parser) {
 
 		ATConsoleWrite("\n");
 
-		const auto& cpu = g_sim.GetCPU();
+		const auto& cpu = ATGetDebuggerMachine().GetCPU();
 		ATConsolePrintf("Main CPU core breakpoints (%u present):\n", cpu.GetBreakpointCount());
 
 		sint32 pc = -1;
@@ -6822,7 +7066,7 @@ void ATConsoleCmdBreakptSector(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprNum num(true, false, 0, 65535);
 	parser >> num >> 0;
 
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(0);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(0);
 	if (num.IsStar()) {
 		diskIf.SetSectorBreakpoint(-1);
 		ATConsolePrintf("Disk sector breakpoint is disabled.\n");
@@ -6854,7 +7098,7 @@ void ATConsoleCmdBreakptSetCondition(ATDebuggerCmdParser& parser) {
 	if (1 != sscanf(arg, "%u %c", &number, &dummy))
 		throw MyError("Invalid breakpoint number: %s", arg);
 
-	sint32 useridx = g_debugger.LookupUserBreakpointByNum(number, groupName.c_str());
+	sint32 useridx = ATGetDebuggerImpl().LookupUserBreakpointByNum(number, groupName.c_str());
 
 	if (useridx < 0)
 		throw MyError("Invalid breakpoint number: %s", arg);
@@ -6864,12 +7108,12 @@ void ATConsoleCmdBreakptSetCondition(ATDebuggerCmdParser& parser) {
 	vdautoptr<ATDebugExpNode> node;
 	
 	try {
-		node = ATDebuggerParseExpression(s.c_str(), &g_debugger, ATGetDebugger()->GetExprOpts());
+		node = ATDebuggerParseExpression(s.c_str(), &ATGetDebuggerImpl(), ATGetDebugger()->GetExprOpts());
 	} catch(ATDebuggerExprParseException& ex) {
 		throw MyError("Unable to parse expression: %s", ex.c_str());
 	}
 	
-	g_debugger.SetBreakpointCondition(useridx, node);
+	ATGetDebuggerImpl().SetBreakpointCondition(useridx, node);
 }
 
 void ATConsoleCmdBreakptExpr(ATDebuggerCmdParser& parser) {
@@ -6886,34 +7130,34 @@ void ATConsoleCmdBreakptExpr(ATDebuggerCmdParser& parser) {
 	vdautoptr<ATDebugExpNode> node;
 	
 	try {
-		ATDebugExpEvalContext immContext = g_debugger.GetEvalContext();
-		node = ATDebuggerParseExpression(s.c_str(), &g_debugger, ATGetDebugger()->GetExprOpts(), &immContext);
+		ATDebugExpEvalContext immContext = ATGetDebuggerImpl().GetEvalContext();
+		node = ATDebuggerParseExpression(s.c_str(), &ATGetDebuggerImpl(), ATGetDebugger()->GetExprOpts(), &immContext);
 	} catch(ATDebuggerExprParseException& ex) {
 		ATConsolePrintf("Unable to parse expression: %s\n", ex.c_str());
 		return;
 	}
 
-	const uint32 useridx = g_debugger.SetConditionalBreakpoint(node.release(), command.IsValid() ? command->c_str() : NULL, nonStopArg);
-	const sint32 usernum = g_debugger.RegisterUserBreakpoint(useridx, groupArg.GetValue());
+	const uint32 useridx = ATGetDebuggerImpl().SetConditionalBreakpoint(node.release(), command.IsValid() ? command->c_str() : NULL, nonStopArg);
+	const sint32 usernum = ATGetDebuggerImpl().RegisterUserBreakpoint(useridx, groupArg.GetValue());
 
 	if (clearOnResetArg)
-		g_debugger.SetBreakpointClearOnReset(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointClearOnReset(useridx, true);
 
 	if (oneShotArg)
-		g_debugger.SetBreakpointOneShot(useridx, true);
+		ATGetDebuggerImpl().SetBreakpointOneShot(useridx, true);
 
-	g_sim.NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
+	ATGetDebuggerMachine().NotifyEvent(kATSimEvent_CPUPCBreakpointsUpdated);
 	
 	VDStringA condstr;
 
-	ATDebugExpNode *cond = g_debugger.GetBreakpointCondition(useridx);
+	ATDebugExpNode *cond = ATGetDebuggerImpl().GetBreakpointCondition(useridx);
 
 	if (cond)
 		cond->ToString(condstr);
 
 	ATDebuggerBreakpointInfo info = {};
 
-	VDVERIFY(g_debugger.GetBreakpointInfo(useridx, info));
+	VDVERIFY(ATGetDebuggerImpl().GetBreakpointInfo(useridx, info));
 
 	VDStringA msg;
 	msg.sprintf("Breakpoint %u set", usernum);
@@ -6964,13 +7208,13 @@ void ATConsoleCmdUnassemble(ATDebuggerCmdParser& parser) {
 	if (address.IsValid())
 		addr = address.GetValue();
 	else
-		addr = g_debugger.GetContinuationAddress();
+		addr = ATGetDebuggerImpl().GetContinuationAddress();
 
 	const uint32 addrSpaceAndBank = addr & 0xFFFF0000;
 	const uint8 bank = addr < 0x1000000 ? (uint8)(addr >> 16) : 0;
 	uint32 n = length;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 	ATDebugDisasmMode disasmMode = target->GetDisasmMode();
 
 	if (modeArg.IsValid()) {
@@ -7022,7 +7266,7 @@ void ATConsoleCmdUnassemble(ATDebuggerCmdParser& parser) {
 			ATDisassembleCaptureInsnContext(target, (uint16)addr, bank, hent);
 
 		s.clear();
-		addr = addrSpaceAndBank + ATDisassembleInsn(s, target, disasmMode, hent, false, false, true, true, showLabels, false, false, true, showLabels, true).mNextPC;
+		addr = addrSpaceAndBank + ATDisassembleInsn(s, ATGetDebuggerDisasmServices(), target, disasmMode, hent, false, false, true, true, showLabels, false, false, true, showLabels, true).mNextPC;
 
 		if (predict)
 			ATDisassemblePredictContext(hent, disasmMode);
@@ -7030,16 +7274,16 @@ void ATConsoleCmdUnassemble(ATDebuggerCmdParser& parser) {
 		s += '\n';
 		ATConsoleWrite(s.c_str());
 
-		if ((i & 15) == 15 && ATConsoleCheckBreak())
+		if ((i & 15) == 15 && ATGetDebuggerHost().mpCheckBreak())
 			break;
 	}
 
-	g_debugger.SetContinuationAddress(((uint32)bank << 16) + (addr & 0xffff));
+	ATGetDebuggerImpl().SetContinuationAddress(((uint32)bank << 16) + (addr & 0xffff));
 }
 
 void ATConsoleCmdRegisters(ATDebuggerCmdParser& parser) {
 	if (parser.IsEmpty()) {
-		g_debugger.DumpState(true);
+		ATGetDebuggerImpl().DumpState(true);
 		return;
 	}
 
@@ -7053,11 +7297,11 @@ void ATConsoleCmdRegisters(ATDebuggerCmdParser& parser) {
 	VDStringSpanA regName(!nameArg->empty() && nameArg->operator[](0) == '@' ? nameArg->c_str() + 1 : nameArg->c_str());
 
 	if (regName.size() == 2 && regName[0] == 't' && regName[1] >= '0' && regName[1] <= '9') {
-		g_debugger.SetExprTemp(regName[1] - '0', v);
+		ATGetDebuggerImpl().SetExprTemp(regName[1] - '0', v);
 	} else {
 		bool resetContinuationAddr = false;
 		bool suppressExecStateUpdate = false;
-		IATDebugTarget *target = g_debugger.GetTarget();
+		IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 		ATCPUExecState state;
 		target->GetExecState(state);
@@ -7193,8 +7437,8 @@ void ATConsoleCmdRegisters(ATDebuggerCmdParser& parser) {
 			ATCPUExecState6502& state6502 = state.m6502;
 
 			if (regName == "pc") {
-				if (!g_debugger.GetTargetIndex()) {
-					g_debugger.SetPC(v);
+				if (!ATGetDebuggerImpl().GetTargetIndex()) {
+					ATGetDebuggerImpl().SetPC(v);
 					suppressExecStateUpdate = true;
 				} else
 					state6502.mPC = v;
@@ -7251,14 +7495,14 @@ void ATConsoleCmdRegisters(ATDebuggerCmdParser& parser) {
 			}
 
 			if (resetContinuationAddr)
-				g_debugger.SetContinuationAddress(((uint32)state6502.mK << 16) + state6502.mPC);
+				ATGetDebuggerImpl().SetContinuationAddress(((uint32)state6502.mK << 16) + state6502.mPC);
 		}
 
 		if (!suppressExecStateUpdate)
 			target->SetExecState(state);
 	}
 
-	g_debugger.SendRegisterUpdate();
+	ATGetDebuggerImpl().SendRegisterUpdate();
 	return;
 
 unknown:
@@ -7279,7 +7523,7 @@ void ATConsoleCmdCompare(ATDebuggerCmdParser& parser) {
 	uint32 dstspace = dstaddrarg.GetValue() & kATAddressSpaceMask;
 	uint32 dstoffset = dstaddrarg.GetValue() & kATAddressOffsetMask;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	while(len--) {
 		const uint8 c = target->DebugReadByte(srcspace + srcoffset);
@@ -7288,9 +7532,9 @@ void ATConsoleCmdCompare(ATDebuggerCmdParser& parser) {
 		if (c != d) {
 			ATConsolePrintf(
 				"%s  %02X - %s  %02X\n",
-				g_debugger.GetAddressText(srcspace + srcoffset, false).c_str(),
+				ATGetDebuggerImpl().GetAddressText(srcspace + srcoffset, false).c_str(),
 				c,
-				g_debugger.GetAddressText(dstspace + dstoffset, false).c_str(),
+				ATGetDebuggerImpl().GetAddressText(dstspace + dstoffset, false).c_str(),
 				d
 			);
 		}
@@ -7316,7 +7560,7 @@ void ATConsoleCmdDumpATASCII(ATDebuggerCmdParser& parser) {
 	char str[129];
 	uint32 idx = 0;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 	while(idx < n) {
 		uint8 c = target->DebugReadByte(atype + ((addr + idx) & kATAddressOffsetMask));
 
@@ -7332,7 +7576,7 @@ void ATConsoleCmdDumpATASCII(ATDebuggerCmdParser& parser) {
 
 	str[idx] = 0;
 
-	ATConsolePrintf("%s: \"%s\"\n", g_debugger.GetAddressText(addr, false).c_str(), str);
+	ATConsolePrintf("%s: \"%s\"\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str(), str);
 }
 
 void ATConsoleCmdDumpINTERNAL(ATDebuggerCmdParser& parser) {
@@ -7351,7 +7595,7 @@ void ATConsoleCmdDumpINTERNAL(ATDebuggerCmdParser& parser) {
 	char str[129];
 	uint32 idx = 0;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 	while(idx < n) {
 		uint8 c = target->DebugReadByte(atype + ((addr + idx) & kATAddressOffsetMask));
 
@@ -7371,7 +7615,7 @@ void ATConsoleCmdDumpINTERNAL(ATDebuggerCmdParser& parser) {
 
 	str[idx] = 0;
 
-	ATConsolePrintf("%s: \"%s\"\n", g_debugger.GetAddressText(addr, false).c_str(), str);
+	ATConsolePrintf("%s: \"%s\"\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str(), str);
 }
 
 void ATConsoleCmdDumpBinary(ATDebuggerCmdParser& parser) {
@@ -7383,7 +7627,7 @@ void ATConsoleCmdDumpBinary(ATDebuggerCmdParser& parser) {
 
 	parser >> charSw >> reptSw >> upsideSw >> address >> lengthArg >> 0;
 
-	uint32 addr = address.IsValid() ? address.GetValue() : g_debugger.GetContinuationAddress();
+	uint32 addr = address.IsValid() ? address.GetValue() : ATGetDebuggerImpl().GetContinuationAddress();
 	uint32 atype = addr & kATAddressSpaceMask;
 
 	char ch[2] = { '0', '1' };
@@ -7406,15 +7650,15 @@ void ATConsoleCmdDumpBinary(ATDebuggerCmdParser& parser) {
 
 	VDStringA line;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 	uint32 rept = reptSw.GetValue();
 	while(length--) {
-		if (!(length & 15) && ATConsoleCheckBreak())
+		if (!(length & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
 		uint8 v = target->DebugReadByte(atype + (addr & kATAddressOffsetMask));
 
-		line.sprintf("%s: ", g_debugger.GetAddressText(addr, false).c_str());
+		line.sprintf("%s: ", ATGetDebuggerImpl().GetAddressText(addr, false).c_str());
 
 		for(int i=0; i<8; ++i) {
 			char c = ch[v >> 7];
@@ -7435,7 +7679,7 @@ void ATConsoleCmdDumpBinary(ATDebuggerCmdParser& parser) {
 			++addr;
 	}
 
-	g_debugger.SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
+	ATGetDebuggerImpl().SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
 }
 
 void ATConsoleCmdDumpBytes(ATDebuggerCmdParser& parser, bool internal) {
@@ -7446,9 +7690,9 @@ void ATConsoleCmdDumpBytes(ATDebuggerCmdParser& parser, bool internal) {
 
 	parser >> colorArg >> widthArg >> address >> length >> 0;
 
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 
-	uint32 addr = address.IsValid() ? address.GetValue() : g_debugger.GetContinuationAddress();
+	uint32 addr = address.IsValid() ? address.GetValue() : ATGetDebuggerImpl().GetContinuationAddress();
 	uint32 atype = addr & kATAddressSpaceMask;
 
 	uint32 width = widthArg.GetValue();
@@ -7458,10 +7702,10 @@ void ATConsoleCmdDumpBytes(ATDebuggerCmdParser& parser, bool internal) {
 	vdblock<uint8> buf(width);
 
 	while(rows--) {
-		if (15 == (rows & 15) && ATConsoleCheckBreak())
+		if (15 == (rows & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
-		line = g_debugger.GetAddressText(addr, false);
+		line = ATGetDebuggerImpl().GetAddressText(addr, false);
 		line += ':';
 
 		for(uint32 i=0; i<width; ++i) {
@@ -7513,7 +7757,7 @@ void ATConsoleCmdDumpBytes(ATDebuggerCmdParser& parser, bool internal) {
 		addr += width;
 	}
 
-	g_debugger.SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
+	ATGetDebuggerImpl().SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
 }
 
 void ATConsoleCmdDumpBytes(ATDebuggerCmdParser& parser) {
@@ -7537,11 +7781,11 @@ void ATConsoleCmdDumpByteExpressions(ATDebuggerCmdParser& parser) {
 	VDStringA line;
 	vdblock<uint8> buf(width);
 
-	ATDebugExpEvalContext evalContext = g_debugger.GetEvalContext();
+	ATDebugExpEvalContext evalContext = ATGetDebuggerImpl().GetEvalContext();
 	evalContext.mAccessAddress = 0;
 
 	while(rows--) {
-		if (15 == (rows & 15) && ATConsoleCheckBreak())
+		if (15 == (rows & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
 		line.sprintf("%04X:", evalContext.mAccessAddress);
@@ -7585,9 +7829,9 @@ void ATConsoleCmdDumpWords(ATDebuggerCmdParser& parser) {
 
 	parser >> address >> length >> 0;
 
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 
-	uint32 addr = address.IsValid() ? address.GetValue() : g_debugger.GetContinuationAddress();
+	uint32 addr = address.IsValid() ? address.GetValue() : ATGetDebuggerImpl().GetContinuationAddress();
 	uint32 atype = addr & kATAddressSpaceMask;
 
 	uint32 rows = (length + 7) >> 3;
@@ -7595,7 +7839,7 @@ void ATConsoleCmdDumpWords(ATDebuggerCmdParser& parser) {
 	uint8 buf[16];
 
 	while(rows--) {
-		if (15 == (rows & 15) && ATConsoleCheckBreak())
+		if (15 == (rows & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
 		for(int i=0; i<16; ++i) {
@@ -7604,7 +7848,7 @@ void ATConsoleCmdDumpWords(ATDebuggerCmdParser& parser) {
 		}
 
 		ATConsolePrintf("%s: %04X %04X %04X %04X-%04X %04X %04X %04X\n"
-			, g_debugger.GetAddressText(addr, false).c_str()
+			, ATGetDebuggerImpl().GetAddressText(addr, false).c_str()
 			, buf[0] + 256*buf[1]
 			, buf[2] + 256*buf[3]
 			, buf[4] + 256*buf[5]
@@ -7617,7 +7861,7 @@ void ATConsoleCmdDumpWords(ATDebuggerCmdParser& parser) {
 		addr += 16;
 	}
 
-	g_debugger.SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
+	ATGetDebuggerImpl().SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
 }
 
 void ATConsoleCmdDumpDwords(ATDebuggerCmdParser& parser) {
@@ -7626,7 +7870,7 @@ void ATConsoleCmdDumpDwords(ATDebuggerCmdParser& parser) {
 
 	parser >> address >> length >> 0;
 
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 
 	uint32 addr = address.GetValue();
 	uint32 atype = addr & kATAddressSpaceMask;
@@ -7636,7 +7880,7 @@ void ATConsoleCmdDumpDwords(ATDebuggerCmdParser& parser) {
 	uint8 buf[16];
 
 	while(rows--) {
-		if (15 == (rows & 15) && ATConsoleCheckBreak())
+		if (15 == (rows & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
 		for(int i=0; i<16; ++i) {
@@ -7645,7 +7889,7 @@ void ATConsoleCmdDumpDwords(ATDebuggerCmdParser& parser) {
 		}
 
 		ATConsolePrintf("%s: %08X %08X %08X %08X\n"
-			, g_debugger.GetAddressText(addr, false).c_str()
+			, ATGetDebuggerImpl().GetAddressText(addr, false).c_str()
 			, VDReadUnalignedLEU32(buf + 0)
 			, VDReadUnalignedLEU32(buf + 4)
 			, VDReadUnalignedLEU32(buf + 8)
@@ -7655,7 +7899,7 @@ void ATConsoleCmdDumpDwords(ATDebuggerCmdParser& parser) {
 		addr += 16;
 	}
 
-	g_debugger.SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
+	ATGetDebuggerImpl().SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
 }
 
 void ATConsoleCmdDumpFloats(ATDebuggerCmdParser& parser) {
@@ -7664,15 +7908,15 @@ void ATConsoleCmdDumpFloats(ATDebuggerCmdParser& parser) {
 
 	parser >> address >> length >> 0;
 
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 
-	uint32 addr = address.IsValid() ? address.GetValue() : g_debugger.GetContinuationAddress();
+	uint32 addr = address.IsValid() ? address.GetValue() : ATGetDebuggerImpl().GetContinuationAddress();
 	uint32 atype = addr & kATAddressSpaceMask;
 	uint8 data[6];
 
 	uint32 rows = length;
 	while(rows--) {
-		if (15 == (rows & 15) && ATConsoleCheckBreak())
+		if (15 == (rows & 15) && ATGetDebuggerHost().mpCheckBreak())
 			break;
 
 		for(int i=0; i<6; ++i) {
@@ -7680,7 +7924,7 @@ void ATConsoleCmdDumpFloats(ATDebuggerCmdParser& parser) {
 		}
 
 		ATConsolePrintf("%s: %02X %02X %02X %02X %02X %02X  %.10g\n"
-			, g_debugger.GetAddressText(addr, false).c_str()
+			, ATGetDebuggerImpl().GetAddressText(addr, false).c_str()
 			, data[0]
 			, data[1]
 			, data[2]
@@ -7692,11 +7936,11 @@ void ATConsoleCmdDumpFloats(ATDebuggerCmdParser& parser) {
 		addr += 6;
 	}
 
-	g_debugger.SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
+	ATGetDebuggerImpl().SetContinuationAddress(atype + (addr & kATAddressOffsetMask));
 }
 
 void ATConsoleCmdListModules(ATDebuggerCmdParser& parser) {
-	g_debugger.ListModules();
+	ATGetDebuggerImpl().ListModules();
 }
 
 void ATConsoleCmdListNearestSymbol(ATDebuggerCmdParser& parser) {
@@ -7713,20 +7957,20 @@ void ATConsoleCmdListNearestSymbol(ATDebuggerCmdParser& parser) {
 	uint32 addr = (uint32)v;
 
 	ATDebuggerSymbol sym;
-	if (g_debugger.LookupSymbol(addr, kATSymbol_Any, sym)) {
+	if (ATGetDebuggerImpl().LookupSymbol(addr, kATSymbol_Any, sym)) {
 		ATDebuggerSourceFileInfo sourceFileInfo;
 		ATSourceLineInfo lineInfo;
 		uint32 moduleId;
 
-		if (g_debugger.LookupLine(addr, false, moduleId, lineInfo) &&
-			g_debugger.GetSourceFilePath(moduleId, lineInfo.mFileId, sourceFileInfo))
+		if (ATGetDebuggerImpl().LookupLine(addr, false, moduleId, lineInfo) &&
+			ATGetDebuggerImpl().GetSourceFilePath(moduleId, lineInfo.mFileId, sourceFileInfo))
 		{
-			ATConsolePrintf("%s = %s + %d [%ls:%d]\n", g_debugger.GetAddressText(addr, false).c_str(), sym.mSymbol.mpName, (int)addr - (int)sym.mSymbol.mOffset, sourceFileInfo.mSourcePath.c_str(), lineInfo.mLine);
+			ATConsolePrintf("%s = %s + %d [%ls:%d]\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str(), sym.mSymbol.mpName, (int)addr - (int)sym.mSymbol.mOffset, sourceFileInfo.mSourcePath.c_str(), lineInfo.mLine);
 		} else {
-			ATConsolePrintf("%s = %s + %d\n", g_debugger.GetAddressText(addr, false).c_str(), sym.mSymbol.mpName, (int)addr - (int)sym.mSymbol.mOffset);
+			ATConsolePrintf("%s = %s + %d\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str(), sym.mSymbol.mpName, (int)addr - (int)sym.mSymbol.mOffset);
 		}
 	} else {
-		ATConsolePrintf("No symbol found for address: %s\n", g_debugger.GetAddressText(addr, false).c_str());
+		ATConsolePrintf("No symbol found for address: %s\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str());
 	}
 }
 
@@ -7868,7 +8112,7 @@ void ATConsoleCmdVerifierTargetAdd(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addr(false, true);
 	parser >> addr >> 0;
 
-	ATCPUVerifier *verifier = g_sim.GetVerifier();
+	ATCPUVerifier *verifier = ATGetDebuggerMachine().GetVerifier();
 
 	if (!verifier) {
 		ATConsoleWrite("Verifier is not active.\n");
@@ -7882,7 +8126,7 @@ void ATConsoleCmdVerifierTargetClear(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addr(false, true, true);
 	parser >> addr >> 0;
 
-	ATCPUVerifier *verifier = g_sim.GetVerifier();
+	ATCPUVerifier *verifier = ATGetDebuggerMachine().GetVerifier();
 
 	if (!verifier) {
 		ATConsoleWrite("Verifier is not active.\n");
@@ -7899,7 +8143,7 @@ void ATConsoleCmdVerifierTargetClear(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdVerifierTargetList(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATCPUVerifier *verifier = g_sim.GetVerifier();
+	ATCPUVerifier *verifier = ATGetDebuggerMachine().GetVerifier();
 
 	if (!verifier) {
 		ATConsoleWrite("Verifier is not active.\n");
@@ -7911,14 +8155,14 @@ void ATConsoleCmdVerifierTargetList(ATDebuggerCmdParser& parser) {
 
 	ATConsoleWrite("Allowed kernel entry targets:\n");
 	for(vdfastvector<uint16>::const_iterator it(targets.begin()), itEnd(targets.end()); it != itEnd; ++it) {
-		ATConsolePrintf("    %s\n", g_debugger.GetAddressText(*it, false, true).c_str());
+		ATConsolePrintf("    %s\n", ATGetDebuggerImpl().GetAddressText(*it, false, true).c_str());
 	}
 }
 
 void ATConsoleCmdVerifierTargetReset(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATCPUVerifier *verifier = g_sim.GetVerifier();
+	ATCPUVerifier *verifier = ATGetDebuggerMachine().GetVerifier();
 
 	if (!verifier) {
 		ATConsoleWrite("Verifier is not active.\n");
@@ -7934,7 +8178,7 @@ void ATConsoleCmdWatchByte(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addr(false, true);
 	parser >> addr >> 0;
 
-	int idx = g_debugger.AddWatch(addr.GetValue(), 1);
+	int idx = ATGetDebuggerImpl().AddWatch(addr.GetValue(), 1);
 
 	if (idx >= 0)
 		ATConsolePrintf("Watch entry %d set.\n", idx);
@@ -7946,7 +8190,7 @@ void ATConsoleCmdWatchWord(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addr(false, true);
 	parser >> addr >> 0;
 
-	int idx = g_debugger.AddWatch(addr.GetValue(), 2);
+	int idx = ATGetDebuggerImpl().AddWatch(addr.GetValue(), 2);
 
 	if (idx >= 0)
 		ATConsolePrintf("Watch entry %d set.\n", idx);
@@ -7974,7 +8218,7 @@ void ATConsoleCmdWatchExpr(ATDebuggerCmdParser& parser) {
 	else if (x8Format)
 		mode = ATDebuggerWatchMode::ExprHex8;
 
-	int idx = g_debugger.AddWatchExpr(expr.GetValue(), mode);
+	int idx = ATGetDebuggerImpl().AddWatchExpr(expr.GetValue(), mode);
 
 	if (idx >= 0) {
 		expr.DetachValue();
@@ -7993,14 +8237,14 @@ void ATConsoleCmdWatchClear(ATDebuggerCmdParser& parser) {
 		return;
 
 	if (numArg.IsStar()) {
-		g_debugger.ClearAllWatches();
+		ATGetDebuggerImpl().ClearAllWatches();
 		ATConsoleWrite("All watch entries cleared.\n");
 		return;
 	}
 
 	
 	int idx = numArg.GetValue();
-	if (!g_debugger.ClearWatch(idx)) {
+	if (!ATGetDebuggerImpl().ClearWatch(idx)) {
 		ATConsolePrintf("Invalid watch index: %d\n", idx);
 		return;
 	}
@@ -8013,13 +8257,13 @@ void ATConsoleCmdWatchList(ATDebuggerCmdParser& parser) {
 
 	for(int i=0; i<8; ++i) {
 		ATDebuggerWatchInfo winfo;
-		if (g_debugger.GetWatchInfo(i, winfo)) {
+		if (ATGetDebuggerImpl().GetWatchInfo(i, winfo)) {
 			if (winfo.mpExpr) {
 				VDStringA s;
 				winfo.mpExpr->ToString(s);
 				ATConsolePrintf("%d  %s\n", i, s.c_str());
 			} else {
-				ATConsolePrintf("%d  %2d  %s\n", i, winfo.mMode == ATDebuggerWatchMode::WordAtAddress ? 2 : 1, g_debugger.GetAddressText(winfo.mAddress, false, true).c_str());
+				ATConsolePrintf("%d  %2d  %s\n", i, winfo.mMode == ATDebuggerWatchMode::WordAtAddress ? 2 : 1, ATGetDebuggerImpl().GetAddressText(winfo.mAddress, false, true).c_str());
 			}
 		}
 	}
@@ -8039,13 +8283,13 @@ void ATConsoleCmdSymbolAdd(ATDebuggerCmdParser& parser) {
 	for(VDStringA::iterator it(s.begin()), itEnd(s.end()); it != itEnd; ++it)
 		*it = toupper((unsigned char)*it);
 
-	g_debugger.AddCustomSymbol(addr.GetValue(), len, s.c_str(), swR ? kATSymbol_Read | kATSymbol_Execute : swW ? kATSymbol_Write : kATSymbol_Any);
+	ATGetDebuggerImpl().AddCustomSymbol(addr.GetValue(), len, s.c_str(), swR ? kATSymbol_Read | kATSymbol_Execute : swW ? kATSymbol_Write : kATSymbol_Any);
 }
 
 void ATConsoleCmdSymbolClear(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_debugger.UnloadSymbols(ATDebugger::kModuleId_Manual);
+	ATGetDebuggerImpl().UnloadSymbols(ATDebugger::kModuleId_Manual);
 	ATConsoleWrite("Custom symbols cleared.\n");
 }
 
@@ -8054,7 +8298,7 @@ void ATConsoleCmdSymbolRemove(ATDebuggerCmdParser& parser) {
 
 	parser >> addr >> 0;
 
-	g_debugger.RemoveCustomSymbol(addr.GetValue());
+	ATGetDebuggerImpl().RemoveCustomSymbol(addr.GetValue());
 }
 
 void ATConsoleCmdSymbolRead(ATDebuggerCmdParser& parser) {
@@ -8062,7 +8306,7 @@ void ATConsoleCmdSymbolRead(ATDebuggerCmdParser& parser) {
 
 	parser >> path >> 0;
 
-	g_debugger.LoadCustomSymbols(path->c_str());
+	ATGetDebuggerImpl().LoadCustomSymbols(path->c_str());
 }
 
 void ATConsoleCmdSymbolWrite(ATDebuggerCmdParser& parser) {
@@ -8070,7 +8314,7 @@ void ATConsoleCmdSymbolWrite(ATDebuggerCmdParser& parser) {
 
 	parser >> path >> 0;
 
-	g_debugger.SaveCustomSymbols(path->c_str());
+	ATGetDebuggerImpl().SaveCustomSymbols(path->c_str());
 }
 
 void ATConsoleCmdEnter(ATDebuggerCmdParser& parser) {
@@ -8095,12 +8339,12 @@ void ATConsoleCmdEnter(ATDebuggerCmdParser& parser) {
 	}
 
 	if (!data.empty()) {
-		IATDebugTarget *target = g_debugger.GetTarget();
+		IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 		for(uint8 v : data) {
 			target->WriteByte(addr++, v);
 		}
 
-		g_debugger.SendMemoryUpdate();
+		ATGetDebuggerImpl().SendMemoryUpdate();
 	}
 }
 
@@ -8126,13 +8370,13 @@ void ATConsoleCmdEnterWords(ATDebuggerCmdParser& parser) {
 	}
 
 	if (!data.empty()) {
-		IATDebugTarget *target = g_debugger.GetTarget();
+		IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 		for(uint16 v : data) {
 			target->WriteByte(addr++, (uint8)v);
 			target->WriteByte(addr++, (uint8)(v >> 8));
 		}
 
-		g_debugger.SendMemoryUpdate();
+		ATGetDebuggerImpl().SendMemoryUpdate();
 	}
 }
 
@@ -8163,7 +8407,7 @@ void ATConsoleCmdFill(ATDebuggerCmdParser& parser) {
 	uint32 addrspace = addrarg.GetValue() & kATAddressSpaceMask;
 	uint32 addroffset = addrarg.GetValue() & kATAddressOffsetMask;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	const uint8 *patstart = buf.data();
 	const uint8 *patend = patstart + buf.size();
@@ -8179,8 +8423,8 @@ void ATConsoleCmdFill(ATDebuggerCmdParser& parser) {
 
 	if (lenarg) {
 		ATConsolePrintf("Filled %s-%s.\n"
-		, g_debugger.GetAddressText(addrarg.GetValue(), false).c_str()
-		, g_debugger.GetAddressText(addrspace + ((addroffset - 1) & kATAddressOffsetMask), false).c_str());
+		, ATGetDebuggerImpl().GetAddressText(addrarg.GetValue(), false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addrspace + ((addroffset - 1) & kATAddressOffsetMask), false).c_str());
 	}
 }
 
@@ -8194,13 +8438,13 @@ void ATConsoleCmdFillExp(ATDebuggerCmdParser& parser) {
 	uint32 addrspace = addrarg.GetValue() & kATAddressSpaceMask;
 	uint32 addroffset = addrarg.GetValue() & kATAddressOffsetMask;
 
-	ATDebugExpEvalContext ctx = g_debugger.GetEvalContext();
+	ATDebugExpEvalContext ctx = ATGetDebuggerImpl().GetEvalContext();
 	ctx.mbAccessValid = true;
 	ctx.mbAccessWriteValid = true;
 	ctx.mAccessValue = 0;
 
 	ATDebugExpNode *xpn = valexpr.GetValue();
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	for(uint32 len = lenarg; len; --len) {
 		sint32 v;
@@ -8209,7 +8453,7 @@ void ATConsoleCmdFillExp(ATDebuggerCmdParser& parser) {
 		ctx.mAccessAddress = addr;
 
 		if (!xpn->Evaluate(v, ctx))
-			throw MyError("Evaluation error at %s.", g_debugger.GetAddressText(addr, true).c_str());
+			throw MyError("Evaluation error at %s.", ATGetDebuggerImpl().GetAddressText(addr, true).c_str());
 
 		++ctx.mAccessValue;
 
@@ -8220,8 +8464,8 @@ void ATConsoleCmdFillExp(ATDebuggerCmdParser& parser) {
 
 	if (lenarg) {
 		ATConsolePrintf("Filled %s-%s.\n"
-		, g_debugger.GetAddressText(addrarg.GetValue(), false).c_str()
-		, g_debugger.GetAddressText(addrspace + ((addroffset - 1) & kATAddressOffsetMask), false).c_str());
+		, ATGetDebuggerImpl().GetAddressText(addrarg.GetValue(), false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addrspace + ((addroffset - 1) & kATAddressOffsetMask), false).c_str());
 	}
 }
 
@@ -8238,7 +8482,7 @@ void ATConsoleCmdMove(ATDebuggerCmdParser& parser) {
 	uint32 dstspace = dstaddrarg.GetValue() & kATAddressSpaceMask;
 	uint32 dstoffset = dstaddrarg.GetValue() & kATAddressOffsetMask;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	if (srcspace == dstspace && dstoffset >= srcoffset && dstoffset < srcoffset + len) {
 		srcoffset = (srcoffset + len) & kATAddressOffsetMask;
@@ -8267,10 +8511,10 @@ void ATConsoleCmdHeatMapDumpAccesses(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdLength lenarg(0, false, &addrarg);
 	parser >> addrarg >> lenarg >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 
 	uint32 addr = addrarg.IsValid() ? 0 : addrarg.GetValue() & 0xffff;
 	uint32 len = lenarg.IsValid() ? lenarg : 0x10000 - addrarg.GetValue();
@@ -8315,10 +8559,10 @@ void ATConsoleCmdHeatMapDumpAccesses(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdHeatMapClear(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 	heatmap.Reset();
 
 	ATConsoleWrite("Heat map reset.\n");
@@ -8354,10 +8598,10 @@ void ATConsoleCmdHeatMapDumpMemory(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdLength lenarg(8, false, &addrarg);
 	parser >> addrarg >> lenarg >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 
 	uint32 addr = addrarg.GetValue();
 	uint32 len = lenarg;
@@ -8382,10 +8626,10 @@ void ATConsoleCmdHeatMapUninit(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdLength lenarg(1, false, &addrarg);
 	parser >> addrarg >> lenarg >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 
 	heatmap.ResetMemoryRange(addrarg.GetValue(), lenarg);
 }
@@ -8395,16 +8639,16 @@ void ATConsoleCmdHeatMapPreset(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdLength lenarg(1, false, &addrarg);
 	parser >> addrarg >> lenarg >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 
 	heatmap.PresetMemoryRange(addrarg.GetValue(), lenarg);
 }
 
 void ATConsoleCmdHeatMapTrap(ATDebuggerCmdParser& parser) {
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
 	static const struct {
@@ -8419,7 +8663,7 @@ void ATConsoleCmdHeatMapTrap(ATDebuggerCmdParser& parser) {
 		{ "hwstore", kATCPUHeatMapTrapFlags_HwStore, "Store to hardware register with uninit-derived data" },
 	};
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
 
 	if (!parser.GetArgumentCount()) {
 		const ATCPUHeatMapTrapFlags earlyFlags = heatmap.GetEarlyTrapFlags();
@@ -8500,8 +8744,8 @@ void ATConsoleCmdHeatMapEnable(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdBool enable(true);
 	parser >> enable >> 0;
 
-	if (g_sim.IsHeatMapEnabled() != enable) {
-		g_sim.SetHeatMapEnabled(enable);
+	if (ATGetDebuggerMachine().IsHeatMapEnabled() != enable) {
+		ATGetDebuggerMachine().SetHeatMapEnabled(enable);
 
 		ATConsolePrintf("Heat map is now %s.\n", enable ? "enabled" : "disabled");
 	}
@@ -8510,11 +8754,11 @@ void ATConsoleCmdHeatMapEnable(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdHeatMapRegisters(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	if (!g_sim.IsHeatMapEnabled())
+	if (!ATGetDebuggerMachine().IsHeatMapEnabled())
 		throw MyError("Heat map is not enabled.\n");
 
-	ATCPUHeatMap& heatmap = *g_sim.GetHeatMap();
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUHeatMap& heatmap = *ATGetDebuggerMachine().GetHeatMap();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 	VDStringA s;
 
@@ -8533,11 +8777,11 @@ void ATConsoleCmdInputByte(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addrArg(false, true);
 	parser >> addrArg >> 0;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	const uint8 v = target->ReadByte(addrArg.GetValue());
 
-	ATConsolePrintf("Read %s = $%02X\n", g_debugger.GetAddressText(addrArg.GetValue(), true).c_str(), v);
+	ATConsolePrintf("Read %s = $%02X\n", ATGetDebuggerImpl().GetAddressText(addrArg.GetValue(), true).c_str(), v);
 }
 
 void ATConsoleCmdSearchCommon(ATDebuggerCmdParser& parser, const vdfunction<void(ATDebuggerCmdParser&, vdfastvector<uint8>&)>& parsefn) {
@@ -8565,9 +8809,9 @@ void ATConsoleCmdSearchCommon(ATDebuggerCmdParser& parser, const vdfunction<void
 
 	len -= (patlen - 1);
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
-	for(uint32 len = lenarg; len && !ATConsoleCheckBreak(); --len) {
+	for(uint32 len = lenarg; len && !ATGetDebuggerHost().mpCheckBreak(); --len) {
 		uint8 v = target->DebugReadByte(addrspace + ((addroffset + patoff) & kATAddressOffsetMask));
 
 		if (v == pat[patoff]) {
@@ -8595,7 +8839,7 @@ void ATConsoleCmdSearchCommon(ATDebuggerCmdParser& parser, const vdfunction<void
 				}
 
 				if (validMatch)
-					ATConsolePrintf("Match found at: %s\n", g_debugger.GetAddressText(addrspace + (addroffset & kATAddressOffsetMask), false).c_str());
+					ATConsolePrintf("Match found at: %s\n", ATGetDebuggerImpl().GetAddressText(addrspace + (addroffset & kATAddressOffsetMask), false).c_str());
 			}
 		}
 
@@ -8733,7 +8977,7 @@ bool ATDebuggerCmdStaticTrace::ProcessSubCommand(const char *) {
 	if (mPCQueue.empty())
 		return false;
 
-	IATDebugTarget *dbgtarget = g_debugger.GetTarget();
+	IATDebugTarget *dbgtarget = ATGetDebuggerImpl().GetTarget();
 
 	const auto readByte = [dbgtarget](uint16 addr) { return dbgtarget->DebugReadByte(addr); };
 	const auto readWord = [dbgtarget](uint16 addr) {
@@ -8749,7 +8993,7 @@ bool ATDebuggerCmdStaticTrace::ProcessSubCommand(const char *) {
 		mSeenFlags[pc] |= kFlagTraced;
 
 		uint8 opcode = readByte(pc);
-		uint32 len = ATGetOpcodeLength(opcode);
+		uint32 len = ATGetOpcodeLength(opcode, ATGetDebuggerMachine().GetCPU().GetCPUSubMode());
 
 		pc += len;
 		pc &= 0xffff;
@@ -8801,9 +9045,9 @@ bool ATDebuggerCmdStaticTrace::ProcessSubCommand(const char *) {
 			mSeenFlags[target] |= kFlagLabeled;
 
 			ATSymbol sym;
-			if (!g_debugger.LookupSymbol(target, kATSymbol_Any, sym)) {
+			if (!ATGetDebuggerImpl().LookupSymbol(target, kATSymbol_Any, sym)) {
 				mSymName.sprintf("L%04X", target);
-				g_debugger.AddCustomSymbol(target, 1, mSymName.c_str(), kATSymbol_Execute);
+				ATGetDebuggerImpl().AddCustomSymbol(target, 1, mSymName.c_str(), kATSymbol_Execute);
 
 				if (!(mSeenFlags[target] & kFlagTraced))
 					mPCQueue.push_back(target);
@@ -8844,16 +9088,16 @@ void ATConsoleCmdStaticTrace(ATDebuggerCmdParser& parser) {
 
 	if (markArg) {
 		ATSymbol sym;
-		if (!g_debugger.LookupSymbol(baseAddr, kATSymbol_Any, sym)) {
+		if (!ATGetDebuggerImpl().LookupSymbol(baseAddr, kATSymbol_Any, sym)) {
 			VDStringA symName;
 			symName.sprintf("L%04X", baseAddr);
-			g_debugger.AddCustomSymbol(baseAddr, 1, symName.c_str(), kATSymbol_Execute);
+			ATGetDebuggerImpl().AddCustomSymbol(baseAddr, 1, symName.c_str(), kATSymbol_Execute);
 		}
 	}
 
 	vdrefptr<IATDebuggerActiveCommand> acmd(new ATDebuggerCmdStaticTrace(baseAddr, rangeLo, rangeHi, allowBrkArg));
 
-	g_debugger.StartActiveCommand(acmd);
+	ATGetDebuggerImpl().StartActiveCommand(acmd);
 }
 
 void ATConsoleCmdStaticTracePBI(ATDebuggerCmdParser& parser) {
@@ -8864,7 +9108,7 @@ void ATConsoleCmdStaticTracePBI(ATDebuggerCmdParser& parser) {
 
 	uint8 ciotab[12] {};
 
-	g_debugger.GetTarget()->DebugReadMemory(0xD80D, ciotab, 12);
+	ATGetDebuggerImpl().GetTarget()->DebugReadMemory(0xD80D, ciotab, 12);
 	
 	vdrefptr<IATDebuggerActiveCommand> acmd(
 		new ATDebuggerCmdStaticTrace(
@@ -8885,7 +9129,7 @@ void ATConsoleCmdStaticTracePBI(ATDebuggerCmdParser& parser) {
 		)
 	);
 
-	g_debugger.StartActiveCommand(acmd);
+	ATGetDebuggerImpl().StartActiveCommand(acmd);
 }
 
 void ATConsoleCmdDumpDisplayList(ATDebuggerCmdParser& parser) {
@@ -8894,33 +9138,33 @@ void ATConsoleCmdDumpDisplayList(ATDebuggerCmdParser& parser) {
 
 	parser >> noCollapseArg >> addrArg >> 0;
 
-	uint16 addr = addrArg.IsValid() ? addrArg.GetValue() : g_sim.GetAntic().GetDisplayListPointer();
+	uint16 addr = addrArg.IsValid() ? addrArg.GetValue() : ATGetDebuggerMachine().GetAntic().GetDisplayListPointer();
 
 	VDStringA line;
 
 	uint16 regionBase = (addr & 0xfc00);
 	for(int i=0; i<500; ++i) {
 		uint16 baseaddr = regionBase + (addr & 0x3ff);
-		uint8 b = g_sim.DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
+		uint8 b = ATGetDebuggerMachine().DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
 
 		int count = 1;
 		uint32 jumpAddr;
 
 		if (((b & 0x40) && (b & 0x0f)) || (b & 15) == 1) {
-			uint8 arg0 = g_sim.DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
-			uint8 arg1 = g_sim.DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
+			uint8 arg0 = ATGetDebuggerMachine().DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
+			uint8 arg1 = ATGetDebuggerMachine().DebugAnticReadByte(regionBase + (addr++ & 0x3ff));
 
 			jumpAddr = arg0 + ((uint32)arg1 << 8);
 
 			if ((b & 15) != 1 && !noCollapseArg) {
 				while(i < 500) {
-					if (g_sim.DebugAnticReadByte(regionBase + (addr & 0x3ff)) != b)
+					if (ATGetDebuggerMachine().DebugAnticReadByte(regionBase + (addr & 0x3ff)) != b)
 						break;
 
-					if (g_sim.DebugAnticReadByte(regionBase + ((addr + 1) & 0x3ff)) != arg0)
+					if (ATGetDebuggerMachine().DebugAnticReadByte(regionBase + ((addr + 1) & 0x3ff)) != arg0)
 						break;
 
-					if (g_sim.DebugAnticReadByte(regionBase + ((addr + 2) & 0x3ff)) != arg1)
+					if (ATGetDebuggerMachine().DebugAnticReadByte(regionBase + ((addr + 2) & 0x3ff)) != arg1)
 						break;
 
 					++count;
@@ -8929,7 +9173,7 @@ void ATConsoleCmdDumpDisplayList(ATDebuggerCmdParser& parser) {
 				}
 			}
 		} else if (!noCollapseArg) {
-			while(i < 500 && g_sim.DebugAnticReadByte(regionBase + (addr & 0x3ff)) == b) {
+			while(i < 500 && ATGetDebuggerMachine().DebugAnticReadByte(regionBase + (addr & 0x3ff)) == b) {
 				++count;
 				++i;
 				++addr;
@@ -8987,7 +9231,7 @@ void ATConsoleCmdDumpDisplayList(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpDLHistory(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	const ATAnticEmulator::DLHistoryEntry *history = g_sim.GetAntic().GetDLHistory();
+	const ATAnticEmulator::DLHistoryEntry *history = ATGetDebuggerMachine().GetAntic().GetDLHistory();
 
 	ATConsolePrintf("Ycoord DLIP PFAD H V DMACTL MODE\n");
 	ATConsolePrintf("--------------------------------\n");
@@ -9056,9 +9300,9 @@ void ATConsoleCmdDumpHistory(ATDebuggerCmdParser& parser) {
 			wild = wildArg->c_str();
 	}
 
-	const ATCPUEmulator& cpu = g_sim.GetCPU();
+	const ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	const ATDebugDisasmMode disasmMode = cpu.GetDisasmMode();
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 
 	uint16 predictor[4] = {0,0,0,0};
 	int predictLen = 0;
@@ -9070,12 +9314,12 @@ void ATConsoleCmdDumpHistory(ATDebuggerCmdParser& parser) {
 	if (histend < 0)
 		histend = 0;
 
-	uint16 nmi = g_sim.DebugReadWord(0xFFFA);
-	uint16 irq = g_sim.DebugReadWord(0xFFFE);
+	uint16 nmi = ATGetDebuggerMachine().DebugReadWord(0xFFFA);
+	uint16 irq = ATGetDebuggerMachine().DebugReadWord(0xFFFE);
 
 	// Note that we are forcing target 0 here for now.
-	const auto& tsdecoder = g_sim.GetTimestampDecoder();
-	IATDebugTargetHistory *thist = vdpoly_cast<IATDebugTargetHistory *>(g_sim.GetDebugTarget());
+	const auto& tsdecoder = ATGetDebuggerMachine().GetTimestampDecoder();
+	IATDebugTargetHistory *thist = vdpoly_cast<IATDebugTargetHistory *>(ATGetDebuggerMachine().GetDebugTarget());
 
 	VDStringA buf;
 	for(int i=histstart; i >= histend; --i) {
@@ -9197,7 +9441,7 @@ void ATConsoleCmdDumpHistory(ATDebuggerCmdParser& parser) {
 		if (he.mbIRQ && he.mbNMI)
 			buf.append_sprintf("%04X: -- High level emulation --", he.mPC);
 		else
-			ATDisassembleInsn(buf, target, disasmMode, he, true, false, true, true, true);
+			ATDisassembleInsn(buf, ATGetDebuggerDisasmServices(), target, disasmMode, he, true, false, true, true, true);
 
 		if (wild && !VDFileWildMatch(wild, buf.c_str()))
 			continue;
@@ -9243,7 +9487,7 @@ void ATConsoleCmdDumpDsm(ATDebuggerCmdParser& parser) {
 	VDStringA s;
 	VDStringA t;
 	ATCPUHistoryEntry hent;
-	IATDebugTarget *const target = g_debugger.GetTarget();
+	IATDebugTarget *const target = ATGetDebuggerImpl().GetTarget();
 	ATDisassembleCaptureRegisterContext(target, hent);
 
 	const ATDebugDisasmMode disasmMode = target->GetDisasmMode();
@@ -9253,7 +9497,7 @@ void ATConsoleCmdDumpDsm(ATDebuggerCmdParser& parser) {
 		ATDisassembleCaptureInsnContext(target, (uint16)pc, (uint8)(pc >> 16), hent);
 
 		s.clear();
-		uint32 pc2 = ATDisassembleInsn(s, target, disasmMode, hent, false, false, showPCAddress, showCodeBytes, showLabels, lowercaseOps, useTabs).mNextPC;
+		uint32 pc2 = ATDisassembleInsn(s, ATGetDebuggerDisasmServices(), target, disasmMode, hent, false, false, showPCAddress, showCodeBytes, showLabels, lowercaseOps, useTabs).mNextPC;
 		pc2 += (pc & 0xff0000);
 
 		while(!s.empty() && s.back() == ' ')
@@ -9375,7 +9619,7 @@ void ATConsoleCmdDumpDsm(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdRapidus(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *sid = g_sim.GetDeviceManager()->GetDeviceByTag("rapidus");
+	IATDevice *sid = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("rapidus");
 
 	if (!sid) {
 		ATConsoleWrite("Rapidus is not active.\n");
@@ -9399,7 +9643,7 @@ void ATConsoleCmdReadMem(ATDebuggerCmdParser& parser) {
 	const uint32 limit = (addr & kATAddressSpaceMask) + ATAddressGetSpaceSize(addr);
 
 	if (addr >= limit)
-		throw MyError("Invalid start address: %s\n", g_debugger.GetAddressText(addr, false).c_str());
+		throw MyError("Invalid start address: %s\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str());
 
 	if (len > limit - addr)
 		len = limit - addr;
@@ -9408,7 +9652,7 @@ void ATConsoleCmdReadMem(ATDebuggerCmdParser& parser) {
 	ATVFSOpenFileView(filename->c_str(), false, ~fileView);
 	VDBufferedStream bin(&fileView->GetStream(), 4096);
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	uint8 buf[256];
 
@@ -9430,8 +9674,8 @@ void ATConsoleCmdReadMem(ATDebuggerCmdParser& parser) {
 	}
 
 	ATConsolePrintf("Read %s-%s from %ls\n"
-		, g_debugger.GetAddressText(addr, false).c_str()
-		, g_debugger.GetAddressText(addr + actual - 1, false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addr, false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addr + actual - 1, false).c_str()
 		, filename->c_str());
 }
 
@@ -9446,7 +9690,7 @@ void ATConsoleCmdWriteMem(ATDebuggerCmdParser& parser) {
 
 	const uint32 limit = (addr & kATAddressSpaceMask) + ATAddressGetSpaceSize(addr);
 	if (addr >= limit)
-		throw MyError("Invalid start address: %s\n", g_debugger.GetAddressText(addr, false).c_str());
+		throw MyError("Invalid start address: %s\n", ATGetDebuggerImpl().GetAddressText(addr, false).c_str());
 
 	if (len > limit - addr)
 		len = limit - addr;
@@ -9454,7 +9698,7 @@ void ATConsoleCmdWriteMem(ATDebuggerCmdParser& parser) {
 	VDFileStream fsout(filename->c_str(), nsVDFile::kWrite | nsVDFile::kCreateAlways);
 	VDBufferedWriteStream bsout(&fsout, 4096);
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	uint8 buf[256];
 	uint32 ptr = addr;
@@ -9474,8 +9718,8 @@ void ATConsoleCmdWriteMem(ATDebuggerCmdParser& parser) {
 	fsout.close();
 
 	ATConsolePrintf("Wrote %s-%s to %ls\n"
-		, g_debugger.GetAddressText(addr, false).c_str()
-		, g_debugger.GetAddressText(addr + len - 1, false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addr, false).c_str()
+		, ATGetDebuggerImpl().GetAddressText(addr + len - 1, false).c_str()
 		, filename->c_str());
 }
 
@@ -9503,39 +9747,39 @@ void ATConsoleCmdUnloadSymbols(ATDebuggerCmdParser& parser) {
 	char *t = (char *)s;
 	unsigned long id;
 	
-	uint32 modId = g_debugger.GetCustomModuleIdByShortName(s);
+	uint32 modId = ATGetDebuggerImpl().GetCustomModuleIdByShortName(s);
 	if (modId)
-		g_debugger.UnloadSymbols(modId);
+		ATGetDebuggerImpl().UnloadSymbols(modId);
 	else {
 		id = strtoul(s, &t, 0);
 
 		if (*t || !id)
 			throw MyError("Invalid module ID / name: %s\n", s);
 
-		g_debugger.UnloadSymbols(id);
+		ATGetDebuggerImpl().UnloadSymbols(id);
 	}
 }
 
 void ATConsoleCmdAfxHighFilt(ATDebuggerCmdParser& parser) {
 	ATDebuggerConsoleOutput conout;
 
-	g_sim.GetGTIA().DumpHighArtifactingFilters(conout);
+	ATGetDebuggerMachine().GetGTIA().DumpHighArtifactingFilters(conout);
 }
 
 void ATConsoleCmdAntic(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetAntic().DumpStatus();
+	ATGetDebuggerMachine().GetAntic().DumpStatus();
 }
 
 void ATConsoleCmdBank(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	uint8 portb = g_sim.GetBankRegister();
+	uint8 portb = ATGetDebuggerMachine().GetBankRegister();
 	ATConsolePrintf("Bank state: %02X\n", portb);
 
 	ATMemoryMapState state;
-	g_sim.GetMMU()->GetMemoryMapState(state);
+	ATGetDebuggerMachine().GetMMU()->GetMemoryMapState(state);
 
 	ATConsolePrintf("  Kernel ROM:    %s\n", state.mbKernelEnabled ? "enabled" : "disabled");
 	ATConsolePrintf("  BASIC ROM:     %s\n", state.mbBASICEnabled ? "enabled" : "disabled");
@@ -9543,7 +9787,7 @@ void ATConsoleCmdBank(ATDebuggerCmdParser& parser) {
 	ATConsolePrintf("  Antic bank:    %s\n", state.mbExtendedANTIC ? "enabled" : "disabled");
 	ATConsolePrintf("  Self test ROM: %s\n", state.mbSelfTestEnabled ? "enabled" : "disabled");
 
-	ATMMUEmulator *mmu = g_sim.GetMMU();
+	ATMMUEmulator *mmu = ATGetDebuggerMachine().GetMMU();
 	ATConsolePrintf("Antic bank: $%06X\n", mmu->GetAnticBankBase());
 	ATConsolePrintf("CPU bank:   $%06X\n", mmu->GetCPUBankBase());
 
@@ -9551,7 +9795,7 @@ void ATConsoleCmdBank(ATDebuggerCmdParser& parser) {
 		ATConsolePrintf("Axlon bank: $%02X ($%05X)\n", state.mAxlonBank, (uint32)state.mAxlonBank << 14);
 
 	for(uint32 cartUnit = 0; cartUnit < 2; ++cartUnit) {
-		int cartBank = g_sim.GetCartBank(cartUnit);
+		int cartBank = ATGetDebuggerMachine().GetCartBank(cartUnit);
 
 		if (cartBank >= 0)
 			ATConsolePrintf("Cartridge %u bank: $%02X ($%06X)\n", cartUnit + 1, cartBank, cartBank << 13);
@@ -9566,7 +9810,7 @@ void ATConsoleCmdTraceCIO(ATDebuggerCmdParser& parser) {
 	parser >> nameArg >> 0;
 
 	if (!nameArg.IsValid()) {
-		ATConsolePrintf("CIO call tracing is currently %s.\n", g_debugger.IsCIOTracingEnabled() ? "on" : "off");
+		ATConsolePrintf("CIO call tracing is currently %s.\n", ATGetDebuggerImpl().IsCIOTracingEnabled() ? "on" : "off");
 		return;
 	}
 
@@ -9578,7 +9822,7 @@ void ATConsoleCmdTraceCIO(ATDebuggerCmdParser& parser) {
 		return;
 	}
 
-	g_debugger.SetCIOTracingEnabled(newState);
+	ATGetDebuggerImpl().SetCIOTracingEnabled(newState);
 	ATConsolePrintf("CIO call tracing is now %s.\n", newState ? "on" : "off");
 }
 
@@ -9588,7 +9832,7 @@ void ATConsoleCmdTraceSIO(ATDebuggerCmdParser& parser) {
 	parser >> nameArg >> 0;
 
 	if (!nameArg.IsValid()) {
-		ATConsolePrintf("SIO call tracing is currently %s.\n", g_debugger.IsSIOTracingEnabled() ? "on" : "off");
+		ATConsolePrintf("SIO call tracing is currently %s.\n", ATGetDebuggerImpl().IsSIOTracingEnabled() ? "on" : "off");
 		return;
 	}
 
@@ -9600,7 +9844,7 @@ void ATConsoleCmdTraceSIO(ATDebuggerCmdParser& parser) {
 		return;
 	}
 
-	g_debugger.SetSIOTracingEnabled(newState);
+	ATGetDebuggerImpl().SetSIOTracingEnabled(newState);
 	ATConsolePrintf("SIO call tracing is now %s.\n", newState ? "on" : "off");
 }
 
@@ -9609,7 +9853,7 @@ void ATConsoleCmdTraceSer(ATDebuggerCmdParser& parser) {
 
 	parser >> nameArg >> 0;
 
-	ATPokeyEmulator& pokey = g_sim.GetPokey();
+	ATPokeyEmulator& pokey = ATGetDebuggerMachine().GetPokey();
 	if (!nameArg.IsValid()) {
 		ATConsolePrintf("Serial I/O tracing is currently %s.\n", pokey.IsTraceSIOEnabled() ? "on" : "off");
 		return;
@@ -9630,13 +9874,13 @@ void ATConsoleCmdTraceSer(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdVectors(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDebugTarget& target = *g_debugger.GetTarget();
+	IATDebugTarget& target = *ATGetDebuggerImpl().GetTarget();
 
-	if (!g_debugger.GetTargetIndex()) {
-		ATKernelDatabase kdb(&g_sim.GetCPUMemory());
+	if (!ATGetDebuggerImpl().GetTargetIndex()) {
+		ATKernelDatabase kdb(&ATGetDebuggerMachine().GetCPUMemory());
 
-		if (g_sim.GetHardwareMode() == kATHardwareMode_5200) {
-			ATKernelDatabase5200 kdb5(&g_sim.GetCPUMemory());
+		if (ATGetDebuggerMachine().GetHardwareMode() == kATHardwareMode_5200) {
+			ATKernelDatabase5200 kdb5(&ATGetDebuggerMachine().GetCPUMemory());
 
 			ATConsolePrintf("NMI vectors:\n");
 			ATConsolePrintf("VDSLST  Display list NMI              %04X\n", (uint16)kdb5.VDSLST);
@@ -9702,32 +9946,32 @@ void ATConsoleCmdVectors(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdGTIA(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetGTIA().DumpStatus();
+	ATGetDebuggerMachine().GetGTIA().DumpStatus();
 }
 
 void ATConsoleCmdPokey(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
 	ATDebuggerConsoleOutput conout;
-	g_sim.GetPokey().DumpStatus(conout);
+	ATGetDebuggerMachine().GetPokey().DumpStatus(conout);
 }
 
 void ATConsoleCmdColdReset(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.ColdReset();
+	ATGetDebuggerMachine().ColdReset();
 }
 
 void ATConsoleCmdWarmReset(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.WarmReset();
+	ATGetDebuggerMachine().WarmReset();
 }
 
 void ATConsoleCmdBeam(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATAnticEmulator& antic = g_sim.GetAntic();
+	ATAnticEmulator& antic = ATGetDebuggerMachine().GetAntic();
 	ATConsolePrintf("Antic position: %d,%d\n", antic.GetBeamX(), antic.GetBeamY()); 
 }
 
@@ -9735,7 +9979,7 @@ void ATConsoleCmdPathRecord(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdBool mode(false);
 	parser >> mode >> 0;
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	if (mode.IsValid())
 		cpu.SetPathfindingEnabled(mode);
 
@@ -9745,7 +9989,7 @@ void ATConsoleCmdPathRecord(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdPathReset(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetCPU().ResetAllPaths();
+	ATGetDebuggerMachine().GetCPU().ResetAllPaths();
 }
 
 void ATConsoleCmdPathDump(ATDebuggerCmdParser& parser) {
@@ -9757,7 +10001,7 @@ void ATConsoleCmdPathDump(ATDebuggerCmdParser& parser) {
 	vdrefptr<IATCustomSymbolStore> pSymbolStore;
 	ATCreateCustomSymbolStore(~pSymbolStore);
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	sint32 addr = -1;
 	for(;;) {
 		addr = cpu.GetNextPathInstruction(addr);
@@ -9772,7 +10016,7 @@ void ATConsoleCmdPathDump(ATDebuggerCmdParser& parser) {
 		}
 	}
 
-	const uint32 moduleId = g_debugger.AddModule(0, 0, 0x10000, pSymbolStore, NULL, NULL);
+	const uint32 moduleId = ATGetDebuggerImpl().AddModule(0, 0, 0x10000, pSymbolStore, NULL, NULL);
 
 	try {
 		VDFileStream fsout(pathArg->c_str(), nsVDFile::kWrite | nsVDFile::kCreateAlways);
@@ -9787,18 +10031,22 @@ void ATConsoleCmdPathDump(ATDebuggerCmdParser& parser) {
 				break;
 
 			buf.clear();
-			ATDisassembleInsn(buf, addr, true);
+			ATCPUHistoryEntry history {};
+			auto *target = ATGetDebuggerMachine().GetDebugTarget();
+			ATDisassembleCaptureRegisterContext(target, history);
+			ATDisassembleCaptureInsnContext(target, addr, history.mK, history);
+			ATDisassembleInsn(buf, ATGetDebuggerDisasmServices(), target, ATGetDebuggerMachine().GetCPU().GetDisasmMode(), history, true, false, true, true, true);
 			txout.PutLine(buf.data(), (int)buf.size());
 		}
 	
 		txout.Flush();
 		fsout.close();
 	} catch(...) {
-		g_debugger.UnloadSymbols(moduleId);
+		ATGetDebuggerImpl().UnloadSymbols(moduleId);
 		throw;
 	}
 
-	g_debugger.UnloadSymbols(moduleId);
+	ATGetDebuggerImpl().UnloadSymbols(moduleId);
 
 	ATConsolePrintf("Paths dumped to %ls\n", pathArg->c_str());
 }
@@ -9808,7 +10056,7 @@ void ATConsoleCmdPathBreak(ATDebuggerCmdParser& parser) {
 
 	parser >> nameArg >> 0;
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 
 	if (!nameArg.IsValid()) {
 		ATConsolePrintf("Breaking on new paths is %s.\n", cpu.IsPathBreakEnabled() ? "on" : "off");
@@ -9816,9 +10064,9 @@ void ATConsoleCmdPathBreak(ATDebuggerCmdParser& parser) {
 	}
 
 	bool newState = false;
-	if (!_stricmp(nameArg->c_str(), "on")) {
+	if (!vdstricmp(nameArg->c_str(), "on")) {
 		newState = true;
-	} else if (_stricmp(nameArg->c_str(), "off")) {
+	} else if (vdstricmp(nameArg->c_str(), "off")) {
 		ATConsoleWrite("Syntax: .pathbreak on|off\n");
 		return;
 	}
@@ -9844,7 +10092,7 @@ void ATConsoleCmdLoadKernelSymbols(ATDebuggerCmdParser& parser) {
 		throw VDException(L"Unable to load symbols from %ls: %ls", pathArg->c_str(), e.wc_str());
 	}
 
-	g_debugger.AddModule(0, 0xD800, 0x2800, symbols, "Kernel", NULL);
+	ATGetDebuggerImpl().AddModule(0, 0xD800, 0x2800, symbols, "Kernel", NULL);
 	ATConsolePrintf("Kernel symbols loaded: %ls\n", pathArg->c_str());
 }
 
@@ -9857,8 +10105,8 @@ void ATConsoleCmdDiskOrder(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprNum sectorArg(true, false, 0, 65535);
 	parser >> sectorArg;
 
-	ATDiskEmulator& disk = g_sim.GetDiskDrive(0);
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(0);
+	ATDiskEmulator& disk = ATGetDebuggerMachine().GetDiskDrive(0);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(0);
 	uint32 sector = (uint32)sectorArg.GetValue();
 	uint32 phantomCount = diskIf.GetSectorPhantomCount(sector);
 
@@ -9918,7 +10166,7 @@ void ATConsoleCmdDiskTrack(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprNum trackArg(true, false, 0, 65535);
 	parser >> diskNoArg >> trackArg >> 0;
 
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(diskNoArg.GetValue() - 1);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(diskNoArg.GetValue() - 1);
 	IATDiskImage *image = diskIf.GetDiskImage();
 
 	if (!image)
@@ -9988,7 +10236,7 @@ void ATConsoleCmdDiskDumpSec(ATDebuggerCmdParser& parser) {
 
 	parser >> driveSw >> invertSw >> internalSw >> sectorArg >> 0;
 
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(driveSw.GetValue() - 1);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(driveSw.GetValue() - 1);
 	IATDiskImage *image = diskIf.GetDiskImage();
 	
 	if (!image)
@@ -10063,7 +10311,7 @@ void ATConsoleCmdDiskReadSec(ATDebuggerCmdParser& parser) {
 
 	parser >> driveSw >> sectorArg >> addr >> 0;
 
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(driveSw.GetValue() - 1);
+	ATDiskInterface& diskIf = ATGetDebuggerMachine().GetDiskInterface(driveSw.GetValue() - 1);
 	IATDiskImage *image = diskIf.GetDiskImage();
 	
 	if (!image)
@@ -10082,12 +10330,12 @@ void ATConsoleCmdDiskReadSec(ATDebuggerCmdParser& parser) {
 	uint32 addrlo = addr.GetValue();
 
 	for(uint32 i=0; i<len; ++i) {
-		g_sim.DebugGlobalWriteByte(addrhi + (addrlo & kATAddressOffsetMask), buf[i]);
+		ATGetDebuggerMachine().DebugGlobalWriteByte(addrhi + (addrlo & kATAddressOffsetMask), buf[i]);
 		++addrlo;
 	}
 
-	ATConsolePrintf("Read sector %u to %s-%s.\n", sector, g_debugger.GetAddressText(addr.GetValue(), false).c_str(),
-		g_debugger.GetAddressText(addrhi + ((addrlo - 1) & kATAddressOffsetMask), false).c_str());
+	ATConsolePrintf("Read sector %u to %s-%s.\n", sector, ATGetDebuggerImpl().GetAddressText(addr.GetValue(), false).c_str(),
+		ATGetDebuggerImpl().GetAddressText(addrhi + ((addrlo - 1) & kATAddressOffsetMask), false).c_str());
 }
 
 void ATConsoleCmdDiskWriteSec(ATDebuggerCmdParser& parser) {
@@ -10098,7 +10346,7 @@ void ATConsoleCmdDiskWriteSec(ATDebuggerCmdParser& parser) {
 
 	parser >> driveSw >> sectorArg >> addr >> 0;
 
-	ATDiskInterface& disk = g_sim.GetDiskInterface(driveSw.GetValue() - 1);
+	ATDiskInterface& disk = ATGetDebuggerMachine().GetDiskInterface(driveSw.GetValue() - 1);
 	IATDiskImage *image = disk.GetDiskImage();
 	
 	if (!image)
@@ -10115,23 +10363,23 @@ void ATConsoleCmdDiskWriteSec(ATDebuggerCmdParser& parser) {
 	uint32 addrlo = addr.GetValue();
 
 	for(uint32 i=0; i<len; ++i) {
-		buf[i] = g_sim.DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
+		buf[i] = ATGetDebuggerMachine().DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
 		++addrlo;
 	}
 
 	image->WriteVirtualSector(sector - 1, buf.data(), len);
 	disk.OnDiskModified();
 
-	ATConsolePrintf("Wrote to %s-%s to sector %u.\n", g_debugger.GetAddressText(addr.GetValue(), false).c_str(),
-		g_debugger.GetAddressText(addrhi + ((addrlo - 1) & kATAddressOffsetMask), false).c_str(), sector);
+	ATConsolePrintf("Wrote to %s-%s to sector %u.\n", ATGetDebuggerImpl().GetAddressText(addr.GetValue(), false).c_str(),
+		ATGetDebuggerImpl().GetAddressText(addrhi + ((addrlo - 1) & kATAddressOffsetMask), false).c_str(), sector);
 }
 
 void ATConsoleCmdDumpPIAState(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetPIA().DumpState();
+	ATGetDebuggerMachine().GetPIA().DumpState();
 
-	auto devices = g_sim.GetDeviceManager()->GetDevices(false, false, false);
+	auto devices = ATGetDebuggerMachine().GetDeviceManager()->GetDevices(false, false, false);
 	ATDebuggerConsoleOutput conout;
 
 	for(IATDevice *dev : devices) {
@@ -10152,7 +10400,7 @@ void ATConsoleCmdDumpPIAState(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpVBXEState(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 
 	if (!vbxe)
 		ATConsoleWrite("VBXE is not enabled.\n");
@@ -10165,7 +10413,7 @@ void ATConsoleCmdDumpVBXEBL(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdSwitch compactArg("c", false);
 	parser >> compactArg >> addrArg >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 
 	if (!vbxe)
 		throw MyError("VBXE is not enabled.");
@@ -10191,7 +10439,7 @@ void ATConsoleCmdDumpVBXEBL(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpVBXEXDL(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 
 	if (!vbxe)
 		ATConsoleWrite("VBXE is not enabled.\n");
@@ -10202,7 +10450,7 @@ void ATConsoleCmdDumpVBXEXDL(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpVBXEXDLHistory(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 
 	if (!vbxe)
 		ATConsoleWrite("VBXE is not enabled.\n");
@@ -10216,7 +10464,7 @@ void ATConsoleCmdVBXETraceBlits(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdName nameArg(false);
 	parser >> nameArg >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 
 	if (!vbxe) {
 		ATConsoleWrite("VBXE is not enabled.\n");
@@ -10248,7 +10496,7 @@ void ATConsoleCmdVBXEPal(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdLength lengthArg(0, false, nullptr);
 	parser >> offsetArg >> lengthArg >> 0;
 
-	ATVBXEEmulator *vbxe = g_sim.GetVBXE();
+	ATVBXEEmulator *vbxe = ATGetDebuggerMachine().GetVBXE();
 	if (!vbxe) {
 		ATConsoleWrite("VBXE is not enabled.\n");
 		return;
@@ -10322,7 +10570,7 @@ void ATConsoleCmdIOCB(ATDebuggerCmdParser& parser) {
 
 		uint8 iocb[16];
 		for(int j=0; j<16; ++j)
-			iocb[j] = g_sim.DebugReadByte(addr + j);
+			iocb[j] = ATGetDebuggerMachine().DebugReadByte(addr + j);
 
 		if (iocb[0] == 0x7F) {
 			// provisional open - ICAX3 contains the device name, ICAX4 the SIO address
@@ -10333,7 +10581,7 @@ void ATConsoleCmdIOCB(ATDebuggerCmdParser& parser) {
 
 			s += ':';
 		} else if (iocb[0] != 0xFF) {
-			uint8 specifier = g_sim.DebugReadByte(ATKernelSymbols::HATABS + iocb[0]);
+			uint8 specifier = ATGetDebuggerMachine().DebugReadByte(ATKernelSymbols::HATABS + iocb[0]);
 			if (specifier >= 0x20 && specifier < 0x7F) {
 				if (iocb[1] <= 1)
 					s.append_sprintf("%c:", specifier);
@@ -10369,7 +10617,7 @@ void ATConsoleCmdIOCB(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdBasic(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	uint16 basicdat[9] = {0};
 	target->DebugReadMemory(0x80, basicdat, 18);
@@ -10403,13 +10651,13 @@ void ATConsoleCmdBasicDumpLine(ATDebuggerCmdParser& parser) {
 
 	parser >> tokenArg >> tbxlArg >> continuousArg >> offsetArg >> addrArg >> 0;
 	
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	uint16 basicdat[9] = {0};
 	target->DebugReadMemory(0x80, basicdat, 18);
 
 	VDStringA line;
-	uint32 addr = addrArg.IsStar() ? VDFromLE16(basicdat[5]) : addrArg.IsValid() ? addrArg.GetValue() : g_debugger.GetContinuationAddress();
+	uint32 addr = addrArg.IsStar() ? VDFromLE16(basicdat[5]) : addrArg.IsValid() ? addrArg.GetValue() : ATGetDebuggerImpl().GetContinuationAddress();
 
 	// use STMTAB if address is 0
 	if (!addr)
@@ -10430,7 +10678,7 @@ void ATConsoleCmdBasicDumpLine(ATDebuggerCmdParser& parser) {
 		const uint16 lineNumber = VDReadUnalignedLEU16(&lineInfo[0]);
 		int lineLen = lineInfo[2];
 
-		line.sprintf("%s: %u ", g_debugger.GetAddressText(addr, true).c_str(), lineNumber);
+		line.sprintf("%s: %u ", ATGetDebuggerImpl().GetAddressText(addr, true).c_str(), lineNumber);
 
 		if (lineNumber > 32768 || lineNumber <= lastLineNo) {
 			line += "[invalid line number]";
@@ -10443,7 +10691,7 @@ void ATConsoleCmdBasicDumpLine(ATDebuggerCmdParser& parser) {
 
 			lastLineNo = lineNumber;
 
-			g_debugger.SetContinuationAddress(addr + lineLen);
+			ATGetDebuggerImpl().SetContinuationAddress(addr + lineLen);
 
 			while(offset < lineLen) {
 				// read statement offset
@@ -10909,7 +11157,7 @@ line_end:
 		if (brokenLine || !continuousArg || lineNumber >= 32768)
 			break;
 
-		addr = (uint16)g_debugger.GetContinuationAddress();
+		addr = (uint16)ATGetDebuggerImpl().GetContinuationAddress();
 	}
 }
 
@@ -10921,8 +11169,8 @@ void ATConsoleCmdBasicDumpStack(ATDebuggerCmdParser& parser) {
 	const bool tbxl = tbxlArg;
 	const bool absAddr = addrArg;
 
-	const uint32 runstk = g_sim.DebugReadWord(0x8E);
-	const uint32 memtop2 = g_sim.DebugReadWord(0x90);
+	const uint32 runstk = ATGetDebuggerMachine().DebugReadWord(0x8E);
+	const uint32 memtop2 = ATGetDebuggerMachine().DebugReadWord(0x90);
 
 	if (memtop2 < runstk)
 		throw MyError("Invalid runtime stack ($%04X > $%04X)", runstk, memtop2);
@@ -10935,7 +11183,7 @@ void ATConsoleCmdBasicDumpStack(ATDebuggerCmdParser& parser) {
 		sp -= 4;
 
 		for(int i=0; i<4; ++i)
-			lineref[i] = g_sim.DebugReadByte(sp + i);
+			lineref[i] = ATGetDebuggerMachine().DebugReadByte(sp + i);
 
 		const uint16 lineno = VDReadUnalignedLEU16(lineref+1);
 		if (tbxl) {
@@ -10951,7 +11199,7 @@ void ATConsoleCmdBasicDumpStack(ATDebuggerCmdParser& parser) {
 				}
 
 				if (absAddr)
-					ATConsolePrintf("$%04X  %s to line %u ($%04X) offset %u\n", sp, type, g_sim.DebugReadWord(lineno), lineno, lineref[3]);
+					ATConsolePrintf("$%04X  %s to line %u ($%04X) offset %u\n", sp, type, ATGetDebuggerMachine().DebugReadWord(lineno), lineno, lineref[3]);
 				else
 					ATConsolePrintf("$%04X  %s to line %u offset %u\n", sp, type, lineno, lineref[3]);
 			} else {
@@ -10962,20 +11210,20 @@ void ATConsoleCmdBasicDumpStack(ATDebuggerCmdParser& parser) {
 
 				uint8 stepdat[13];
 				for(int i=0; i<13; ++i)
-					stepdat[i] = g_sim.DebugReadByte(sp + i);
+					stepdat[i] = ATGetDebuggerMachine().DebugReadByte(sp + i);
 
 				double limit = ATReadDecFloatAsBinary(stepdat);
 				double step = ATReadDecFloatAsBinary(stepdat + 6);
 
 				if (absAddr)
-					ATConsolePrintf("$%04X  FOR V%02X TO %g STEP %g at line %u ($%04X) offset %u\n", sp, stepdat[12], limit, step, g_sim.DebugReadWord(lineno), lineno, lineref[3]);
+					ATConsolePrintf("$%04X  FOR V%02X TO %g STEP %g at line %u ($%04X) offset %u\n", sp, stepdat[12], limit, step, ATGetDebuggerMachine().DebugReadWord(lineno), lineno, lineref[3]);
 				else
 					ATConsolePrintf("$%04X  FOR V%02X TO %g STEP %g at line %u offset %u\n", sp, stepdat[12], limit, step, lineno, lineref[3]);
 			}
 		} else {
 			if (lineref[0] < 0x80) {
 				if (absAddr)
-					ATConsolePrintf("$%04X  RETURN to line %u ($%04X) offset %u\n", sp, g_sim.DebugReadWord(lineno), lineno, lineref[3]);
+					ATConsolePrintf("$%04X  RETURN to line %u ($%04X) offset %u\n", sp, ATGetDebuggerMachine().DebugReadWord(lineno), lineno, lineref[3]);
 				else
 					ATConsolePrintf("$%04X  RETURN to line %u offset %u\n", sp, lineno, lineref[3]);
 			} else {
@@ -10986,7 +11234,7 @@ void ATConsoleCmdBasicDumpStack(ATDebuggerCmdParser& parser) {
 
 				uint8 stepdat[12];
 				for(int i=0; i<12; ++i)
-					stepdat[i] = g_sim.DebugReadByte(sp + i);
+					stepdat[i] = ATGetDebuggerMachine().DebugReadByte(sp + i);
 
 				double limit = ATReadDecFloatAsBinary(stepdat);
 				double step = ATReadDecFloatAsBinary(stepdat + 6);
@@ -11002,11 +11250,11 @@ void ATConsoleCmdBasicVars(ATDebuggerCmdParser& parser) {
 
 	ATConsoleWrite("BASIC variables:\n");
 
-	uint16 lomem = g_sim.DebugReadWord(0x0080);
-	uint16 vntp = g_sim.DebugReadWord(0x0082);
-	uint16 vvtp = g_sim.DebugReadWord(0x0086);
-	uint16 stmtab = g_sim.DebugReadWord(0x0088);
-	uint16 starp = g_sim.DebugReadWord(0x008c);
+	uint16 lomem = ATGetDebuggerMachine().DebugReadWord(0x0080);
+	uint16 vntp = ATGetDebuggerMachine().DebugReadWord(0x0082);
+	uint16 vvtp = ATGetDebuggerMachine().DebugReadWord(0x0086);
+	uint16 stmtab = ATGetDebuggerMachine().DebugReadWord(0x0088);
+	uint16 starp = ATGetDebuggerMachine().DebugReadWord(0x008c);
 
 	// validate tables
 	if (lomem > vntp || vntp > vvtp || vvtp > stmtab) {
@@ -11022,7 +11270,7 @@ void ATConsoleCmdBasicVars(ATDebuggerCmdParser& parser) {
 			s.sprintf("$00%02X  ", i - 0x80);
 
 		for(int j=0; j<64; ++j) {
-			uint8 c = g_sim.DebugReadByte(vntp++);
+			uint8 c = ATGetDebuggerMachine().DebugReadByte(vntp++);
 			if (!c)
 				return;
 
@@ -11041,7 +11289,7 @@ void ATConsoleCmdBasicVars(ATDebuggerCmdParser& parser) {
 		uint8 dat[8];
 
 		for(int j=0; j<8; ++j)
-			dat[j] = g_sim.DebugReadByte(valptr+j);
+			dat[j] = ATGetDebuggerMachine().DebugReadByte(valptr+j);
 
 		while(s.length() < 12)
 			s += ' ';
@@ -11085,7 +11333,7 @@ void ATConsoleCmdBasicRebuildVnt(ATDebuggerCmdParser& parser) {
 	uint16 pointers[9];
 
 	for(int i=0; i<9; ++i)
-		pointers[i] = g_sim.DebugReadWord(0x80 + 2*i);
+		pointers[i] = ATGetDebuggerMachine().DebugReadWord(0x80 + 2*i);
 
 	if (pointers[3] < pointers[1])
 		throw MyError("Invalid variable name table region.");
@@ -11115,7 +11363,7 @@ void ATConsoleCmdBasicRebuildVnt(ATDebuggerCmdParser& parser) {
 	int typecnt[3] = { 0, 0, 0 };
 	int varidx = 0;
 	while(vvptr < stmtab) {
-		uint8 vartype = g_sim.DebugReadByte(vvptr) >> 6;
+		uint8 vartype = ATGetDebuggerMachine().DebugReadByte(vvptr) >> 6;
 
 		if (vartype == 3 && !tbxl)
 			ATConsolePrintf("WARNING: Variable $%02X has invalid type.\n", varidx + 0x80);
@@ -11158,10 +11406,10 @@ void ATConsoleCmdBasicRebuildVnt(ATDebuggerCmdParser& parser) {
 
 	if (upperRegionOldBase < upperRegionNewBase) {
 		for(uint32 i = upperRegionSize; i; --i)
-			g_sim.DebugGlobalWriteByte((upperRegionNewBase + i - 1) & 0xffff, g_sim.DebugReadByte(upperRegionOldBase + i - 1));
+			ATGetDebuggerMachine().DebugGlobalWriteByte((upperRegionNewBase + i - 1) & 0xffff, ATGetDebuggerMachine().DebugReadByte(upperRegionOldBase + i - 1));
 	} else if (upperRegionOldBase > upperRegionNewBase) {
 		for(uint32 i = 0; i < upperRegionSize; ++i)
-			g_sim.DebugGlobalWriteByte(upperRegionNewBase + i, g_sim.DebugReadByte(upperRegionOldBase + i));
+			ATGetDebuggerMachine().DebugGlobalWriteByte(upperRegionNewBase + i, ATGetDebuggerMachine().DebugReadByte(upperRegionOldBase + i));
 	}
 
 	sint32 delta = (sint32)upperRegionNewBase - (sint32)upperRegionOldBase;
@@ -11173,17 +11421,17 @@ void ATConsoleCmdBasicRebuildVnt(ATDebuggerCmdParser& parser) {
 
 	// write in new VNT
 	for(uint32 i=0; i<vntNewSize; ++i)
-		g_sim.DebugGlobalWriteByte((pointers[1] + i) & 0xffff, vnt[i]);
+		ATGetDebuggerMachine().DebugGlobalWriteByte((pointers[1] + i) & 0xffff, vnt[i]);
 
 	// rewrite pointers 2-9
 	for(int i=2; i<9; ++i) {
-		g_sim.DebugGlobalWriteByte(0x80 + 2*i, pointers[i] & 0xff);
-		g_sim.DebugGlobalWriteByte(0x81 + 2*i, pointers[i] >> 8);
+		ATGetDebuggerMachine().DebugGlobalWriteByte(0x80 + 2*i, pointers[i] & 0xff);
+		ATGetDebuggerMachine().DebugGlobalWriteByte(0x81 + 2*i, pointers[i] >> 8);
 	}
 
 	// reset APPMHI
-	g_sim.DebugGlobalWriteByte(ATKernelSymbols::APPMHI, pointers[8] & 0xff);
-	g_sim.DebugGlobalWriteByte(ATKernelSymbols::APPMHI + 1, pointers[8] >> 8);
+	ATGetDebuggerMachine().DebugGlobalWriteByte(ATKernelSymbols::APPMHI, pointers[8] & 0xff);
+	ATGetDebuggerMachine().DebugGlobalWriteByte(ATKernelSymbols::APPMHI + 1, pointers[8] >> 8);
 }
 
 void ATConsoleCmdBasicRebuildVvt(ATDebuggerCmdParser& parser) {
@@ -11192,7 +11440,7 @@ void ATConsoleCmdBasicRebuildVvt(ATDebuggerCmdParser& parser) {
 	uint16 pointers[9];
 
 	for(int i=0; i<9; ++i)
-		pointers[i] = g_sim.DebugReadWord(0x80 + 2*i);
+		pointers[i] = ATGetDebuggerMachine().DebugReadWord(0x80 + 2*i);
 
 	if (pointers[3] < pointers[1])
 		throw MyError("Invalid variable name table region.");
@@ -11223,7 +11471,7 @@ void ATConsoleCmdBasicRebuildVvt(ATDebuggerCmdParser& parser) {
 	int typecnt[3] = { 0, 0, 0 };
 	uint8 varIdx = 0;
 	while(vnptr < vvtp) {
-		uint8 c = g_sim.DebugReadByte(vnptr++);
+		uint8 c = ATGetDebuggerMachine().DebugReadByte(vnptr++);
 
 		if (!c)
 			break;
@@ -11236,12 +11484,12 @@ void ATConsoleCmdBasicRebuildVvt(ATDebuggerCmdParser& parser) {
 			break;
 		}
 
-		uint8 origMode = g_sim.DebugReadByte(vvptr);
-		uint8 origIndex = g_sim.DebugReadByte(vvptr + 1);
+		uint8 origMode = ATGetDebuggerMachine().DebugReadByte(vvptr);
+		uint8 origIndex = ATGetDebuggerMachine().DebugReadByte(vvptr + 1);
 
 		if (origIndex != varIdx) {
 			ATConsolePrintf("Variable $%02X has invalid index. Fixing.\n", varIdx + 0x80);
-			g_sim.DebugGlobalWriteByte(vvptr + 1, varIdx);
+			ATGetDebuggerMachine().DebugGlobalWriteByte(vvptr + 1, varIdx);
 		}
 
 		uint8 mode = origMode & 0x03;
@@ -11254,7 +11502,7 @@ void ATConsoleCmdBasicRebuildVvt(ATDebuggerCmdParser& parser) {
 
 		if (mode != origMode) {
 			ATConsolePrintf("Variable $%02X has invalid mode. Correcting from $%02X to $%02X.\n", varIdx + 0x80, origMode, mode);
-			g_sim.DebugGlobalWriteByte(vvptr, mode);
+			ATGetDebuggerMachine().DebugGlobalWriteByte(vvptr, mode);
 		}
 
 		vvptr += 8;
@@ -11269,7 +11517,7 @@ void ATConsoleCmdBasicSave(ATDebuggerCmdParser& parser) {
 	uint16 pointers[9];
 
 	for(int i=0; i<9; ++i)
-		pointers[i] = g_sim.DebugReadWord(0x80 + 2*i);
+		pointers[i] = ATGetDebuggerMachine().DebugReadWord(0x80 + 2*i);
 
 	// Atari BASIC revision B has a nasty bug that causes the argument stack region to
 	// grow by 16 bytes every time it is written, so we check for < and not != here.
@@ -11320,7 +11568,7 @@ void ATConsoleCmdBasicSave(ATDebuggerCmdParser& parser) {
 	vdblock<uint8> buf(prglen);
 
 	for(uint32 i=0; i<prglen; ++i)
-		buf[i] = g_sim.DebugReadByte(pointers[1] + i);
+		buf[i] = ATGetDebuggerMachine().DebugReadByte(pointers[1] + i);
 
 	f.write(buf.data(), prglen);
 
@@ -11330,7 +11578,7 @@ void ATConsoleCmdBasicSave(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdMap(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATMemoryManager& memman = *g_sim.GetMemoryManager();
+	ATMemoryManager& memman = *ATGetDebuggerMachine().GetMemoryManager();
 
 	ATDebuggerConsoleOutput output;
 	memman.DumpStatus(output);
@@ -11396,7 +11644,7 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 		format.assign(s, end);
 		s = format.c_str();
 	} else if (!strcmp(s, "@ts"))
-		s = g_debugger.GetTempString();
+		s = ATGetDebuggerImpl().GetTempString();
 
 	for(;;) {
 		char c = *s++;
@@ -11452,13 +11700,13 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 			vdautoptr<ATDebugExpNode> node;
 
 			try {
-				node = ATDebuggerParseExpression(widtharg, &g_debugger, ATGetDebugger()->GetExprOpts());
+				node = ATDebuggerParseExpression(widtharg, &ATGetDebuggerImpl(), ATGetDebugger()->GetExprOpts());
 			} catch(const ATDebuggerExprParseException& ex) {
 				line.append_sprintf("<error: %s>", ex.c_str());
 				break;
 			}
 
-			const ATDebugExpEvalContext& ctx = g_debugger.GetEvalContext();
+			const ATDebugExpEvalContext& ctx = ATGetDebuggerImpl().GetEvalContext();
 			sint32 widthval;
 			if (!node->Evaluate(widthval, ctx)) {
 				line.append("<evaluation error>");
@@ -11502,13 +11750,13 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 				vdautoptr<ATDebugExpNode> node;
 
 				try {
-					node = ATDebuggerParseExpression(precarg, &g_debugger, ATGetDebugger()->GetExprOpts());
+					node = ATDebuggerParseExpression(precarg, &ATGetDebuggerImpl(), ATGetDebugger()->GetExprOpts());
 				} catch(const ATDebuggerExprParseException& ex) {
 					line.append_sprintf("<error: %s>", ex.c_str());
 					break;
 				}
 
-				const ATDebugExpEvalContext& ctx = g_debugger.GetEvalContext();
+				const ATDebugExpEvalContext& ctx = ATGetDebuggerImpl().GetEvalContext();
 				sint32 precval;
 				if (!node->Evaluate(precval, ctx)) {
 					line.append("<evaluation error>");
@@ -11549,13 +11797,13 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 		vdautoptr<ATDebugExpNode> node;
 
 		try {
-			node = ATDebuggerParseExpression(arg, &g_debugger, ATGetDebugger()->GetExprOpts());
+			node = ATDebuggerParseExpression(arg, &ATGetDebuggerImpl(), ATGetDebugger()->GetExprOpts());
 		} catch(const ATDebuggerExprParseException& ex) {
 			line.append_sprintf("<error: %s>", ex.c_str());
 			break;
 		}
 
-		const ATDebugExpEvalContext& ctx = g_debugger.GetEvalContext();
+		const ATDebugExpEvalContext& ctx = ATGetDebuggerImpl().GetEvalContext();
 		if (!node->Evaluate(value, ctx)) {
 			line.append("<evaluation error>");
 			break;
@@ -11731,7 +11979,7 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 			case 'f':	// float (natural)
 			case 'g':	// float (general)
 				{
-					double d = ATDebugReadDecFloatAsBinary(g_sim.GetCPUMemory(), value);
+					double d = ATDebugReadDecFloatAsBinary(ATGetDebuggerMachine().GetCPUMemory(), value);
 					const char format[]={'%', '*', '.', '*', c, 0};
 
 					line.append_sprintf(format, width, precision >= 0 ? precision : 10, d);
@@ -11752,7 +12000,7 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 
 					if (useHighByte) {
 						for(uint32 i=0; i<uprec; ++i) {
-							uint8 c = g_sim.DebugGlobalReadByte(((addrOffset + i) & kATAddressOffsetMask) + addrSpace);
+							uint8 c = ATGetDebuggerMachine().DebugGlobalReadByte(((addrOffset + i) & kATAddressOffsetMask) + addrSpace);
 
 							if (c & 0x80) {
 								uprec = i + 1;
@@ -11770,7 +12018,7 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 					}
 
 					for(uint32 i=0; i<uprec; ++i) {
-						uint8 c = g_sim.DebugGlobalReadByte((addrOffset++ & kATAddressOffsetMask) + addrSpace);
+						uint8 c = ATGetDebuggerMachine().DebugGlobalReadByte((addrOffset++ & kATAddressOffsetMask) + addrSpace);
 
 						if (useHighByte)
 							c &= 0x7F;
@@ -11921,7 +12169,7 @@ VDStringA ATConsoleCmdPrintfCore(ATDebuggerCmdParser& parser) {
 					// decode symbol
 					ATDebuggerSymbol sym;
 					VDStringA temp;
-					if (g_debugger.LookupSymbol(value, kATSymbol_Any, sym)) {
+					if (ATGetDebuggerImpl().LookupSymbol(value, kATSymbol_Any, sym)) {
 						sint32 disp = (sint32)value - sym.mSymbol.mOffset;
 						if (abs(disp) > 10)
 							temp.sprintf("%s%c%X", sym.mSymbol.mpName, disp < 0 ? '-' : '+', abs(disp));
@@ -11975,7 +12223,7 @@ void ATConsoleCmdPrintf(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdSprintf(ATDebuggerCmdParser& parser) {
 	VDStringA s = ATConsoleCmdPrintfCore(parser);
 
-	g_debugger.SetTempString(s.c_str());
+	ATGetDebuggerImpl().SetTempString(s.c_str());
 }
 
 namespace {
@@ -12177,9 +12425,9 @@ void ATConsoleCmdDumpSnap(ATDebuggerCmdParser& parser) {
 
 	vdfastvector<uint8> rawMemory(0x10000);
 	uint8 *mem = rawMemory.data();
-	memcpy(mem, g_sim.GetRawMemory(), 0x10000);
+	memcpy(mem, ATGetDebuggerMachine().GetRawMemory(), 0x10000);
 
-	ATCPUEmulator& cpu = g_sim.GetCPU();
+	ATCPUEmulator& cpu = ATGetDebuggerMachine().GetCPU();
 	uint8 *p = buf.data();
 
 	uint8 *gtiabase = p + VDReadUnalignedLEU16(&p[0x314]);
@@ -12187,12 +12435,12 @@ void ATConsoleCmdDumpSnap(ATDebuggerCmdParser& parser) {
 	uint8 *anticbase = gtiabase + 0x28;
 
 	ATGTIARegisterState gtstate;
-	g_sim.GetGTIA().GetRegisterState(gtstate);
+	ATGetDebuggerMachine().GetGTIA().GetRegisterState(gtstate);
 
 	memcpy(gtiabase, gtstate.mReg, 30);
 
 	ATAnticRegisterState anstate;
-	g_sim.GetAntic().GetRegisterState(anstate);
+	ATGetDebuggerMachine().GetAntic().GetRegisterState(anstate);
 
 	anticbase[0] = anstate.mCHACTL;
 	anticbase[1] = anstate.mDLISTL;
@@ -12205,7 +12453,7 @@ void ATConsoleCmdDumpSnap(ATDebuggerCmdParser& parser) {
 	anticbase[8] = anstate.mCHBASE;
 
 	ATPokeyRegisterState postate;
-	g_sim.GetPokey().GetRegisterState(postate);
+	ATGetDebuggerMachine().GetPokey().GetRegisterState(postate);
 
 	memcpy(pokeybase, postate.mReg, 9);
 	pokeybase[9] = postate.mReg[0x0F];		// SKCTL
@@ -12225,7 +12473,7 @@ void ATConsoleCmdDumpSnap(ATDebuggerCmdParser& parser) {
 	--regS;
 
 	ATPIAState piastate;
-	g_sim.GetPIA().GetState(piastate);
+	ATGetDebuggerMachine().GetPIA().GetState(piastate);
 
 	const uint8 dataToInject[]={
 		cpu.GetA(),
@@ -12354,7 +12602,7 @@ void ATConsoleCmdEval(const char *s) {
 		return;
 	}
 
-	const ATDebugExpEvalContext& ctx = g_debugger.GetEvalContext();
+	const ATDebugExpEvalContext& ctx = ATGetDebuggerImpl().GetEvalContext();
 
 	vdautoptr<ATDebugExpNode> node;
 
@@ -12364,7 +12612,7 @@ void ATConsoleCmdEval(const char *s) {
 		// We always assume an expression here.
 		opts.mbAllowUntaggedHex = false;
 
-		node = ATDebuggerParseExpression(s, &g_debugger, opts);
+		node = ATDebuggerParseExpression(s, &ATGetDebuggerImpl(), opts);
 	} catch(ATDebuggerExprParseException& ex) {
 		ATConsolePrintf("Unable to parse expression: %s\n", ex.c_str());
 		return;
@@ -12378,7 +12626,7 @@ void ATConsoleCmdEval(const char *s) {
 	else if (!node->Evaluate(result, ctx))
 		ATConsoleWrite("(evaluation error)\n");
 	else if (node->IsAddress() && (result & kATAddressSpaceMask))
-		ATConsolePrintf("%d (%s)\n", result, g_debugger.GetAddressText(result, true, true).c_str());
+		ATConsolePrintf("%d (%s)\n", result, ATGetDebuggerImpl().GetAddressText(result, true, true).c_str());
 	else
 		ATConsolePrintf("%d ($%0*X)\n", result, (uint32)result >= 0x10000 ? 8 : 4, result);
 }
@@ -12474,7 +12722,7 @@ void ATConsoleCmdDumpSIO(ATDebuggerCmdParser& parser) {
 	uint8 dcb[12];
 
 	for(int i=0; i<12; ++i)
-		dcb[i] = g_sim.DebugReadByte(ATKernelSymbols::DDEVIC + i);
+		dcb[i] = ATGetDebuggerMachine().DebugReadByte(ATKernelSymbols::DDEVIC + i);
 
 	if (brief) {
 		VDStringA s;
@@ -12518,7 +12766,7 @@ void ATConsoleCmdDumpSIO(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpPCLink(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *pcl = g_sim.GetDeviceManager()->GetDeviceByTag("pclink");
+	IATDevice *pcl = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("pclink");
 
 	if (!pcl) {
 		ATConsoleWrite("PCLink is not active.\n");
@@ -12534,15 +12782,15 @@ void ATConsoleCmdSDXLoadSymbols(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdExprAddr addr(false, false);
 	parser >> addr >> 0;
 
-	uint16 linkAddr = addr.IsValid() ? addr.GetValue() : g_sim.DebugReadWord(ATKernelSymbols::DOSVEC) + 0x127;
+	uint16 linkAddr = addr.IsValid() ? addr.GetValue() : ATGetDebuggerMachine().DebugReadWord(ATKernelSymbols::DOSVEC) + 0x127;
 
-	linkAddr = g_sim.DebugReadWord(linkAddr);
+	linkAddr = ATGetDebuggerMachine().DebugReadWord(linkAddr);
 
-	uint32 prevSdxModuleId = g_debugger.GetCustomModuleIdByShortName("sdx");
+	uint32 prevSdxModuleId = ATGetDebuggerImpl().GetCustomModuleIdByShortName("sdx");
 	if (prevSdxModuleId)
-		g_debugger.UnloadSymbols(prevSdxModuleId);
+		ATGetDebuggerImpl().UnloadSymbols(prevSdxModuleId);
 
-	uint32 sdxModuleId = g_debugger.AddCustomModule(0, "SpartaDOS X Symbol Table", "sdx");
+	uint32 sdxModuleId = ATGetDebuggerImpl().AddCustomModule(0, "SpartaDOS X Symbol Table", "sdx");
 	uint32 found = 0;
 
 	vdhashset<uint16> foundAddresses;
@@ -12552,7 +12800,7 @@ void ATConsoleCmdSDXLoadSymbols(ATDebuggerCmdParser& parser) {
 
 		uint8 symbol[13];
 		for(int i=0; i<13; ++i)
-			symbol[i] = g_sim.DebugReadByte(linkAddr + i);
+			symbol[i] = ATGetDebuggerMachine().DebugReadByte(linkAddr + i);
 
 		// validate name
 		for(int i=0; i<8; ++i) {
@@ -12574,7 +12822,7 @@ void ATConsoleCmdSDXLoadSymbols(ATDebuggerCmdParser& parser) {
 
 		// add symbol
 		VDStringA name(s, t);
-		g_debugger.AddCustomSymbol(VDReadUnalignedLEU16(symbol + 11), 1, name.c_str(), kATSymbol_Any, sdxModuleId);
+		ATGetDebuggerImpl().AddCustomSymbol(VDReadUnalignedLEU16(symbol + 11), 1, name.c_str(), kATSymbol_Any, sdxModuleId);
 		++found;
 
 		linkAddr = VDReadUnalignedLEU16(symbol);
@@ -12587,7 +12835,7 @@ stop:
 void ATConsoleCmdIDE(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	auto *ide = g_sim.GetDeviceManager()->GetInterface<ATIDEEmulator>();
+	auto *ide = ATGetDebuggerMachine().GetDeviceManager()->GetInterface<ATIDEEmulator>();
 	if (!ide) {
 		ATConsoleWrite("IDE not active.\n");
 		return;
@@ -12603,9 +12851,9 @@ void ATConsoleCmdIDEDumpSec(ATDebuggerCmdParser& parser) {
 
 	uint8 buf[512] {};
 
-	if (auto *ide = g_sim.GetDeviceManager()->GetInterface<ATIDEEmulator>(); ide) {
+	if (auto *ide = ATGetDebuggerMachine().GetDeviceManager()->GetInterface<ATIDEEmulator>(); ide) {
 		ide->DebugReadSector(num.GetValue(), buf, 512);
-	} else if (auto *bdev = g_sim.GetDeviceManager()->GetInterface<IATBlockDevice>(); bdev) {
+	} else if (auto *bdev = ATGetDebuggerMachine().GetDeviceManager()->GetInterface<IATBlockDevice>(); bdev) {
 		bdev->ReadSectors(buf, num.GetValue(), 1);
 	} else {
 		ATConsoleWrite("No IDE or block device active.\n");
@@ -12642,7 +12890,7 @@ void ATConsoleCmdIDEReadSec(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdSwitch swL("l", false);
 	parser >> swL >> num >> addr >> 0;
 
-	auto *ide = g_sim.GetDeviceManager()->GetInterface<ATIDEEmulator>();
+	auto *ide = ATGetDebuggerMachine().GetDeviceManager()->GetInterface<ATIDEEmulator>();
 	if (!ide) {
 		ATConsoleWrite("IDE not active.\n");
 		return;
@@ -12656,7 +12904,7 @@ void ATConsoleCmdIDEReadSec(ATDebuggerCmdParser& parser) {
 
 	int step = swL ? 2 : 1;
 	for(int i=0; i<512; i += step) {
-		g_sim.DebugGlobalWriteByte(addrhi + (addrlo & kATAddressOffsetMask), buf[i]);
+		ATGetDebuggerMachine().DebugGlobalWriteByte(addrhi + (addrlo & kATAddressOffsetMask), buf[i]);
 		++addrlo;
 	}
 }
@@ -12667,7 +12915,7 @@ void ATConsoleCmdIDEWriteSec(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdSwitch swL("l", false);
 	parser >> swL >> num >> addr >> 0;
 
-	auto *ide = g_sim.GetDeviceManager()->GetInterface<ATIDEEmulator>();
+	auto *ide = ATGetDebuggerMachine().GetDeviceManager()->GetInterface<ATIDEEmulator>();
 	if (!ide) {
 		ATConsoleWrite("IDE not active.\n");
 		return;
@@ -12679,14 +12927,14 @@ void ATConsoleCmdIDEWriteSec(ATDebuggerCmdParser& parser) {
 	uint8 buf[512];
 	if (swL) {
 		for(int i=0; i<512; i += 2) {
-			buf[i] = g_sim.DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
+			buf[i] = ATGetDebuggerMachine().DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
 			buf[i+1] = 0xFF;
 
 			++addrlo;
 		}
 	} else {
 		for(int i=0; i<512; ++i) {
-			buf[i] = g_sim.DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
+			buf[i] = ATGetDebuggerMachine().DebugGlobalReadByte(addrhi + (addrlo & kATAddressOffsetMask));
 
 			++addrlo;
 		}
@@ -12699,28 +12947,28 @@ void ATConsoleCmdRunBatchFile(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdPath path(true, false);
 	parser >> path >> 0;
 
-	g_debugger.QueueBatchFile(path->c_str());
+	ATGetDebuggerImpl().QueueBatchFile(path->c_str());
 }
 
 void ATConsoleCmdOnExeLoad(ATDebuggerCmdParser& parser) {
 	VDStringA cmd;
 	ATDebuggerSerializeArgv(cmd, parser);
 
-	g_debugger.OnExeQueueCmd(false, cmd.c_str());
+	ATGetDebuggerImpl().OnExeQueueCmd(false, cmd.c_str());
 }
 
 void ATConsoleCmdOnExeRun(ATDebuggerCmdParser& parser) {
 	VDStringA cmd;
 	ATDebuggerSerializeArgv(cmd, parser);
 
-	g_debugger.OnExeQueueCmd(true, cmd.c_str());
+	ATGetDebuggerImpl().OnExeQueueCmd(true, cmd.c_str());
 }
 
 void ATConsoleCmdOnExeClear(ATDebuggerCmdParser& parser) {
 	VDStringA cmd;
 	ATDebuggerSerializeArgv(cmd, parser);
 
-	g_debugger.OnExeClear();
+	ATGetDebuggerImpl().OnExeClear();
 	ATConsoleWrite("On-EXE commands cleared.\n");
 }
 
@@ -12735,7 +12983,7 @@ void ATConsoleCmdOnExeList(ATDebuggerCmdParser& parser) {
 		else
 			ATConsoleWrite("Executed prior to EXE load:\n");
 
-		for(int j=0; g_debugger.OnExeGetCmd(i != 0, j, s); ++j)
+		for(int j=0; ATGetDebuggerImpl().OnExeGetCmd(i != 0, j, s); ++j)
 			ATConsolePrintf("    %s\n", s.c_str());
 
 		ATConsoleWrite("\n");
@@ -12748,25 +12996,25 @@ void ATConsoleCmdSourceMode(ATDebuggerCmdParser& parser) {
 
 	if (name.IsValid()) {
 		if (*name == "on") {
-			g_debugger.SetSourceMode(kATDebugSrcMode_Source);
+			ATGetDebuggerImpl().SetSourceMode(kATDebugSrcMode_Source);
 		} else if (*name == "off") {
-			g_debugger.SetSourceMode(kATDebugSrcMode_Disasm);
+			ATGetDebuggerImpl().SetSourceMode(kATDebugSrcMode_Disasm);
 		} else
 			throw MyError("Unknown source mode: %s\n", name->c_str());
 	}
 
-	ATConsolePrintf("Source debugging mode is now %s.\n", g_debugger.IsSourceModeEnabled() ? "on" : "off");
+	ATConsolePrintf("Source debugging mode is now %s.\n", ATGetDebuggerImpl().IsSourceModeEnabled() ? "on" : "off");
 }
 
 void ATConsoleCmdDS1305(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *side = g_sim.GetDeviceManager()->GetDeviceByTag("side");
+	IATDevice *side = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("side");
 
 	if (!side)
-		side = g_sim.GetDeviceManager()->GetDeviceByTag("side2");
+		side = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("side2");
 
-	ATUltimate1MBEmulator *ult = g_sim.GetUltimate1MB();
+	ATUltimate1MBEmulator *ult = ATGetDebuggerMachine().GetUltimate1MB();
 
 	if (!side && !ult)
 		throw MyError("Neither SIDE nor Ultimate1MB are enabled.");
@@ -12790,7 +13038,7 @@ void ATConsoleCmdDS1305(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdSIDE3(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *side3 = g_sim.GetDeviceManager()->GetDeviceByTag("side3");
+	IATDevice *side3 = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("side3");
 	if (!side3)
 		throw MyError("SIDE3 not enabled.");
 
@@ -12802,7 +13050,7 @@ void ATConsoleCmdSIDE3(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdTape(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATCassetteEmulator& tape = g_sim.GetCassette();
+	ATCassetteEmulator& tape = ATGetDebuggerMachine().GetCassette();
 	if (!tape.IsLoaded())
 		throw MyError("No cassette tape mounted.");
 
@@ -12832,7 +13080,7 @@ void ATConsoleCmdTapeData(ATDebuggerCmdParser& parser) {
 		parser >> swR;
 	parser >> 0;
 
-	ATCassetteEmulator& tape = g_sim.GetCassette();
+	ATCassetteEmulator& tape = ATGetDebuggerMachine().GetCassette();
 	IATCassetteImage *pImage = tape.GetImage();
 	if (!tape.IsLoaded() || !pImage)
 		throw MyError("No cassette tape mounted.");
@@ -13017,7 +13265,7 @@ void ATConsoleCmdTapeData(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdSID(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *sid = g_sim.GetDeviceManager()->GetDeviceByTag("slightsid");
+	IATDevice *sid = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("slightsid");
 
 	if (!sid) {
 		ATConsoleWrite("SlightSID is not active.\n");
@@ -13032,7 +13280,7 @@ void ATConsoleCmdSID(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdCovox(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *covox = g_sim.GetDeviceManager()->GetDeviceByTag("covox");
+	IATDevice *covox = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("covox");
 
 	if (!covox) {
 		ATConsoleWrite("Covox is not active.\n");
@@ -13047,7 +13295,7 @@ void ATConsoleCmdCovox(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdUltimate(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	ATUltimate1MBEmulator *ult = g_sim.GetUltimate1MB();
+	ATUltimate1MBEmulator *ult = ATGetDebuggerMachine().GetUltimate1MB();
 
 	if (!ult) {
 		ATConsoleWrite("Ultimate1MB is not active.\n");
@@ -13059,7 +13307,7 @@ void ATConsoleCmdUltimate(ATDebuggerCmdParser& parser) {
 }
 
 void ATConsoleCmdPBI(ATDebuggerCmdParser& parser) {
-	ATPBIManager& pbi = g_sim.GetPBIManager();
+	ATPBIManager& pbi = ATGetDebuggerMachine().GetPBIManager();
 
 	ATConsolePrintf("PBI select register:   $%02X\n", pbi.GetSelectRegister());
 	ATConsolePrintf("PBI math pack overlay: %s\n", pbi.IsROMOverlayActive() ? "enabled" : "disabled");
@@ -13070,7 +13318,7 @@ void ATConsoleCmdBase(ATDebuggerCmdParser& parser) {
 
 	parser >> name >> 0;
 
-	ATDebuggerExprParseOpts opts(g_debugger.GetExprOpts());
+	ATDebuggerExprParseOpts opts(ATGetDebuggerImpl().GetExprOpts());
 
 	if (name.IsValid()) {
 		if (*name == "dec" || *name == "10") {
@@ -13090,7 +13338,7 @@ void ATConsoleCmdBase(ATDebuggerCmdParser& parser) {
 		}
 	}
 
-	g_debugger.SetExprOpts(opts);
+	ATGetDebuggerImpl().SetExprOpts(opts);
 
 	if (opts.mbDefaultHex)
 		ATConsoleWrite("Numeric base is set to hex.\n");
@@ -13103,13 +13351,13 @@ void ATConsoleCmdBase(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdReload(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_debugger.ReloadModules();
+	ATGetDebuggerImpl().ReloadModules();
 }
 
 void ATConsoleCmdNetstat(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *dc = g_sim.GetDeviceManager()->GetDeviceByTag("dragoncart");
+	IATDevice *dc = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("dragoncart");
 
 	if (!dc)
 		throw MyError("No network emulation active.");
@@ -13124,7 +13372,7 @@ void ATConsoleCmdNetPCap(ATDebuggerCmdParser& parser) {
 
 	parser >> pathArg >> 0;
 
-	IATDevice *dc = g_sim.GetDeviceManager()->GetDeviceByTag("dragoncart");
+	IATDevice *dc = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("dragoncart");
 
 	if (!dc)
 		throw MyError("No network emulation active.");
@@ -13137,7 +13385,7 @@ void ATConsoleCmdNetPCap(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdNetPCapClose(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	IATDevice *dc = g_sim.GetDeviceManager()->GetDeviceByTag("dragoncart");
+	IATDevice *dc = ATGetDebuggerMachine().GetDeviceManager()->GetDeviceByTag("dragoncart");
 
 	if (!dc)
 		throw MyError("No network emulation active.");
@@ -13150,14 +13398,14 @@ void ATConsoleCmdCIODevs(ATDebuggerCmdParser& parser) {
 
 	ATConsolePrintf("Device  Handler table address\n");
 	for(int i=0; i<15*3; i += 3) {
-		uint8 c = g_sim.DebugReadByte(ATKernelSymbols::HATABS + i);
+		uint8 c = ATGetDebuggerMachine().DebugReadByte(ATKernelSymbols::HATABS + i);
 
 		if (c < 0x20 || c >= 0x7F)
 			break;
 
-		uint16 addr = g_sim.DebugReadWord(ATKernelSymbols::HATABS + 1 + i);
+		uint16 addr = ATGetDebuggerMachine().DebugReadWord(ATKernelSymbols::HATABS + 1 + i);
 
-		ATConsolePrintf("  %c:    %s\n", c, g_debugger.GetAddressText(addr, true, true).c_str());
+		ATConsolePrintf("  %c:    %s\n", c, ATGetDebuggerImpl().GetAddressText(addr, true, true).c_str());
 	}
 }
 
@@ -13171,7 +13419,7 @@ void ATConsoleCmdCRC(ATDebuggerCmdParser& parser) {
 	uint32 addrspace = addrarg.GetValue() & kATAddressSpaceMask;
 	uint32 addroffset = addrarg.GetValue() & kATAddressOffsetMask;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 	uint16 crc16 = (uint16)initialArg.GetValue();
 	uint32 crc32 = (uint32)initialArg.GetValue();
 
@@ -13193,7 +13441,7 @@ void ATConsoleCmdCRC(ATDebuggerCmdParser& parser) {
 
 	crc32 = ~crc32;
 
-	ATConsolePrintf("%s + L%X:\n", g_debugger.GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg);
+	ATConsolePrintf("%s + L%X:\n", ATGetDebuggerImpl().GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg);
 	ATConsolePrintf("CRC-16-CCITT   $%04X\n", crc16);
 	ATConsolePrintf("CRC-32         $%08X\n", crc32);
 }
@@ -13211,7 +13459,7 @@ void ATConsoleCmdSum(ATDebuggerCmdParser& parser) {
 	uint32 sum = 0;
 	uint32 wrapsum = 0;
 
-	IATDebugTarget *target = g_debugger.GetTarget();
+	IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
 	if (wordsw) {
 		for(uint32 len = lenarg; len; --len) {
@@ -13227,7 +13475,7 @@ void ATConsoleCmdSum(ATDebuggerCmdParser& parser) {
 			addroffset = (addroffset + 2) & kATAddressOffsetMask;
 		}
 
-		ATConsolePrintf("Sum[%s + L%x] = $%04X (checksum = $%04X, inv swap = $%04X)\n", g_debugger.GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg, sum, wrapsum,
+		ATConsolePrintf("Sum[%s + L%x] = $%04X (checksum = $%04X, inv swap = $%04X)\n", ATGetDebuggerImpl().GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg, sum, wrapsum,
 			~VDSwizzleU16(wrapsum) & 0xffff);
 	} else {
 		for(uint32 len = lenarg; len; --len) {
@@ -13241,7 +13489,7 @@ void ATConsoleCmdSum(ATDebuggerCmdParser& parser) {
 			addroffset = (addroffset + 1) & kATAddressOffsetMask;
 		}
 
-		ATConsolePrintf("Sum[%s + L%x] = $%02X (checksum = $%02X)\n", g_debugger.GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg, sum, wrapsum);
+		ATConsolePrintf("Sum[%s + L%x] = $%02X (checksum = $%02X)\n", ATGetDebuggerImpl().GetAddressText(addrarg.GetValue(), true).c_str(), (uint32)lenarg, sum, wrapsum);
 	}
 }
 
@@ -13309,7 +13557,7 @@ void ATConsoleCmdAliasA8(ATDebuggerCmdParser& parser) {
 	};
 
 	for(size_t i=0; i<sizeof(kA8Aliases)/sizeof(kA8Aliases[0]); ++i) {
-		g_debugger.SetCommandAlias(kA8Aliases[i][0], kA8Aliases[i][1], kA8Aliases[i][2]);
+		ATGetDebuggerImpl().SetCommandAlias(kA8Aliases[i][0], kA8Aliases[i][1], kA8Aliases[i][2]);
 	}
 
 	ATConsoleWrite("Atari800-compatible command aliases set.\n");
@@ -13318,7 +13566,7 @@ void ATConsoleCmdAliasA8(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdAliasClearAll(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_debugger.ClearCommandAliases();
+	ATGetDebuggerImpl().ClearCommandAliases();
 
 	ATConsoleWrite("Command aliases cleared.\n");
 }
@@ -13326,7 +13574,7 @@ void ATConsoleCmdAliasClearAll(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdAliasList(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_debugger.ListCommandAliases();
+	ATGetDebuggerImpl().ListCommandAliases();
 }
 
 namespace {
@@ -13372,17 +13620,17 @@ void ATConsoleCmdAliasSet(ATDebuggerCmdParser& parser) {
 	if (!IsValidAliasName(*alias))
 		throw MyError("Invalid alias name: %s\n", alias->c_str());
 
-	const bool existing = g_debugger.IsCommandAliasPresent(alias->c_str());
+	const bool existing = ATGetDebuggerImpl().IsCommandAliasPresent(alias->c_str());
 
 	VDStringA aliascmd(command->c_str());
 	aliascmd += " %*";
 
 	if (command.IsValid()) {
-		g_debugger.SetCommandAlias(alias->c_str(), NULL, aliascmd.c_str());
+		ATGetDebuggerImpl().SetCommandAlias(alias->c_str(), NULL, aliascmd.c_str());
 
 		ATConsolePrintf(existing ? "Redefined alias: %s.\n" : "Defined alias: %s.\n", alias->c_str());
 	} else if (existing) {
-		g_debugger.SetCommandAlias(alias->c_str(), NULL, NULL);
+		ATGetDebuggerImpl().SetCommandAlias(alias->c_str(), NULL, NULL);
 
 		ATConsolePrintf("Deleted alias: %s.\n", alias->c_str());
 	} else {
@@ -13411,13 +13659,13 @@ void ATConsoleCmdAliasPattern(ATDebuggerCmdParser& parser) {
 
 	VDStringA aliasargs(patargs);
 
-	const bool existing = g_debugger.GetCommandAlias(alias.c_str(), aliasargs.c_str()) != NULL;
+	const bool existing = ATGetDebuggerImpl().GetCommandAlias(alias.c_str(), aliasargs.c_str()) != NULL;
 	if (aliastmpl.IsValid()) {
-		g_debugger.SetCommandAlias(alias.c_str(), aliasargs.c_str(), aliastmpl->c_str());
+		ATGetDebuggerImpl().SetCommandAlias(alias.c_str(), aliasargs.c_str(), aliastmpl->c_str());
 
 		ATConsolePrintf(existing ? "Redefined alias: %s %s.\n" : "Defined alias: %s %s.\n", alias.c_str(), aliasargs.c_str());
 	} else if (existing) {
-		g_debugger.SetCommandAlias(alias.c_str(), aliasargs.c_str(), NULL);
+		ATGetDebuggerImpl().SetCommandAlias(alias.c_str(), aliasargs.c_str(), NULL);
 
 		ATConsolePrintf("Deleted alias: %s %s.\n", alias.c_str(), aliasargs.c_str());
 	} else {
@@ -13436,7 +13684,7 @@ void ATConsoleCmdTarget(const char *cmd, int argc, const char **argv) {
 	if (!cmd[1]) {
 		vdfastvector<IATDebugTarget *> targets;
 
-		g_debugger.GetTargetList(targets);
+		ATGetDebuggerImpl().GetTargetList(targets);
 
 		ATConsoleWrite("ID  TimeSkew  Type                Name\n");
 
@@ -13465,14 +13713,14 @@ void ATConsoleCmdTarget(const char *cmd, int argc, const char **argv) {
 		if (r == 1) {
 			return;
 		} else if (r == 2 && c1 == 's') {
-			if (!g_debugger.SetTarget(idx)) {
+			if (!ATGetDebuggerImpl().SetTarget(idx)) {
 				ATConsolePrintf("Invalid target ID: %u.\n", idx);
 				return;
 			}
 
-			IATDebugTarget *target = g_debugger.GetTarget();
+			IATDebugTarget *target = ATGetDebuggerImpl().GetTarget();
 
-			g_debugger.SetContinuationAddress(g_debugger.GetPC());
+			ATGetDebuggerImpl().SetContinuationAddress(ATGetDebuggerImpl().GetPC());
 			ATConsolePrintf("Target now set to %u:%s.\n", idx, target->GetName());
 			return;
 		}
@@ -13482,19 +13730,19 @@ void ATConsoleCmdTarget(const char *cmd, int argc, const char **argv) {
 }
 
 void ATConsoleQueueCommand(const char *s) {
-	g_debugger.QueueCommand(s, true);
+	ATGetDebuggerImpl().QueueCommand(s, true);
 }
 
 void ATConsoleExecuteCommand(const char *s, bool echo) {
-	IATDebuggerActiveCommand *acmd = g_debugger.GetActiveCommand();
+	IATDebuggerActiveCommand *acmd = ATGetDebuggerImpl().GetActiveCommand();
 
 	if (acmd) {
-		g_debugger.ExecuteCommand(s);
+		ATGetDebuggerImpl().ExecuteCommand(s);
 		return;
 	}
 
 	if (echo) {
-		ATConsolePrintf("%s> ", g_debugger.GetPrompt());
+		ATConsolePrintf("%s> ", ATGetDebuggerImpl().GetPrompt());
 		ATConsolePrintf("%s\n", s);
 	} else if (!*s)
 		return;
@@ -13510,7 +13758,7 @@ void ATConsoleExecuteCommand(const char *s, bool echo) {
 		if (!echo)
 			return;
 
-		tempcmd = g_debugger.GetRepeatCommand();
+		tempcmd = ATGetDebuggerImpl().GetRepeatCommand();
 		s = tempcmd.c_str();
 		argc = ATDebuggerParseArgv(s, tempstr, argptrs);
 
@@ -13518,7 +13766,7 @@ void ATConsoleExecuteCommand(const char *s, bool echo) {
 			return;
 	} else {
 		if (echo)
-			g_debugger.SetRepeatCommand(argptrs[0]);
+			ATGetDebuggerImpl().SetRepeatCommand(argptrs[0]);
 	}
 
 	const char **argv = argptrs.data();
@@ -13533,7 +13781,7 @@ void ATConsoleExecuteCommand(const char *s, bool echo) {
 		vdfastvector<char> tempstr2;
 		vdfastvector<const char *> argptrs2;
 
-		if (g_debugger.MatchCommandAlias(cmd, argv+1, argc-1, tempstr2, argptrs2)) {
+		if (ATGetDebuggerImpl().MatchCommandAlias(cmd, argv+1, argc-1, tempstr2, argptrs2)) {
 			if (argptrs2.empty()) {
 				ATConsolePrintf("Incorrect parameters for alias '%s'.\n", cmd);
 				return;
@@ -13552,7 +13800,7 @@ void ATConsoleExecuteCommand(const char *s, bool echo) {
 
 	ATDebuggerCmdParser parser(argc-1, argv+1);
 
-	if (g_debugger.InvokeCommand(cmd, parser))
+	if (ATGetDebuggerImpl().InvokeCommand(cmd, parser))
 		return;
 	
 	if (!strcmp(cmd, "?")) {
@@ -13613,7 +13861,7 @@ void ATConsoleCmdLoadObj(ATDebuggerCmdParser& parser) {
 				sint32 tc = len > sizeof buf ? sizeof buf : len;
 				bs.Read(buf, tc);
 
-				g_debugger.WriteMemoryCPU(startAddr, buf, tc);
+				ATGetDebuggerImpl().WriteMemoryCPU(startAddr, buf, tc);
 				startAddr += tc;
 				len -= tc;
 			}
@@ -13642,9 +13890,9 @@ void ATConsoleCmdExamineSymbols(ATDebuggerCmdParser& parser) {
 
 	vdfastvector<uint32> moduleIds;
 
-	g_debugger.GetModuleIds(moduleIds);
+	ATGetDebuggerImpl().GetModuleIds(moduleIds);
 
-	const uint32 targetId = g_debugger.GetTargetIndex();
+	const uint32 targetId = ATGetDebuggerImpl().GetTargetIndex();
 
 	for(vdfastvector<uint32>::const_iterator it(moduleIds.begin()), itEnd(moduleIds.end());
 		it != itEnd;
@@ -13652,10 +13900,10 @@ void ATConsoleCmdExamineSymbols(ATDebuggerCmdParser& parser) {
 	{
 		const uint32 moduleId = *it;
 
-		if (g_debugger.GetModuleTargetId(moduleId) != targetId)
+		if (ATGetDebuggerImpl().GetModuleTargetId(moduleId) != targetId)
 			continue;
 
-		const char *modname = g_debugger.GetModuleShortName(moduleId);
+		const char *modname = ATGetDebuggerImpl().GetModuleShortName(moduleId);
 		if (!modname)
 			continue;
 
@@ -13665,39 +13913,39 @@ void ATConsoleCmdExamineSymbols(ATDebuggerCmdParser& parser) {
 		struct OnSymbol {
 			void operator()(const ATSymbolInfo& symInfo) {
 				if (!mpNamePat || VDFileWildMatch(mpNamePat, symInfo.mpName))
-					ATConsolePrintf("%-10s  %s!%s\n", g_debugger.GetAddressText(symInfo.mOffset, true).c_str(), mpModuleName, symInfo.mpName);
+					ATConsolePrintf("%-10s  %s!%s\n", ATGetDebuggerImpl().GetAddressText(symInfo.mOffset, true).c_str(), mpModuleName, symInfo.mpName);
 			}
 
 			const char *mpModuleName;
 			const char *mpNamePat;
 		} itfn = { modname, namepat };
 
-		g_debugger.EnumModuleSymbols(moduleId, ATBINDCALLBACK(&itfn, &OnSymbol::operator()));
+		ATGetDebuggerImpl().EnumModuleSymbols(moduleId, ATBINDCALLBACK(&itfn, &OnSymbol::operator()));
 	}
 }
 
 void ATConsoleCmdDma(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetAntic().DumpDMAPattern();
+	ATGetDebuggerMachine().GetAntic().DumpDMAPattern();
 }
 
 void ATConsoleCmdDmaMap(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetAntic().DumpDMAActivityMap();
+	ATGetDebuggerMachine().GetAntic().DumpDMAActivityMap();
 }
 
 void ATConsoleCmdDmaBuf(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	g_sim.GetAntic().DumpDMALineBuffer();
+	ATGetDebuggerMachine().GetAntic().DumpDMALineBuffer();
 }
 
 void ATConsoleCmdProfileBeginFrame(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	auto *p = g_sim.GetProfiler();
+	auto *p = ATGetDebuggerMachine().GetProfiler();
 
 	if (p)
 		p->BeginFrame();
@@ -13706,7 +13954,7 @@ void ATConsoleCmdProfileBeginFrame(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdProfileEndFrame(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	auto *p = g_sim.GetProfiler();
+	auto *p = ATGetDebuggerMachine().GetProfiler();
 
 	if (p)
 		p->EndFrame();
@@ -13715,7 +13963,7 @@ void ATConsoleCmdProfileEndFrame(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdKMKJZIDE(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
-	auto *dm = g_sim.GetDeviceManager();
+	auto *dm = ATGetDebuggerMachine().GetDeviceManager();
 	IATDevice *pcl = dm->GetDeviceByTag("kmkjzide");
 
 	if (!pcl) {
@@ -13735,7 +13983,7 @@ void ATConsoleCmdKMKJZIDE(ATDebuggerCmdParser& parser) {
 void ATConsoleCmdDumpInterface(ATDebuggerCmdParser& parser, uint32 iid, const vdfunction<void(void *, ATConsoleOutput&)>& fn) {
 	parser >> 0;
 
-	auto devices = g_sim.GetDeviceManager()->GetDevices(false, false, false);
+	auto devices = ATGetDebuggerMachine().GetDeviceManager()->GetDevices(false, false, false);
 	bool firstDevice = true;
 	ATDebuggerConsoleOutput conout;
 
@@ -13794,7 +14042,7 @@ void ATConsoleCmdFPAccel(ATDebuggerCmdParser& parser) {
 
 	parser >> 0;
 
-	IATHLEFPAccelerator *accel = g_sim.GetFPAccelerator();
+	IATHLEFPAccelerator *accel = ATGetDebuggerMachine().GetFPAccelerator();
 
 	if (!accel)
 		throw MyError("Floating-point acceleration is not enabled.");
@@ -13811,7 +14059,7 @@ void ATConsoleCmdFPAccel(ATDebuggerCmdParser& parser) {
 		std::sort(hooks.begin(), hooks.end());
 
 		for (const auto& e : hooks)
-			ATConsolePrintf("%-20s  %s\n", g_debugger.GetAddressText(e.first, false, true).c_str(), e.second ? "enabled" : "disabled");
+			ATConsolePrintf("%-20s  %s\n", ATGetDebuggerImpl().GetAddressText(e.first, false, true).c_str(), e.second ? "enabled" : "disabled");
 	}
 }
 
@@ -13820,7 +14068,7 @@ void ATConsoleCmdCTC(ATDebuggerCmdParser& parser) {
 }
 
 void ATConsoleCmdDevices(ATDebuggerCmdParser& parser) {
-	auto& dm = *g_sim.GetDeviceManager();
+	auto& dm = *ATGetDebuggerMachine().GetDeviceManager();
 
 	ATDeviceInfo devInfo;
 	for(auto *dev : dm.GetDevices(false, true, false)) {
@@ -13842,7 +14090,7 @@ void ATConsoleCmdDeviceInfo(ATDebuggerCmdParser& parser) {
 	ATDebuggerCmdName name(true);
 	parser >> name >> 0;
 
-	auto& dm = *g_sim.GetDeviceManager();
+	auto& dm = *ATGetDebuggerMachine().GetDeviceManager();
 	IATDevice *dev = dm.GetDeviceByTag(name->c_str());
 
 	if (!dev)
@@ -13873,7 +14121,7 @@ void ATConsoleCmdPageSums(ATDebuggerCmdParser& parser) {
 	parser >> 0;
 
 	vdblock<uint8> mem(0x10000);
-	g_debugger.GetTarget()->DebugReadMemory(0, mem.data(), 0x10000);
+	ATGetDebuggerImpl().GetTarget()->DebugReadMemory(0, mem.data(), 0x10000);
 
 	uint8 pageSums[16];
 
@@ -13917,7 +14165,7 @@ void ATConsoleCmdLoadState(ATDebuggerCmdParser& parser) {
 
 	ATImageLoadContext ctx;
 	ctx.mLoadType = kATImageType_SaveState2;
-	g_sim.Load(VDTextAToW(*path).c_str(), kATMediaWriteMode_All, &ctx);
+	ATGetDebuggerMachine().Load(VDTextAToW(*path).c_str(), kATMediaWriteMode_All, &ctx);
 }
 
 
@@ -13926,7 +14174,7 @@ void ATConsoleCmdSaveState(ATDebuggerCmdParser& parser) {
 
 	parser >> path >> 0;
 
-	g_sim.SaveState(VDTextAToW(*path).c_str());
+	ATGetDebuggerMachine().SaveState(VDTextAToW(*path).c_str());
 }
 
 
