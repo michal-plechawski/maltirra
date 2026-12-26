@@ -107,7 +107,7 @@
     <ClInclude Include="..\h\at\atdevices\blockdevwritefilter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="h\at\atdevices\parfilewriter.h">
+    <ClInclude Include="..\h\at\atdevices\parfilewriter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\at\atdevices\computereyes.h">

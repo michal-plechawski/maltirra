@@ -190,6 +190,8 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_BlockFilterPortable.cpp
 	src/ATTest/source/TestDevices_SIOClockPortable.cpp
 	src/ATTest/source/TestDevices_DonglePortable.cpp
+	src/ATTest/source/TestDevices_SerialLeavesPortable.cpp
+	src/ATTest/source/TestDevices_ParallelLeavesPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -815,6 +817,10 @@ portable_test_sources=(
 	src/ATDevices/source/blockdevwritefilter.cpp
 	src/ATDevices/source/sioclock.cpp
 	src/ATDevices/source/dongle.cpp
+	src/ATDevices/source/loopback.cpp
+	src/ATDevices/source/serialsplitter.cpp
+	src/ATDevices/source/paralleltoserial.cpp
+	src/ATDevices/source/parfilewriter.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp

@@ -2825,4 +2825,26 @@ difference between PORTA pin reads and PORTB output-latch reads.
 The full native suite passes 2591 groups. All 58 clock/dongle/SD/Veronica
 contracts pass natively, under ASan/UBSan and under ThreadSanitizer with all
 883 units instrumented. Large Veronica test fixtures reside on the heap to
-fit Windows thread stacks; the remote Windows regression is being rechecked.
+fit Windows thread stacks. The fixture change is also confirmed by Windows
+and macOS CI.
+
+The original serial loopback and serial splitter are now linked. Seven
+portable groups use the real async dispatcher and device-manager buses to
+check deferred/coalesced notification, latest-byte buffering, baud/framing
+thresholds, reset/flush, callback cancellation, reinitialization, input routing,
+output bytes before automatic draining, and detach cleanup. A booted full
+simulator exercises its own dispatcher and verifies child devices continue
+working after the splitter is removed.
+
+The original parallel-to-serial adapter and native file writer are linked too,
+with the writer's public header in the shared include tree. Six groups use
+real temporary files for binary output, append/reset, chunked ATASCII/CRLF
+translation, serial output, failed-path diagnostics and recovery, adapter
+attachment/detachment, and text-session boundaries. Switching file, toggling
+text/binary mode or closing a session now clears pending LF suppression;
+ordinary writes and cold reset retain CR/LF coalescing within the same stream.
+
+All 2604 native groups pass. All 13 serial/parallel/file groups pass natively,
+under ASan/UBSan and under ThreadSanitizer, with all 885 units instrumented.
+The complete device catalog and its native configuration/profile UI remain
+unfinished.

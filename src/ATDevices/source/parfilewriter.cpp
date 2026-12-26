@@ -49,11 +49,15 @@ bool ATDeviceFileWriter::SetSettings(const ATPropertySet& pset) {
 		mPath = path;
 
 		mFile.closeNT();
+		mbTextIgnoreNextLF = false;
 
 		TryOpenOutput();
 	}
 
-	mbTextTranslation = pset.GetBool("text_mode", false);
+	const bool textTranslation = pset.GetBool("text_mode", false);
+	if (mbTextTranslation != textTranslation)
+		mbTextIgnoreNextLF = false;
+	mbTextTranslation = textTranslation;
 
 	return true;
 }
@@ -66,6 +70,7 @@ void ATDeviceFileWriter::Init() {
 void ATDeviceFileWriter::Shutdown() {
 	mFile.closeNT();
 	mbInited = false;
+	mbTextIgnoreNextLF = false;
 }
 
 void ATDeviceFileWriter::ColdReset() {

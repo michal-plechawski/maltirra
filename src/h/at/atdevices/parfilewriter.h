@@ -17,6 +17,8 @@
 #ifndef f_AT_ATDEVICES_PARFILEWRITER_H
 #define f_AT_ATDEVICES_PARFILEWRITER_H
 
+// Shared parallel/serial output to native host files.
+
 #include <vd2/system/error.h>
 #include <vd2/system/file.h>
 #include <at/atcore/deviceimpl.h>

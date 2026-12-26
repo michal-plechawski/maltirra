@@ -790,6 +790,19 @@ bool ATTestAltirraDongleRemovalDetachesPIAInput(ATPortableTestContext& context);
 bool ATTestAltirraDongleSettingsUpdateRefreshesPort(ATPortableTestContext& context);
 bool ATTestAltirraDongleLiveRebind(ATPortableTestContext& context);
 bool ATTestAltirraDongleFullMachine(ATPortableTestContext& context);
+bool ATTestAltirraSerialLeavesDefinitionsAndIdleStatus(ATPortableTestContext& context);
+bool ATTestAltirraLoopbackDeferredLatestByte(ATPortableTestContext& context);
+bool ATTestAltirraLoopbackFramingFlushAndShutdown(ATPortableTestContext& context);
+bool ATTestAltirraSerialSplitterRoutesAndDrains(ATPortableTestContext& context);
+bool ATTestAltirraLoopbackFramingThresholds(ATPortableTestContext& context);
+bool ATTestAltirraSerialLeavesFullMachine(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterBinaryAppendAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterTextTranslation(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterSerialAndErrorRecovery(ATPortableTestContext& context);
+bool ATTestAltirraParallelToSerialUsesAttachedWriter(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterTextSessionBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterTextModeBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -3386,6 +3399,19 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DongleSettingsUpdateRefreshesPort", ATTestAltirraDongleSettingsUpdateRefreshesPort },
 		{ "Altirra_DongleLiveRebind", ATTestAltirraDongleLiveRebind },
 		{ "Altirra_DongleFullMachine", ATTestAltirraDongleFullMachine },
+		{ "Altirra_SerialLeavesDefinitionsAndIdleStatus", ATTestAltirraSerialLeavesDefinitionsAndIdleStatus },
+		{ "Altirra_LoopbackDeferredLatestByte", ATTestAltirraLoopbackDeferredLatestByte },
+		{ "Altirra_LoopbackFramingFlushAndShutdown", ATTestAltirraLoopbackFramingFlushAndShutdown },
+		{ "Altirra_SerialSplitterRoutesAndDrains", ATTestAltirraSerialSplitterRoutesAndDrains },
+		{ "Altirra_LoopbackFramingThresholds", ATTestAltirraLoopbackFramingThresholds },
+		{ "Altirra_SerialLeavesFullMachine", ATTestAltirraSerialLeavesFullMachine },
+		{ "Altirra_ParFileWriterBinaryAppendAndSettings", ATTestAltirraParFileWriterBinaryAppendAndSettings },
+		{ "Altirra_ParFileWriterTextTranslation", ATTestAltirraParFileWriterTextTranslation },
+		{ "Altirra_ParFileWriterSerialAndErrorRecovery", ATTestAltirraParFileWriterSerialAndErrorRecovery },
+		{ "Altirra_ParallelToSerialUsesAttachedWriter", ATTestAltirraParallelToSerialUsesAttachedWriter },
+		{ "Altirra_ParFileWriterTextSessionBoundaries", ATTestAltirraParFileWriterTextSessionBoundaries },
+		{ "Altirra_ParFileWriterTextModeBoundaries", ATTestAltirraParFileWriterTextModeBoundaries },
+		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },
