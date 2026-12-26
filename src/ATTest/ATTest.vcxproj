@@ -885,6 +885,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClInclude Include="source\debuggerportablefixture.h" />
+    <ClCompile Include="source\TestAltirra_SDDevicesPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="source\sddevicesportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

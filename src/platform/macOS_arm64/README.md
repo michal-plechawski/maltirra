@@ -2736,3 +2736,27 @@ application smoke test now checks BASIC `PRINT 2+2`, a real breakpoint and a
 subsequent instruction step; normal and both sanitizer bundles pass it.
 The device catalog/configuration frontend, profile binding and native profiling
 trace host remain unfinished.
+
+The complete original SDrive and SIO2SD sources/interfaces are now shared and
+linked on macOS. Twenty-three portable groups exercise their actual SIO manager,
+POKEY transport and production raw disk image backend. They cover addressing,
+sector selection/read/write, storage bounds, missing/read-only media, short
+accelerated requests, checksum rejection, aborted transfers, reset, media
+replacement, interface removal/reinitialization, high-speed phase/rate changes,
+SIO2SD mapping/directory/status replies and unsupported commands. Two booted
+full-machine tests run 6502 code that calls the real Atari OS SIOV procedure
+with the SIO patch disabled: SDrive writes/reads a complete sector, while SIO2SD
+returns its firmware byte through the real wire protocol.
+
+Repairs copy received SDrive write data into its sector buffer, send exactly
+one payload on successful reads and send none on errors. Invalid accelerated
+mode/length combinations are bypassed; malformed receive completion cannot
+change the LBA or storage. SIO2SD cold reset now initializes its high-speed
+recognition window consistently with its configured 26-cycle response rate.
+The original SDrive silent speed-change command and the original SIO2SD canned
+filesystem/mapping responses are retained; this port does not add the missing
+SIO2SD directory/file storage implementation.
+
+All 2526 native groups pass. All 23 SD groups pass ASan/UBSan and a separate
+ThreadSanitizer build with all 875 units instrumented. The complete device
+catalog and native configuration/profile frontend remain unfinished.

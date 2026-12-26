@@ -184,6 +184,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_EthernetClockPortable.cpp
 	src/ATTest/source/TestAltirra_DragonCartPortable.cpp
 	src/ATTest/source/TestAltirra_DebuggerPortable.cpp
+	src/ATTest/source/TestAltirra_SDDevicesPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -677,6 +678,8 @@ portable_test_sources=(
 	src/Altirra/source/debuggerlog.cpp
 	src/Altirra/source/debuggerexp.cpp
 	src/Altirra/source/debugger.cpp
+	src/Altirra/source/sdrive.cpp
+	src/Altirra/source/sio2sd.cpp
 	src/Altirra/source/bkptmanageradapter.cpp
 	src/ATDebugger/source/target.cpp
 	src/ATDebugger/source/debugdevice.cpp

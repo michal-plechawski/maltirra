@@ -15,62 +15,65 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#ifndef f_AT_SIO2SD_H
-#define f_AT_SIO2SD_H
+#ifndef f_AT_SDRIVE_H
+#define f_AT_SDRIVE_H
+
+// Shared SDrive SIO device and SD-card block-device bus.
 
 #include <vd2/system/vdstl.h>
 #include <vd2/system/refcount.h>
 #include <at/atcore/deviceimpl.h>
+#include <at/atcore/deviceparentimpl.h>
 #include <at/atcore/devicesio.h>
 
 class IATBlockDevice;
 class IATDeviceSIOManager;
 
-class ATSIO2SDEmulator final : public ATDevice
+class ATSDriveEmulator final : public ATDevice
 	, public IATDeviceIndicators
 	, public IATDeviceSIO
 {
 public:
-	ATSIO2SDEmulator();
-	~ATSIO2SDEmulator();
+	ATSDriveEmulator();
+	~ATSDriveEmulator();
 
 	void *AsInterface(uint32 iid) override;
 
-	void GetDeviceInfo(ATDeviceInfo& info) override;
-	void GetSettings(ATPropertySet& settings) override;
-	bool SetSettings(const ATPropertySet& settings) override;
-	void Init() override;
-	void Shutdown() override;
-	void WarmReset() override;
-	void ColdReset() override;
+	virtual void GetDeviceInfo(ATDeviceInfo& info) override;
+	virtual void GetSettings(ATPropertySet& settings) override;
+	virtual bool SetSettings(const ATPropertySet& settings) override;
+	virtual void Init() override;
+	virtual void Shutdown() override;
+	virtual void WarmReset() override;
+	virtual void ColdReset() override;
 
 public:
-	void InitIndicators(IATDeviceIndicatorManager *r) override;
+	virtual void InitIndicators(IATDeviceIndicatorManager *r) override;
 
 public:
-	void InitSIO(IATDeviceSIOManager *mgr) override;
-	CmdResponse OnSerialBeginCommand(const ATDeviceSIOCommand& cmd) override;
-	void OnSerialAbortCommand() override;
-	void OnSerialReceiveComplete(uint32 id, const void *data, uint32 len, bool checksumOK) override;
-	void OnSerialFence(uint32 id) override;
-	CmdResponse OnSerialAccelCommand(const ATDeviceSIORequest& request) override;
+	virtual void InitSIO(IATDeviceSIOManager *mgr) override;
+	virtual CmdResponse OnSerialBeginCommand(const ATDeviceSIOCommand& cmd) override;
+	virtual void OnSerialAbortCommand() override;
+	virtual void OnSerialReceiveComplete(uint32 id, const void *data, uint32 len, bool checksumOK) override;
+	virtual void OnSerialFence(uint32 id) override;
+	virtual CmdResponse OnSerialAccelCommand(const ATDeviceSIORequest& request) override;
 
 protected:
-	CmdResponse DoReadCommand(const void *data, uint32 len);
-	CmdResponse DoWriteCommand(uint32 len);
-	CmdResponse DoImpliedCommand();
-	CmdResponse DoNAKCommand();
-
 	IATDeviceSIOManager *mpSIOMgr = nullptr;
 	vdrefptr<IATDeviceSIOInterface> mpSIOInterface;
 	IATDeviceIndicatorManager *mpUIRenderer = nullptr;
+	vdrefptr<IATBlockDevice> mpDisk = nullptr;
 
+	uint32 mSectorNumber = 0;
 	uint32 mHighSpeedCPSLo = 0;
 	uint32 mHighSpeedCPSHi = 0;
 	uint8 mHighSpeedIndex = 0;
 	bool mbHighSpeedEnabled = false;
 	bool mbHighSpeedPhase = false;
-	ATDeviceSIOCommand mCommand {};
+
+	ATDeviceParentSingleChild mDeviceParent;
+
+	uint8 mSectorBuffer[512] {};
 };
 
 #endif

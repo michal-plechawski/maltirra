@@ -125,7 +125,7 @@
     <ClInclude Include="h\savestatetypes.h" />
     <ClInclude Include="h\settings.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\sio2sd.h" />
+    <ClInclude Include="h\sio2sd.h" />
     <ClCompile Include="source\1025full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -648,7 +648,9 @@
     <ClCompile Include="source\scsidisk.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\sdrive.cpp" />
+    <ClCompile Include="source\sdrive.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\settings.cpp" />
     <ClCompile Include="source\settingsprofiles.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -679,7 +681,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulatoradapter.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\sio2sd.cpp" />
+    <ClCompile Include="source\sio2sd.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\siomanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -983,7 +987,7 @@
     <ClInclude Include="h\cpuflags.h" />
     <ClInclude Include="h\scsidisk.h" />
 	<ClInclude Include="h\rverter.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\sdrive.h" />
+    <ClInclude Include="h\sdrive.h" />
     <ClInclude Include="h\startuplogger.h" />
     <ClInclude Include="h\thepill.h" />
     <ClInclude Include="h\trace.h" />

@@ -562,7 +562,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\midimate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\sdrive.cpp">
+    <ClCompile Include="source\sdrive.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\veronica.cpp">
@@ -574,7 +574,7 @@
     <ClCompile Include="source\rverter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\sio2sd.cpp">
+    <ClCompile Include="source\sio2sd.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconf850.cpp">
@@ -1596,7 +1596,7 @@
     <ClInclude Include="h\uifilefilters.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\sdrive.h">
+    <ClInclude Include="h\sdrive.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\veronica.h">
@@ -1605,7 +1605,7 @@
     <ClInclude Include="h\debugtarget.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\sio2sd.h">
+    <ClInclude Include="h\sio2sd.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\ATNativeUI\res\resource.h">

@@ -702,6 +702,29 @@ bool ATTestAltirraDebuggerNestedOutputRouting(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerBreakpointOutputRouting(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerThreadOutput(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerTargetRemoval(ATPortableTestContext& context);
+bool ATTestAltirraSDriveRead(ATPortableTestContext& context);
+bool ATTestAltirraSDriveWrite(ATPortableTestContext& context);
+bool ATTestAltirraSDriveBounds(ATPortableTestContext& context);
+bool ATTestAltirraSDriveMissingAndReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraSDriveShortTransfers(ATPortableTestContext& context);
+bool ATTestAltirraSDriveAddressing(ATPortableTestContext& context);
+bool ATTestAltirraSDriveWireRead(ATPortableTestContext& context);
+bool ATTestAltirraSDriveWireWrite(ATPortableTestContext& context);
+bool ATTestAltirraSDriveChecksumAbort(ATPortableTestContext& context);
+bool ATTestAltirraSDriveResetAndMedia(ATPortableTestContext& context);
+bool ATTestAltirraSDriveLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraSDriveHighSpeed(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDStatus(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDMappings(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDDirectory(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDWrites(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDUnhandled(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDWire(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDHighSpeed(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDForcedHighSpeed(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraSDriveFullMachine(ATPortableTestContext& context);
+bool ATTestAltirraSIO2SDFullMachine(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -3210,6 +3233,29 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DebuggerBreakpointOutputRouting", ATTestAltirraDebuggerBreakpointOutputRouting },
 		{ "Altirra_DebuggerThreadOutput", ATTestAltirraDebuggerThreadOutput },
 		{ "Altirra_DebuggerTargetRemoval", ATTestAltirraDebuggerTargetRemoval },
+		{ "Altirra_SDriveRead", ATTestAltirraSDriveRead },
+		{ "Altirra_SDriveWrite", ATTestAltirraSDriveWrite },
+		{ "Altirra_SDriveBounds", ATTestAltirraSDriveBounds },
+		{ "Altirra_SDriveMissingAndReadOnly", ATTestAltirraSDriveMissingAndReadOnly },
+		{ "Altirra_SDriveShortTransfers", ATTestAltirraSDriveShortTransfers },
+		{ "Altirra_SDriveAddressing", ATTestAltirraSDriveAddressing },
+		{ "Altirra_SDriveWireRead", ATTestAltirraSDriveWireRead },
+		{ "Altirra_SDriveWireWrite", ATTestAltirraSDriveWireWrite },
+		{ "Altirra_SDriveChecksumAbort", ATTestAltirraSDriveChecksumAbort },
+		{ "Altirra_SDriveResetAndMedia", ATTestAltirraSDriveResetAndMedia },
+		{ "Altirra_SDriveLifecycle", ATTestAltirraSDriveLifecycle },
+		{ "Altirra_SDriveHighSpeed", ATTestAltirraSDriveHighSpeed },
+		{ "Altirra_SIO2SDStatus", ATTestAltirraSIO2SDStatus },
+		{ "Altirra_SIO2SDMappings", ATTestAltirraSIO2SDMappings },
+		{ "Altirra_SIO2SDDirectory", ATTestAltirraSIO2SDDirectory },
+		{ "Altirra_SIO2SDWrites", ATTestAltirraSIO2SDWrites },
+		{ "Altirra_SIO2SDUnhandled", ATTestAltirraSIO2SDUnhandled },
+		{ "Altirra_SIO2SDWire", ATTestAltirraSIO2SDWire },
+		{ "Altirra_SIO2SDHighSpeed", ATTestAltirraSIO2SDHighSpeed },
+		{ "Altirra_SIO2SDForcedHighSpeed", ATTestAltirraSIO2SDForcedHighSpeed },
+		{ "Altirra_SIO2SDLifecycle", ATTestAltirraSIO2SDLifecycle },
+		{ "Altirra_SDriveFullMachine", ATTestAltirraSDriveFullMachine },
+		{ "Altirra_SIO2SDFullMachine", ATTestAltirraSIO2SDFullMachine },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },

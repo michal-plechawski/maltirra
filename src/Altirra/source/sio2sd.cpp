@@ -15,7 +15,7 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <vd2/system/error.h>
 #include <vd2/system/math.h>
@@ -84,6 +84,8 @@ void ATSIO2SDEmulator::WarmReset() {
 
 void ATSIO2SDEmulator::ColdReset() {
 	mHighSpeedIndex = 6;
+	mHighSpeedCPSLo = VDRoundToInt((float)(mHighSpeedIndex + 7) * 1.95f);
+	mHighSpeedCPSHi = VDRoundToInt((float)(mHighSpeedIndex + 7) * 2.05f);
 	mbHighSpeedEnabled = true;
 	mbHighSpeedPhase = false;
 

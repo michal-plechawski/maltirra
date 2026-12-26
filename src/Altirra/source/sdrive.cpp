@@ -15,7 +15,7 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <vd2/system/error.h>
 #include <vd2/system/math.h>
@@ -175,6 +175,15 @@ void ATSDriveEmulator::OnSerialAbortCommand() {
 }
 
 void ATSDriveEmulator::OnSerialReceiveComplete(uint32 id, const void *data, uint32 len, bool checksumOK) {
+	// An accelerated short receive is padded by SIO and reports a bad checksum.
+	// Reject it before changing the selected LBA or any stored sector.
+	if ((id == 0xDD || id == 0xDF) && (!checksumOK || len != (id == 0xDD ? 4U : 512U))) {
+		mpSIOInterface->FlushQueue();
+		mpSIOInterface->SendError();
+		mpSIOInterface->EndCommand();
+		return;
+	}
+
 	switch(id) {
 		case 0xDD:	// set SD sector number
 			mSectorNumber = VDReadUnalignedLEU32(data);
@@ -185,6 +194,7 @@ void ATSDriveEmulator::OnSerialReceiveComplete(uint32 id, const void *data, uint
 				mpSIOInterface->SendError();
 			} else {
 				try {
+					memcpy(mSectorBuffer, data, sizeof mSectorBuffer);
 					mpUIRenderer->SetIDEActivity(true, mSectorNumber);
 					mpDisk->WriteSectors(mSectorBuffer, mSectorNumber, 1);
 					mpSIOInterface->SendComplete();
@@ -214,12 +224,19 @@ void ATSDriveEmulator::OnSerialFence(uint32 id) {
 				}
 			}
 
-			mpSIOInterface->SendData(mSectorBuffer, 512, true);
 			mpSIOInterface->EndCommand();
 			break;
 	}
 }
 
 IATDeviceSIO::CmdResponse ATSDriveEmulator::OnSerialAccelCommand(const ATDeviceSIORequest& request) {
+	if (request.mDevice >= 0x71 && request.mDevice <= 0x74) {
+		const uint32 length = request.mCommand == 0xDD ? 4U : 512U;
+		const uint8 mode = request.mCommand == 0xDE ? 0x40 : 0x80;
+		if ((request.mCommand == 0xDD || request.mCommand == 0xDE || request.mCommand == 0xDF)
+			&& ((request.mMode & 0xC0) != mode || request.mLength != length))
+			return kCmdResponse_BypassAccel;
+	}
+
 	return OnSerialBeginCommand(request);
 }
