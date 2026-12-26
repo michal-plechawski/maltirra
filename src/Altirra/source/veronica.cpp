@@ -15,7 +15,8 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <cstring>
+#include <utility>
 #include <vd2/system/hash.h>
 #include <vd2/system/int128.h>
 #include <at/atcore/propertyset.h>
@@ -154,6 +155,7 @@ void ATVeronicaEmulator::ColdReset() {
 
 	mAControl = 0xCC;
 	mVControl = 0x3F;
+	memset(mRAM + 0x200, mVControl, 16);
 
 	mpCartridgePort->OnLeftWindowChanged(mCartId, false);
 

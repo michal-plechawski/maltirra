@@ -18,6 +18,8 @@
 #ifndef f_AT_ATDEVICES_BLOCKDEVWRITEFILTER_H
 #define f_AT_ATDEVICES_BLOCKDEVWRITEFILTER_H
 
+// Public interface shared by the Windows and macOS device implementations.
+
 #include <vd2/system/vdtypes.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/blockdevice.h>

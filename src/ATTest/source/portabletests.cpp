@@ -747,6 +747,32 @@ bool ATTestAltirraWarpOSReinitialize(ATPortableTestContext& context);
 bool ATTestAltirraWarpOSCPUExecution(ATPortableTestContext& context);
 bool ATTestAltirraWarpOSFirmwareReload(ATPortableTestContext& context);
 bool ATTestAltirraWarpOSFullMachine(ATPortableTestContext& context);
+bool ATTestVeronicaPortableInterfaces(ATPortableTestContext& context);
+bool ATTestVeronicaPortableMappedRange(ATPortableTestContext& context);
+bool ATTestVeronicaPortableColdReset(ATPortableTestContext& context);
+bool ATTestVeronicaPortableWindowBanking(ATPortableTestContext& context);
+bool ATTestVeronicaPortableCoProcessorExecution(ATPortableTestContext& context);
+bool ATTestVeronicaPortableHistory(ATPortableTestContext& context);
+bool ATTestVeronicaPortableShutdownReinitialize(ATPortableTestContext& context);
+bool ATTestVeronicaPortableRegisterMirrors(ATPortableTestContext& context);
+bool ATTestVeronicaPortableAllMainBanksAndGating(ATPortableTestContext& context);
+bool ATTestVeronicaPortableCoProcessorWindows(ATPortableTestContext& context);
+bool ATTestVeronicaPortableMemoryBoundsAndHandlers(ATPortableTestContext& context);
+bool ATTestVeronicaPortableHistoryExecution(ATPortableTestContext& context);
+bool ATTestVeronicaPortableBreakpoints(ATPortableTestContext& context);
+bool ATTestVeronicaPortableStepIntoOverOut(ATPortableTestContext& context);
+bool ATTestVeronicaPortableStepOverCall(ATPortableTestContext& context);
+bool ATTestVeronicaPortableStepCancellation(ATPortableTestContext& context);
+bool ATTestVeronicaPortableFullMachine(ATPortableTestContext& context);
+bool ATTestVeronicaPortableDebuggerSession(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableInterfacesAndBacking(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableOverlayAndReadThrough(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableMultiSectorGroups(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableSnapshotRestore(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableSkipStorageSnapshot(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableClearAndReuse(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableRawImageBasePreserved(ATPortableTestContext& context);
+bool ATTestBlockFilterPortableSnapshotRejectsTruncatedSector(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -3300,6 +3326,32 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_WarpOSCPUExecution", ATTestAltirraWarpOSCPUExecution },
 		{ "Altirra_WarpOSFirmwareReload", ATTestAltirraWarpOSFirmwareReload },
 		{ "Altirra_WarpOSFullMachine", ATTestAltirraWarpOSFullMachine },
+		{ "Altirra_VeronicaInterfaces", ATTestVeronicaPortableInterfaces },
+		{ "Altirra_VeronicaMappedRange", ATTestVeronicaPortableMappedRange },
+		{ "Altirra_VeronicaColdReset", ATTestVeronicaPortableColdReset },
+		{ "Altirra_VeronicaWindowBanking", ATTestVeronicaPortableWindowBanking },
+		{ "Altirra_VeronicaCoProcessorExecution", ATTestVeronicaPortableCoProcessorExecution },
+		{ "Altirra_VeronicaHistory", ATTestVeronicaPortableHistory },
+		{ "Altirra_VeronicaShutdownReinitialize", ATTestVeronicaPortableShutdownReinitialize },
+		{ "Altirra_VeronicaRegisterMirrors", ATTestVeronicaPortableRegisterMirrors },
+		{ "Altirra_VeronicaAllMainBanksAndGating", ATTestVeronicaPortableAllMainBanksAndGating },
+		{ "Altirra_VeronicaCoProcessorWindows", ATTestVeronicaPortableCoProcessorWindows },
+		{ "Altirra_VeronicaMemoryBoundsAndHandlers", ATTestVeronicaPortableMemoryBoundsAndHandlers },
+		{ "Altirra_VeronicaHistoryExecution", ATTestVeronicaPortableHistoryExecution },
+		{ "Altirra_VeronicaBreakpoints", ATTestVeronicaPortableBreakpoints },
+		{ "Altirra_VeronicaStepIntoOverOut", ATTestVeronicaPortableStepIntoOverOut },
+		{ "Altirra_VeronicaStepOverCall", ATTestVeronicaPortableStepOverCall },
+		{ "Altirra_VeronicaStepCancellation", ATTestVeronicaPortableStepCancellation },
+		{ "Altirra_VeronicaFullMachine", ATTestVeronicaPortableFullMachine },
+		{ "Altirra_VeronicaDebuggerSession", ATTestVeronicaPortableDebuggerSession },
+		{ "Devices_BlockFilterInterfacesAndBacking", ATTestBlockFilterPortableInterfacesAndBacking },
+		{ "Devices_BlockFilterOverlayAndReadThrough", ATTestBlockFilterPortableOverlayAndReadThrough },
+		{ "Devices_BlockFilterMultiSectorGroups", ATTestBlockFilterPortableMultiSectorGroups },
+		{ "Devices_BlockFilterSnapshotRestore", ATTestBlockFilterPortableSnapshotRestore },
+		{ "Devices_BlockFilterSkipStorageSnapshot", ATTestBlockFilterPortableSkipStorageSnapshot },
+		{ "Devices_BlockFilterClearAndReuse", ATTestBlockFilterPortableClearAndReuse },
+		{ "Devices_BlockFilterRawImageBasePreserved", ATTestBlockFilterPortableRawImageBasePreserved },
+		{ "Devices_BlockFilterSnapshotRejectsTruncatedSector", ATTestBlockFilterPortableSnapshotRejectsTruncatedSector },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },

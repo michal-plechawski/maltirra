@@ -880,7 +880,9 @@
     <ClCompile Include="source\verifier.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\veronica.cpp" />
+    <ClCompile Include="source\veronica.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\vgmplayer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1039,7 +1041,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\updatecheck.h" />
     <ClInclude Include="h\updatefeed.h" />
     <ClInclude Include="h\vbxestate.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\veronica.h" />
+    <ClInclude Include="h\veronica.h" />
     <ClInclude Include="h\vgmplayer.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmwriter.h" />
     <ClInclude Include="h\videomanager.h" />

@@ -565,7 +565,7 @@
     <ClCompile Include="source\sdrive.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\veronica.cpp">
+    <ClCompile Include="source\veronica.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\debugtarget.cpp">
@@ -1599,7 +1599,7 @@
     <ClInclude Include="h\sdrive.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\veronica.h">
+    <ClInclude Include="h\veronica.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\debugtarget.h">

@@ -163,7 +163,7 @@ void ATBlockDeviceTemporaryWriteFilter::WriteSectors(const void *data, uint32 lb
 		auto r = mBlockLookup.insert(lba);
 
 		if (r.second) {
-			if (!(mNextSlot & kBlocksPerGroup)) {
+			if (!(mNextSlot & kBlockSlotMask)) {
 				vdautoptr newGroup { new BlockGroup };
 
 				mBlockGroups.push_back(newGroup);
@@ -197,6 +197,10 @@ void ATBlockDeviceTemporaryWriteFilter::LoadState(const IATObjectState *state, A
 		// the existing storage in place
 		return;
 	}
+
+	// This snapshot replaces the overlay, including sectors with no saved
+	// modifications. A snapshot without storage leaves the overlay unchanged.
+	Clear();
 
 	// write the modified sectors into the local store; the serialization routine
 	// has already validated that the buffer/LBA lengths match, so we're good there
@@ -236,6 +240,7 @@ vdrefptr<IATObjectState> ATBlockDeviceTemporaryWriteFilter::SaveState(ATSnapshot
 
 void ATBlockDeviceTemporaryWriteFilter::Clear() {
 	mBlockLookup.clear();
+	mNextSlot = 0;
 
 	while(!mBlockGroups.empty()) {
 		delete mBlockGroups.back();

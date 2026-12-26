@@ -18,6 +18,8 @@
 #ifndef f_AT_VERONICA_H
 #define f_AT_VERONICA_H
 
+// Shared Veronica hardware, coprocessor and debugger target implementation.
+
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>

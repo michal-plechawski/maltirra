@@ -104,7 +104,7 @@
     <ClInclude Include="..\h\at\atdevices\modemsound.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="h\at\atdevices\blockdevwritefilter.h">
+    <ClInclude Include="..\h\at\atdevices\blockdevwritefilter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\at\atdevices\parfilewriter.h">

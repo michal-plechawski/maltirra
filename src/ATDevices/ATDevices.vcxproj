@@ -27,7 +27,7 @@
   <ItemGroup>
     <ClInclude Include="..\h\at\atdevices\devices.h" />
     <ClInclude Include="..\h\at\atdevices\modemsound.h" />
-    <ClInclude Include="h\at\atdevices\blockdevwritefilter.h" />
+    <ClInclude Include="..\h\at\atdevices\blockdevwritefilter.h" />
     <ClInclude Include="h\at\atdevices\computereyes.h" />
     <ClInclude Include="h\at\atdevices\corvus.h" />
     <ClInclude Include="h\at\atdevices\dongle.h" />

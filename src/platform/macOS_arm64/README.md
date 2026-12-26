@@ -2781,3 +2781,28 @@ including an E-only change with unchanged M/X flags.
 The complete native suite passed all 2548 groups. All 22 Warp+ OS/65802 groups
 pass natively, under ASan/UBSan and under ThreadSanitizer, with all 878 units
 instrumented in each sanitizer build.
+
+The complete original Veronica implementation and its debugger interfaces are
+shared and linked on macOS. Eighteen portable groups cover all four main-CPU
+RAM banks, both coprocessor window positions, cartridge gating, mirrored
+registers and semaphores, reset, memory bounds, history/timestamps, breakpoints,
+instruction/subroutine stepping, cancellation and reinitialization. A booted
+full-machine test has the real 6502 and 65802 exchange a value through the
+semaphore and shared RAM. A complete-debugger session stops the Veronica CPU,
+edits its register, steps the store, checks that memory edits affect only that
+target and restores the main target when Veronica is removed. Cold reset now
+initializes all control-register mirrors consistently with the reset state.
+
+The full temporary block-write filter is linked too, with its public header
+in the shared include tree. Eight portable groups check read-through and
+overlay writes, multiple 64-sector groups, clear/reuse, snapshot replacement,
+skip-storage behavior, and preservation of a real read-only raw disk file.
+Snapshot tests use the actual ZIP package and sector payload, including an
+empty overlay and rejection of a truncated sector. Restore now replaces the
+overlay instead of retaining later writes; clear resets its slot cursor, and
+block groups are allocated once per 64 new sectors.
+
+All 2574 native groups pass. All 26 Veronica/write-filter groups pass ASan/UBSan
+and ThreadSanitizer with all 881 units instrumented. The device catalog,
+native device configuration/profile frontend and remaining device backends
+still need work.

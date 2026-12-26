@@ -186,6 +186,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DebuggerPortable.cpp
 	src/ATTest/source/TestAltirra_SDDevicesPortable.cpp
 	src/ATTest/source/TestAltirra_WarpOSPortable.cpp
+	src/ATTest/source/TestAltirra_VeronicaPortable.cpp
+	src/ATTest/source/TestDevices_BlockFilterPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -683,6 +685,7 @@ portable_test_sources=(
 	src/Altirra/source/sdrive.cpp
 	src/Altirra/source/sio2sd.cpp
 	src/Altirra/source/warpos.cpp
+	src/Altirra/source/veronica.cpp
 	src/Altirra/source/bkptmanageradapter.cpp
 	src/ATDebugger/source/target.cpp
 	src/ATDebugger/source/debugdevice.cpp
@@ -807,6 +810,7 @@ portable_test_sources=(
 	src/ATEmulation/source/rtcv3021.cpp
 	src/ATEmulation/source/phone.cpp
 	src/ATDevices/source/modemsound.cpp
+	src/ATDevices/source/blockdevwritefilter.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp
