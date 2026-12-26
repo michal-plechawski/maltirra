@@ -176,12 +176,12 @@ void ATDeviceExeLoader::Load(const wchar_t *path) {
 	}
 
 	// check if we completely overwrote RUNAD; if not, we need to push a segment to do so
-	if ((!writtenRUNAD1 || !writtenRUNAD2) && !mSegments.empty()) {
+	if ((!writtenRUNAD1 || !writtenRUNAD2) && !newSegments.empty()) {
 		uint8 runad[2];
-		VDWriteUnalignedLEU16(runad, mSegments.front().mStart);
+		VDWriteUnalignedLEU16(runad, newSegments.front().mStart);
 
-		newSegments.insert(mSegments.begin(), { 0x02E0, 2, (uint32)mExeData.size() });
-		newData.insert(mExeData.end(), runad, runad+2);
+		newSegments.insert(newSegments.begin(), { 0x02E0, 2, (uint32)newData.size() });
+		newData.insert(newData.end(), runad, runad+2);
 	}
 
 	mExeData = std::move(newData);

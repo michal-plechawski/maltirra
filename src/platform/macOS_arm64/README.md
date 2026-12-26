@@ -2881,3 +2881,17 @@ Ambiguous-command logging compares the previous output sample. All 2621 native
 groups pass; all eight Corvus groups pass ASan/UBSan and ThreadSanitizer with all
 887 units instrumented. Windows CI for the preceding SIO checkpoint passed;
 its macOS job never acquired a hosted runner and reported capacity constraints.
+
+The original SIO EXE Loader is now linked with its five assembled firmware
+variants. Seven portable groups exercise status and boot sectors, checksums,
+segment descriptors and retry sequencing, complete 4096-byte transfers and
+chunk tails, BASIC-disable preload code/INITAD, explicit RUNAD/INITAD, EOF,
+truncated/invalid/empty files and shutdown. Two full-machine boots execute
+generated XEX programs through the actual boot firmware with the SIO patch
+disabled. One program omits RUNAD; the other executes its INITAD routine and
+runs from RAM at $A000 after the firmware disables BASIC ROM.
+
+Synthesized RUNAD now uses the newly parsed segment/data vectors rather than
+the already cleared member vectors, restoring startup for executables without
+an explicit entry point. All 2628 native groups pass; all seven EXE Loader
+groups pass ASan/UBSan and ThreadSanitizer with all 888 units instrumented.

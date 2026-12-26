@@ -819,6 +819,13 @@ bool ATTestAltirraCorvusNoMediaAndCommandTimeout(ATPortableTestContext& context)
 bool ATTestAltirraCorvusPrepFirmwareWriteAndVerify(ATPortableTestContext& context);
 bool ATTestAltirraCorvusAltPortInitialClock(ATPortableTestContext& context);
 bool ATTestAltirraCorvusFullMachinePIA(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderFirmwareAndStatus(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderSegmentSequenceAndRunAddress(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderChunkingAndNoBasicPreload(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderMalformedAndShutdown(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderExplicitRunAddressAndEOF(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
+bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3445,6 +3452,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_CorvusPrepFirmwareWriteAndVerify", ATTestAltirraCorvusPrepFirmwareWriteAndVerify },
 		{ "Altirra_CorvusAltPortInitialClock", ATTestAltirraCorvusAltPortInitialClock },
 		{ "Altirra_CorvusFullMachinePIA", ATTestAltirraCorvusFullMachinePIA },
+		{ "Altirra_ExeLoaderFirmwareAndStatus", ATTestAltirraExeLoaderFirmwareAndStatus },
+		{ "Altirra_ExeLoaderSegmentSequenceAndRunAddress", ATTestAltirraExeLoaderSegmentSequenceAndRunAddress },
+		{ "Altirra_ExeLoaderChunkingAndNoBasicPreload", ATTestAltirraExeLoaderChunkingAndNoBasicPreload },
+		{ "Altirra_ExeLoaderMalformedAndShutdown", ATTestAltirraExeLoaderMalformedAndShutdown },
+		{ "Altirra_ExeLoaderExplicitRunAddressAndEOF", ATTestAltirraExeLoaderExplicitRunAddressAndEOF },
+		{ "Altirra_ExeLoaderBootsXEXWithoutRUNAD", ATTestAltirraExeLoaderBootsXEXWithoutRUNAD },
+		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

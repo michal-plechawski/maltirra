@@ -194,6 +194,7 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_ParallelLeavesPortable.cpp
 	src/ATTest/source/TestDevices_SIOHelpersPortable.cpp
 	src/ATTest/source/TestDevices_CorvusPortable.cpp
+	src/ATTest/source/TestDevices_ExeLoaderPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -826,6 +827,7 @@ portable_test_sources=(
 	src/ATDevices/source/testdevicesiopoll.cpp
 	src/ATDevices/source/testdevicesiohs.cpp
 	src/ATDevices/source/corvus.cpp
+	src/ATDevices/source/exeloader.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp
