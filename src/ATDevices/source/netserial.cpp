@@ -419,16 +419,19 @@ void ATDeviceNetSerial::UpdateSockets() {
 
 void ATDeviceNetSerial::CloseSockets() {
 	if (mpDataSocket) {
+		mpDataSocket->SetOnEvent(nullptr, nullptr, false);
 		mpDataSocket->CloseSocket(true);
 		mpDataSocket = nullptr;
 	}
 
 	if (mpListenSocket4) {
+		mpListenSocket4->SetOnEvent(nullptr, nullptr, false);
 		mpListenSocket4->CloseSocket(true);
 		mpListenSocket4 = nullptr;
 	}
 
 	if (mpListenSocket6) {
+		mpListenSocket6->SetOnEvent(nullptr, nullptr, false);
 		mpListenSocket6->CloseSocket(true);
 		mpListenSocket6 = nullptr;
 	}

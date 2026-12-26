@@ -8,6 +8,7 @@
 #include <mediamanager.h>
 #include <savestateio.h>
 #include <at/ataudio/audiooutput.h>
+#include <at/atnetworksockets/nativesockets.h>
 #include <vd2/VDDisplay/display_macos.h>
 #include <vd2/VDDisplay/displayview_macos.h>
 #include <vd2/system/error.h>
@@ -17,6 +18,23 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+
+namespace {
+// AppKit controllers share the process-wide lookup and socket workers.
+struct SocketServices {
+	SocketServices() { if (!ATSocketInit()) throw MyError("Cannot start networking services."); }
+	~SocketServices() { ATSocketShutdown(); }
+};
+std::shared_ptr<SocketServices> AcquireSocketServices() {
+	static std::weak_ptr<SocketServices> active;
+	auto services = active.lock();
+	if (!services) {
+		services = std::make_shared<SocketServices>();
+		active = services;
+	}
+	return services;
+}
+}
 
 class ATMacApplicationImpl;
 @interface ATApplicationTimer : NSObject { @public ATMacApplicationImpl *owner; }
@@ -47,6 +65,7 @@ public:
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
 		try {
+			mSockets=AcquireSocketServices();
 			mSim=std::make_unique<ATSimulator>();
 			mDebugger=ATCreateMacDebugger();
 			mWindow->owner=this;
@@ -250,11 +269,13 @@ private:
 		if(mDisplay) { mDisplay->Destroy(); mDisplay=nullptr; }
 		if(mView) { VDDestroyDisplayViewMac(mView); mView=nullptr; }
 		if(mSim) mSim->Shutdown(); mInitialized=false;
+		mSockets.reset();
 		if(mRenderer) { mRenderer->Destroy(); mRenderer=nullptr; }
 		mWindow->Destroy(); mDestroyRequested=false; mTargetTick=0;
 		mDestroying=false;
 	}
 	std::unique_ptr<ATSimulator> mSim;
+	std::shared_ptr<SocketServices> mSockets;
 	vdrefptr<ATApplicationWindow> mWindow=vdmakerefptr(new ATApplicationWindow);
 	vdrefptr<ATUIRendererMac> mRenderer;
 	vdrefptr<ATMacDebugger> mDebugger;

@@ -1095,6 +1095,9 @@
     <ClCompile Include="source\TestDevices_ExeLoaderPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestDevices_NetSerialPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

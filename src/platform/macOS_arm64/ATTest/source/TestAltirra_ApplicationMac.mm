@@ -2,11 +2,17 @@
 #import <AppKit/AppKit.h>
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <devicemanager.h>
+#include <at/atcore/deviceserial.h>
+#include <at/atcore/propertyset.h>
+#include <at/atnetworksockets/nativesockets.h>
 #include <at/attest/portabletest.h>
 #include <vd2/system/registrymemory.h>
 #include <vd2/system/strutil.h>
 #include <chrono>
 #include <cstdio>
+
+extern const ATDeviceDefinition g_ATDeviceDefNetSerial;
 
 namespace {
 struct Fixture {
@@ -120,6 +126,59 @@ bool ATTestAltirraApplicationMacTimer(ATPortableTestContext& context) {
 		bool closed=false; f.app->SetOnClosed([&] { closed=true; }); f.app->GetWindow().Close();
 		AT_PORTABLE_TEST_ASSERT(context,closed && !f.app->GetWindow().IsValid());
 		CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.02,false);
+	}
+	return true;
+}
+
+bool ATTestAltirraApplicationMacSocketLifetime(ATPortableTestContext& context) {
+	@autoreleasepool {
+		Fixture first, second;
+		struct Connections {
+			vdrefptr<IATListenSocket> listener;
+			vdrefptr<IATStreamSocket> server;
+			void Close() {
+				if (server) { server->CloseSocket(true); server = nullptr; }
+				if (listener) { listener->CloseSocket(true); listener = nullptr; }
+			}
+			~Connections() { Close(); }
+		} sockets;
+		// The application owns the native workers; no test SocketInit scope.
+		first.Create();
+		sockets.listener = ATNetListen(ATSocketAddress::CreateLocalhostIPv4(0));
+		AT_PORTABLE_TEST_ASSERT(context, sockets.listener);
+		AT_PORTABLE_TEST_ASSERT(context, first.Until([&] { return sockets.listener->GetLocalAddress().mPort != 0; }));
+		const uint16 port = sockets.listener->GetLocalAddress().mPort;
+		second.Create();
+		first.app->Destroy();
+		// Closing one controller must leave the other machine's socket and
+		// dispatcher services working, including a new outgoing connection.
+		ATPropertySet settings;
+		settings.SetString("connect_addr", L"127.0.0.1");
+		settings.SetUint32("port", port);
+		settings.SetUint32("baud_rate", 9600);
+		auto *device = second.app->GetSimulator().GetDeviceManager()->AddDevice(&g_ATDeviceDefNetSerial, settings);
+		auto *serial = static_cast<IATDeviceSerial *>(device->AsInterface(IATDeviceSerial::kTypeID));
+		AT_PORTABLE_TEST_ASSERT(context, serial);
+		AT_PORTABLE_TEST_ASSERT(context, second.Until([&] { sockets.server = sockets.listener->Accept(); return sockets.server != nullptr; }));
+		VDStringW error;
+		AT_PORTABLE_TEST_ASSERT(context, second.Until([&] { return !device->GetErrorStatus(0, error) && sockets.server->GetLocalAddress().mPort != 0; }));
+		serial->Write(0, 0x5A);
+		uint8 byte = 0;
+		AT_PORTABLE_TEST_ASSERT(context, second.Until([&] { return sockets.server->Recv(&byte, 1) == 1; }) && byte == 0x5A);
+		byte = 0xA6;
+		AT_PORTABLE_TEST_ASSERT(context, sockets.server->Send(&byte, 1) == 1);
+		uint32 baud = 0;
+		AT_PORTABLE_TEST_ASSERT(context, second.Until([&] { return serial->Read(baud, byte); }) && byte == 0xA6 && baud == 9600);
+		sockets.Close();
+		second.app->Destroy();
+		sockets.listener = ATNetListen(ATSocketAddress::CreateLocalhostIPv4(0));
+		AT_PORTABLE_TEST_ASSERT(context, !sockets.listener);
+		// Workers can also be started again after the last controller closes.
+		first.Create();
+		sockets.listener = ATNetListen(ATSocketAddress::CreateLocalhostIPv4(0));
+		AT_PORTABLE_TEST_ASSERT(context, sockets.listener && first.Until([&] { return sockets.listener->GetLocalAddress().mPort != 0; }));
+		sockets.Close();
+		first.app->Destroy();
 	}
 	return true;
 }

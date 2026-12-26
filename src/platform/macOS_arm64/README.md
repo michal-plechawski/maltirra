@@ -2895,3 +2895,25 @@ Synthesized RUNAD now uses the newly parsed segment/data vectors rather than
 the already cleared member vectors, restoring startup for executables without
 an explicit entry point. All 2628 native groups pass; all seven EXE Loader
 groups pass ASan/UBSan and ThreadSanitizer with all 888 units instrumented.
+
+The original networked serial device is now linked. Five portable groups use
+real native sockets, async dispatchers, timers and device managers with owned
+localhost peers. They cover listen/connect modes, binary transfers in both
+directions, baud filtering/framing and clamps, invalid ports, flush/reset,
+shutdown/reinit with a new connection, and removal with pending socket work.
+TCP tests retry real reads across fragmented deliveries and wait for the
+asynchronous listener to start rather than assuming binding is immediate.
+
+All three NetSerial sockets now cancel their event callbacks before close and
+release. This prevents queued events from calling a removed device or using a
+destroyed dispatcher. Native application controllers share ownership of the
+process-wide socket/lookup workers: services start before simulator init and
+stop after the final simulator shuts down. A real AppKit test closes one of
+two controllers, connects NetSerial on the surviving machine, transfers bytes
+both ways, closes the last controller, and restarts the services on reopen.
+
+All 2634 native groups pass. The 27 NetSerial/application/debugger groups pass
+ASan/UBSan and ThreadSanitizer with all 889 units instrumented; the five socket
+groups were also rechecked after improving the asynchronous-listen wait.
+The standalone app smoke test passes outside the source tree with 129 packaged
+resources, BASIC text input/PRINT, and native debugger breakpoint/single-step.

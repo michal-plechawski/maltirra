@@ -826,6 +826,11 @@ bool ATTestAltirraExeLoaderMalformedAndShutdown(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderExplicitRunAddressAndEOF(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
+bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context);
+bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& context);
+bool ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero(ATPortableTestContext& context);
+bool ATTestDevicesNetSerialFlushResetAndShutdownCallbacks(ATPortableTestContext& context);
+bool ATTestDevicesNetSerialRemovalWithPendingSocketClose(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -2556,6 +2561,7 @@ bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacCloseDuringAdvance(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacTimer(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMacSocketLifetime(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBindingAndCommands(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacAssemblerAndHistory(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBreakpointAndStep(ATPortableTestContext& context);
@@ -3459,6 +3465,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExeLoaderExplicitRunAddressAndEOF", ATTestAltirraExeLoaderExplicitRunAddressAndEOF },
 		{ "Altirra_ExeLoaderBootsXEXWithoutRUNAD", ATTestAltirraExeLoaderBootsXEXWithoutRUNAD },
 		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
+		{ "Devices_NetSerialSettingsAndPortBounds", ATTestDevicesNetSerialSettingsAndPortBounds },
+		{ "Devices_NetSerialLoopbackTransferAndFraming", ATTestDevicesNetSerialLoopbackTransferAndFraming },
+		{ "Devices_NetSerialConnectModeBidirectionalAndBaudZero", ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero },
+		{ "Devices_NetSerialFlushResetAndShutdownCallbacks", ATTestDevicesNetSerialFlushResetAndShutdownCallbacks },
+		{ "Devices_NetSerialRemovalWithPendingSocketClose", ATTestDevicesNetSerialRemovalWithPendingSocketClose },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
@@ -5189,6 +5200,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },
 		{ "Altirra_ApplicationMacCloseDuringAdvance", ATTestAltirraApplicationMacCloseDuringAdvance },
 		{ "Altirra_ApplicationMacTimer", ATTestAltirraApplicationMacTimer },
+		{ "Altirra_ApplicationMacSocketLifetime", ATTestAltirraApplicationMacSocketLifetime },
 		{ "Altirra_DebuggerMacBindingAndCommands", ATTestAltirraDebuggerMacBindingAndCommands },
 		{ "Altirra_DebuggerMacAssemblerAndHistory", ATTestAltirraDebuggerMacAssemblerAndHistory },
 		{ "Altirra_DebuggerMacBreakpointAndStep", ATTestAltirraDebuggerMacBreakpointAndStep },
