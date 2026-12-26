@@ -701,6 +701,7 @@ bool ATTestAltirraDebuggerOutputRouting(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerNestedOutputRouting(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerBreakpointOutputRouting(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerThreadOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerTargetRemoval(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -2430,6 +2431,22 @@ bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacCloseDuringAdvance(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacTimer(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacBindingAndCommands(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacAssemblerAndHistory(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacBreakpointAndStep(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacMemoryAndWatch(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacSourceAbsolute(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacSourceRelative(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacHiddenBreakpoint(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacHideAndReopen(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacTwoMachines(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacDestroyDuringOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacDestroyDuringRefresh(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacReleaseDuringOutput(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacStepOverOut(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacHiddenTranscript(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacMemoryWrap(ATPortableTestContext& context);
+bool ATTestAltirraDebuggerMacSparseTargets(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusMacControls(ATPortableTestContext& context);
 bool ATTestAltirraUIAudioMacControls(ATPortableTestContext& context);
 bool ATTestAltirraSimulatorMacBootFrame(ATPortableTestContext& context);
@@ -3192,6 +3209,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DebuggerNestedOutputRouting", ATTestAltirraDebuggerNestedOutputRouting },
 		{ "Altirra_DebuggerBreakpointOutputRouting", ATTestAltirraDebuggerBreakpointOutputRouting },
 		{ "Altirra_DebuggerThreadOutput", ATTestAltirraDebuggerThreadOutput },
+		{ "Altirra_DebuggerTargetRemoval", ATTestAltirraDebuggerTargetRemoval },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },
@@ -4921,6 +4939,22 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },
 		{ "Altirra_ApplicationMacCloseDuringAdvance", ATTestAltirraApplicationMacCloseDuringAdvance },
 		{ "Altirra_ApplicationMacTimer", ATTestAltirraApplicationMacTimer },
+		{ "Altirra_DebuggerMacBindingAndCommands", ATTestAltirraDebuggerMacBindingAndCommands },
+		{ "Altirra_DebuggerMacAssemblerAndHistory", ATTestAltirraDebuggerMacAssemblerAndHistory },
+		{ "Altirra_DebuggerMacBreakpointAndStep", ATTestAltirraDebuggerMacBreakpointAndStep },
+		{ "Altirra_DebuggerMacMemoryAndWatch", ATTestAltirraDebuggerMacMemoryAndWatch },
+		{ "Altirra_DebuggerMacSourceAbsolute", ATTestAltirraDebuggerMacSourceAbsolute },
+		{ "Altirra_DebuggerMacSourceRelative", ATTestAltirraDebuggerMacSourceRelative },
+		{ "Altirra_DebuggerMacHiddenBreakpoint", ATTestAltirraDebuggerMacHiddenBreakpoint },
+		{ "Altirra_DebuggerMacHideAndReopen", ATTestAltirraDebuggerMacHideAndReopen },
+		{ "Altirra_DebuggerMacTwoMachines", ATTestAltirraDebuggerMacTwoMachines },
+		{ "Altirra_DebuggerMacDestroyDuringOutput", ATTestAltirraDebuggerMacDestroyDuringOutput },
+		{ "Altirra_DebuggerMacDestroyDuringRefresh", ATTestAltirraDebuggerMacDestroyDuringRefresh },
+		{ "Altirra_DebuggerMacReleaseDuringOutput", ATTestAltirraDebuggerMacReleaseDuringOutput },
+		{ "Altirra_DebuggerMacStepOverOut", ATTestAltirraDebuggerMacStepOverOut },
+		{ "Altirra_DebuggerMacHiddenTranscript", ATTestAltirraDebuggerMacHiddenTranscript },
+		{ "Altirra_DebuggerMacMemoryWrap", ATTestAltirraDebuggerMacMemoryWrap },
+		{ "Altirra_DebuggerMacSparseTargets", ATTestAltirraDebuggerMacSparseTargets },
 		{ "Altirra_UIStatusMacControls", ATTestAltirraUIStatusMacControls },
 		{ "Altirra_UIAudioMacControls", ATTestAltirraUIAudioMacControls },
 		{ "Altirra_SimulatorMacBootFrame", ATTestAltirraSimulatorMacBootFrame },

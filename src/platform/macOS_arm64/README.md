@@ -2695,3 +2695,44 @@ All 2486 native groups pass. All 38 debugger/CPU-state groups pass ASan/UBSan
 and a separate ThreadSanitizer build, with all 870 units instrumented in each.
 The native AppKit debugger panels and application integration are the next step;
 the broader native device/configuration frontend remains unfinished.
+
+A native AppKit debugger is now connected to the application. Choose
+**Debug > Open Debugger / Break** (Command-D) to stop the actual machine and
+open its console. The complete original command interpreter is available;
+`.help` lists commands, including the interactive assembler. Native controls
+continue, break, step into/over/out and toggle a breakpoint at the frame PC.
+The source tab selects source-line stepping; other tabs use instruction stepping.
+Command history uses the Up/Down keys, Escape breaks, and Command-period cancels
+long console output. Closing the debugger hides it while preserving its session.
+
+Native panels display target-specific registers, the complete shared
+disassembler, non-destructive memory reads, breakpoint groups and conditions,
+watches and the shared call-stack walker. Target selection uses the real debug
+target list. The memory view preserves address-space tags when offsets wrap.
+Source navigation resolves canonicalized Windows separators to native absolute
+or module-relative paths, supports UTF-8 filenames and highlights the resolved
+zero-based line. A locate panel can associate a missing source file with its
+native path. Canceling uses the original engine's ignored-file rule; reload
+the symbol module to retry. Watch values are evaluated for the selected target;
+other target rows retain their expressions and identify the target to select.
+
+Application operations keep the machine alive across synchronous debugger/UI
+callbacks, including release or closure during console edits and state refresh.
+The debugger unregisters and detaches before simulator shutdown. Hidden windows
+buffer bounded console output without updating AppKit text storage or panels.
+The existing diagnostic console remains a separate output window.
+
+Sixteen native debugger groups use real AppKit fields/buttons and a booted
+OS/BASIC machine. They check command effects, assembly/prompts/history,
+breakpoint activation, instruction/source stepping, memory/watches, UTF-8
+absolute/relative sources, hide/reopen behavior, independent machines, hidden
+output and reentrant application destruction/release. A portable target-removal
+regression and native selector test add/remove two real Indus GT Z80 drives,
+preserve sparse target indices and restore the main CPU frame after removal.
+All 2503 native groups pass; all 56 complete-debugger/application groups also
+pass ASan/UBSan and a separate ThreadSanitizer build with all 872 units
+instrumented. The relocated standalone
+application smoke test now checks BASIC `PRINT 2+2`, a real breakpoint and a
+subsequent instruction step; normal and both sanitizer bundles pass it.
+The device catalog/configuration frontend, profile binding and native profiling
+trace host remain unfinished.

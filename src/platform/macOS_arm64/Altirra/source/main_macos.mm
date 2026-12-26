@@ -4,6 +4,7 @@
 #include <oshelper.h>
 #include <consoletext.h>
 #include <console_macos.h>
+#include <debugger.h>
 #include <vd2/system/cpuaccel.h>
 #include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
@@ -48,6 +49,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)audio:(id)sender;
 -(void)customize:(id)sender;
 -(void)diagnostics:(id)sender;
+-(void)debugger:(id)sender;
 -(void)help:(id)sender;
 -(void)paste:(id)sender;
 -(void)quitAfterClose;
@@ -59,7 +61,7 @@ std::string Screen(ATSimulator& sim) {
 	application=ATCreateMacApplication();
 	application->SetOnClosed([self] { if(!smoke) [self performSelector:@selector(quitAfterClose) withObject:nil afterDelay:0]; });
 	try {
-		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke;
+		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke; options.allowFilePanels=!smoke;
 		application->Create(options);
 		if(initialPath) application->OpenFile(Wide(initialPath).c_str(),true);
 		if(smoke) {
@@ -104,6 +106,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
 -(void)customize:(id)sender { application->GetRenderer().BeginCustomization(); }
 -(void)diagnostics:(id)sender { ATOpenConsole(); }
+-(void)debugger:(id)sender { application->ShowDebugger(); }
 -(void)help:(id)sender { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:String(ATGetHelpPath().c_str())]]; }
 -(void)paste:(id)sender {
 	NSString *text=[NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString]; if(!text) return;
@@ -140,8 +143,19 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save native view capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, BASIC PRINT 2+2 = 4\n"); std::fflush(stdout);
-		[self finishSmoke];
+		application->ShowDebugger(); auto& debugger=application->GetDebuggerUI();
+		debugger.Execute("e $2000 $A9 $5A $8D $00 $70 $4C $00 $20"); debugger.Execute("e $7000 $00"); debugger.Execute("r pc $2000"); debugger.Execute("bp $2002"); debugger.Execute("g"); smokePhase=3;
+	}
+	if(smokePhase==3 && !application->GetSimulator().IsRunning() && application->GetDebuggerUI().GetDebugger().GetPC()==0x2002 && application->GetSimulator().DebugReadByte(0x7000)==0) {
+		application->GetDebuggerUI().Execute("t"); smokePhase=4;
+	}
+	if(smokePhase==4 && !application->GetSimulator().IsRunning() && application->GetDebuggerUI().GetDebugger().GetPC()==0x2005 && application->GetSimulator().DebugReadByte(0x7000)==0x5a) {
+		if(const char *path=std::getenv("ALTIRRA_DEBUGGER_SNAPSHOT")) {
+			NSWindow *window=reinterpret_cast<NSWindow *>(application->GetDebuggerUI().GetWindowHandle()); NSView *view=window.contentView; [view layoutSubtreeIfNeeded]; [window displayIfNeeded];
+			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
+			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
+		}
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, BASIC PRINT 2+2 = 4, native debugger breakpoint and step\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -165,6 +179,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *debug=Menu(bar,@"Debug"); Item(debug,@"Open Debugger / Break",@selector(debugger:),@"d",delegate);
 	NSMenu *help=Menu(bar,@"Help"); Item(help,@"Altirra Help",@selector(help:),@"",delegate); NSApp.helpMenu=help;
 	NSApp.mainMenu=bar;
 }

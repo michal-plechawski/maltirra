@@ -5147,6 +5147,7 @@ void ATDebugger::OnDeviceRemoving(uint32 iid, IATDevice *dev, void *iface) {
 				while(!mpCurrentTarget) {
 					mpCurrentTarget = mDebugTargets[--mCurrentTargetIndex];
 				}
+				mFrameExtPC = GetExtPC();
 
 				NotifyEvent(kATDebugEvent_CurrentTargetChanged);
 				UpdateClientSystemState(nullptr);

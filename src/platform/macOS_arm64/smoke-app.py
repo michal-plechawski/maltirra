@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a relocated app bundle, then boot BASIC through its real AppKit entry."""
+"""Verify a relocated app bundle, BASIC input and its native debugger execution."""
 import argparse
 import hashlib
 import json

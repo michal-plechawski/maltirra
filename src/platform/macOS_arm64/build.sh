@@ -186,6 +186,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DebuggerPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
 	src/ATTest/source/TestAltirra_ArtifactingFiltersPortable.cpp
 	src/ATTest/source/TestAltirra_ArtifactingParamsPortable.cpp
 	src/ATTest/source/TestAltirra_ArtifactingEnginePortable.cpp
@@ -661,6 +662,7 @@ portable_test_sources=(
 	src/Altirra/source/uipresentation.cpp
 	src/platform/macOS_arm64/Altirra/source/uirender_macos.mm
 	src/platform/macOS_arm64/Altirra/source/application_macos.mm
+	src/platform/macOS_arm64/Altirra/source/debugger_macos.mm
 	src/Altirra/source/simulator.cpp
 	src/Altirra/source/diskinterfaceadapter.cpp
 	src/ATIO/source/programimage.cpp

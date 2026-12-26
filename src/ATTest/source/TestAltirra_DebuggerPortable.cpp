@@ -5,6 +5,9 @@
 #include <at/atcore/ksyms.h>
 #include <vd2/system/strutil.h>
 #include <thread>
+#include <devicemanager.h>
+#include <at/atcore/propertyset.h>
+extern const ATDeviceDefinition g_ATDeviceDefDiskDriveIndusGT;
 using namespace ATDebuggerTest;
 
 bool ATTestAltirraDebuggerHostValidation(ATPortableTestContext& context) {
@@ -220,4 +223,15 @@ bool ATTestAltirraDebuggerThreadOutput(ATPortableTestContext& context) {
 	Output main,worker; Capture capture(main);
 	std::thread thread([&] { Capture nested(worker); ATConsoleWrite("worker"); }); ATConsoleWrite("main"); thread.join();
 	AT_PORTABLE_TEST_ASSERT(context,main.text=="main" && worker.text=="worker"); return true;
+}
+bool ATTestAltirraDebuggerTargetRemoval(ATPortableTestContext& context) {
+	auto f=std::make_unique<Fixture>(); f->Program({0xa9,0x55,0x4c,0x00,0x20}); auto& manager=*f->Sim().GetDeviceManager(); ATPropertySet settings;
+	auto *first=manager.AddDevice(&g_ATDeviceDefDiskDriveIndusGT,settings); settings.SetUint32("id",1); auto *second=manager.AddDevice(&g_ATDeviceDefDiskDriveIndusGT,settings);
+	vdfastvector<IATDebugTarget *> targets; f->Debugger().GetTargetList(targets); AT_PORTABLE_TEST_ASSERT(context,targets.size()==3 && targets[1] && targets[2] && targets[1]!=targets[2] && f->Debugger().SetTarget(2));
+	AT_PORTABLE_TEST_ASSERT(context,f->Debugger().AddWatch(0,1)==0); auto *remaining=targets[2]; manager.RemoveDevice(first);
+	targets.clear(); f->Debugger().GetTargetList(targets); ATDebuggerWatchInfo watch {};
+	AT_PORTABLE_TEST_ASSERT(context,targets.size()==3 && !targets[1] && targets[2]==remaining && f->Debugger().GetTargetIndex()==2 && f->Debugger().GetWatchInfo(0,watch) && watch.mTargetIndex==2);
+	manager.RemoveDevice(second); targets.clear(); f->Debugger().GetTargetList(targets);
+	AT_PORTABLE_TEST_ASSERT(context,targets.size()==1 && targets[0]==f->Sim().GetDebugTarget() && f->Debugger().GetTargetIndex()==0 && f->Debugger().GetFrameExtPC()==0x2000 && f->Debugger().GetExtPC()==0x2000 && !f->Debugger().GetWatchInfo(0,watch));
+	return true;
 }

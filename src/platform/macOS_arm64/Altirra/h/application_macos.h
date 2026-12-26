@@ -2,13 +2,14 @@
 #define f_AT_APPLICATION_MACOS_H
 #include <simulator.h>
 #include <uirender_macos.h>
+#include <debugger_macos.h>
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
 #include <string>
 
 enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
 struct ATMacApplicationOptions {
-	bool visible=true,runTimer=true,persistPreferences=true,muted=false;
+	bool visible=true,runTimer=true,persistPreferences=true,muted=false,allowFilePanels=true;
 };
 // Real native application controller. The NSTimer and deterministic Advance
 // entry share the same production scheduler path. Destruction requested by UI
@@ -20,6 +21,8 @@ public:
 	virtual ATUINativeWindow& GetWindow()=0;
 	virtual ATSimulator& GetSimulator()=0;
 	virtual ATUIRendererMac& GetRenderer()=0;
+	virtual ATMacDebugger& GetDebuggerUI()=0;
+	virtual void ShowDebugger()=0;
 	virtual void Advance(double seconds)=0;
 	virtual bool HandleInput(const ATNativeInputEvent& event)=0;
 	virtual void TypeText(const std::u32string& text)=0;

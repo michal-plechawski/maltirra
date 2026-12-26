@@ -37,12 +37,18 @@ public:
 	ATUINativeWindow& GetWindow() override { return *mWindow; }
 	ATSimulator& GetSimulator() override { return *mSim; }
 	ATUIRendererMac& GetRenderer() override { return *mRenderer; }
+	ATMacDebugger& GetDebuggerUI() override { return *mDebugger; }
+	void ShowDebugger() override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDebugger->Break();
+	}
 	void SetOnClosed(vdfunction<void()> fn) override { mClosed=std::move(fn); }
 	void Create(const ATMacApplicationOptions& options) override {
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
 		try {
 			mSim=std::make_unique<ATSimulator>();
+			mDebugger=ATCreateMacDebugger();
 			mWindow->owner=this;
 			if(!mWindow->CreateWindow({80,80,1000,720},L"Altirra",false)) throw MyError("Cannot create the emulator window.");
 			mView=VDCreateDisplayViewMac(); if(!mView) throw MyError("Cannot create the native video view.");
@@ -52,7 +58,18 @@ public:
 			mRenderer=ATCreateUIRendererMac(); mRenderer->Attach(mWindow->GetClientViewHandle(),options.persistPreferences);
 			mSafeHeightChanged=[this] { Layout(); }; mRenderer->AddIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
 			ATSimulatorHostServices host; host.mpCreateUIRenderer=[this]() -> vdrefptr<IATUIRenderer> { return mRenderer; };
+			host.mpGetDebugger=[this]() -> IATDebugger * { return mDebugger ? &mDebugger->GetDebugger() : nullptr; };
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
+			ATMacDebuggerHostServices debuggerHost; debuggerHost.mbAllowFilePanels=options.allowFilePanels;
+			debuggerHost.mpRunMachineAction=[this](const vdfunction<void()>& action) {
+				if(!mInitialized || mDestroying || mDestroyRequested) return;
+				vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); action();
+			};
+			debuggerHost.mpSetFullscreen=[this](bool enabled) {
+				NSWindow *window=reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle());
+				if(window && bool(window.styleMask&NSWindowStyleMaskFullScreen)!=enabled) [window toggleFullScreen:nil];
+			};
+			mDebugger->Attach(*mSim,debuggerHost);
 			mSim->GetAudioOutput()->SetMute(options.muted); mSim->GetAudioOutput()->InitNativeAudio();
 			mSim->GetGTIA().SetColorSettings(mSim->GetGTIA().GetDefaultColorSettings()); mSim->GetGTIA().SetVideoOutput(mDisplay);
 			mSim->GetGTIA().SetArtifactingMode(ATArtifactMode::None);
@@ -68,14 +85,16 @@ public:
 		} catch(...) { DestroyNow(); throw; }
 	}
 	void Destroy() override {
+		if(mDestroying) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); StopTimer();
 		if(mDepth) { mDestroyRequested=true; return; }
 		DestroyNow();
 	}
 	void Advance(double seconds) override {
-		if(!mInitialized || mDepth || mDestroyRequested) return;
+		if(!mInitialized || mDepth || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(!std::isfinite(seconds) || seconds<0) return;
+		mDebugger->Tick(); if(mDestroyRequested) return;
 		if(mSim->IsRunning()) {
 			mTargetTick+=std::min(seconds,0.2)*mSim->GetScheduler()->GetRate().asDouble();
 			for(unsigned steps=0;steps<256 && double(mSim->GetScheduler()->GetTick64())<mTargetTick && !mDestroyRequested;++steps) {
@@ -84,10 +103,11 @@ public:
 				if(result==ATSimulator::kAdvanceResult_Stopped) break;
 			}
 		} else mTargetTick=double(mSim->GetScheduler()->GetTick64());
+		if(!mDestroyRequested) mDebugger->Tick();
 		if(!mDestroyRequested) { mDisplay->Update(0); mRenderer->Refresh(); }
 	}
 	bool HandleInput(const ATNativeInputEvent& e) override {
-		if(!mInitialized || mDestroyRequested || (e.mModifiers&kATNativeInputCommand)) return false;
+		if(!mInitialized || mDestroying || mDestroyRequested || (e.mModifiers&kATNativeInputCommand)) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(e.mType==ATNativeInputType::Text) { QueueCharacter(e.mCodePoint,(e.mModifiers&kATNativeInputControl)!=0,(e.mModifiers&kATNativeInputShift)!=0); return true; }
 		if(e.mType!=ATNativeInputType::KeyDown && e.mType!=ATNativeInputType::KeyUp) return false;
@@ -125,30 +145,30 @@ public:
 		mSim->GetPokey().PushKey(code,e.mbRepeat,true,false,true); return true;
 	}
 	void TypeText(const std::u32string& text) override {
-		if(!mInitialized) return;
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		for(char32_t c:text) QueueCharacter(c,false,false);
 	}
 	void Pause(bool pause) override {
-		if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(pause) mSim->Pause(); else mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mRenderer->Refresh();
 	}
 	void Reset(bool cold) override {
-		if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
 	}
 	void SetVideoStandard(ATVideoStandard standard) override {
-		if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetVideoStandard(standard); Reset(true);
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:mSim->IsVideo50Hz() forKey:@"Altirra.Mac.PAL"];
 	}
 	void SetBASIC(bool enabled) override {
-		if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetBASICEnabled(enabled); Reset(true);
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.Basic"];
 	}
 	ATMacMediaResult OpenFile(const wchar_t *path,bool adjust) override {
-		if(!mInitialized) throw MyError("The emulator is not running.");
+		if(!mInitialized || mDestroying || mDestroyRequested) throw MyError("The emulator is not running.");
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		ATMediaLoadContext load; load.mOriginalPath=path; load.mImageName=path; load.mWriteMode=kATMediaWriteMode_RO;
 		load.mbStopOnModeIncompatibility=true; load.mbStopOnMemoryConflictBasic=true;
@@ -168,9 +188,9 @@ public:
 		}
 		throw MyError("The media configuration could not be resolved.");
 	}
-	void SaveSnapshot(const wchar_t *path) override { if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mSim->SaveState(path); }
+	void SaveSnapshot(const wchar_t *path) override { if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mSim->SaveState(path); }
 	void ShowAudio(bool visible) override {
-		if(!mInitialized) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetAudioMonitorEnabled(visible); mSim->SetAudioScopeEnabled(visible); mSim->SetAudioStatusEnabled(visible); mRenderer->ShowAudioWindow(visible);
 	}
 	void Layout() {
@@ -222,7 +242,9 @@ private:
 		[mpTimer invalidate]; [mpTimer release]; mpTimer=nil; [mpTarget release]; mpTarget=nil;
 	}
 	void DestroyNow() {
+		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
 		if(mRenderer) mRenderer->RemoveIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
 		if(mSim) mSim->GetGTIA().SetVideoOutput(nullptr);
 		if(mDisplay) { mDisplay->Destroy(); mDisplay=nullptr; }
@@ -230,14 +252,16 @@ private:
 		if(mSim) mSim->Shutdown(); mInitialized=false;
 		if(mRenderer) { mRenderer->Destroy(); mRenderer=nullptr; }
 		mWindow->Destroy(); mDestroyRequested=false; mTargetTick=0;
+		mDestroying=false;
 	}
 	std::unique_ptr<ATSimulator> mSim;
 	vdrefptr<ATApplicationWindow> mWindow=vdmakerefptr(new ATApplicationWindow);
 	vdrefptr<ATUIRendererMac> mRenderer;
+	vdrefptr<ATMacDebugger> mDebugger;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
-	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mLayingOut=false,mbLastCR=false;
+	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false;
 	double mTargetTick=0;
 	std::chrono::steady_clock::time_point mLastTime;
 	ATApplicationTimer *mpTarget=nil; NSTimer *mpTimer=nil;
