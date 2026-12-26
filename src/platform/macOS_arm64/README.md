@@ -2760,3 +2760,24 @@ SIO2SD directory/file storage implementation.
 All 2526 native groups pass. All 23 SD groups pass ASan/UBSan and a separate
 ThreadSanitizer build with all 875 units instrumented. The complete device
 catalog and native configuration/profile frontend remain unfinished.
+
+The full Warp+ OS device is now shared and linked. Fourteen portable groups
+cover all 32 ROM banks, firmware validation/reload/missing files, persistent
+selection, Select-button menu override, serial read/write/keep-current commands,
+bad framing, short pulses, reset and removal/reinitialization. A full-machine
+test has a 6502 program transmit through real PORTB using real ANTIC WSYNC
+timing, verifies the resulting ROM switch and CPU reset, then restores the
+original OS on device removal. Missing firmware now clears stale ROM data;
+out-of-range persisted integers are rejected before byte conversion. Input
+edges during start-bit validation no longer shift using a stale timestamp.
+
+The original 65802 core and 65816 decoder are linked as prerequisites for
+Veronica. Eight CPU groups check cycle counts, native register widths,
+direct-page access, stack boundaries, BRK vectors, PC wrap, lazy instruction
+history and breakpoint cycle budgets. Execution-state changes now preserve
+the requested native stack high byte and refresh decoding when E changes,
+including an E-only change with unchanged M/X flags.
+
+The complete native suite passed all 2548 groups. All 22 Warp+ OS/65802 groups
+pass natively, under ASan/UBSan and under ThreadSanitizer, with all 878 units
+instrumented in each sanitizer build.

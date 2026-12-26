@@ -17,9 +17,12 @@
 #ifndef f_AT_WARPOS_H
 #define f_AT_WARPOS_H
 
+// Shared Warp+ OS ROM selection and PIA serial protocol.
+
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/devicestorageimpl.h>
 #include <at/atcore/devicesystemcontrol.h>
+#include <at/atcore/scheduler.h>
 
 class ATMemoryLayer;
 class ATEvent;

@@ -185,6 +185,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DragonCartPortable.cpp
 	src/ATTest/source/TestAltirra_DebuggerPortable.cpp
 	src/ATTest/source/TestAltirra_SDDevicesPortable.cpp
+	src/ATTest/source/TestAltirra_WarpOSPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -308,6 +309,7 @@ portable_test_sources=(
 	src/ATTest/source/TestCoProc_8051InstructionsPortable.cpp
 	src/ATTest/source/TestCoProc_8051TimersPortable.cpp
 	src/ATTest/source/TestCoProc_8051Portable.cpp
+	src/ATTest/source/TestCoProc65802Portable.cpp
 	src/ATTest/source/TestAltirra_815Portable.cpp
 	src/ATTest/source/TestAltirra_815RawPortable.cpp
 	src/ATTest/source/TestAltirra_815BusPortable.cpp
@@ -680,6 +682,7 @@ portable_test_sources=(
 	src/Altirra/source/debugger.cpp
 	src/Altirra/source/sdrive.cpp
 	src/Altirra/source/sio2sd.cpp
+	src/Altirra/source/warpos.cpp
 	src/Altirra/source/bkptmanageradapter.cpp
 	src/ATDebugger/source/target.cpp
 	src/ATDebugger/source/debugdevice.cpp
@@ -712,7 +715,9 @@ portable_test_sources=(
 	src/ATDebugger/source/breakpointsimpl.cpp
 	src/ATCPU/source/co6502.cpp
 	src/ATCPU/source/co6502machine.cpp
+	src/ATCPU/source/co65802.cpp
 	src/ATCPU/source/decode6502.cpp
+	src/ATCPU/source/decode65816.cpp
 	src/ATCPU/source/memorymap.cpp
 	src/platform/macOS_arm64/Altirra/source/piacountedinputs.cpp
 	src/platform/macOS_arm64/Altirra/source/console_macos.mm

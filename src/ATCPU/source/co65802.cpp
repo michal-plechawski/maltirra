@@ -116,7 +116,7 @@ void ATCoProc65802::SetExecState(const ATCPUExecState& state) {
 		mYH = state6502.mYH;
 	}
 
-	if (!mbEmulationFlag)
+	if (!state6502.mbEmulationFlag)
 		mSH = state6502.mSH;
 
 	mB = state6502.mB;
@@ -130,6 +130,7 @@ void ATCoProc65802::SetExecState(const ATCPUExecState& state) {
 
 	if (mbEmulationFlag != state6502.mbEmulationFlag) {
 		mbEmulationFlag = state6502.mbEmulationFlag;
+		redecode = true;
 
 		if (mbEmulationFlag) {
 			mXH = 0;

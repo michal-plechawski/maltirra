@@ -261,6 +261,14 @@ bool ATTestAltirraPrinter1025DebugHistory(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025DebugCalls(ATPortableTestContext& context);
 bool ATTestAltirraPrinter1025ResetShutdown(ATPortableTestContext& context);
 bool ATTestCoProc8051OpcodeMatrix(ATPortableTestContext& context);
+bool ATTestCoProc65802ResetAndGoldenCycles(ATPortableTestContext& context);
+bool ATTestCoProc65802NativeModesDirectPageAndStack(ATPortableTestContext& context);
+bool ATTestCoProc65802BranchWrapAndReset(ATPortableTestContext& context);
+bool ATTestCoProc65802BRKStackAndVector(ATPortableTestContext& context);
+bool ATTestCoProc65802History(ATPortableTestContext& context);
+bool ATTestCoProc65802BreakpointLifecycle(ATPortableTestContext& context);
+bool ATTestCoProc65802SetExecStateNativeStackHigh(ATPortableTestContext& context);
+bool ATTestCoProc65802SetExecStateNativeDecode(ATPortableTestContext& context);
 bool ATTestCoProc8051PCWrap(ATPortableTestContext& context);
 bool ATTestCoProc8051Arithmetic(ATPortableTestContext& context);
 bool ATTestCoProc8051Decimal(ATPortableTestContext& context);
@@ -725,6 +733,20 @@ bool ATTestAltirraSIO2SDForcedHighSpeed(ATPortableTestContext& context);
 bool ATTestAltirraSIO2SDLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraSDriveFullMachine(ATPortableTestContext& context);
 bool ATTestAltirraSIO2SDFullMachine(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSBinding(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSMissingFirmware(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSFirmwareValidation(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSNVRAM(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSMenuOverride(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSWriteSelection(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSKeepCurrent(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSReadback(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSInvalidCommands(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSGlitchAndReset(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSReinitialize(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSCPUExecution(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSFirmwareReload(ATPortableTestContext& context);
+bool ATTestAltirraWarpOSFullMachine(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerOneShot(ATPortableTestContext& context);
@@ -2781,6 +2803,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GTIARenderer", ATTestAltirraGTIARenderer },
 		{ "Altirra_HostDeviceUtils", ATTestAltirraHostDeviceUtils },
 		{ "CoProc_8051OpcodeMatrix", ATTestCoProc8051OpcodeMatrix },
+		{ "CoProc_65802ResetAndGoldenCycles", ATTestCoProc65802ResetAndGoldenCycles },
+		{ "CoProc_65802NativeModesDirectPageAndStack", ATTestCoProc65802NativeModesDirectPageAndStack },
+		{ "CoProc_65802BranchWrapAndReset", ATTestCoProc65802BranchWrapAndReset },
+		{ "CoProc_65802BRKStackAndVector", ATTestCoProc65802BRKStackAndVector },
+		{ "CoProc_65802History", ATTestCoProc65802History },
+		{ "CoProc_65802BreakpointLifecycle", ATTestCoProc65802BreakpointLifecycle },
+		{ "CoProc_65802SetExecStateNativeStackHigh", ATTestCoProc65802SetExecStateNativeStackHigh },
+		{ "CoProc_65802SetExecStateNativeDecode", ATTestCoProc65802SetExecStateNativeDecode },
 		{ "CoProc_8051PCWrap", ATTestCoProc8051PCWrap },
 		{ "CoProc_8051Arithmetic", ATTestCoProc8051Arithmetic },
 		{ "CoProc_8051Decimal", ATTestCoProc8051Decimal },
@@ -3256,6 +3286,20 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SIO2SDLifecycle", ATTestAltirraSIO2SDLifecycle },
 		{ "Altirra_SDriveFullMachine", ATTestAltirraSDriveFullMachine },
 		{ "Altirra_SIO2SDFullMachine", ATTestAltirraSIO2SDFullMachine },
+		{ "Altirra_WarpOSBinding", ATTestAltirraWarpOSBinding },
+		{ "Altirra_WarpOSMissingFirmware", ATTestAltirraWarpOSMissingFirmware },
+		{ "Altirra_WarpOSFirmwareValidation", ATTestAltirraWarpOSFirmwareValidation },
+		{ "Altirra_WarpOSNVRAM", ATTestAltirraWarpOSNVRAM },
+		{ "Altirra_WarpOSMenuOverride", ATTestAltirraWarpOSMenuOverride },
+		{ "Altirra_WarpOSWriteSelection", ATTestAltirraWarpOSWriteSelection },
+		{ "Altirra_WarpOSKeepCurrent", ATTestAltirraWarpOSKeepCurrent },
+		{ "Altirra_WarpOSReadback", ATTestAltirraWarpOSReadback },
+		{ "Altirra_WarpOSInvalidCommands", ATTestAltirraWarpOSInvalidCommands },
+		{ "Altirra_WarpOSGlitchAndReset", ATTestAltirraWarpOSGlitchAndReset },
+		{ "Altirra_WarpOSReinitialize", ATTestAltirraWarpOSReinitialize },
+		{ "Altirra_WarpOSCPUExecution", ATTestAltirraWarpOSCPUExecution },
+		{ "Altirra_WarpOSFirmwareReload", ATTestAltirraWarpOSFirmwareReload },
+		{ "Altirra_WarpOSFullMachine", ATTestAltirraWarpOSFullMachine },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
 		{ "Altirra_DebuggerOneShot", ATTestAltirraDebuggerOneShot },

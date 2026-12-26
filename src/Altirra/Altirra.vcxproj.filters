@@ -847,7 +847,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debuggerautotest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\warpos.cpp">
+    <ClCompile Include="source\warpos.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiscreeneffects.cpp">
@@ -1737,7 +1737,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidragdrop.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\warpos.h">
+    <ClInclude Include="h\warpos.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\savestateio.h">

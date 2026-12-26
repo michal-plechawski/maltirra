@@ -895,7 +895,9 @@
     <ClCompile Include="source\virtualscreen.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\warpos.cpp" />
+    <ClCompile Include="source\warpos.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\xelcf.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1042,7 +1044,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\vgmwriter.h" />
     <ClInclude Include="h\videomanager.h" />
     <ClInclude Include="h\videostillimage.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\warpos.h" />
+    <ClInclude Include="h\warpos.h" />
     <ClInclude Include="h\xelcf.h" />
     <ClInclude Include="res\resource.h" />
     <ClInclude Include="..\platform\Windows_x64\ATNativeUI\res\resource.h" />

@@ -14,7 +14,8 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include "stdafx.h"
+#include <algorithm>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <at/atcore/devicepia.h>
 #include <at/atcore/scheduler.h>
@@ -112,7 +113,10 @@ bool ATWarpOSDevice::ReloadFirmware() {
 
 	bool flashUsable = false;
 
-	mpFwMgr->LoadFirmware(mpFwMgr->GetCompatibleFirmware(kATFirmwareType_WarpOS), mFlash, 0, sizeof mFlash, &changed, nullptr, nullptr, &fill, &flashUsable);
+	if (!mpFwMgr->LoadFirmware(mpFwMgr->GetCompatibleFirmware(kATFirmwareType_WarpOS), mFlash, 0, sizeof mFlash, &changed, nullptr, nullptr, &fill, &flashUsable)) {
+		changed = std::any_of(mFlash, mFlash + sizeof mFlash, [](uint8 value) { return value != 0xFF; });
+		memset(mFlash, fill, sizeof mFlash);
+	}
 
 	if (flashUsable) {
 		// Do some extra validation on the flash ROM. The last slot (slot 31) must be
@@ -214,7 +218,13 @@ void ATWarpOSDevice::OnPortOutput(uint32 state) {
 			mState = State((uint8)mState + 1);
 			mpScheduler->SetEvent(kBitTime / 2, this, 1, mpEvent);
 		}
-	} else if ((uint8)mState < (uint8)State::ShiftResult) {
+	} else if ((uint8)mState < (uint8)State::ShiftResult
+		&& mState != State((uint8)State::ShiftCommand1 + 1)
+		&& mState != State((uint8)State::ShiftCommand2 + 1)
+		&& mState != State((uint8)State::ShiftCommand3 + 1))
+	{
+		// Until the start-bit timer validates the low level, mShiftStart is
+		// not initialized for this byte. Only remember intervening edges.
 		UpdateInputShifter();
 	}
 
@@ -222,7 +232,7 @@ void ATWarpOSDevice::OnPortOutput(uint32 state) {
 }
 
 void ATWarpOSDevice::UpdateInputShifter() {
-	// We ware guaranteed to call this by 9 bits, so we don't need 64-bit time.
+	// We are guaranteed to call this by 9 bits, so we don't need 64-bit time.
 	uint32 shiftDelta = mpScheduler->GetTick() - (uint32)mShiftStart;
 
 	if (shiftDelta < kBitTime)
@@ -295,13 +305,9 @@ void ATWarpOSDevice::UpdateKernelROM() {
 
 void ATWarpOSDevice::LoadNVRAM() {
 	sint32 newSetting = 0;
-	if (GetService<IATDeviceStorageManager>()->LoadNVRAMInt("Warp+ OS Selection", newSetting))
+	if (GetService<IATDeviceStorageManager>()->LoadNVRAMInt("Warp+ OS Selection", newSetting) && (uint32)newSetting <= 31)
 		mCurrentSetting = (uint8)newSetting;
 	else
-		mCurrentSetting = 0;
-
-	// ensure sanity
-	if (mCurrentSetting > 31)
 		mCurrentSetting = 0;
 }
 
