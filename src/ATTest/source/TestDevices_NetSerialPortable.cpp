@@ -208,7 +208,7 @@ bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& con
 	const bool previousLogState = g_ATLCNetSerial.IsEnabled();
 	struct RestoreLog { bool enabled; ~RestoreLog() { g_ATLCNetSerial.SetEnabled(enabled); } } restore {previousLogState};
 	g_ATLCNetSerial.SetEnabled(true);
-	for (unsigned attempt = 0; attempt < 8; ++attempt) {
+	for (unsigned attempt = 0; attempt < 32; ++attempt) {
 		Machine machine;
 		AT_PORTABLE_TEST_ASSERT(context, machine.sockets.mbInitialized);
 		const uint16 port = ModemTCPPortable::ReserveLocalPort(ATSocketAddressType::IPv4);

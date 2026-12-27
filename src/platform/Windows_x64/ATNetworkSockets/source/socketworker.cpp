@@ -830,7 +830,7 @@ vdrefptr<IATStreamSocket> ATNetListenSocket::Accept() {
 		// another socket pending but definitely don't want to risk doing a
 		// recursive call into the same event handler that is probably calling
 		// Accept() already. Queue an update to flush the pending event.
-		if (!mbEventPending && mpSyncContext->mpWorker)
+		if (mpSyncContext->mpWorker)
 			mpSyncContext->mpWorker->RequestSocketUpdate_Locked(*this);
 	}
 

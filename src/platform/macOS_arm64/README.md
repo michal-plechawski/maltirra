@@ -3025,3 +3025,12 @@ machine needed fixes for EEPROM writes, status reporting, and ID memory
 reads/writes; the protocol tests refer to the Microchip DS20002300 data sheet.
 All 24 new groups pass in the native build. Native device configuration UI
 for SIDE3 remains to be connected.
+
+The Windows listening-socket worker now schedules an update after replenishing
+an accept, including when another connection was accepted immediately. A
+portable regression queues two connected local peers before installing the
+application callback and requires both accept notifications. The original
+Windows code failed this regression while macOS passed. NetSerial connection
+and transfer coverage now runs 32 cycles, with an opt-in `NETSERIAL` log whose
+captured events are printed when that test fails. All seven related groups
+pass locally on macOS.
