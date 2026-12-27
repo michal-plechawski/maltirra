@@ -178,6 +178,12 @@
 	<ClCompile Include="source\TestAltirra_IDERawImagePortable.cpp">
 	  <Filter>Source Files</Filter>
 	</ClCompile>
+	<ClCompile Include="source\TestAltirra_IDEPhysicalDiskPortable.cpp">
+	  <Filter>Source Files</Filter>
+	</ClCompile>
+	<ClCompile Include="..\platform\Windows_x64\ATTest\source\physicaldiskfixture_win32.cpp">
+	  <Filter>Source Files</Filter>
+	</ClCompile>
 	<ClCompile Include="source\TestAltirra_IDEVHDImagePortable.cpp">
 	  <Filter>Source Files</Filter>
 	</ClCompile>

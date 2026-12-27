@@ -179,6 +179,12 @@
 	<ClCompile Include="source\TestAltirra_IDERawImagePortable.cpp">
 	  <PrecompiledHeader>NotUsing</PrecompiledHeader>
 	</ClCompile>
+    <ClCompile Include="source\TestAltirra_IDEPhysicalDiskPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\ATTest\source\physicaldiskfixture_win32.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
 	<ClCompile Include="source\TestAltirra_IDEVHDImagePortable.cpp">
 	  <PrecompiledHeader>NotUsing</PrecompiledHeader>
 	</ClCompile>

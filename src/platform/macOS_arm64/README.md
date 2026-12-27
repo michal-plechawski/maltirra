@@ -3046,3 +3046,15 @@ realtime status forwarding, quarter-frame message length, SysEx termination,
 and the child notification left attached at shutdown. SysEx payloads are
 currently ignored. Connecting MidiMate in the native device configuration UI
 is still pending.
+
+The physical IDE block device and hard-disk factory are now shared. Native
+capacity adapters use Windows disk-length queries and macOS disk block count
+and block size queries; I/O uses the existing native file implementation and
+always opens physical devices read-only. Nine new portable groups cover path
+classification, byte/sector capacity, multi-chunk reads, immutable contents,
+range errors, short reads, offsets beyond 4 GB, reopen/failure cleanup, and
+RAW/VHD/physical factory selection. All nine pass locally using temporary
+files, including a sparse large-offset fixture. Real physical media and the
+native device configuration UI still require separate validation. The shared
+reader now rejects out-of-range and short reads instead of returning stale
+buffer contents, and capacity is based on byte length rather than CHS geometry.

@@ -15,41 +15,27 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
-#include <windows.h>
-#include <winioctl.h>
+#include <algorithm>
+#include <limits>
 #include <at/atcore/propertyset.h>
 #include <vd2/system/error.h>
 #include <vd2/system/file.h>
 #include "idephysdisk.h"
 
-bool ATIDEIsPhysicalDiskPath(const wchar_t *path) {
-	return wcsncmp(path, L"\\\\?\\", 4) == 0;
-}
-
 sint64 ATIDEGetPhysicalDiskSize(const wchar_t *path) {
-	HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_NO_BUFFERING, NULL);
-
-	if (h == INVALID_HANDLE_VALUE)
+	try {
+		VDFile file(path, nsVDFile::kRead | nsVDFile::kDenyNone | nsVDFile::kOpenExisting);
+		return ATIDEGetNativePhysicalDiskSize(file);
+	} catch (const MyError&) {
 		return -1;
-
-	PARTITION_INFORMATION partInfo = {0};
-	DWORD actual;
-	bool success = 0 != DeviceIoControl(h, IOCTL_DISK_GET_PARTITION_INFO, NULL, 0, &partInfo, sizeof partInfo, &actual, NULL);
-
-	CloseHandle(h);
-	return success ? partInfo.PartitionLength.QuadPart : -1;
+	}
 }
 
 void ATCreateDeviceHardDiskPhysical(const ATPropertySet& pset, IATDevice **dev);
 
 extern const ATDeviceDefinition g_ATDeviceDefIDEPhysDisk = { "hdphysdisk", "harddisk", L"Hard disk image (physical disk)", ATCreateDeviceHardDiskPhysical };
 
-ATIDEPhysicalDisk::ATIDEPhysicalDisk()
-	: mhDisk(INVALID_HANDLE_VALUE)
-	, mpBuffer(NULL)
-{
-}
+ATIDEPhysicalDisk::ATIDEPhysicalDisk() = default;
 
 ATIDEPhysicalDisk::~ATIDEPhysicalDisk() {
 	Shutdown();
@@ -95,63 +81,41 @@ void ATIDEPhysicalDisk::Init(const wchar_t *path) {
 	Shutdown();
 
 	mPath = path;
-	mhDisk = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_NO_BUFFERING, NULL);
-
-	if (mhDisk == INVALID_HANDLE_VALUE)
-		throw MyWin32Error("Cannot open physical disk: %%s", GetLastError());
-
-	mpBuffer = VDFile::AllocUnbuffer(512 * 32);
-	if (!mpBuffer) {
+	try {
+		mDisk.open(path, nsVDFile::kRead | nsVDFile::kDenyNone | nsVDFile::kOpenExisting | nsVDFile::kRandomAccess);
+		const sint64 bytes = ATIDEGetNativePhysicalDiskSize(mDisk);
+		if (bytes < 512 || (uint64)bytes / 512 > std::numeric_limits<uint32>::max())
+			throw MyError("Physical disk size is outside the supported 512-byte sector range.");
+		mSectorCount = (uint32)((uint64)bytes / 512);
+	} catch (...) {
 		Shutdown();
-		throw MyMemoryError();
+		throw;
 	}
-
-	DISK_GEOMETRY info = {0};
-	DWORD actual;
-	if (!DeviceIoControl(mhDisk, IOCTL_DISK_GET_DRIVE_GEOMETRY, NULL, 0, &info, sizeof info, &actual, NULL))
-		throw MyWin32Error("Cannot get size of physical disk: %%s", GetLastError());
-
-	mSectorCount = (uint32)info.Cylinders.QuadPart * info.TracksPerCylinder * info.SectorsPerTrack;
 }
 
 void ATIDEPhysicalDisk::Shutdown() {
-	if (mpBuffer) {
-		VDFile::FreeUnbuffer(mpBuffer);
-		mpBuffer = NULL;
-	}
-
-	if (mhDisk != INVALID_HANDLE_VALUE) {
-		CloseHandle(mhDisk);
-		mhDisk = INVALID_HANDLE_VALUE;
-	}
+	mDisk.closeNT();
+	mSectorCount = 0;
 }
 
 void ATIDEPhysicalDisk::Flush() {
 }
 
 void ATIDEPhysicalDisk::ReadSectors(void *data, uint32 lba, uint32 n) {
-	const uint64 offset = (uint64)lba << 9;
-	LONG offsetLo = (LONG)offset;
-	LONG offsetHi = (LONG)(offset >> 32);
-
-	if (INVALID_SET_FILE_POINTER == SetFilePointer(mhDisk, offsetLo, &offsetHi, FILE_BEGIN)) {
-		DWORD err = GetLastError();
-
-		if (err != NO_ERROR)
-			throw MyWin32Error("Error reading from physical disk: %%s.", err);
-	}
-
-	uint32 bytes = n * 512;
-	while(bytes) {
-		uint32 toread = bytes > 512*32 ? 512*32 : bytes;
-
-		DWORD actual;
-		if (!ReadFile(mhDisk, mpBuffer, toread, &actual, NULL))
-			throw MyWin32Error("Error reading from physical disk: %%s.", GetLastError());
-
-		bytes -= toread;
-		memcpy(data, mpBuffer, toread);
-		data = (char *)data + toread;
+	if (!mDisk.isOpen() || lba > mSectorCount || n > mSectorCount - lba)
+		throw MyError("Physical disk read is outside the available sector range.");
+	if (!n) return;
+	mDisk.seek((sint64)lba << 9);
+	while (n) {
+		const uint32 sectors = std::min<uint32>(n, 32);
+		uint32 bytes = sectors * 512;
+		while (bytes) {
+			const long actual = mDisk.readData(data, bytes);
+			if (!actual) throw MyError("Unexpected end of physical disk.");
+			data = (char *)data + actual;
+			bytes -= (uint32)actual;
+		}
+		n -= sectors;
 	}
 }
 

@@ -247,7 +247,10 @@
     <ClCompile Include="source\ide.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\idephysdisk.cpp">
+    <ClCompile Include="source\idephysdisk.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\idephysdisk_win32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\iderawimage.cpp">
@@ -538,7 +541,7 @@
     <ClCompile Include="source\scsidisk.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\idediskdevices.cpp">
+    <ClCompile Include="source\idediskdevices.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\mio.cpp">
@@ -1377,7 +1380,7 @@
     <ClInclude Include="h\ide.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\idephysdisk.h">
+    <ClInclude Include="h\idephysdisk.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\iderawimage.h">

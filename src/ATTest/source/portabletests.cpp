@@ -2520,6 +2520,15 @@ bool ATTestAltirraHostNativeErrors(ATPortableTestContext& context);
 bool ATTestAltirraHostLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraHostCPU(ATPortableTestContext& context);
 bool ATTestAltirraIDERawImage(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskPaths(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskBounds(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskShortRead(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskLargeOffset(ATPortableTestContext& context);
+bool ATTestAltirraIDEPhysicalDiskLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraIDEHardDiskFactoryRaw(ATPortableTestContext& context);
+bool ATTestAltirraIDEHardDiskFactoryVHD(ATPortableTestContext& context);
+bool ATTestAltirraIDEHardDiskFactoryPhysical(ATPortableTestContext& context);
 bool ATTestAltirraIDEVHDImage(ATPortableTestContext& context);
 bool ATTestAltirraKernelDB(ATPortableTestContext& context);
 bool ATTestAltirraOSTracing(ATPortableTestContext& context);
@@ -5255,6 +5264,15 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_HostLifecycle", ATTestAltirraHostLifecycle },
 		{ "Altirra_HostCPU", ATTestAltirraHostCPU },
 		{ "Altirra_IDERawImage", ATTestAltirraIDERawImage },
+		{ "Altirra_IDEPhysicalDiskPaths", ATTestAltirraIDEPhysicalDiskPaths },
+		{ "Altirra_IDEPhysicalDiskReadOnly", ATTestAltirraIDEPhysicalDiskReadOnly },
+		{ "Altirra_IDEPhysicalDiskBounds", ATTestAltirraIDEPhysicalDiskBounds },
+		{ "Altirra_IDEPhysicalDiskShortRead", ATTestAltirraIDEPhysicalDiskShortRead },
+		{ "Altirra_IDEPhysicalDiskLargeOffset", ATTestAltirraIDEPhysicalDiskLargeOffset },
+		{ "Altirra_IDEPhysicalDiskLifecycle", ATTestAltirraIDEPhysicalDiskLifecycle },
+		{ "Altirra_IDEHardDiskFactoryRaw", ATTestAltirraIDEHardDiskFactoryRaw },
+		{ "Altirra_IDEHardDiskFactoryVHD", ATTestAltirraIDEHardDiskFactoryVHD },
+		{ "Altirra_IDEHardDiskFactoryPhysical", ATTestAltirraIDEHardDiskFactoryPhysical },
 		{ "Altirra_IDEVHDImage", ATTestAltirraIDEVHDImage },
 		{ "Altirra_KernelDB", ATTestAltirraKernelDB },
 		{ "Altirra_OSTracing", ATTestAltirraOSTracing },

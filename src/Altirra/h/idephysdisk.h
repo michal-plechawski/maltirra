@@ -20,9 +20,12 @@
 
 #include <at/atcore/blockdevice.h>
 #include <at/atcore/deviceimpl.h>
+#include <vd2/system/file.h>
 
 bool ATIDEIsPhysicalDiskPath(const wchar_t *path);
 sint64 ATIDEGetPhysicalDiskSize(const wchar_t *path);
+// Platform adapter: returns byte length for an already open read-only handle.
+sint64 ATIDEGetNativePhysicalDiskSize(const VDFile& file);
 
 class ATIDEPhysicalDisk final : public IATBlockDevice, public ATDevice {
 	ATIDEPhysicalDisk(const ATIDEPhysicalDisk&) = delete;
@@ -57,9 +60,8 @@ public:
 	void WriteSectors(const void *data, uint32 lba, uint32 n) override;
 
 protected:
-	void *mhDisk;
-	void *mpBuffer;
-	uint32 mSectorCount;
+	VDFile mDisk;
+	uint32 mSectorCount = 0;
 	VDStringW mPath;
 };
 
