@@ -2984,3 +2984,12 @@ All twelve groups pass natively, with ASan/UBSan and with ThreadSanitizer; all
 894 translation units are instrumented in sanitizer builds. The native binary
 contains 104 of the original 113 device factories. The complete device catalog,
 configuration/profile UI and remaining native host backends still need work.
+
+The original CSS Multiplexer device is now shared and linked. Five portable
+groups cover factory settings, the mapped VIA and cartridge passthrough,
+guest 6502 register accesses, connection framing, and removal while an event
+is pending. Shutdown now clears callbacks before closing its sockets; the
+pending-event test previously exposed a use-after-free through the real
+device manager. The five groups pass natively, with ASan/UBSan and with
+ThreadSanitizer. Full guest SIO transfers through the Multiplexer still need
+separate validation.

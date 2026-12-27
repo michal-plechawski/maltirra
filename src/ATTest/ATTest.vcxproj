@@ -935,6 +935,9 @@
     <ClCompile Include="source\TestDevices_VFATPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestDevices_MultiplexerPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="source\sioguestportablefixture.h" />
     <ClCompile Include="source\TestAltirra_SimulatorPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

@@ -14,7 +14,9 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include "stdafx.h"
+#include <algorithm>
+#include <cstring>
+#include <functional>
 #include <ranges>
 #include <numeric>
 #include <vd2/system/binary.h>
@@ -393,10 +395,12 @@ void ATDeviceMultiplexer::CloseClientSocket() {
 		auto p = std::move(mpClientConnection);
 		mpClientConnection = nullptr;
 
+		p->mpSocket->SetOnEvent(nullptr, nullptr, false);
 		p->mpSocket->CloseSocket(true);
 	}
 
 	if (mpConnectingClientSocket) {
+		mpConnectingClientSocket->SetOnEvent(nullptr, nullptr, false);
 		mpConnectingClientSocket->CloseSocket(true);
 		mpConnectingClientSocket = nullptr;
 	}
@@ -404,6 +408,7 @@ void ATDeviceMultiplexer::CloseClientSocket() {
 
 void ATDeviceMultiplexer::CloseHostSocket() {
 	if (mpHostSocket) {
+		mpHostSocket->SetOnEvent(nullptr, nullptr, false);
 		mpHostSocket->CloseSocket(true);
 		mpHostSocket = nullptr;
 	}

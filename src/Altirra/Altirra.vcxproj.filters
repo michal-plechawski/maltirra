@@ -1204,7 +1204,7 @@
     <ClCompile Include="source\artifacting_pal_neon.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\multiplexer.cpp">
+    <ClCompile Include="source\multiplexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevmultiplexer.cpp">
@@ -1989,7 +1989,7 @@
     <ClInclude Include="h\vgmplayer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\multiplexer.h">
+    <ClInclude Include="h\multiplexer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -873,6 +873,11 @@ bool ATTestLibraryVFATRootCapacity(ATPortableTestContext& context);
 bool ATTestLibraryVFATLongNamesUnicode(ATPortableTestContext& context);
 bool ATTestLibraryVFATReadOnlyAndBounds(ATPortableTestContext& context);
 bool ATTestLibraryVFATDynamicRescanAndLifecycle(ATPortableTestContext& context);
+bool ATTestDevicesMultiplexerSettings(ATPortableTestContext& context);
+bool ATTestDevicesMultiplexerRealCCTLVIA(ATPortableTestContext& context);
+bool ATTestDevicesMultiplexerFullMachine6502(ATPortableTestContext& context);
+bool ATTestDevicesMultiplexerHostRejectsInvalidSIODeviceId(ATPortableTestContext& context);
+bool ATTestDevicesMultiplexerRemoveWithPendingSocketCallbacks(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3554,6 +3559,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Library_VFATLongNamesUnicode", ATTestLibraryVFATLongNamesUnicode },
 		{ "Library_VFATReadOnlyAndBounds", ATTestLibraryVFATReadOnlyAndBounds },
 		{ "Library_VFATDynamicRescanAndLifecycle", ATTestLibraryVFATDynamicRescanAndLifecycle },
+		{ "Devices_MultiplexerSettings", ATTestDevicesMultiplexerSettings },
+		{ "Devices_MultiplexerRealCCTLVIA", ATTestDevicesMultiplexerRealCCTLVIA },
+		{ "Devices_MultiplexerFullMachine6502", ATTestDevicesMultiplexerFullMachine6502 },
+		{ "Devices_MultiplexerHostRejectsInvalidSIODeviceId", ATTestDevicesMultiplexerHostRejectsInvalidSIODeviceId },
+		{ "Devices_MultiplexerRemoveWithPendingSocketCallbacks", ATTestDevicesMultiplexerRemoveWithPendingSocketCallbacks },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

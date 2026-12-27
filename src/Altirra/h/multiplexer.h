@@ -19,10 +19,12 @@
 
 #include <vd2/system/refcount.h>
 #include <vd2/system/vdstl.h>
+#include <at/atcore/devicecart.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atemulation/via.h>
 
 class ATMemoryManager;
+struct ATSocketStatus;
 class ATMemoryLayer;
 class IATDeviceCartridgePort;
 class IATListenSocket;
