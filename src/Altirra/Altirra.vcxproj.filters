@@ -913,7 +913,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev815.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\side3.cpp">
+    <ClCompile Include="source\side3.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\blockdevvirtfat32.cpp">
@@ -1770,7 +1770,7 @@
     <ClInclude Include="h\diskdrive815.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h">
+    <ClInclude Include="h\side3.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\blockdevvirtfat32.h">

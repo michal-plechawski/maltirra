@@ -1180,6 +1180,24 @@ bool ATTestAltirraKMKJZNoIRQOnLegacy(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZCovoxAudioRebind(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZCovoxResetAndGating(ATPortableTestContext& context);
 bool ATTestAltirraSIDEInterfaces(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3FactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3RegisterBanks(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3RAMBanking(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3RAMAperture(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3MemoryDMA(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SDRead(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SDWrite(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3RTC(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3Snapshot(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3CPU(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3EightMegabyteRAM(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3FlashBanking(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SDMultiple(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SDReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SDReadDMA(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3SnapshotDMA(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3RTCProfile(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3FullMachine(ATPortableTestContext& context);
 bool ATTestAltirraSIDERTCCallbackManager(ATPortableTestContext& context);
 bool ATTestAltirraSIDEIdentity(ATPortableTestContext& context);
 bool ATTestAltirraSIDEEmptyBus(ATPortableTestContext& context);
@@ -2103,6 +2121,12 @@ bool ATTestAltirraBlackBoxFloppyReset(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxFloppyDebug(ATPortableTestContext& context);
 bool ATTestAltirraBlackBoxFloppyShutdown(ATPortableTestContext& context);
 bool ATTestEmulationCRTCInitReset(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XSRAM(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XPersistence(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XEEPROM(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XStatus(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XIDMemory(ATPortableTestContext& context);
+bool ATTestEmulationRTCMCP7951XClock(ATPortableTestContext& context);
 bool ATTestEmulationCRTCRegisterMasks(ATPortableTestContext& context);
 bool ATTestEmulationCRTCScanRates(ATPortableTestContext& context);
 bool ATTestEmulationCRTCDirtyFlags(ATPortableTestContext& context);
@@ -3877,6 +3901,24 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_KMKJZCovoxAudioRebind", ATTestAltirraKMKJZCovoxAudioRebind },
 		{ "Altirra_KMKJZCovoxResetAndGating", ATTestAltirraKMKJZCovoxResetAndGating },
 		{ "Altirra_SIDEInterfaces", ATTestAltirraSIDEInterfaces },
+		{ "Altirra_SIDE3FactorySettings", ATTestAltirraSIDE3FactorySettings },
+		{ "Altirra_SIDE3RegisterBanks", ATTestAltirraSIDE3RegisterBanks },
+		{ "Altirra_SIDE3RAMBanking", ATTestAltirraSIDE3RAMBanking },
+		{ "Altirra_SIDE3RAMAperture", ATTestAltirraSIDE3RAMAperture },
+		{ "Altirra_SIDE3MemoryDMA", ATTestAltirraSIDE3MemoryDMA },
+		{ "Altirra_SIDE3SDRead", ATTestAltirraSIDE3SDRead },
+		{ "Altirra_SIDE3SDWrite", ATTestAltirraSIDE3SDWrite },
+		{ "Altirra_SIDE3RTC", ATTestAltirraSIDE3RTC },
+		{ "Altirra_SIDE3Snapshot", ATTestAltirraSIDE3Snapshot },
+		{ "Altirra_SIDE3CPU", ATTestAltirraSIDE3CPU },
+		{ "Altirra_SIDE3EightMegabyteRAM", ATTestAltirraSIDE3EightMegabyteRAM },
+		{ "Altirra_SIDE3FlashBanking", ATTestAltirraSIDE3FlashBanking },
+		{ "Altirra_SIDE3SDMultiple", ATTestAltirraSIDE3SDMultiple },
+		{ "Altirra_SIDE3SDReadOnly", ATTestAltirraSIDE3SDReadOnly },
+		{ "Altirra_SIDE3SDReadDMA", ATTestAltirraSIDE3SDReadDMA },
+		{ "Altirra_SIDE3SnapshotDMA", ATTestAltirraSIDE3SnapshotDMA },
+		{ "Altirra_SIDE3RTCProfile", ATTestAltirraSIDE3RTCProfile },
+		{ "Altirra_SIDE3FullMachine", ATTestAltirraSIDE3FullMachine },
 		{ "Altirra_SIDERTCCallbackManager", ATTestAltirraSIDERTCCallbackManager },
 		{ "Altirra_SIDEIdentity", ATTestAltirraSIDEIdentity },
 		{ "Altirra_SIDEEmptyBus", ATTestAltirraSIDEEmptyBus },
@@ -4800,6 +4842,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_BlackBoxFloppyDebug", ATTestAltirraBlackBoxFloppyDebug },
 		{ "Altirra_BlackBoxFloppyShutdown", ATTestAltirraBlackBoxFloppyShutdown },
 		{ "Emulation_CRTCInitReset", ATTestEmulationCRTCInitReset },
+		{ "Emulation_RTCMCP7951XSRAM", ATTestEmulationRTCMCP7951XSRAM },
+		{ "Emulation_RTCMCP7951XPersistence", ATTestEmulationRTCMCP7951XPersistence },
+		{ "Emulation_RTCMCP7951XEEPROM", ATTestEmulationRTCMCP7951XEEPROM },
+		{ "Emulation_RTCMCP7951XStatus", ATTestEmulationRTCMCP7951XStatus },
+		{ "Emulation_RTCMCP7951XIDMemory", ATTestEmulationRTCMCP7951XIDMemory },
+		{ "Emulation_RTCMCP7951XClock", ATTestEmulationRTCMCP7951XClock },
 		{ "Emulation_CRTCRegisterMasks", ATTestEmulationCRTCRegisterMasks },
 		{ "Emulation_CRTCScanRates", ATTestEmulationCRTCScanRates },
 		{ "Emulation_CRTCDirtyFlags", ATTestEmulationCRTCDirtyFlags },

@@ -771,6 +771,9 @@
     <ClCompile Include="source\TestEmulation_CRTCPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_RTCMCP7951XPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_RIOTPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -998,7 +1001,11 @@
     </ClCompile>
     <ClInclude Include="source\kmkjzportablefixture.h" />
     <ClInclude Include="source\sideportablefixture.h" />
+    <ClInclude Include="source\side3portablefixture.h" />
     <ClCompile Include="source\TestAltirra_SIDEPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SIDE3Portable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\TestAltirra_SIDEMemoryPortable.cpp">

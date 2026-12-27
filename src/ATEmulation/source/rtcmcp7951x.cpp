@@ -14,7 +14,7 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <cstring>
 #include <time.h>
 #include <vd2/system/date.h>
 #include <at/atcore/consoleoutput.h>
@@ -39,6 +39,11 @@ void ATRTCMCP7951XEmulator::Init() {
 	memset(mEEPROM, 0, sizeof mEEPROM);
 	memset(mIDEEPROM, 0, sizeof mIDEEPROM);
 
+	mState = 0;
+	mAddress = 0;
+	mStatus = 0;
+	mUnlockState = 0;
+	mbWriteEnabled = false;
 	ColdReset();
 }
 
@@ -74,11 +79,11 @@ uint8 ATRTCMCP7951XEmulator::Transfer(uint8 dataIn) {
 
             switch(dataIn) {
                 case 0x03: mState = 6;  break;  // EEREAD
-                case 0x02: mState = 1;  break;  // EEWRITE
+                case 0x02: mState = 8;  break;  // EEWRITE
                 case 0x04: mbWriteEnabled = false; break;  // EEWRDI
                 case 0x06: mbWriteEnabled = true; break;   // EEWREN
                 case 0x05: mState = 11; break;  // SRREAD
-                case 0x01: mState = 12; break;  // SRWRITE
+                case 0x01: mState = mbWriteEnabled ? 12 : 1; break;  // SRWRITE
                 case 0x13: mState = 2;  break;  // READ
                 case 0x12: mState = 4;  break;  // WRITE
                 case 0x14: mState = 17; break;  // UNLOCK
@@ -175,7 +180,7 @@ uint8 ATRTCMCP7951XEmulator::Transfer(uint8 dataIn) {
             readData = mStatus;
 
             // merge WEL
-            if (mUnlockState)
+            if (mbWriteEnabled)
                 readData = readData + 0x02;
             break;
 
@@ -188,25 +193,28 @@ uint8 ATRTCMCP7951XEmulator::Transfer(uint8 dataIn) {
             break;
 
         case 13:    // IDREAD address state
-            mAddress = dataIn;
+            mAddress = dataIn & 0x0F;
+            mState = 14;
             break;
 
         case 14:    // IDREAD data state
-            readData = mEEPROM[mAddress];
+            readData = mIDEEPROM[mAddress];
             mAddress = (mAddress + 1) & 0x0F;
             break;
 
         case 15:    // IDWRITE address state
             mAddress = dataIn;
 
-            if (mUnlockState == 2 && mUnlockState)
+            if (mAddress < 0x10 && mUnlockState == 2 && mbWriteEnabled)
                 mState = 16;
             else
                 mState = 1;
+
+            mUnlockState = 0;
             break;
 
         case 16:    // IDWRITE data state
-            mEEPROM[mAddress] = dataIn;
+            mIDEEPROM[mAddress] = dataIn;
 
             // autoincrement within 8-byte page
             mAddress = (mAddress & 0x08) + ((mAddress + 1) & 0x07);

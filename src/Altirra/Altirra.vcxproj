@@ -124,7 +124,7 @@
     <ClInclude Include="h\savestateio.h" />
     <ClInclude Include="h\savestatetypes.h" />
     <ClInclude Include="h\settings.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h" />
+    <ClInclude Include="h\side3.h" />
     <ClInclude Include="h\sio2sd.h" />
     <ClCompile Include="source\1025full.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -679,7 +679,9 @@
     <ClCompile Include="source\side.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\side3.cpp" />
+    <ClCompile Include="source\side3.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\simeventmanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

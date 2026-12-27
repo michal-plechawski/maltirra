@@ -3011,3 +3011,17 @@ available on macOS. Four portable groups cover marker equality, title-table
 editing, JSON save/load of short and full-width identifiers, and lookup in the
 compiled database. A save/load test exposed and fixed byte-order conversion
 for short identifiers. All four groups pass in the native build.
+
+SIDE3 and SIDE3.1 now use the original shared cartridge implementation on
+macOS. Eighteen portable groups exercise settings, register banks, 2/8 MB RAM,
+write protection, the CCTL aperture, flash banking, memory and SD DMA, single
+and multiple SD sector transfers, RTC profile storage, snapshots during DMA,
+6502 accesses, and registration in the complete machine. These tests exposed
+and fixed a missing SD CRC byte and an early stop before the final SD sector.
+
+Its MCP7951X RTC is also linked. Six portable groups cover SPI SRAM, EEPROM,
+ID memory, status, persistent state, and clock fields. The original SPI state
+machine needed fixes for EEPROM writes, status reporting, and ID memory
+reads/writes; the protocol tests refer to the Microchip DS20002300 data sheet.
+All 24 new groups pass in the native build. Native device configuration UI
+for SIDE3 remains to be connected.

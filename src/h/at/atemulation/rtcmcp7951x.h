@@ -17,6 +17,8 @@
 #ifndef f_AT_RTCMCP7951X_H
 #define f_AT_RTCMCP7951X_H
 
+#include <vd2/system/vdtypes.h>
+
 class ATConsoleOutput;
 
 // MCP7951X/MCP7952X real-time clock emulator.

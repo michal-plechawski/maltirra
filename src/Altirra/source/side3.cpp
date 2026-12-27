@@ -14,7 +14,9 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <vd2/system/color.h>
 #include <vd2/system/file.h>
@@ -1883,7 +1885,7 @@ uint8 ATSIDE3Emulator::TransferSD(uint8 v) {
 					break;
 
 				case SDActiveCommandMode::ReadMultiple:
-					if (mSDActiveCommandLBA + 1 >= mpBlockDevice->GetSectorCount()) {
+					if (mSDActiveCommandLBA >= mpBlockDevice->GetSectorCount()) {
 						mResponseBuffer[0] = 0x08;
 						mSDResponseIndex = 0;
 						mSDResponseLength = 1;
@@ -2334,7 +2336,7 @@ bool ATSIDE3Emulator::SetupRead(uint32 lba, bool addOK) {
 	VDWriteUnalignedBEU16(&mResponseBuffer[515], ATComputeCRC16(0, mResponseBuffer + 3, 512));
 
 	mSDResponseIndex = 0;
-	mSDResponseLength = 516;
+	mSDResponseLength = 517;
 	return true;
 }
 

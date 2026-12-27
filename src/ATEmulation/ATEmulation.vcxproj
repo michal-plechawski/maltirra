@@ -14,7 +14,9 @@
     <ClCompile Include="source\eeprom.cpp" />
     <ClCompile Include="source\flash.cpp" />
     <ClCompile Include="source\phone.cpp" />
-    <ClCompile Include="source\rtcmcp7951x.cpp" />
+    <ClCompile Include="source\rtcmcp7951x.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\riot.cpp" />
     <ClCompile Include="source\rtcds1305.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

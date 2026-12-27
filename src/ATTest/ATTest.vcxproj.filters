@@ -876,6 +876,9 @@
     <ClCompile Include="source\TestEmulation_CRTCPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestEmulation_RTCMCP7951XPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestEmulation_RIOTPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -982,6 +985,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\TestAltirra_SIDEPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SIDE3Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\TestAltirra_SIDEMemoryPortable.cpp">

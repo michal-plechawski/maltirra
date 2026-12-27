@@ -234,6 +234,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_Interface850BusPortable.cpp
 	src/ATTest/source/TestAltirra_VideoBit3BusPortable.cpp
 	src/ATTest/source/TestEmulation_CRTCPortable.cpp
+	src/ATTest/source/TestEmulation_RTCMCP7951XPortable.cpp
 	src/ATTest/source/TestEmulation_RIOTPortable.cpp
 	src/ATTest/source/TestEmulation_VIAPortable.cpp
 	src/ATTest/source/TestEmulation_VIATimer2Portable.cpp
@@ -298,6 +299,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_KMKJZMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_KMKJZIRQAudioPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEPortable.cpp
+	src/ATTest/source/TestAltirra_SIDE3Portable.cpp
 	src/ATTest/source/TestAltirra_SIDEMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEStatePortable.cpp
 	src/ATTest/source/TestAltirra_MyIDEPortable.cpp
@@ -804,6 +806,7 @@ portable_test_sources=(
 	src/Altirra/source/xelcf.cpp
 	src/Altirra/source/myide.cpp
 	src/Altirra/source/side.cpp
+	src/Altirra/source/side3.cpp
 	src/Altirra/source/kmkjzide.cpp
 	src/Altirra/source/pbidisk.cpp
 	src/Altirra/source/rapidus.cpp
@@ -824,6 +827,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/modemtcp_macos.cpp
 	src/ATEmulation/source/crtc.cpp
 	src/ATEmulation/source/rtcds1305.cpp
+	src/ATEmulation/source/rtcmcp7951x.cpp
 	src/ATEmulation/source/rtcv3021.cpp
 	src/ATEmulation/source/phone.cpp
 	src/ATDevices/source/modemsound.cpp
