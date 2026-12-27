@@ -20,7 +20,9 @@
 #define f_COMPATEDB_H
 
 #include <vd2/system/vdstl.h>
+#include <vd2/system/vdalloc.h>
 #include <vd2/system/vdstl_hashmap.h>
+#include <vd2/system/VDString.h>
 #include "compatdb.h"
 #include "compatengine.h"
 

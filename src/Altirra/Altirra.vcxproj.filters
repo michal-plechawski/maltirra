@@ -712,7 +712,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\cmdtools.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\compatedb.cpp">
+    <ClCompile Include="source\compatedb.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\compatdb.cpp">
@@ -1632,7 +1632,7 @@
     <ClInclude Include="h\pbidisk.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\compatedb.h">
+    <ClInclude Include="h\compatedb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\compatdb.h">
@@ -1641,7 +1641,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicompat.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\compatengine.h">
+    <ClInclude Include="h\compatengine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\diskdrivefull.h">

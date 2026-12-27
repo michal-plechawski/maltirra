@@ -474,6 +474,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_TraceFileFormatPortable.cpp
 	src/ATTest/source/TestAltirra_TraceTapePortable.cpp
 	src/ATTest/source/TestAltirra_TraceImportAtari800Portable.cpp
+	src/ATTest/source/TestAltirra_CompatEDBPortable.cpp
 	src/ATTest/source/TestAltirra_UpdateFeedPortable.cpp
 	src/ATTest/source/TestAltirra_UIAccessorsPortable.cpp
 	src/ATTest/source/TestAltirra_UIFileFiltersPortable.cpp
@@ -770,6 +771,7 @@ portable_test_sources=(
 	src/Altirra/source/encode_png.cpp
 	src/Altirra/source/constants.cpp
 	src/Altirra/source/compatdb.cpp
+	src/Altirra/source/compatedb.cpp
 	src/Altirra/source/diskvirtimagebase.cpp
 	src/Altirra/source/diskvirtimage.cpp
 	src/Altirra/source/diskvirtimagesdfs.cpp

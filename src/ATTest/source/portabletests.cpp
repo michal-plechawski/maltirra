@@ -2517,6 +2517,10 @@ bool ATTestAltirraTraceTape(ATPortableTestContext& context);
 bool ATTestAltirraTraceImportAtari800WinPlus(ATPortableTestContext& context);
 bool ATTestAltirraTraceImportAtari800Five(ATPortableTestContext& context);
 bool ATTestAltirraTraceImportAtari800SkipsInvalidLines(ATPortableTestContext& context);
+bool ATTestAltirraCompatEDBTable(ATPortableTestContext& context);
+bool ATTestAltirraCompatMarkerEquality(ATPortableTestContext& context);
+bool ATTestAltirraCompatEDBSaveLoad(ATPortableTestContext& context);
+bool ATTestAltirraCompatEDBCompiledLookup(ATPortableTestContext& context);
 bool ATTestAltirraUpdateFeed(ATPortableTestContext& context);
 bool ATTestAltirraUIAccessors(ATPortableTestContext& context);
 bool ATTestAltirraUIFileFilters(ATPortableTestContext& context);
@@ -5210,6 +5214,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_TraceImportAtari800WinPlus", ATTestAltirraTraceImportAtari800WinPlus },
 		{ "Altirra_TraceImportAtari800Five", ATTestAltirraTraceImportAtari800Five },
 		{ "Altirra_TraceImportAtari800SkipsInvalidLines", ATTestAltirraTraceImportAtari800SkipsInvalidLines },
+		{ "Altirra_CompatEDBTable", ATTestAltirraCompatEDBTable },
+		{ "Altirra_CompatMarkerEquality", ATTestAltirraCompatMarkerEquality },
+		{ "Altirra_CompatEDBSaveLoad", ATTestAltirraCompatEDBSaveLoad },
+		{ "Altirra_CompatEDBCompiledLookup", ATTestAltirraCompatEDBCompiledLookup },
 		{ "Altirra_UpdateFeed", ATTestAltirraUpdateFeed },
 		{ "Altirra_UIAccessors", ATTestAltirraUIAccessors },
 		{ "Altirra_UIFileFilters", ATTestAltirraUIFileFilters },

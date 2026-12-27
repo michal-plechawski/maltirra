@@ -15,7 +15,8 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include "stdafx.h"
+#include <algorithm>
+#include <cstring>
 #include <set>
 #include <unordered_map>
 #include <vd2/system/binary.h>
@@ -205,9 +206,8 @@ void ATLoadCompatEDB(const wchar_t *path, ATCompatEDB& edb) {
 							throw VDParseException();
 					}
 
-					for(int i=0; i<4; ++i) {
-						rule.mValue[i] = VDToBE64((uint64)v[i]);
-					}
+					for(int i=0; i<4; ++i)
+						rule.mValue[i] = ATCompatIsLargeRuleType(rule.mRuleType) ? VDToBE64((uint64)v[i]) : (uint64)v[i];
 				}
 			}
 

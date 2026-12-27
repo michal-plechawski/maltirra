@@ -3005,3 +3005,9 @@ The Atari800 execution trace importer is now shared with Windows. Three
 portable groups check instruction and register decoding in the Atari800WinPlus
 and Atari800 5.x text formats, plus skipping invalid lines. All three groups
 pass in the native build.
+
+The editable compatibility database and its shared marker definitions are now
+available on macOS. Four portable groups cover marker equality, title-table
+editing, JSON save/load of short and full-width identifiers, and lookup in the
+compiled database. A save/load test exposed and fixed byte-order conversion
+for short identifiers. All four groups pass in the native build.
