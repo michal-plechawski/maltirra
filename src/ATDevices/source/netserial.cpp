@@ -16,6 +16,7 @@
 
 #include <stdafx.h>
 #include <at/atcore/asyncdispatcher.h>
+#include <at/atcore/logging.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/deviceserial.h>
 #include <at/atcore/propertyset.h>
@@ -25,6 +26,8 @@
 void ATCreateDeviceNetSerial(const ATPropertySet& pset, IATDevice **dev);
 
 extern const ATDeviceDefinition g_ATDeviceDefNetSerial = { "netserial", "netserial", L"Networked serial port", ATCreateDeviceNetSerial };
+
+ATLogChannel g_ATLCNetSerial(false, false, "NETSERIAL", "Networked serial connection events");
 
 class ATDeviceNetSerial final : public ATDeviceT<IATDeviceSerial>
 {
@@ -267,6 +270,7 @@ void ATDeviceNetSerial::FlushBuffers() {
 }
 
 void ATDeviceNetSerial::OnIncomingConnectionIPv4(const ATSocketStatus& status) {
+	g_ATLCNetSerial("IPv4 port %u: accept=%d closed=%d error=%u\n", mPort, int(status.mbCanAccept), int(status.mbClosed), unsigned(status.mError));
 	if (!mpListenSocket4)
 		return;
 
@@ -278,12 +282,14 @@ void ATDeviceNetSerial::OnIncomingConnectionIPv4(const ATSocketStatus& status) {
 
 	if (status.mbCanAccept) {
 		vdrefptr<IATStreamSocket> socket = mpListenSocket4->Accept();
+		g_ATLCNetSerial("IPv4 accept returned socket=%d\n", int(socket != nullptr));
 		if (socket)
 			OnAcceptedConnection(std::move(socket));
 	}
 }
 
 void ATDeviceNetSerial::OnIncomingConnectionIPv6(const ATSocketStatus& status) {
+	g_ATLCNetSerial("IPv6 port %u: accept=%d closed=%d error=%u\n", mPort, int(status.mbCanAccept), int(status.mbClosed), unsigned(status.mError));
 	if (!mpListenSocket6)
 		return;
 
@@ -301,6 +307,7 @@ void ATDeviceNetSerial::OnIncomingConnectionIPv6(const ATSocketStatus& status) {
 }
 
 void ATDeviceNetSerial::OnAcceptedConnection(vdrefptr<IATStreamSocket> socket) {
+	g_ATLCNetSerial("Incoming connection: previous=%d\n", int(mpDataSocket != nullptr));
 	if (mpDataSocket) {
 		// We already have a connection. If the current connection hasn't been
 		// gracefully closed, then ditch the new connection. Otherwise, replace
@@ -328,6 +335,7 @@ void ATDeviceNetSerial::OnAcceptedConnection(vdrefptr<IATStreamSocket> socket) {
 }
 
 void ATDeviceNetSerial::OnDataEvent(const ATSocketStatus& status) {
+	g_ATLCNetSerial("Data port %u: read=%d connecting=%d closed=%d error=%u\n", mPort, int(status.mbCanRead), int(status.mbConnecting), int(status.mbClosed), unsigned(status.mError));
 	if (!mpDataSocket)
 		return;
 

@@ -17,8 +17,10 @@
 #include <vd2/system/strutil.h>
 #include <devicemanager.h>
 #include "modemtcptestpeer.h"
+#include "debuggerlogportablefixture.h"
 
 extern const ATDeviceDefinition g_ATDeviceDefNetSerial;
+extern ATLogChannel g_ATLCNetSerial;
 
 namespace {
 	using namespace std::chrono_literals;
@@ -202,6 +204,10 @@ bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context)
 }
 
 bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& context) {
+	DebuggerLogPortable::Fixture log;
+	const bool previousLogState = g_ATLCNetSerial.IsEnabled();
+	struct RestoreLog { bool enabled; ~RestoreLog() { g_ATLCNetSerial.SetEnabled(enabled); } } restore {previousLogState};
+	g_ATLCNetSerial.SetEnabled(true);
 	for (unsigned attempt = 0; attempt < 8; ++attempt) {
 		Machine machine;
 		AT_PORTABLE_TEST_ASSERT(context, machine.sockets.mbInitialized);
@@ -227,6 +233,8 @@ bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& con
 		AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(inbound, sizeof inbound));
 		const bool notified = WaitFor(machine.dispatcher, machine.wake, [&] { return ready != 0; });
 		if (!notified) {
+			for (const auto& line : log.secondary)
+				std::fprintf(stderr, "NetSerial trace: %s", line.c_str());
 			VDStringW error;
 			const bool hasError = machine.device->GetErrorStatus(0, error);
 			const auto status = peer.mpClient->GetSocketStatus();
