@@ -14,7 +14,9 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
+#include <vd2/system/error.h>
 #include <unordered_set>
 #include <vd2/system/binary.h>
 #include <vd2/system/filesys.h>
@@ -124,10 +126,16 @@ void ATBlockDeviceVFAT32::Flush() {
 }
 
 void ATBlockDeviceVFAT32::ReadSectors(void *data, uint32 lba, uint32 n) {
+	uint64 nextLBA = lba;
 	while(n--) {
 		unsigned char *sector = (unsigned char *)data;
 		data = sector + 512;
-		uint32 offset = lba++;
+		const uint64 currentLBA = nextLBA++;
+		if (currentLBA >= mSectorCount) {
+			memset(sector, 0, 512);
+			continue;
+		}
+		uint32 offset = (uint32)currentLBA;
 
 		// check for MBR
 		if (mbEnableMBR) {
@@ -139,7 +147,7 @@ void ATBlockDeviceVFAT32::ReadSectors(void *data, uint32 lba, uint32 n) {
 					// Windows 10 insists on rewriting a new one. It will actually
 					// refuse to recognize the MBR without one when the VHD is
 					// mounted read-only.
-					memcpy(sector + 0x1B8, mBootSectors + 67, 4);
+					memcpy(sector + 0x1B8, mBootSectors + (mbUseFAT16 ? 39 : 67), 4);
 
 					sector[0x1BE] = 0x80;
 					VDWriteUnalignedLEU32(&sector[0x1C0], 9 << 10);
@@ -182,7 +190,7 @@ void ATBlockDeviceVFAT32::ReadSectors(void *data, uint32 lba, uint32 n) {
 			auto itEnd = mDataClusterBoundaries.end();
 			auto it = std::lower_bound(mDataClusterBoundaries.begin(), itEnd, mappedClusterStart + 1);
 			uint32 nextTerminator = it == mDataClusterBoundaries.end() ? ~(uint32)0 : *it - 1;
-			uint32 limit = mDataClusterBoundaries.back();
+			uint32 limit = mDataClusterBoundaries.empty() ? 2 : mDataClusterBoundaries.back();
 
 			if (mbUseFAT16) {
 				for(uint32 i = 0; i < 256; ++i) {
@@ -192,7 +200,9 @@ void ATBlockDeviceVFAT32::ReadSectors(void *data, uint32 lba, uint32 n) {
 						link = 0;
 					} else if (mappedClusterStart + i == nextTerminator) {
 						link = 0xFFFF;
-						nextTerminator = *++it - 1;
+						// Empty files can share a boundary with the previous extent.
+						it = std::upper_bound(it, itEnd, mappedClusterStart + i + 1);
+						nextTerminator = it == itEnd ? ~(uint32)0 : *it - 1;
 					} else {
 						link = mappedClusterStart + i + 1;
 					}
@@ -207,7 +217,8 @@ void ATBlockDeviceVFAT32::ReadSectors(void *data, uint32 lba, uint32 n) {
 						link = 0;
 					} else if (mappedClusterStart + i == nextTerminator) {
 						link = 0x0FFFFFFF;
-						nextTerminator = *++it - 1;
+						it = std::upper_bound(it, itEnd, mappedClusterStart + i + 1);
+						nextTerminator = it == itEnd ? ~(uint32)0 : *it - 1;
 					} else {
 						link = mappedClusterStart + i + 1;
 					}
@@ -389,8 +400,8 @@ void ATBlockDeviceVFAT32::FormatVolume() {
 		0x80,			// Int13h drive number
 		0,				// reserved
 		0x29,			// extended boot signature
-		0x00, 0x00, 0x00, 0x00,		// +67 volume serial number
-		(uint8)'N',					// +71 volume label
+		0x00, 0x00, 0x00, 0x00,		// +39 volume serial number
+		(uint8)'N',					// +43 volume label
 		(uint8)'O',
 		(uint8)' ',
 		(uint8)'N',
@@ -401,7 +412,7 @@ void ATBlockDeviceVFAT32::FormatVolume() {
 		(uint8)' ',
 		(uint8)' ',
 		(uint8)' ',
-		(uint8)'F',					// +82 system identifier string
+		(uint8)'F',					// +54 system identifier string
 		(uint8)'A',
 		(uint8)'T',
 		(uint8)'1',
@@ -498,16 +509,12 @@ void ATBlockDeviceVFAT32::FormatVolume() {
 	}
 
 	// set volume serial number
-	VDWriteUnalignedLEU32(&mBootSectors[67], GetSerialNumber());
+	VDWriteUnalignedLEU32(&mBootSectors[mbUseFAT16 ? 39 : 67], GetSerialNumber());
 
 	mBootSectors[510] = 0x55;
 	mBootSectors[511] = 0xAA;
 
-	if (mbUseFAT16) {
-		// init backup boot sector (sector 1)
-		memcpy(mBootSectors + 512, mBootSectors, 512);
-
-	} else {
+	if (!mbUseFAT16) {
 		static constexpr uint8 kFSInfoHeader[] {
 			0x52, 0x52, 0x61, 0x41,
 		};
@@ -531,12 +538,12 @@ void ATBlockDeviceVFAT32::FormatVolume() {
 		mBootSectors[1536 - 2] = 0x55;
 		mBootSectors[1536 - 1] = 0xAA;
 
+		// set free cluster count
+		const uint32 usedClusters = mDataClusterBoundaries.back() - 2;
+		VDWriteUnalignedLEU32(&mBootSectors[512 + 488], dataClusters - usedClusters);
+
 		// init backup boot sectors (sectors 6-8)
 		memcpy(mBootSectors + 512 * 6, mBootSectors, 512 * 3);
-
-
-		// set free cluster count
-		VDWriteUnalignedLEU32(&mBootSectors[512 + 488], dataClusters - mDataClusterBoundaries.back());
 	}
 
 	const uint32 storageOffset = hiddenSectors + reservedSectors;
@@ -580,6 +587,7 @@ void ATBlockDeviceVFAT32::BuildDirectory() {
 	memcpy(mRootDirectory.data(), kVolumeLabel, 32);
 
 	uint32 nextCluster = 2;
+	uint32 directoryEntries = 1;
 	if (!mPath.empty()) {
 		struct ShortName {
 			uint8 c[11];
@@ -609,9 +617,9 @@ void ATBlockDeviceVFAT32::BuildDirectory() {
 			if (!it.ResolveLinkSize())
 				continue;
 
-			sint32 size64 = it.GetSize();
+			const sint64 size64 = it.GetSize();
 
-			if (size64 > 0xFFFFFFFF)
+			if (size64 < 0 || size64 > 0xFFFFFFFFLL)
 				continue;
 
 			const uint32 size32 = (uint32)size64;
@@ -728,6 +736,13 @@ void ATBlockDeviceVFAT32::BuildDirectory() {
 					continue;
 				}
 			}
+
+			const uint32 entriesNeeded = 1 + (fe.mbLFNRequired ? ((uint32)fe.mLongName.size() + 12) / 13 : 0);
+			if (mbUseFAT16 && entriesNeeded > 512 - directoryEntries) {
+				mFiles.pop_back();
+				break;
+			}
+			directoryEntries += entriesNeeded;
 
 			nextCluster += numClusters;
 			mDataClusterBoundaries.push_back(nextCluster);

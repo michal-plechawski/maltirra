@@ -2963,3 +2963,24 @@ PERCOM writes receive the block before reporting completion and dispatch the
 queued receive ID to its handler. All thirteen groups pass natively and under
 ASan/UBSan and ThreadSanitizer, with all 892 units instrumented. Full regression
 and application packaging are delegated to CI.
+
+Full Windows x64 CI subsequently passed all 2612 portable groups and its Release
+build. macOS CI passed all 2664 groups and the standalone app smoke test, reusing
+886 objects and compiling six. The NetSerial notification contract ran eight
+times; its earlier intermittent Windows timeout did not recur in this run.
+
+The original virtual FAT16/FAT32 disk implementation is now shared and linked.
+Twelve portable groups use actual host directories and the public block-device
+interfaces to validate MBR/BPB identifiers, FAT mirrors, backup boot records,
+free-cluster accounting, file chains and content, UTF-16 long names, readonly
+and sector bounds, empty files, dynamic rescans, lifecycle, oversized-file
+rejection and fixed-root capacity with short and long names.
+
+Repairs handle empty FAT16 directories and final extent bounds, skip repeated
+cluster boundaries from zero-byte files, use the FAT16 volume-ID offset, count
+free data clusters correctly, prevent LBA wrap, preserve 64-bit host sizes until
+the FAT size check, and stop allocating files when the FAT16 root fills.
+All twelve groups pass natively, with ASan/UBSan and with ThreadSanitizer; all
+894 translation units are instrumented in sanitizer builds. The native binary
+contains 104 of the original 113 device factories. The complete device catalog,
+configuration/profile UI and remaining native host backends still need work.

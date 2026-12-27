@@ -916,7 +916,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\side3.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\blockdevvirtfat32.cpp">
+    <ClCompile Include="source\blockdevvirtfat32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhdvirtfat32.cpp">
@@ -1773,7 +1773,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\side3.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\blockdevvirtfat32.h">
+    <ClInclude Include="h\blockdevvirtfat32.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\diskprofile.h">

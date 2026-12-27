@@ -861,6 +861,18 @@ bool ATTestLibraryDiskDriveSectorSizesAndWriteVerify(ATPortableTestContext& cont
 bool ATTestLibraryDiskDriveShortPERCOMPreservesState(ATPortableTestContext& context);
 bool ATTestLibraryDiskDriveBadChecksumDoesNotWrite(ATPortableTestContext& context);
 bool ATTestLibraryDiskDriveMediaChangeDuringWrite(ATPortableTestContext& context);
+bool ATTestLibraryVFATFactoryGeometryAndBPB(ATPortableTestContext& context);
+bool ATTestLibraryVFATDirectoryFATAndFileData(ATPortableTestContext& context);
+bool ATTestLibraryVFATMirrorsBackupAndSerial(ATPortableTestContext& context);
+bool ATTestLibraryVFATFreeClusterAccounting(ATPortableTestContext& context);
+bool ATTestLibraryVFATEmptyAndZeroLength(ATPortableTestContext& context);
+bool ATTestLibraryVFATUnrepresentableFileSize(ATPortableTestContext& context);
+bool ATTestLibraryVFATZeroLengthInterleaving(ATPortableTestContext& context);
+bool ATTestLibraryVFATMultiClusterAndLargeRoot(ATPortableTestContext& context);
+bool ATTestLibraryVFATRootCapacity(ATPortableTestContext& context);
+bool ATTestLibraryVFATLongNamesUnicode(ATPortableTestContext& context);
+bool ATTestLibraryVFATReadOnlyAndBounds(ATPortableTestContext& context);
+bool ATTestLibraryVFATDynamicRescanAndLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3530,6 +3542,18 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Library_DiskDriveShortPERCOMPreservesState", ATTestLibraryDiskDriveShortPERCOMPreservesState },
 		{ "Library_DiskDriveBadChecksumDoesNotWrite", ATTestLibraryDiskDriveBadChecksumDoesNotWrite },
 		{ "Library_DiskDriveMediaChangeDuringWrite", ATTestLibraryDiskDriveMediaChangeDuringWrite },
+		{ "Library_VFATFactoryGeometryAndBPB", ATTestLibraryVFATFactoryGeometryAndBPB },
+		{ "Library_VFATDirectoryFATAndFileData", ATTestLibraryVFATDirectoryFATAndFileData },
+		{ "Library_VFATMirrorsBackupAndSerial", ATTestLibraryVFATMirrorsBackupAndSerial },
+		{ "Library_VFATFreeClusterAccounting", ATTestLibraryVFATFreeClusterAccounting },
+		{ "Library_VFATEmptyAndZeroLength", ATTestLibraryVFATEmptyAndZeroLength },
+		{ "Library_VFATUnrepresentableFileSize", ATTestLibraryVFATUnrepresentableFileSize },
+		{ "Library_VFATZeroLengthInterleaving", ATTestLibraryVFATZeroLengthInterleaving },
+		{ "Library_VFATMultiClusterAndLargeRoot", ATTestLibraryVFATMultiClusterAndLargeRoot },
+		{ "Library_VFATRootCapacity", ATTestLibraryVFATRootCapacity },
+		{ "Library_VFATLongNamesUnicode", ATTestLibraryVFATLongNamesUnicode },
+		{ "Library_VFATReadOnlyAndBounds", ATTestLibraryVFATReadOnlyAndBounds },
+		{ "Library_VFATDynamicRescanAndLifecycle", ATTestLibraryVFATDynamicRescanAndLifecycle },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

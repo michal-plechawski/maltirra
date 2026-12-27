@@ -24,7 +24,7 @@
 
 // ATBlockDeviceVFAT32
 //
-// Converts a host directory of files to a virtual FAT32 partition, reading the
+// Converts a host directory of files to a virtual FAT16/FAT32 partition, reading the
 // file data from the live files. Currently read-only.
 //
 class ATBlockDeviceVFAT32 final : public ATDeviceT<IATBlockDevice, IATBlockDeviceDynamic> {
