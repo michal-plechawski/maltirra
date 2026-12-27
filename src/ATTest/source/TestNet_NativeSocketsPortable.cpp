@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <vector>
 
 #include <vd2/system/VDString.h>
 #include <at/atcore/asyncdispatcherimpl.h>
@@ -9,6 +10,7 @@
 #include <at/attest/portabletest.h>
 #include <vd2/system/thread.h>
 #include <vd2/system/time.h>
+#include "modemtcptestpeer.h"
 
 namespace {
 	class ATSocketSystemScope {
@@ -151,5 +153,37 @@ bool ATTestNetNativeSockets(ATPortableTestContext& context) {
 	server->CloseSocket(true);
 	client->CloseSocket(true);
 	listener->CloseSocket(true);
+	return true;
+}
+
+bool ATTestNetNativeSocketsQueuedAccept(ATPortableTestContext& context) {
+	ATSocketSystemScope sockets;
+	AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);
+	VDSignal signal;
+	ATAsyncDispatcher dispatcher;
+	dispatcher.SetWakeCallback([&] { signal.signal(); });
+	auto listener = ATNetListen(ATSocketAddress::CreateLocalhostIPv4(0));
+	AT_PORTABLE_TEST_ASSERT(context, listener != nullptr);
+	AT_PORTABLE_TEST_ASSERT(context, ATWaitForSocketEvent(dispatcher, signal, [&] { return listener->GetLocalAddress().mPort != 0; }));
+	const uint16 port = listener->GetLocalAddress().mPort;
+	ModemTCPPortable::NativePeer first, second;
+	AT_PORTABLE_TEST_ASSERT(context, first.Connect(ATSocketAddressType::IPv4, port));
+	AT_PORTABLE_TEST_ASSERT(context, second.Connect(ATSocketAddressType::IPv4, port));
+	AT_PORTABLE_TEST_ASSERT(context, ATWaitForSocketEvent(dispatcher, signal, [&] { return listener->GetSocketStatus().mbCanAccept; }));
+	// Attach the application callback after both connections are queued.
+	// Accepting one must also notify us about the next queued connection.
+	std::vector<vdrefptr<IATStreamSocket>> accepted;
+	struct ClearCallback {
+		IATListenSocket *socket;
+		~ClearCallback() { socket->SetOnEvent(nullptr, nullptr, false); socket->CloseSocket(true); }
+	} clear {listener};
+	listener->SetOnEvent(&dispatcher, [&](const ATSocketStatus& status) {
+		if (status.mbCanAccept) {
+			auto stream = listener->Accept();
+			if (stream) accepted.push_back(std::move(stream));
+		}
+	}, true);
+	AT_PORTABLE_TEST_ASSERT(context, ATWaitForSocketEvent(dispatcher, signal, [&] { return accepted.size() == 2; }));
+	for (auto& stream : accepted) stream->CloseSocket(true);
 	return true;
 }

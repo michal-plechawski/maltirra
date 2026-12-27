@@ -2604,6 +2604,7 @@ bool ATTestKasumiYUVReference(ATPortableTestContext& context);
 bool ATTestNetNativeAddress(ATPortableTestContext& context);
 bool ATTestNetLookupWorker(ATPortableTestContext& context);
 bool ATTestNetNativeSockets(ATPortableTestContext& context);
+bool ATTestNetNativeSocketsQueuedAccept(ATPortableTestContext& context);
 bool ATTestNetSocketWorker(ATPortableTestContext& context);
 bool ATTestNetVxlanTunnel(ATPortableTestContext& context);
 bool ATTestTessaConfig(ATPortableTestContext& context);
@@ -5325,6 +5326,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Net_NativeAddress", ATTestNetNativeAddress },
 		{ "Net_LookupWorker", ATTestNetLookupWorker },
 		{ "Net_NativeSockets", ATTestNetNativeSockets },
+		{ "Net_NativeSocketsQueuedAccept", ATTestNetNativeSocketsQueuedAccept },
 		{ "Net_SocketWorker", ATTestNetSocketWorker },
 		{ "Net_VxlanTunnel", ATTestNetVxlanTunnel },
 		{ "Tessa_Config", ATTestTessaConfig },
