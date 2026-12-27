@@ -781,7 +781,10 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\browser.cpp">
+    <ClCompile Include="source\browser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\browser_win32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvbxe.cpp">
@@ -1686,7 +1689,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfirm.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\browser.h">
+    <ClInclude Include="h\browser.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\trace.h">

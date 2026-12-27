@@ -450,6 +450,8 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_HostDeviceUtilsPortable.cpp
 	src/ATTest/source/TestAltirra_IDERawImagePortable.cpp
 	src/ATTest/source/TestAltirra_IDEPhysicalDiskPortable.cpp
+	src/ATTest/source/TestAltirra_BrowserPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_BrowserMac.mm
 	src/ATTest/source/TestAltirra_IDEVHDImagePortable.cpp
 	src/ATTest/source/TestAltirra_KernelDBPortable.cpp
 	src/ATTest/source/TestAltirra_OSTracingPortable.cpp
@@ -903,6 +905,8 @@ portable_test_sources=(
 	src/Altirra/source/iderawimage.cpp
 	src/Altirra/source/idediskdevices.cpp
 	src/Altirra/source/idephysdisk.cpp
+	src/Altirra/source/browser.cpp
+	src/platform/macOS_arm64/Altirra/source/browser_macos.mm
 	src/platform/macOS_arm64/Altirra/source/idephysdisk_macos.cpp
 	src/Altirra/source/idevhdimage.cpp
 	src/Altirra/source/hostdeviceutils.cpp

@@ -18,8 +18,9 @@
 #ifndef f_AT_BROWSER_H
 #define f_AT_BROWSER_H
 
-#include <vd2/system/vdalloc.h>
-#include <vd2/system/vdstl.h>
+#include <utility>
+#include <vd2/system/vdtypes.h>
+#include <vd2/system/function.h>
 #include <at/atcore/deviceimpl.h>
 #include <at/atcore/devicecio.h>
 
@@ -33,6 +34,7 @@ class ATDeviceBrowser final
 
 public:
 	ATDeviceBrowser();
+	ATDeviceBrowser(vdfunction<bool(const char *, const char *)> requestOpenURL, vdfunction<uint32()> getTick);
 	~ATDeviceBrowser();
 	
 	void *AsInterface(uint32 iid) override;
@@ -60,8 +62,13 @@ private:
 	char mUrl[1024];
 	uint32 mUrlLen = 0;
 	bool mbUrlValid = false;
+	bool mbCooldownActive = false;
 	uint32_t mLastDenyRealTick = 0;
 	uint32_t mCooldownTimer = 0;
+	vdfunction<bool(const char *, const char *)> mpRequestOpenURL;
+	vdfunction<uint32()> mpGetTick;
 };
+
+bool ATBrowserRequestOpenURL(const char *url, const char *authority);
 
 #endif

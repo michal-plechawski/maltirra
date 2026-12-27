@@ -67,7 +67,7 @@
     <ClInclude Include="h\blackboxfloppy.h" />
     <ClInclude Include="h\blockdevdiskadapter.h" />
     <ClInclude Include="h\blockdevvirtfat32.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\browser.h" />
+    <ClInclude Include="h\browser.h" />
     <ClInclude Include="h\cartridgeport.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\cmdhelpers.h" />
     <ClInclude Include="h\compatdb.h" />
@@ -252,7 +252,10 @@
     <ClCompile Include="source\blockdevvirtfat32.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\browser.cpp" />
+    <ClCompile Include="source\browser.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\browser_win32.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\cartdetect.cpp" />
     <ClCompile Include="source\cartridge.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

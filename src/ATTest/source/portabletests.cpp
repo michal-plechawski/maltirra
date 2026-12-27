@@ -2521,6 +2521,14 @@ bool ATTestAltirraHostLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraHostCPU(ATPortableTestContext& context);
 bool ATTestAltirraIDERawImage(ATPortableTestContext& context);
 bool ATTestAltirraIDEPhysicalDiskPaths(ATPortableTestContext& context);
+bool ATTestAltirraBrowserCIOContract(ATPortableTestContext& context);
+bool ATTestAltirraBrowserFragmentedURL(ATPortableTestContext& context);
+bool ATTestAltirraBrowserSchemesAndCharacters(ATPortableTestContext& context);
+bool ATTestAltirraBrowserLongURLRecovery(ATPortableTestContext& context);
+bool ATTestAltirraBrowserOpenCloseDiscard(ATPortableTestContext& context);
+bool ATTestAltirraBrowserDenyCooldown(ATPortableTestContext& context);
+bool ATTestAltirraBrowserCooldownClockWrap(ATPortableTestContext& context);
+bool ATTestAltirraBrowserMultipleLines(ATPortableTestContext& context);
 bool ATTestAltirraIDEPhysicalDiskReadOnly(ATPortableTestContext& context);
 bool ATTestAltirraIDEPhysicalDiskBounds(ATPortableTestContext& context);
 bool ATTestAltirraIDEPhysicalDiskShortRead(ATPortableTestContext& context);
@@ -2653,6 +2661,8 @@ bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090Mac(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3Mac(ATPortableTestContext& context);
 bool ATTestAltirraMidiOutputMacRender(ATPortableTestContext& context);
+bool ATTestAltirraBrowserMacPresentation(ATPortableTestContext& context);
+bool ATTestAltirraBrowserMacDeny(ATPortableTestContext& context);
 bool ATTestAltirraMidiOutputMacReset(ATPortableTestContext& context);
 bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
@@ -5265,6 +5275,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_HostCPU", ATTestAltirraHostCPU },
 		{ "Altirra_IDERawImage", ATTestAltirraIDERawImage },
 		{ "Altirra_IDEPhysicalDiskPaths", ATTestAltirraIDEPhysicalDiskPaths },
+		{ "Altirra_BrowserCIOContract", ATTestAltirraBrowserCIOContract },
+		{ "Altirra_BrowserFragmentedURL", ATTestAltirraBrowserFragmentedURL },
+		{ "Altirra_BrowserSchemesAndCharacters", ATTestAltirraBrowserSchemesAndCharacters },
+		{ "Altirra_BrowserLongURLRecovery", ATTestAltirraBrowserLongURLRecovery },
+		{ "Altirra_BrowserOpenCloseDiscard", ATTestAltirraBrowserOpenCloseDiscard },
+		{ "Altirra_BrowserDenyCooldown", ATTestAltirraBrowserDenyCooldown },
+		{ "Altirra_BrowserCooldownClockWrap", ATTestAltirraBrowserCooldownClockWrap },
+		{ "Altirra_BrowserMultipleLines", ATTestAltirraBrowserMultipleLines },
 		{ "Altirra_IDEPhysicalDiskReadOnly", ATTestAltirraIDEPhysicalDiskReadOnly },
 		{ "Altirra_IDEPhysicalDiskBounds", ATTestAltirraIDEPhysicalDiskBounds },
 		{ "Altirra_IDEPhysicalDiskShortRead", ATTestAltirraIDEPhysicalDiskShortRead },
@@ -5397,6 +5415,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_Video1090Mac", ATTestAltirraVideo1090Mac },
 		{ "Altirra_VideoBit3Mac", ATTestAltirraVideoBit3Mac },
 		{ "Altirra_MidiOutputMacRender", ATTestAltirraMidiOutputMacRender },
+		{ "Altirra_BrowserMacPresentation", ATTestAltirraBrowserMacPresentation },
+		{ "Altirra_BrowserMacDeny", ATTestAltirraBrowserMacDeny },
 		{ "Altirra_MidiOutputMacReset", ATTestAltirraMidiOutputMacReset },
 		{ "Altirra_GTIADisplayMac", ATTestAltirraGTIADisplayMac },
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },

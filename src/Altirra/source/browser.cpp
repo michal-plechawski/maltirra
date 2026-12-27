@@ -16,13 +16,12 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <cstring>
+#include <string>
+#include <utility>
 #include <vd2/system/time.h>
 #include <at/atcore/cio.h>
-#include <at/atnativeui/genericdialog.h>
-#include "uiaccessors.h"
 #include "browser.h"
-#include "oshelper.h"
 
 void ATCreateDeviceBrowser(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDeviceBrowser> p(new ATDeviceBrowser);
@@ -32,7 +31,11 @@ void ATCreateDeviceBrowser(const ATPropertySet& pset, IATDevice **dev) {
 
 extern const ATDeviceDefinition g_ATDeviceDefBrowser = { "browser", nullptr, L"Browser (B:)", ATCreateDeviceBrowser };
 
-ATDeviceBrowser::ATDeviceBrowser() {
+ATDeviceBrowser::ATDeviceBrowser() : ATDeviceBrowser(ATBrowserRequestOpenURL, VDGetCurrentTick) {
+}
+
+ATDeviceBrowser::ATDeviceBrowser(vdfunction<bool(const char *, const char *)> requestOpenURL, vdfunction<uint32()> getTick)
+	: mpRequestOpenURL(std::move(requestOpenURL)), mpGetTick(std::move(getTick)) {
 }
 
 ATDeviceBrowser::~ATDeviceBrowser() {
@@ -84,15 +87,16 @@ sint32 ATDeviceBrowser::OnCIOGetBytes(int channel, uint8 deviceNo, void *buf, ui
 }
 
 sint32 ATDeviceBrowser::OnCIOPutBytes(int channel, uint8 deviceNo, const void *buf, uint32 len, uint32& actual) {
+	actual = 0;
 	// check if the cooldown timer is active. If so, wait until that amount of
 	// time has passed before allowing another attempt.
-	if (mLastDenyRealTick) {
-		uint32 delta = VDGetCurrentTick() - mLastDenyRealTick;
+	if (mbCooldownActive) {
+		uint32 delta = mpGetTick() - mLastDenyRealTick;
 
-		if (delta + mCooldownTimer < mCooldownTimer * 2)
+		if (delta < mCooldownTimer)
 			return -1;
 
-		mLastDenyRealTick = 0;
+		mbCooldownActive = false;
 	}
 
 	const uint8 *src = (const uint8 *)buf;
@@ -101,15 +105,10 @@ sint32 ATDeviceBrowser::OnCIOPutBytes(int channel, uint8 deviceNo, const void *b
 	while(len--) {
 		uint8 c = *src++;
 
-		if (mUrlLen >= vdcountof(mUrl)) {
-			mbUrlValid = false;
-			continue;
-		}
-
 		if (c == 0x9B) {
 			mUrl[mUrlLen] = 0;
 			FlushUrl();
-		} else if (c < 0x21 || c >= 0x7F) {
+		} else if (c < 0x21 || c >= 0x7F || mUrlLen + 1 >= vdcountof(mUrl)) {
 			mbUrlValid = false;
 		} else {
 			mUrl[mUrlLen++] = (char)c;
@@ -147,26 +146,16 @@ void ATDeviceBrowser::FlushUrl() {
 			const char *serverStart = mUrl + prefixLen;
 			const char *serverEnd = serverStart;
 
-			while(*serverEnd && *serverEnd != '/' && *serverEnd != '?')
+			while(*serverEnd && *serverEnd != '/' && *serverEnd != '?' && *serverEnd != '#')
 				++serverEnd;
 
-			VDStringW message;
-			message.sprintf(L"The running program would like to open the website:\n\n\t%.*hs", (int)(serverEnd - serverStart), serverStart);
-
-			ATUIGenericDialogOptions opts {};
-			opts.mhParent = ATUIGetMainWindow();
-			opts.mpMessage = message.c_str();
-			opts.mpTitle = L"Browser request";
-			opts.mpIgnoreTag = "browser";
-			opts.mIconType = kATUIGenericIconType_Info;
-			opts.mResultMask = kATUIGenericResultMask_AllowDeny;
-			opts.mValidIgnoreMask = kATUIGenericResultMask_Allow;
-
-			auto result = ATUIShowGenericDialog(opts);
-
-			if (result == kATUIGenericResult_Allow) {
-				ATLaunchURL(VDTextAToW(mUrl).c_str());
-
+			const std::string authority(serverStart, serverEnd);
+			if (authority.empty()) {
+				mUrlLen = 0;
+				mbUrlValid = true;
+				return;
+			}
+			if (mpRequestOpenURL(mUrl, authority.c_str())) {
 				mCooldownTimer = 0;
 			} else {
 				// start at 2s, then double to 4s
@@ -175,8 +164,8 @@ void ATDeviceBrowser::FlushUrl() {
 				else if (mCooldownTimer < 4000)
 					mCooldownTimer *= 2;
 
-				// set cooldown time base (ensuring never 0)
-				mLastDenyRealTick = VDGetCurrentTick() | 1;
+				mLastDenyRealTick = mpGetTick();
+				mbCooldownActive = true;
 			}
 		}
 	}

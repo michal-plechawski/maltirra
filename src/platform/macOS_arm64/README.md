@@ -3058,3 +3058,14 @@ files, including a sparse large-offset fixture. Real physical media and the
 native device configuration UI still require separate validation. The shared
 reader now rejects out-of-range and short reads instead of returning stale
 buffer contents, and capacity is based on byte length rather than CHS geometry.
+
+The B: browser device now shares its CIO parsing and request cooldown between
+Windows and macOS. Windows retains its existing allow/deny dialog; macOS uses
+a native AppKit alert showing the requested host and full address before the
+default browser is opened. Eight portable groups cover CIO registration and
+status, fragmented and multiple lines, supported schemes, invalid characters,
+long-line recovery, open/close state, cooldown escalation, and timer wraparound.
+Two native groups inspect the alert and exercise modal denial without opening
+a browser. All ten groups pass locally. The port fixes recovery after a full
+URL buffer and reports zero bytes consumed while a request is delayed. Native
+device configuration still needs to expose B: in the application.
