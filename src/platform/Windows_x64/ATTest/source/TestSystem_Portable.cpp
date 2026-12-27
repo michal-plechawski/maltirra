@@ -17,6 +17,7 @@ void ATPortableTestPumpMessages() {
 DEFINE_TEST(System_Portable) {
 	size_t testCount = 0;
 	const ATPortableTestCase *tests = ATGetPortableTests(testCount);
+	size_t failures = 0;
 
 	for(size_t i = 0; i < testCount; ++i) {
 		ATPortableTestContext context;
@@ -26,18 +27,23 @@ DEFINE_TEST(System_Portable) {
 		try {
 			succeeded = tests[i].mpTestFn(context);
 		} catch (const VDException& e) {
-			TEST_ASSERTF(false, "Portable test %s threw an exception: %ls", tests[i].mpName, e.wc_str());
+			fprintf(stderr, "Portable test %s threw an exception: %ls\n", tests[i].mpName, e.wc_str());
+			++failures;
+			continue;
 		}
 
-		TEST_ASSERTF(succeeded,
-			"Portable test %s failed at %s:%d: %s",
-			tests[i].mpName,
-			context.mpFile ? context.mpFile : "<unknown>",
-			context.mLine,
-			context.mpExpression ? context.mpExpression : "<no expression>");
+		if (!succeeded) {
+			fprintf(stderr, "Portable test %s failed at %s:%d: %s\n",
+				tests[i].mpName,
+				context.mpFile ? context.mpFile : "<unknown>",
+				context.mLine,
+				context.mpExpression ? context.mpExpression : "<no expression>");
+			++failures;
+		}
 	}
 
-	printf("Portable tests complete. Tests: %zu, failures: 0\n", testCount);
+	printf("Portable tests complete. Tests: %zu, failures: %zu\n", testCount, failures);
 	fflush(stdout);
+	TEST_ASSERTF(!failures, "Portable tests failed: %zu of %zu", failures, testCount);
 	return 0;
 }
