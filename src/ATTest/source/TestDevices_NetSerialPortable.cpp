@@ -155,8 +155,16 @@ namespace {
 			const uint32 now = VDGetCurrentTick();
 			if ((sint32)(deadline - now) <= 0)
 				return false;
-			if (peer.Connect(ATSocketAddressType::IPv4, port, std::min<uint32>(deadline - now, 500)))
+			// Use the full remaining deadline for an in-progress connection. A
+			// short timeout followed by a forced close creates a second incoming
+			// client while NetSerial may still be processing the first one's close.
+			if (peer.Connect(ATSocketAddressType::IPv4, port, deadline - now))
 				return true;
+			if (peer.mpClient) {
+				const auto status = peer.mpClient->GetSocketStatus();
+				if (!status.mbClosed && status.mError == ATSocketError::None)
+					return false;
+			}
 			machine.wake.tryWait(5);
 		}
 	}

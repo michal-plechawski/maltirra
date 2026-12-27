@@ -312,7 +312,8 @@ void ATDeviceNetSerial::OnAcceptedConnection(vdrefptr<IATStreamSocket> socket) {
 		// We already have a connection. If the current connection hasn't been
 		// gracefully closed, then ditch the new connection. Otherwise, replace
 		// the old connection.
-		if (!mpDataSocket->GetSocketStatus().mbRemoteClosed) {
+		const auto previousStatus = mpDataSocket->GetSocketStatus();
+		if (!previousStatus.mbRemoteClosed && !previousStatus.mbClosed && previousStatus.mError == ATSocketError::None) {
 			socket->CloseSocket(true);
 			return;
 		}
