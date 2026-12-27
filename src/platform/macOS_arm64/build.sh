@@ -198,6 +198,7 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_NetSerialPortable.cpp
 	src/ATTest/source/TestDevices_VideoLeavesPortable.cpp
 	src/ATTest/source/TestDevices_SuperSALTPortable.cpp
+	src/ATTest/source/TestDevices_LibraryDiskDrivePortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DebuggerMac.mm
@@ -835,6 +836,7 @@ portable_test_sources=(
 	src/ATDevices/source/videogenerator.cpp
 	src/ATDevices/source/computereyes.cpp
 	src/ATDevices/source/supersalt.cpp
+	src/ATDevices/source/diskdrive.cpp
 	src/ATCPU/source/co8051.cpp
 	src/Altirra/source/diskdrive815.cpp
 	src/Altirra/source/diskdriveatr8000.cpp

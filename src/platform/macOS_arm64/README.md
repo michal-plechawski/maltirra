@@ -2948,3 +2948,18 @@ attached, releasing the clock-notification state before removal. Reinitializing
 the device consequently restores clock notifications and follows later POKEY
 rate changes. All ten groups pass natively, with ASan/UBSan and ThreadSanitizer,
 with all 891 translation units instrumented. Full regression is delegated to CI.
+
+The original library disk-drive factory is now linked. Thirteen portable groups
+use generated ATR images, the actual SIO manager/POKEY and booted machines running
+OS SIOV. They cover readonly settings, 128/256-byte sectors and 128-byte boot
+sectors, put/write/read and flush persistence, bounds, empty/default/writable
+drives, empty-path unmount, PERCOM round trips/status, short accelerated writes,
+short PERCOM packets, bad checksums and a media change during a pending write.
+Rejected transfers are checked against the live sector or PERCOM data afterward.
+
+Empty images now behave as unmounted media. Write completion validates the
+checksum, current media, address and exact sector length before modifying data.
+PERCOM writes receive the block before reporting completion and dispatch the
+queued receive ID to its handler. All thirteen groups pass natively and under
+ASan/UBSan and ThreadSanitizer, with all 892 units instrumented. Full regression
+and application packaging are delegated to CI.

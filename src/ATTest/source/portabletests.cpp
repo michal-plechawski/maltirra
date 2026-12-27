@@ -848,6 +848,19 @@ bool ATTestAltirraSuperSALTSerialLoopback(ATPortableTestContext& context);
 bool ATTestAltirraSuperSALTAudioMixing(ATPortableTestContext& context);
 bool ATTestAltirraSuperSALTReinitClockNotification(ATPortableTestContext& context);
 bool ATTestAltirraSuperSALTFullMachine6502(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveFactoryAndSettings(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveReadAndWrite(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveReadOnlyAndBounds(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveWritePERCOMRoundTrip(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveEmptyPathUnmount(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveDefaultEmptyImage(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveEmptyWritableSettings(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveAcceleratedShortWrite(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveFullOSSIORoundTrip(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveSectorSizesAndWriteVerify(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveShortPERCOMPreservesState(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveBadChecksumDoesNotWrite(ATPortableTestContext& context);
+bool ATTestLibraryDiskDriveMediaChangeDuringWrite(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3504,6 +3517,19 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SuperSALTAudioMixing", ATTestAltirraSuperSALTAudioMixing },
 		{ "Altirra_SuperSALTReinitClockNotification", ATTestAltirraSuperSALTReinitClockNotification },
 		{ "Altirra_SuperSALTFullMachine6502", ATTestAltirraSuperSALTFullMachine6502 },
+		{ "Library_DiskDriveFactoryAndSettings", ATTestLibraryDiskDriveFactoryAndSettings },
+		{ "Library_DiskDriveReadAndWrite", ATTestLibraryDiskDriveReadAndWrite },
+		{ "Library_DiskDriveReadOnlyAndBounds", ATTestLibraryDiskDriveReadOnlyAndBounds },
+		{ "Library_DiskDriveWritePERCOMRoundTrip", ATTestLibraryDiskDriveWritePERCOMRoundTrip },
+		{ "Library_DiskDriveEmptyPathUnmount", ATTestLibraryDiskDriveEmptyPathUnmount },
+		{ "Library_DiskDriveDefaultEmptyImage", ATTestLibraryDiskDriveDefaultEmptyImage },
+		{ "Library_DiskDriveEmptyWritableSettings", ATTestLibraryDiskDriveEmptyWritableSettings },
+		{ "Library_DiskDriveAcceleratedShortWrite", ATTestLibraryDiskDriveAcceleratedShortWrite },
+		{ "Library_DiskDriveFullOSSIORoundTrip", ATTestLibraryDiskDriveFullOSSIORoundTrip },
+		{ "Library_DiskDriveSectorSizesAndWriteVerify", ATTestLibraryDiskDriveSectorSizesAndWriteVerify },
+		{ "Library_DiskDriveShortPERCOMPreservesState", ATTestLibraryDiskDriveShortPERCOMPreservesState },
+		{ "Library_DiskDriveBadChecksumDoesNotWrite", ATTestLibraryDiskDriveBadChecksumDoesNotWrite },
+		{ "Library_DiskDriveMediaChangeDuringWrite", ATTestLibraryDiskDriveMediaChangeDuringWrite },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

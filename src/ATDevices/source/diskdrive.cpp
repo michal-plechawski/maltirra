@@ -117,7 +117,7 @@ bool ATDeviceDiskDrive::SetSettings(const ATPropertySet& pset) {
 
 	mbAccurateTiming = pset.GetBool("actiming", false);
 
-	mbReadOnly = mbReadOnlyRequested || !mpDiskImage->IsUpdatable();
+	mbReadOnly = mbReadOnlyRequested || !mpDiskImage || !mpDiskImage->IsUpdatable();
 
 	return true;
 }
@@ -154,7 +154,7 @@ void ATDeviceDiskDrive::MountDisk(const wchar_t *path) {
 
 	mPath.clear();
 
-	if (!path)
+	if (!path || !*path)
 		return;
 
 	ATLoadDiskImage(path, ~mpDiskImage);
@@ -244,6 +244,12 @@ void ATDeviceDiskDrive::OnSerialAbortCommand() {
 }
 
 void ATDeviceDiskDrive::OnSerialReceiveComplete(uint32 id, const void *data, uint32 len, bool checksumOK) {
+	if (!checksumOK) {
+		mpSIOInterface->SendError();
+		mpSIOInterface->EndCommand();
+		return;
+	}
+
 	switch(id) {
 		case 'P':	// put (no verify)
 			OnCmdPutSector2(data, len);
@@ -251,6 +257,16 @@ void ATDeviceDiskDrive::OnSerialReceiveComplete(uint32 id, const void *data, uin
 
 		case 'W':	// write (verify)
 			OnCmdWriteSector2(data, len);
+			break;
+
+		case 0x4F:	// write PERCOM block
+			if (len != sizeof mPERCOM) {
+				mpSIOInterface->SendError();
+			} else {
+				memcpy(mPERCOM, data, sizeof mPERCOM);
+				mpSIOInterface->SendComplete();
+			}
+			mpSIOInterface->EndCommand();
 			break;
 	}
 }
@@ -459,7 +475,7 @@ IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdGetStatus() {
 IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdPutSector() {
 	uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
 
-	if (!sector || sector > mpDiskImage->GetVirtualSectorCount())
+	if (!mpDiskImage || !sector || sector > mpDiskImage->GetVirtualSectorCount())
 		return kCmdResponse_Fail_NAK;
 	
 	uint32 sectorSize = mpDiskImage->GetSectorSize(sector - 1);
@@ -471,13 +487,13 @@ IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdPutSector() {
 }
 
 void ATDeviceDiskDrive::OnCmdPutSector2(const void *buf, uint32 len) {
-	if (mbReadOnly) {
+	const uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
+	if (mbReadOnly || !mpDiskImage || !sector || sector > mpDiskImage->GetVirtualSectorCount()
+		|| len != mpDiskImage->GetSectorSize(sector - 1) || len > sizeof mSectorBuffer) {
 		mpSIOInterface->SendError();
 		mpSIOInterface->EndCommand();
 		return;
 	}
-
-	uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
 
 	// need to copy data to sector buffer in case we read it back later
 	memcpy(mSectorBuffer, buf, len);
@@ -497,7 +513,7 @@ void ATDeviceDiskDrive::OnCmdPutSector2(const void *buf, uint32 len) {
 IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdWriteSector() {
 	uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
 
-	if (!sector || sector > mpDiskImage->GetVirtualSectorCount())
+	if (!mpDiskImage || !sector || sector > mpDiskImage->GetVirtualSectorCount())
 		return kCmdResponse_Fail_NAK;
 	
 	uint32 sectorSize = mpDiskImage->GetSectorSize(sector - 1);
@@ -509,13 +525,13 @@ IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdWriteSector() {
 }
 
 void ATDeviceDiskDrive::OnCmdWriteSector2(const void *buf, uint32 len) {
-	if (mbReadOnly) {
+	const uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
+	if (mbReadOnly || !mpDiskImage || !sector || sector > mpDiskImage->GetVirtualSectorCount()
+		|| len != mpDiskImage->GetSectorSize(sector - 1) || len > sizeof mSectorBuffer) {
 		mpSIOInterface->SendError();
 		mpSIOInterface->EndCommand();
 		return;
 	}
-
-	uint16 sector = VDReadUnalignedLEU16(mCommand.mAUX);
 
 	// need to copy data to sector buffer in case we read it back later
 	memcpy(mSectorBuffer, buf, len);
@@ -551,9 +567,7 @@ IATDeviceSIO::CmdResponse ATDeviceDiskDrive::OnCmdWritePERCOMBlock() {
 
 	mpSIOInterface->BeginCommand();
 	mpSIOInterface->SendACK();
-	mpSIOInterface->SendComplete();
 	mpSIOInterface->ReceiveData(0x4F, sizeof mPERCOM, true);
-	mpSIOInterface->EndCommand();
 
 	return kCmdResponse_Start;
 }
