@@ -2931,6 +2931,20 @@ ComputerEyes reset now reads the existing PIA outputs and rebases scan start
 along with its video clock. This fixes differing behavior when added before or
 after configuring identical pins, and prevents scan-time underflow after reset.
 All seven video groups pass natively, with ASan/UBSan, and with ThreadSanitizer;
-all 890 units are instrumented in sanitizer builds. The last full local suite
-passed 2634 groups before these video changes. Full regression of this checkpoint
-is pending CI; it has not been run locally.
+all 890 units are instrumented in sanitizer builds. Full macOS CI then passed
+all 2641 groups plus standalone app smoke, with 883 objects reused and seven
+compiled. Windows x64 CI passed its automatic tests and Release build too.
+
+The original SuperSALT test assembly is linked with ten portable groups. They
+exercise real controller/PIA wiring, all ADC channels on 800 and XL hardware
+traits, motor/trigger and pot inputs, SIO interrupt/proceed release on removal,
+all sixteen serial-generator selections, asynchronous and synchronous loopback,
+and a full-machine 6502 GPIO read before/after removal. Audio tests run the real
+output mixer with a tap, checking baud-clock, POKEY-clock and combined input,
+motor gating with filter decay, and clock changes after shutdown/reinit.
+
+Shutdown now disables the audio input while its scheduler and SIO services are
+attached, releasing the clock-notification state before removal. Reinitializing
+the device consequently restores clock notifications and follows later POKEY
+rate changes. All ten groups pass natively, with ASan/UBSan and ThreadSanitizer,
+with all 891 translation units instrumented. Full regression is delegated to CI.

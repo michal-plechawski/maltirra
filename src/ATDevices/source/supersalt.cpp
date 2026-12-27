@@ -67,6 +67,8 @@ void ATDeviceSuperSALT::Init() {
 }
 
 void ATDeviceSuperSALT::Shutdown() {
+	SetAudioInputEnabled(false);
+
 	if (mpAudioMixer) {
 		mpAudioMixer->RemoveSyncAudioSource(this);
 		mpAudioMixer = nullptr;

@@ -838,6 +838,16 @@ bool ATTestAltirraComputerEyesTimedAcquisitionAndLiveBrightness(ATPortableTestCo
 bool ATTestAltirraComputerEyesDetachShutdownAndReinit(ATPortableTestContext& context);
 bool ATTestAltirraComputerEyesExactTimingAndReset(ATPortableTestContext& context);
 bool ATTestAltirraComputerEyesFullMachine6502(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTFactoryAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTGPIOBusMux(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTADCVoltages(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTPotsAndMotor(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTControlLinesAndRemoval(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTSerialGenerator(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTSerialLoopback(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTAudioMixing(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTReinitClockNotification(ATPortableTestContext& context);
+bool ATTestAltirraSuperSALTFullMachine6502(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3484,6 +3494,16 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ComputerEyesDetachShutdownAndReinit", ATTestAltirraComputerEyesDetachShutdownAndReinit },
 		{ "Altirra_ComputerEyesExactTimingAndReset", ATTestAltirraComputerEyesExactTimingAndReset },
 		{ "Altirra_ComputerEyesFullMachine6502", ATTestAltirraComputerEyesFullMachine6502 },
+		{ "Altirra_SuperSALTFactoryAndLifecycle", ATTestAltirraSuperSALTFactoryAndLifecycle },
+		{ "Altirra_SuperSALTGPIOBusMux", ATTestAltirraSuperSALTGPIOBusMux },
+		{ "Altirra_SuperSALTADCVoltages", ATTestAltirraSuperSALTADCVoltages },
+		{ "Altirra_SuperSALTPotsAndMotor", ATTestAltirraSuperSALTPotsAndMotor },
+		{ "Altirra_SuperSALTControlLinesAndRemoval", ATTestAltirraSuperSALTControlLinesAndRemoval },
+		{ "Altirra_SuperSALTSerialGenerator", ATTestAltirraSuperSALTSerialGenerator },
+		{ "Altirra_SuperSALTSerialLoopback", ATTestAltirraSuperSALTSerialLoopback },
+		{ "Altirra_SuperSALTAudioMixing", ATTestAltirraSuperSALTAudioMixing },
+		{ "Altirra_SuperSALTReinitClockNotification", ATTestAltirraSuperSALTReinitClockNotification },
+		{ "Altirra_SuperSALTFullMachine6502", ATTestAltirraSuperSALTFullMachine6502 },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },
