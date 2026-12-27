@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <memory>
 #include <thread>
 
@@ -13,6 +14,7 @@
 #include <at/attest/portabletest.h>
 #include <vd2/system/thread.h>
 #include <vd2/system/time.h>
+#include <vd2/system/strutil.h>
 #include <devicemanager.h>
 #include "modemtcptestpeer.h"
 
@@ -200,48 +202,63 @@ bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context)
 }
 
 bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& context) {
-	Machine machine;
-	AT_PORTABLE_TEST_ASSERT(context, machine.sockets.mbInitialized);
-	const uint16 port = ModemTCPPortable::ReserveLocalPort(ATSocketAddressType::IPv4);
-	AT_PORTABLE_TEST_ASSERT(context, port != 0);
-	ATPropertySet settings;
-	ListenSettings(settings, port);
-	AT_PORTABLE_TEST_ASSERT(context, machine.Add(settings));
-	ModemTCPPortable::NativePeer peer;
-	AT_PORTABLE_TEST_ASSERT(context, ConnectToListenDevice(machine, peer, port));
+	for (unsigned attempt = 0; attempt < 8; ++attempt) {
+		Machine machine;
+		AT_PORTABLE_TEST_ASSERT(context, machine.sockets.mbInitialized);
+		const uint16 port = ModemTCPPortable::ReserveLocalPort(ATSocketAddressType::IPv4);
+		AT_PORTABLE_TEST_ASSERT(context, port != 0);
+		ATPropertySet settings;
+		ListenSettings(settings, port);
+		AT_PORTABLE_TEST_ASSERT(context, machine.Add(settings));
+		ModemTCPPortable::NativePeer peer;
+		AT_PORTABLE_TEST_ASSERT(context, ConnectToListenDevice(machine, peer, port));
 
-	uint32 ready = 0;
-	uint32 statusChanges = 0;
-	machine.serial->SetOnStatusChange([&](const ATDeviceSerialStatus&) { ++statusChanges; });
-	StatusReset statusReset {machine.serial};
-	machine.serial->SetTerminalState({false, false});
-	const ATDeviceSerialStatus initialStatus = machine.serial->GetStatus();
-	AT_PORTABLE_TEST_ASSERT(context, !initialStatus.mbCarrierDetect && !initialStatus.mbClearToSend && !initialStatus.mbDataSetReady && !initialStatus.mbHighSpeed && !initialStatus.mbRinging);
-	machine.serial->SetOnReadReady([&] { ++ready; });
-	ReadReadyReset readyReset {machine.serial};
-	static constexpr uint8 inbound[] {0x41, 0x00, 0xFF};
-	AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(inbound, sizeof inbound));
-	AT_PORTABLE_TEST_ASSERT(context, WaitFor(machine.dispatcher, machine.wake, [&] { return ready != 0; }));
-	AT_PORTABLE_TEST_ASSERT(context, ReadSerialExact(machine, inbound, sizeof inbound, 9600));
-	machine.dispatcher.RunCallbacks();
-	AT_PORTABLE_TEST_ASSERT(context, ready != 0);
-	uint32 baud = 0;
-	uint8 byte = 0;
-	AT_PORTABLE_TEST_ASSERT(context, !machine.serial->Read(baud, byte));
+		uint32 ready = 0;
+		uint32 statusChanges = 0;
+		machine.serial->SetOnStatusChange([&](const ATDeviceSerialStatus&) { ++statusChanges; });
+		StatusReset statusReset {machine.serial};
+		machine.serial->SetTerminalState({false, false});
+		const ATDeviceSerialStatus initialStatus = machine.serial->GetStatus();
+		AT_PORTABLE_TEST_ASSERT(context, !initialStatus.mbCarrierDetect && !initialStatus.mbClearToSend && !initialStatus.mbDataSetReady && !initialStatus.mbHighSpeed && !initialStatus.mbRinging);
+		machine.serial->SetOnReadReady([&] { ++ready; });
+		ReadReadyReset readyReset {machine.serial};
+		static constexpr uint8 inbound[] {0x41, 0x00, 0xFF};
+		const uint32 started = VDGetCurrentTick();
+		AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(inbound, sizeof inbound));
+		const bool notified = WaitFor(machine.dispatcher, machine.wake, [&] { return ready != 0; });
+		if (!notified) {
+			VDStringW error;
+			const bool hasError = machine.device->GetErrorStatus(0, error);
+			const auto status = peer.mpClient->GetSocketStatus();
+			uint32 receivedBaud = 0;
+			uint8 receivedByte = 0;
+			const bool readable = machine.serial->Read(receivedBaud, receivedByte);
+			std::fprintf(stderr, "NetSerial ready timeout: attempt=%u elapsed=%u port=%u clientPort=%u deviceError=%d:%s peerError=%u closed=%d remoteClosed=%d peerReadable=%d serialReadable=%d byte=%02X baud=%u\n",
+				attempt, VDGetCurrentTick() - started, unsigned(port), unsigned(peer.ClientLocalAddress().mPort), int(hasError), VDTextWToU8(error.c_str(), -1).c_str(),
+				unsigned(status.mError), int(status.mbClosed), int(status.mbRemoteClosed), int(status.mbCanRead), int(readable), unsigned(receivedByte), receivedBaud);
+		}
+		AT_PORTABLE_TEST_ASSERT(context, notified);
+		AT_PORTABLE_TEST_ASSERT(context, ReadSerialExact(machine, inbound, sizeof inbound, 9600));
+		machine.dispatcher.RunCallbacks();
+		AT_PORTABLE_TEST_ASSERT(context, ready != 0);
+		uint32 baud = 0;
+		uint8 byte = 0;
+		AT_PORTABLE_TEST_ASSERT(context, !machine.serial->Read(baud, byte));
 
-	machine.serial->Write(9600, 0x51);
-	uint8 received = 0;
-	AT_PORTABLE_TEST_ASSERT(context, ReadPeerExact(peer, false, &received, 1) && received == 0x51);
-	machine.serial->Write(10080, 0x52); // exactly five percent: accepted
-	AT_PORTABLE_TEST_ASSERT(context, ReadPeerExact(peer, false, &received, 1) && received == 0x52);
-	machine.serial->Write(10081, 0x53); // greater than five percent: dropped
-	AT_PORTABLE_TEST_ASSERT(context, PeerHasNoClientData(peer));
+		machine.serial->Write(9600, 0x51);
+		uint8 received = 0;
+		AT_PORTABLE_TEST_ASSERT(context, ReadPeerExact(peer, false, &received, 1) && received == 0x51);
+		machine.serial->Write(10080, 0x52); // exactly five percent: accepted
+		AT_PORTABLE_TEST_ASSERT(context, ReadPeerExact(peer, false, &received, 1) && received == 0x52);
+		machine.serial->Write(10081, 0x53); // greater than five percent: dropped
+		AT_PORTABLE_TEST_ASSERT(context, PeerHasNoClientData(peer));
 
-	static constexpr uint8 badBaud[] {0x61};
-	AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(badBaud, sizeof badBaud));
-	static constexpr uint8 framingReplacement[] {'U'};
-	AT_PORTABLE_TEST_ASSERT(context, ReadSerialExact(machine, framingReplacement, sizeof framingReplacement, 10081, true));
-	AT_PORTABLE_TEST_ASSERT(context, statusChanges == 0);
+		static constexpr uint8 badBaud[] {0x61};
+		AT_PORTABLE_TEST_ASSERT(context, peer.SendClient(badBaud, sizeof badBaud));
+		static constexpr uint8 framingReplacement[] {'U'};
+		AT_PORTABLE_TEST_ASSERT(context, ReadSerialExact(machine, framingReplacement, sizeof framingReplacement, 10081, true));
+		AT_PORTABLE_TEST_ASSERT(context, statusChanges == 0);
+	}
 	return true;
 }
 
