@@ -523,7 +523,7 @@
     <ClCompile Include="source\virtualscreen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\xep80.cpp">
+    <ClCompile Include="source\xep80.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\stdafx.cpp">
@@ -1569,7 +1569,7 @@
     <ClInclude Include="h\virtualscreen.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\xep80.h">
+    <ClInclude Include="h\xep80.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\stdafx.h">

@@ -17,6 +17,7 @@
 #ifndef f_AT_XEP80_H
 #define f_AT_XEP80_H
 
+#include <vd2/system/function.h>
 #include <vd2/system/vectors.h>
 #include <vd2/Kasumi/pixmap.h>
 #include <vd2/Kasumi/pixmaputils.h>

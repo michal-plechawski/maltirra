@@ -878,6 +878,10 @@ bool ATTestDevicesMultiplexerRealCCTLVIA(ATPortableTestContext& context);
 bool ATTestDevicesMultiplexerFullMachine6502(ATPortableTestContext& context);
 bool ATTestDevicesMultiplexerHostRejectsInvalidSIODeviceId(ATPortableTestContext& context);
 bool ATTestDevicesMultiplexerRemoveWithPendingSocketCallbacks(ATPortableTestContext& context);
+bool ATTestAltirraXEP80FactoryAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraXEP80VideoOutputResetContract(ATPortableTestContext& context);
+bool ATTestAltirraXEP80PIATextAndReset(ATPortableTestContext& context);
+bool ATTestAltirraXEP80PortFourRouting(ATPortableTestContext& context);
 bool ATTestAltirraSerialSplitterDetachFlushAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerAccessBreakpoint(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerConditionalBreakpoint(ATPortableTestContext& context);
@@ -3564,6 +3568,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Devices_MultiplexerFullMachine6502", ATTestDevicesMultiplexerFullMachine6502 },
 		{ "Devices_MultiplexerHostRejectsInvalidSIODeviceId", ATTestDevicesMultiplexerHostRejectsInvalidSIODeviceId },
 		{ "Devices_MultiplexerRemoveWithPendingSocketCallbacks", ATTestDevicesMultiplexerRemoveWithPendingSocketCallbacks },
+		{ "Altirra_XEP80FactoryAndSettings", ATTestAltirraXEP80FactoryAndSettings },
+		{ "Altirra_XEP80VideoOutputResetContract", ATTestAltirraXEP80VideoOutputResetContract },
+		{ "Altirra_XEP80PIATextAndReset", ATTestAltirraXEP80PIATextAndReset },
+		{ "Altirra_XEP80PortFourRouting", ATTestAltirraXEP80PortFourRouting },
 		{ "Altirra_SerialSplitterDetachFlushAndSettings", ATTestAltirraSerialSplitterDetachFlushAndSettings },
 		{ "Altirra_DebuggerAccessBreakpoint", ATTestAltirraDebuggerAccessBreakpoint },
 		{ "Altirra_DebuggerConditionalBreakpoint", ATTestAltirraDebuggerConditionalBreakpoint },

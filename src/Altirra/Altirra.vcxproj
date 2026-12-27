@@ -907,7 +907,9 @@
     <ClCompile Include="source\xelcf.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\xep80.cpp" />
+    <ClCompile Include="source\xep80.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
@@ -1094,7 +1096,7 @@
     <ClInclude Include="h\versioninfo.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\videowriter.h" />
     <ClInclude Include="h\virtualscreen.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\xep80.h" />
+    <ClInclude Include="h\xep80.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\stdafx.h" />
   </ItemGroup>
   <ItemGroup>

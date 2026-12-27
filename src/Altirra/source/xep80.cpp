@@ -15,7 +15,8 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cstring>
 #include <vd2/system/binary.h>
 #include <vd2/system/math.h>
 #include <vd2/system/memory.h>
@@ -2654,6 +2655,7 @@ private:
 
 void ATCreateDeviceXEP80(const ATPropertySet& pset, IATDevice **dev) {
 	vdrefptr<ATDeviceXEP80> p(new ATDeviceXEP80);
+	p->SetSettings(pset);
 
 	*dev = p.release();
 }
@@ -2716,7 +2718,10 @@ void ATDeviceXEP80::GetSettings(ATPropertySet& pset) {
 }
 
 bool ATDeviceXEP80::SetSettings(const ATPropertySet& pset) {
-	const uint8 portIndex = (uint8)((pset.GetUint32("port") - 1) & 3);
+	const uint32 port = pset.GetUint32("port", mPortIndex + 1);
+	if (port < 1 || port > 4)
+		return true;
+	const uint8 portIndex = (uint8)(port - 1);
 
 	if (mPortIndex != portIndex) {
 		mPortIndex = portIndex;

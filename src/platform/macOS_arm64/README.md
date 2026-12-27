@@ -2993,3 +2993,10 @@ pending-event test previously exposed a use-after-free through the real
 device manager. The five groups pass natively, with ASan/UBSan and with
 ThreadSanitizer. Full guest SIO transfers through the Multiplexer still need
 separate validation.
+
+The original XEP80 video device is now shared and linked, including its
+original font data. Four portable groups cover factory settings, the 80-column
+text and 560×250 pixel display, characters and reset commands sent over the
+real PIA timing path, rendered pixel changes, and routing through joystick
+port 4. The factory now applies its initial settings, and missing or invalid
+port values retain the current port. All four groups pass in the native build.
