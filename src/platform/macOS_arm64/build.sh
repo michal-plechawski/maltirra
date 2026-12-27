@@ -300,6 +300,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_KMKJZIRQAudioPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEPortable.cpp
 	src/ATTest/source/TestAltirra_SIDE3Portable.cpp
+	src/ATTest/source/TestAltirra_MidiOutputPortable.cpp
+	src/ATTest/source/TestAltirra_MidiMatePortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_MidiOutputMac.mm
 	src/ATTest/source/TestAltirra_SIDEMemoryPortable.cpp
 	src/ATTest/source/TestAltirra_SIDEStatePortable.cpp
 	src/ATTest/source/TestAltirra_MyIDEPortable.cpp
@@ -807,6 +810,9 @@ portable_test_sources=(
 	src/Altirra/source/myide.cpp
 	src/Altirra/source/side.cpp
 	src/Altirra/source/side3.cpp
+	src/Altirra/source/midioutput.cpp
+	src/Altirra/source/midimate.cpp
+	src/platform/macOS_arm64/Altirra/source/midioutput_macos.mm
 	src/Altirra/source/kmkjzide.cpp
 	src/Altirra/source/pbidisk.cpp
 	src/Altirra/source/rapidus.cpp
@@ -1047,7 +1053,7 @@ for test_source in "${portable_test_sources[@]}"; do
 done
 
 native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
-	-framework AppKit -framework AudioToolbox -framework AudioUnit
+	-framework AppKit -framework AudioToolbox -framework AudioUnit -framework AVFAudio
 	-framework CoreFoundation -framework CoreAudio -framework CoreGraphics
 	-framework CoreServices -framework CoreText -framework ImageIO -framework Security)
 "$compiler" "${portable_test_objects[@]}" "${native_link_flags[@]}" -o "$portable_test_executable"

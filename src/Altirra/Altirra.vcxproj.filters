@@ -559,9 +559,18 @@
     <ClCompile Include="source\sx212.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\midimate.cpp">
+    <ClCompile Include="source\midimate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\midioutput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\midioutput_win32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="h\midioutput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClCompile Include="source\sdrive.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

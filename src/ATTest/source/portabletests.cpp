@@ -1198,6 +1198,17 @@ bool ATTestAltirraSIDE3SDReadDMA(ATPortableTestContext& context);
 bool ATTestAltirraSIDE3SnapshotDMA(ATPortableTestContext& context);
 bool ATTestAltirraSIDE3RTCProfile(ATPortableTestContext& context);
 bool ATTestAltirraSIDE3FullMachine(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputVoiceMessages(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputRunningStatusRealtime(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputSystemCommon(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputSysEx(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputBaudAndReset(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateFactoryAndBus(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateMotorGateAndBaud(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateDetachAndRemoval(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateReceiveThroughPokey(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateRemovalWithPendingRead(ATPortableTestContext& context);
+bool ATTestAltirraMidiMateTransmitThroughPokey(ATPortableTestContext& context);
 bool ATTestAltirraSIDERTCCallbackManager(ATPortableTestContext& context);
 bool ATTestAltirraSIDEIdentity(ATPortableTestContext& context);
 bool ATTestAltirraSIDEEmptyBus(ATPortableTestContext& context);
@@ -2632,6 +2643,8 @@ bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context);
 bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context);
 bool ATTestAltirraVideo1090Mac(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3Mac(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputMacRender(ATPortableTestContext& context);
+bool ATTestAltirraMidiOutputMacReset(ATPortableTestContext& context);
 bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
 bool ATTestAltirraANTICFrameMac(ATPortableTestContext& context);
@@ -3920,6 +3933,17 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SIDE3SnapshotDMA", ATTestAltirraSIDE3SnapshotDMA },
 		{ "Altirra_SIDE3RTCProfile", ATTestAltirraSIDE3RTCProfile },
 		{ "Altirra_SIDE3FullMachine", ATTestAltirraSIDE3FullMachine },
+		{ "Altirra_MidiOutputVoiceMessages", ATTestAltirraMidiOutputVoiceMessages },
+		{ "Altirra_MidiOutputRunningStatusRealtime", ATTestAltirraMidiOutputRunningStatusRealtime },
+		{ "Altirra_MidiOutputSystemCommon", ATTestAltirraMidiOutputSystemCommon },
+		{ "Altirra_MidiOutputSysEx", ATTestAltirraMidiOutputSysEx },
+		{ "Altirra_MidiOutputBaudAndReset", ATTestAltirraMidiOutputBaudAndReset },
+		{ "Altirra_MidiMateFactoryAndBus", ATTestAltirraMidiMateFactoryAndBus },
+		{ "Altirra_MidiMateMotorGateAndBaud", ATTestAltirraMidiMateMotorGateAndBaud },
+		{ "Altirra_MidiMateDetachAndRemoval", ATTestAltirraMidiMateDetachAndRemoval },
+		{ "Altirra_MidiMateReceiveThroughPokey", ATTestAltirraMidiMateReceiveThroughPokey },
+		{ "Altirra_MidiMateRemovalWithPendingRead", ATTestAltirraMidiMateRemovalWithPendingRead },
+		{ "Altirra_MidiMateTransmitThroughPokey", ATTestAltirraMidiMateTransmitThroughPokey },
 		{ "Altirra_SIDERTCCallbackManager", ATTestAltirraSIDERTCCallbackManager },
 		{ "Altirra_SIDEIdentity", ATTestAltirraSIDEIdentity },
 		{ "Altirra_SIDEEmptyBus", ATTestAltirraSIDEEmptyBus },
@@ -5354,6 +5378,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "VDDisplay_NativeViewMac", ATTestVDDisplayNativeViewMac },
 		{ "Altirra_Video1090Mac", ATTestAltirraVideo1090Mac },
 		{ "Altirra_VideoBit3Mac", ATTestAltirraVideoBit3Mac },
+		{ "Altirra_MidiOutputMacRender", ATTestAltirraMidiOutputMacRender },
+		{ "Altirra_MidiOutputMacReset", ATTestAltirraMidiOutputMacReset },
 		{ "Altirra_GTIADisplayMac", ATTestAltirraGTIADisplayMac },
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },
 		{ "Altirra_ANTICFrameMac", ATTestAltirraANTICFrameMac },

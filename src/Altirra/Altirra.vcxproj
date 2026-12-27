@@ -524,7 +524,16 @@
     <ClCompile Include="source\memorymanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\midimate.cpp" />
+    <ClCompile Include="source\midimate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\midioutput.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\midioutput_win32.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="h\midioutput.h" />
     <ClCompile Include="source\mio.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

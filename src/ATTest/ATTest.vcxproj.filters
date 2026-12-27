@@ -990,6 +990,12 @@
     <ClCompile Include="source\TestAltirra_SIDE3Portable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_MidiOutputPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_MidiMatePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SIDEMemoryPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

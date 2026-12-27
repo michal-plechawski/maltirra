@@ -3034,3 +3034,15 @@ Windows code failed this regression while macOS passed. NetSerial connection
 and transfer coverage now runs 32 cycles, with an opt-in `NETSERIAL` log whose
 captured events are printed when that test fails. All seven related groups
 pass locally on macOS.
+
+MidiMate now uses shared SIO hardware and MIDI message decoding, with native
+Windows MIDI mapper and macOS AVFAudio output adapters. Thirteen new groups
+cover message lengths, running status, interleaved realtime messages, baud
+limits, reset, serial bus attachment, transmission and reception through the
+real POKEY, and removal during a pending read. Two of these groups render the
+system MIDI synthesizer to memory and verify sound generation and reset silence
+without an audio device. All thirteen groups pass locally. The port also fixes
+realtime status forwarding, quarter-frame message length, SysEx termination,
+and the child notification left attached at shutdown. SysEx payloads are
+currently ignored. Connecting MidiMate in the native device configuration UI
+is still pending.
