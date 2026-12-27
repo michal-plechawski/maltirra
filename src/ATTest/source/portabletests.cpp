@@ -2514,6 +2514,9 @@ bool ATTestAltirraTraceVideo(ATPortableTestContext& context);
 bool ATTestAltirraTraceFileEncoding(ATPortableTestContext& context);
 bool ATTestAltirraTraceFileFormat(ATPortableTestContext& context);
 bool ATTestAltirraTraceTape(ATPortableTestContext& context);
+bool ATTestAltirraTraceImportAtari800WinPlus(ATPortableTestContext& context);
+bool ATTestAltirraTraceImportAtari800Five(ATPortableTestContext& context);
+bool ATTestAltirraTraceImportAtari800SkipsInvalidLines(ATPortableTestContext& context);
 bool ATTestAltirraUpdateFeed(ATPortableTestContext& context);
 bool ATTestAltirraUIAccessors(ATPortableTestContext& context);
 bool ATTestAltirraUIFileFilters(ATPortableTestContext& context);
@@ -5204,6 +5207,9 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_TraceFileEncoding", ATTestAltirraTraceFileEncoding },
 		{ "Altirra_TraceFileFormat", ATTestAltirraTraceFileFormat },
 		{ "Altirra_TraceTape", ATTestAltirraTraceTape },
+		{ "Altirra_TraceImportAtari800WinPlus", ATTestAltirraTraceImportAtari800WinPlus },
+		{ "Altirra_TraceImportAtari800Five", ATTestAltirraTraceImportAtari800Five },
+		{ "Altirra_TraceImportAtari800SkipsInvalidLines", ATTestAltirraTraceImportAtari800SkipsInvalidLines },
 		{ "Altirra_UpdateFeed", ATTestAltirraUpdateFeed },
 		{ "Altirra_UIAccessors", ATTestAltirraUIAccessors },
 		{ "Altirra_UIFileFilters", ATTestAltirraUIFileFilters },

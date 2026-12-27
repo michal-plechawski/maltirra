@@ -3000,3 +3000,8 @@ text and 560×250 pixel display, characters and reset commands sent over the
 real PIA timing path, rendered pixel changes, and routing through joystick
 port 4. The factory now applies its initial settings, and missing or invalid
 port values retain the current port. All four groups pass in the native build.
+
+The Atari800 execution trace importer is now shared with Windows. Three
+portable groups check instruction and register decoding in the Atari800WinPlus
+and Atari800 5.x text formats, plus skipping invalid lines. All three groups
+pass in the native build.

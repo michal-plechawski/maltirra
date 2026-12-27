@@ -723,7 +723,9 @@
     <ClCompile Include="source\tracefileformat.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\traceimporta800.cpp" />
+    <ClCompile Include="source\traceimporta800.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\traceio.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\tracenative.cpp" />
     <ClCompile Include="source\tracetape.cpp">

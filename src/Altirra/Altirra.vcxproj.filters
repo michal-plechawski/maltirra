@@ -1105,7 +1105,7 @@
     <ClCompile Include="source\1030full.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\traceimporta800.cpp">
+    <ClCompile Include="source\traceimporta800.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\mpp1000e.cpp">

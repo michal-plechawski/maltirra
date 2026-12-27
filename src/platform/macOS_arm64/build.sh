@@ -473,6 +473,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_TraceFileEncodingPortable.cpp
 	src/ATTest/source/TestAltirra_TraceFileFormatPortable.cpp
 	src/ATTest/source/TestAltirra_TraceTapePortable.cpp
+	src/ATTest/source/TestAltirra_TraceImportAtari800Portable.cpp
 	src/ATTest/source/TestAltirra_UpdateFeedPortable.cpp
 	src/ATTest/source/TestAltirra_UIAccessorsPortable.cpp
 	src/ATTest/source/TestAltirra_UIFileFiltersPortable.cpp
@@ -906,6 +907,7 @@ portable_test_sources=(
 	src/Altirra/source/sapconverter.cpp
 	src/Altirra/source/textdom.cpp
 	src/Altirra/source/trace.cpp
+	src/Altirra/source/traceimporta800.cpp
 	src/Altirra/source/tracecpu.cpp
 	src/Altirra/source/tracevideo.cpp
 	src/Altirra/source/tracefileencoding.cpp
