@@ -77,7 +77,7 @@
     <ClInclude Include="h\cputracer.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevicevmtypes.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice_win32.h" />
+    <ClInclude Include="h\customdevicenetwork.h" />
     <ClInclude Include="h\debuggersettings.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\decode_png.h" />
     <ClInclude Include="h\devicemanager.h" />
@@ -334,7 +334,9 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevicevmtypes.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice_win32.cpp" />
+    <ClCompile Include="source\customdevicenetwork.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\debugdisplay.cpp" />
     <ClCompile Include="source\debugger.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

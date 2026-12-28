@@ -895,7 +895,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice_win32.cpp">
+    <ClCompile Include="source\customdevicenetwork.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\videomanager.cpp">
@@ -1770,7 +1770,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice_win32.h">
+    <ClInclude Include="h\customdevicenetwork.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\videomanager.h">

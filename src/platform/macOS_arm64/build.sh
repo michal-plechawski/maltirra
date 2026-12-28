@@ -196,6 +196,7 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_CorvusPortable.cpp
 	src/ATTest/source/TestDevices_ExeLoaderPortable.cpp
 	src/ATTest/source/TestDevices_NetSerialPortable.cpp
+	src/ATTest/source/TestAltirra_CustomNetworkPortable.cpp
 	src/ATTest/source/TestDevices_VideoLeavesPortable.cpp
 	src/ATTest/source/TestDevices_SuperSALTPortable.cpp
 	src/ATTest/source/TestDevices_LibraryDiskDrivePortable.cpp
@@ -906,6 +907,7 @@ portable_test_sources=(
 	src/Altirra/source/idediskdevices.cpp
 	src/Altirra/source/idephysdisk.cpp
 	src/Altirra/source/browser.cpp
+	src/Altirra/source/customdevicenetwork.cpp
 	src/platform/macOS_arm64/Altirra/source/browser_macos.mm
 	src/platform/macOS_arm64/Altirra/source/idephysdisk_macos.cpp
 	src/Altirra/source/idevhdimage.cpp

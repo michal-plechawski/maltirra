@@ -32,7 +32,7 @@
 #include <at/atio/audioreader.h>
 #include <at/atvm/compiler.h>
 #include "customdevice.h"
-#include "customdevice_win32.h"
+#include "customdevicenetwork.h"
 #include "inputcontroller.h"
 #include "irqcontroller.h"
 #include "memorymanager.h"

@@ -14,17 +14,20 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#ifndef f_AT_CUSTOMDEVICE_WIN32_H
-#define f_AT_CUSTOMDEVICE_WIN32_H
+#ifndef f_AT_CUSTOMDEVICENETWORK_H
+#define f_AT_CUSTOMDEVICENETWORK_H
 
 #include <vd2/system/vdtypes.h>
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
 
 class IATTimerService;
+class IATStreamSocket;
+struct ATSocketAddress;
 
 class IATDeviceCustomNetworkEngine : public IVDRefCount {
 public:
+	// Stop reconnecting and wake any pending connection, send, or receive wait.
 	virtual void Shutdown() = 0;
 
 	// Return true if a connection is currently present, regardless of whether a restore is needed
@@ -32,6 +35,7 @@ public:
 	virtual bool IsConnected() = 0;
 
 	// Block until the first connection attempt is made and either succeeds or times out.
+	// Return whether a connection is active when the wait completes; false on shutdown.
 	virtual bool WaitForFirstConnectionAttempt() = 0;
 
 	// Check for a new or restarted connection and clear the flag. This is used to ensure that the
@@ -50,5 +54,7 @@ public:
 };
 
 vdrefptr<IATDeviceCustomNetworkEngine> ATCreateDeviceCustomNetworkEngine(uint16 localhostPort, IATTimerService& timerService, vdfunction<void()> recvNotifyFn);
+using ATCustomDeviceConnectFn = vdfunction<vdrefptr<IATStreamSocket>(const ATSocketAddress&)>;
+vdrefptr<IATDeviceCustomNetworkEngine> ATCreateDeviceCustomNetworkEngine(uint16 localhostPort, IATTimerService& timerService, vdfunction<void()> recvNotifyFn, ATCustomDeviceConnectFn connect);
 
 #endif

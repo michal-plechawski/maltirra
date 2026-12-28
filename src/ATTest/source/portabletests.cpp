@@ -827,6 +827,16 @@ bool ATTestAltirraExeLoaderExplicitRunAddressAndEOF(ATPortableTestContext& conte
 bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkRestore(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkPartialTransfers(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkNotifications(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkReconnect(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkFailedCreation(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkFailedConnection(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkShutdown(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkShutdownWaiters(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkNativeTransfer(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkNativeReconnect(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialFlushResetAndShutdownCallbacks(ATPortableTestContext& context);
@@ -3583,6 +3593,16 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExeLoaderBootsXEXWithoutRUNAD", ATTestAltirraExeLoaderBootsXEXWithoutRUNAD },
 		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
 		{ "Devices_NetSerialSettingsAndPortBounds", ATTestDevicesNetSerialSettingsAndPortBounds },
+		{ "Altirra_CustomNetworkRestore", ATTestAltirraCustomNetworkRestore },
+		{ "Altirra_CustomNetworkPartialTransfers", ATTestAltirraCustomNetworkPartialTransfers },
+		{ "Altirra_CustomNetworkNotifications", ATTestAltirraCustomNetworkNotifications },
+		{ "Altirra_CustomNetworkReconnect", ATTestAltirraCustomNetworkReconnect },
+		{ "Altirra_CustomNetworkFailedCreation", ATTestAltirraCustomNetworkFailedCreation },
+		{ "Altirra_CustomNetworkFailedConnection", ATTestAltirraCustomNetworkFailedConnection },
+		{ "Altirra_CustomNetworkShutdown", ATTestAltirraCustomNetworkShutdown },
+		{ "Altirra_CustomNetworkShutdownWaiters", ATTestAltirraCustomNetworkShutdownWaiters },
+		{ "Altirra_CustomNetworkNativeTransfer", ATTestAltirraCustomNetworkNativeTransfer },
+		{ "Altirra_CustomNetworkNativeReconnect", ATTestAltirraCustomNetworkNativeReconnect },
 		{ "Devices_NetSerialLoopbackTransferAndFraming", ATTestDevicesNetSerialLoopbackTransferAndFraming },
 		{ "Devices_NetSerialConnectModeBidirectionalAndBaudZero", ATTestDevicesNetSerialConnectModeBidirectionalAndBaudZero },
 		{ "Devices_NetSerialFlushResetAndShutdownCallbacks", ATTestDevicesNetSerialFlushResetAndShutdownCallbacks },
