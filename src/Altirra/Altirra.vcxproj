@@ -822,7 +822,9 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevatr8000.cpp" />
+    <ClCompile Include="source\uiconfdevatr8000.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevblackboxfloppy.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -841,7 +843,9 @@
     <ClCompile Include="source\uiconfdevkmkjzide.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp" />
+    <ClCompile Include="source\uiconfdevkmkjzide2.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevmultiplexer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -854,7 +858,9 @@
     <ClCompile Include="source\uiconfdevparfilewriter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp" />
+    <ClCompile Include="source\uiconfdevpercom.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevpipeserial.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

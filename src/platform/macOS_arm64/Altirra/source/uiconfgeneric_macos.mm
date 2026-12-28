@@ -590,6 +590,11 @@ bool ATUIConfDevSIDE3(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevVBXE(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevKMKJZIDE(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevCovox(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevKMKJZIDE2(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevATR8000(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPercomRFD(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPercomAT(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPercomATSPD(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -613,4 +618,9 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("vbxe", ATUIConfDevVBXE);
 	manager.AddDeviceConfigurer("kmkjzide", ATUIConfDevKMKJZIDE);
 	manager.AddDeviceConfigurer("covox", ATUIConfDevCovox);
+	manager.AddDeviceConfigurer("kmkjzide2", ATUIConfDevKMKJZIDE2);
+	manager.AddDeviceConfigurer("diskdriveatr8000", ATUIConfDevATR8000);
+	manager.AddDeviceConfigurer("diskdrivepercom", ATUIConfDevPercomRFD);
+	manager.AddDeviceConfigurer("diskdrivepercomat", ATUIConfDevPercomAT);
+	manager.AddDeviceConfigurer("diskdrivepercomatspd", ATUIConfDevPercomATSPD);
 }

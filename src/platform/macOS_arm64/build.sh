@@ -206,6 +206,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PrinterVideoConfigPortable.cpp
 	src/ATTest/source/TestAltirra_DeviceOptionsPortable.cpp
 	src/ATTest/source/TestAltirra_CovoxKMKConfigPortable.cpp
+	src/ATTest/source/TestAltirra_KMK2ConfigPortable.cpp
+	src/ATTest/source/TestAltirra_ATR8000ConfigPortable.cpp
+	src/ATTest/source/TestAltirra_PercomConfigPortable.cpp
 	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
 	src/ATTest/source/TestAltirra_MouseInputPortable.cpp
 	src/ATTest/source/TestAltirra_JoystickTransformsPortable.cpp
@@ -220,6 +223,8 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PrinterVideoConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DeviceOptionsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CovoxKMKConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KMK2ATRConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_PercomConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_QuickStateMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
@@ -975,6 +980,9 @@ portable_test_sources=(
 	src/Altirra/source/uiconfdevvbxe.cpp
 	src/Altirra/source/uiconfdevkmkjzide.cpp
 	src/Altirra/source/uiconfdevcovox.cpp
+	src/Altirra/source/uiconfdevkmkjzide2.cpp
+	src/Altirra/source/uiconfdevatr8000.cpp
+	src/Altirra/source/uiconfdevpercom.cpp
 	src/Altirra/source/uiconfvalidation.cpp
 	src/Altirra/source/uiconf850.cpp
 	src/Altirra/source/uiconfsoundboard.cpp

@@ -855,6 +855,13 @@ bool ATTestAltirraDeviceOptionsVBXE(ATPortableTestContext& context);
 bool ATTestAltirraGenericIntDropWriteMapping(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDEConfig(ATPortableTestContext& context);
 bool ATTestAltirraCovoxConfig(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIDE2ConfigNormalization(ATPortableTestContext& context);
+bool ATTestAltirraATR8000ConfigDefaultsAndDrives(ATPortableTestContext& context);
+bool ATTestAltirraATR8000ConfigSignalBindings(ATPortableTestContext& context);
+bool ATTestAltirraPercomRFDConfig(ATPortableTestContext& context);
+bool ATTestAltirraPercomATConfig(ATPortableTestContext& context);
+bool ATTestAltirraPercomATSPDConfig(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateEmptyAndClear(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateRestoreAndBasic(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateReplaceRepeatAndIsolation(ATPortableTestContext& context);
@@ -2793,6 +2800,11 @@ bool ATTestAltirraSIDE3MacDefaultsAndOptions(ATPortableTestContext& context);
 bool ATTestAltirraVBXEMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDEMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraCovoxMacRangesChannelsAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIDE2MacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraATR8000MacDrivesAndSignals(ATPortableTestContext& context);
+bool ATTestAltirraPercomRFDMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraPercomATMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraPercomATSPDMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacEmptyLoadAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
@@ -3770,6 +3782,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericIntDropWriteMapping", ATTestAltirraGenericIntDropWriteMapping },
 		{ "Altirra_KMKJZIDEConfig", ATTestAltirraKMKJZIDEConfig },
 		{ "Altirra_CovoxConfig", ATTestAltirraCovoxConfig },
+		{ "Altirra_KMKJZIDE2ConfigDefaultsAndBindings", ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings },
+		{ "Altirra_KMKJZIDE2ConfigNormalization", ATTestAltirraKMKJZIDE2ConfigNormalization },
+		{ "Altirra_ATR8000ConfigDefaultsAndDrives", ATTestAltirraATR8000ConfigDefaultsAndDrives },
+		{ "Altirra_ATR8000ConfigSignalBindings", ATTestAltirraATR8000ConfigSignalBindings },
+		{ "Altirra_PercomRFDConfig", ATTestAltirraPercomRFDConfig },
+		{ "Altirra_PercomATConfig", ATTestAltirraPercomATConfig },
+		{ "Altirra_PercomATSPDConfig", ATTestAltirraPercomATSPDConfig },
 		{ "Altirra_QuickStateEmptyAndClear", ATTestAltirraQuickStateEmptyAndClear },
 		{ "Altirra_QuickStateRestoreAndBasic", ATTestAltirraQuickStateRestoreAndBasic },
 		{ "Altirra_QuickStateReplaceRepeatAndIsolation", ATTestAltirraQuickStateReplaceRepeatAndIsolation },
@@ -5708,6 +5727,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VBXEMacOptionsAndSettings", ATTestAltirraVBXEMacOptionsAndSettings },
 		{ "Altirra_KMKJZIDEMacOptionsAndSettings", ATTestAltirraKMKJZIDEMacOptionsAndSettings },
 		{ "Altirra_CovoxMacRangesChannelsAndFallback", ATTestAltirraCovoxMacRangesChannelsAndFallback },
+		{ "Altirra_KMKJZIDE2MacOptionsAndSettings", ATTestAltirraKMKJZIDE2MacOptionsAndSettings },
+		{ "Altirra_ATR8000MacDrivesAndSignals", ATTestAltirraATR8000MacDrivesAndSignals },
+		{ "Altirra_PercomRFDMacOptionsAndSettings", ATTestAltirraPercomRFDMacOptionsAndSettings },
+		{ "Altirra_PercomATMacOptionsAndSettings", ATTestAltirraPercomATMacOptionsAndSettings },
+		{ "Altirra_PercomATSPDMacOptionsAndSettings", ATTestAltirraPercomATSPDMacOptionsAndSettings },
 		{ "Altirra_QuickStateMacEmptyLoadAndArguments", ATTestAltirraQuickStateMacEmptyLoadAndArguments },
 		{ "Altirra_QuickStateMacRAMCPUAndExecution", ATTestAltirraQuickStateMacRAMCPUAndExecution },
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },

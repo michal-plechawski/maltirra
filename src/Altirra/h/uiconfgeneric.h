@@ -291,5 +291,10 @@ void ATUIBuildConfigDev850Full(IATUIConfigView& view);
 void ATUIBuildConfigDevSoundBoard(IATUIConfigView& view);
 void ATUIBuildConfigDevKMKJZIDE(IATUIConfigView& view);
 void ATUIBuildConfigDevCovox(IATUIConfigView& view);
+void ATUIBuildConfigDevKMKJZIDE2(IATUIConfigView& view);
+void ATUIBuildConfigDevATR8000(IATUIConfigView& view);
+void ATUIBuildConfigDevPercomRFD(IATUIConfigView& view);
+void ATUIBuildConfigDevPercomAT(IATUIConfigView& view);
+void ATUIBuildConfigDevPercomATSPD(IATUIConfigView& view);
 
 #endif

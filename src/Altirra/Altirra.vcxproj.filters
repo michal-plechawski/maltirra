@@ -724,7 +724,7 @@
     <ClCompile Include="source\pbidisk.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp">
+    <ClCompile Include="source\uiconfdevkmkjzide2.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdevcovox.cpp">
@@ -784,13 +784,13 @@
     <ClCompile Include="source\diskdriveatr8000.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevatr8000.cpp">
+    <ClCompile Include="source\uiconfdevatr8000.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskdrivepercom.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp">
+    <ClCompile Include="source\uiconfdevpercom.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\browser.cpp">

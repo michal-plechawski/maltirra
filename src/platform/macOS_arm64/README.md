@@ -3382,3 +3382,33 @@ configuration contracts and two native form/device integration groups. The
 standalone application smoke test also passes with all 129 packaged resources.
 The incremental build reused 967 objects and compiled 28 of 995 translation
 units after the shared dropdown interface changed.
+
+IDE Plus 2.0 (KMK/JZ IDE v2), ATR8000 and all three Percom variants now have
+shared configuration builders and native AppKit forms. IDE Plus retains the
+C/D/Ds-S/E revisions, PBI device ID, SpartaDOS X boot switch, disk write
+protection and NVRAM protection. Checkbox captions use the full native control
+width, with Windows mnemonic markers removed from their displayed text.
+
+ATR8000 exposes four drive-type selectors and the original serial signal
+choices: RTS/DTR and CTS/DSR/CD/SRTS. Drive types remain unsigned integer
+properties and signal selections remain strings, preserving the existing
+configuration format. Invalid imported choices display the applicable defaults.
+
+Percom RFD exposes the starting drive ID; imported IDs use the same three-bit
+mask as the device. AT-88 retains its three FDC combinations, including the
+single-density option, with each choice updating `use1795` and `ddcapable`
+together. AT88-SPD offers its two FDC choices and preserves `ddcapable` as an
+unrelated property. All variants retain four drive-type selectors, and Cancel
+leaves the supplied settings intact.
+
+Portable contracts cover the actual builders, defaults, normalization and typed
+property writes. Native tests drive the AppKit controls and apply their results
+to production devices, then read the settings back. These form tests do not boot
+peripheral firmware. Remaining device dialogs, automatic profiles, the input-map
+editor and further native frontend features still need implementation.
+
+All 2922 native functional groups pass after this step, including seven new
+portable form contracts and five native form/device groups. The standalone app
+smoke test also passes with all 129 packaged resources. The initial incremental
+build reused 968 objects and compiled 35 of 1003 translation units; correcting
+and extending the caption tests reused 1001 and compiled two.
