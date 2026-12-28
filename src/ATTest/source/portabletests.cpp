@@ -827,6 +827,17 @@ bool ATTestAltirraExeLoaderExplicitRunAddressAndEOF(ATPortableTestContext& conte
 bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialNameErrors(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialRXTXAndFraming(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialRingWrapAndReadReady(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialFlushAndColdReset(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialDisconnectReconnectAndRename(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialCallbackRemoval(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialRemoveWithPendingCallback(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialRemoveFromReadReady(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialFullRXBuffer(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialRVerterSIOBridge(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkRestore(ATPortableTestContext& context);
 bool ATTestAltirraCustomVMSegmentEndian(ATPortableTestContext& context);
 bool ATTestAltirraPNGDecoderHeader(ATPortableTestContext& context);
@@ -2709,6 +2720,8 @@ bool ATTestAltirraUICommandFilesMacOpenAndBoot(ATPortableTestContext& context);
 bool ATTestAltirraUICommandFilesMacStateRoundTrip(ATPortableTestContext& context);
 bool ATTestAltirraUICommandFilesMacRejectNonState(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacAttach(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialMacLifecycleAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraPipeSerialMacOccupiedEndpointRollback(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacUICommand(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacCancelAfterClose(ATPortableTestContext& context);
 bool ATTestAltirraUICommandsMacPauseResetAndArguments(ATPortableTestContext& context);
@@ -3633,6 +3646,17 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExeLoaderBootsXEXWithoutRUNAD", ATTestAltirraExeLoaderBootsXEXWithoutRUNAD },
 		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
 		{ "Devices_NetSerialSettingsAndPortBounds", ATTestDevicesNetSerialSettingsAndPortBounds },
+		{ "Altirra_PipeSerialFactorySettings", ATTestAltirraPipeSerialFactorySettings },
+		{ "Altirra_PipeSerialNameErrors", ATTestAltirraPipeSerialNameErrors },
+		{ "Altirra_PipeSerialRXTXAndFraming", ATTestAltirraPipeSerialRXTXAndFraming },
+		{ "Altirra_PipeSerialRingWrapAndReadReady", ATTestAltirraPipeSerialRingWrapAndReadReady },
+		{ "Altirra_PipeSerialFlushAndColdReset", ATTestAltirraPipeSerialFlushAndColdReset },
+		{ "Altirra_PipeSerialDisconnectReconnectAndRename", ATTestAltirraPipeSerialDisconnectReconnectAndRename },
+		{ "Altirra_PipeSerialCallbackRemoval", ATTestAltirraPipeSerialCallbackRemoval },
+		{ "Altirra_PipeSerialRemoveWithPendingCallback", ATTestAltirraPipeSerialRemoveWithPendingCallback },
+		{ "Altirra_PipeSerialRemoveFromReadReady", ATTestAltirraPipeSerialRemoveFromReadReady },
+		{ "Altirra_PipeSerialFullRXBuffer", ATTestAltirraPipeSerialFullRXBuffer },
+		{ "Altirra_PipeSerialRVerterSIOBridge", ATTestAltirraPipeSerialRVerterSIOBridge },
 		{ "Altirra_CustomNetworkRestore", ATTestAltirraCustomNetworkRestore },
 		{ "Altirra_CustomVMSegmentEndian", ATTestAltirraCustomVMSegmentEndian },
 		{ "Altirra_PNGDecoderHeader", ATTestAltirraPNGDecoderHeader },
@@ -5515,6 +5539,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UICommandFilesMacStateRoundTrip", ATTestAltirraUICommandFilesMacStateRoundTrip },
 		{ "Altirra_UICommandFilesMacRejectNonState", ATTestAltirraUICommandFilesMacRejectNonState },
 		{ "Altirra_CustomDeviceMacAttach", ATTestAltirraCustomDeviceMacAttach },
+		{ "Altirra_PipeSerialMacLifecycleAndSettings", ATTestAltirraPipeSerialMacLifecycleAndSettings },
+		{ "Altirra_PipeSerialMacOccupiedEndpointRollback", ATTestAltirraPipeSerialMacOccupiedEndpointRollback },
 		{ "Altirra_CustomDeviceMacUICommand", ATTestAltirraCustomDeviceMacUICommand },
 		{ "Altirra_CustomDeviceMacCancelAfterClose", ATTestAltirraCustomDeviceMacCancelAfterClose },
 		{ "Altirra_UICommandsMacPauseResetAndArguments", ATTestAltirraUICommandsMacPauseResetAndArguments },

@@ -78,6 +78,7 @@
     <ClInclude Include="h\customdevice.h" />
     <ClInclude Include="h\customdevicevmtypes.h" />
     <ClInclude Include="h\customdevicenetwork.h" />
+    <ClInclude Include="h\pipeserial.h" />
     <ClInclude Include="h\debuggersettings.h" />
     <ClInclude Include="h\decode_png.h" />
     <ClInclude Include="h\devicemanager.h" />
@@ -609,7 +610,12 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\piacountedinputs.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pipeserial_win32.cpp" />
+    <ClCompile Include="source\pipeserial.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\pipeserial_win32.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\pocketmodem.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

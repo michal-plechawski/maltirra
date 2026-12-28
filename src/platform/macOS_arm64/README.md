@@ -3117,6 +3117,38 @@ and restarting a thread no longer overwrite or consume another request.
 The work also corrects WAV/FLAC signature matching, readonly
 rectangle copies, and the element count used for four-byte initialization
 patterns. All 2801 native groups and the standalone app smoke test pass locally.
-The native test binary now links 112 of the original 113 device factories;
-`PipeSerial` remains. Complete Custom SIO, video, audio, and external server
+This brought the native test binary to 112 of the original 113 device factories,
+before the PipeSerial port below. Complete Custom SIO, video, audio, and external server
 integration still need end-to-end validation.
+
+PipeSerial now shares its serial-device implementation in `pipeserial.cpp`.
+Windows retains its byte-mode named pipe at `\\.\pipe\<name>`, while macOS uses
+a local Unix stream socket at `$TMPDIR/<name>.sock` (or a user-specific name under
+`/tmp` when TMPDIR is unset). Both hosts accept one connected client, use
+256-byte RX/TX buffers, retain the original name and baud settings, and apply
+the original five-percent baud tolerance. Disconnecting flushes the old client's
+queues. The native backend stops its worker, cancels dispatcher notifications,
+and removes only the socket it created. Failed startup reports its cause without
+removing an existing endpoint. Windows now drains cancelled overlapped operations
+before reusing them and resets completed events even when a ring buffer is full.
+
+`Devices > Local Serial Port…` uses an AppKit form with name, baud rate and a
+selectable socket path. It creates an emulated R-Verter on the Atari SIO bus and
+attaches the local port to its serial bus, so the endpoint reaches the emulated
+machine. Atari software must load an R-Verter R: handler. The form defaults to
+`AltirraSerial` and 9600 baud; the shared device's existing default remains
+31250 when no baud setting is supplied. Removing local ports or closing the app
+cleans up its own port/adapter pairs and preserves other devices. A startup
+failure rolls back the newly created pair and is shown as a native error.
+
+Thirteen new functional groups cover settings and name checks, binary RX/TX,
+baud/framing behavior, ring wrap and full RX capacity, read-ready notifications,
+flush/reset, disconnect/reconnect, renaming, pending callbacks and removal from a
+callback. A portable integration group sends bytes both ways through the real
+R-Verter and its scheduler into a captured raw-SIO interface; it does not boot a
+guest driver. Native application tests verify parent/child attachment, unrelated
+device preservation, configuration validation and occupied-endpoint rollback.
+All 2814 native groups and the standalone app smoke test pass locally. The
+native binary now links all 113 original device factories. The complete device
+catalog, persistent configuration/profile UI and remaining Windows UI still
+need native implementations; factory coverage does not complete the full port.

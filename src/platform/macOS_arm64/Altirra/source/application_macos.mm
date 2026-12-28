@@ -2,7 +2,10 @@
 #import <AppKit/AppKit.h>
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <rverter.h>
+#include <at/atcore/deviceparent.h>
 #include <commands_macos.h>
+#include <pipeserial.h>
 #include <keyboardmap.h>
 #include <firmwaremanager.h>
 #include <disk.h>
@@ -20,10 +23,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <cwchar>
 #include <memory>
+#include <vector>
 
 extern const ATDeviceDefinition g_ATDeviceDefBrowser;
 extern const ATDeviceDefinition g_ATDeviceDefCustom;
+extern const ATDeviceDefinition g_ATDeviceDefPipeSerial;
 
 namespace {
 // AppKit controllers share the process-wide lookup and socket workers.
@@ -97,6 +103,8 @@ public:
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
 			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefBrowser);
 			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefCustom);
+			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefPipeSerial);
+			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefRVerter);
 			if(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Browser"])
 				SetBrowserEnabled(true);
 			ATMacDebuggerHostServices debuggerHost; debuggerHost.mbAllowFilePanels=options.allowFilePanels;
@@ -237,6 +245,71 @@ public:
 		while(mSim->GetDeviceManager()->GetDeviceByTag("custom",count)) ++count;
 		return count;
 	}
+	void AddPipeSerialDevice(const wchar_t *name,uint32 baudRate) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		if(!name || !*name) throw MyError("The local serial port name cannot be empty.");
+		if(baudRate<1 || baudRate>1000000) throw MyError("The local serial port baud rate must be between 1 and 1000000.");
+		bool hasNonPeriod=false;
+		for(const wchar_t *p=name;*p;++p) {
+			if(*p<32 || *p==L'<' || *p==L'>' || *p==L':' || *p==L'"' || *p==L'/' || *p==L'\\' || *p==L'|' || *p==L'?' || *p==L'*')
+				throw MyError("The local serial port name contains an invalid character.");
+			if(*p!=L'.') hasNonPeriod=true;
+		}
+		if(!hasNonPeriod) throw MyError("The local serial port name cannot consist only of periods.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		auto& manager=*mSim->GetDeviceManager();
+		for(uint32 index=0;IATDevice *existing=manager.GetDeviceByTag("pipeserial",index);++index) {
+			ATPropertySet settings; existing->GetSettings(settings);
+			if(!std::wcscmp(settings.GetString("pipe_name",L"AltirraSerial"),name))
+				throw MyError("A local serial port named '%ls' already exists.",name);
+		}
+		ATPropertySet properties; properties.SetString("pipe_name",name); properties.SetUint32("baud_rate",baudRate);
+		IATDevice *adapter=nullptr;
+		IATDevice *port=nullptr;
+		try {
+			adapter=manager.AddDevice(&g_ATDeviceDefRVerter,ATPropertySet());
+			if(!adapter) throw MyError("Cannot create the R-Verter serial adapter.");
+			auto *parent=vdpoly_cast<IATDeviceParent *>(adapter);
+			auto *bus=parent ? parent->GetDeviceBus(0) : nullptr;
+			if(!bus || !bus->GetSupportedType(0) || std::strcmp(bus->GetSupportedType(0),"serial"))
+				throw MyError("The R-Verter does not expose a compatible serial bus.");
+			port=manager.AddDevice(&g_ATDeviceDefPipeSerial,properties,true);
+			if(!port) throw MyError("Cannot create the local serial port device.");
+			auto *control=vdpoly_cast<IATPipeSerialControl *>(port);
+			VDStringW startupError;
+			if(!control || control->GetStartupError(startupError))
+				throw MyError("Cannot start the local serial port: %ls",startupError.c_str());
+			bus->AddChildDevice(port);
+			if(port->GetParent()!=parent || port->GetParentBusIndex()!=0)
+				throw MyError("Cannot attach the local serial port to the R-Verter.");
+			mPipeSerialBindings.emplace_back(adapter,port);
+		} catch(...) {
+			if(port) {
+				if(auto *parent=port->GetParent()) {
+					if(auto *bus=parent->GetDeviceBus(port->GetParentBusIndex())) bus->RemoveChildDevice(port);
+				}
+				manager.RemoveDevice(port);
+			}
+			if(adapter) manager.RemoveDevice(adapter);
+			throw;
+		}
+	}
+	void RemovePipeSerialDevices() override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		RemovePipeSerialBindings();
+	}
+	uint32 GetPipeSerialDeviceCount() const override {
+		if(!mInitialized || !mSim) return 0;
+		uint32 count=0;
+		const auto& manager=*mSim->GetDeviceManager();
+		for(const auto& binding:mPipeSerialBindings) {
+			for(uint32 i=0;i<manager.GetDeviceCount();++i) {
+				if(manager.GetDeviceByIndex(i)==binding.mpPort.get()) { ++count; break; }
+			}
+		}
+		return count;
+	}
 	bool AreFilePanelsAllowed() const override { return mOptions.allowFilePanels; }
 	ATMacMediaResult OpenFile(const wchar_t *path,bool adjust,bool boot) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) throw MyError("The emulator is not running.");
@@ -294,6 +367,11 @@ public:
 		}
 	}
 private:
+	struct PipeSerialBinding {
+		PipeSerialBinding(IATDevice *adapter,IATDevice *port):mpAdapter(adapter),mpPort(port) {}
+		vdrefptr<IATDevice> mpAdapter;
+		vdrefptr<IATDevice> mpPort;
+	};
 	struct Operation {
 		ATMacApplicationImpl& owner;
 		explicit Operation(ATMacApplicationImpl& p):owner(p) { ++owner.mDepth; }
@@ -312,6 +390,21 @@ private:
 		mpTimer=[[NSTimer timerWithTimeInterval:1.0/120 target:mpTarget selector:@selector(fire:) userInfo:nil repeats:YES] retain];
 		[NSRunLoop.mainRunLoop addTimer:mpTimer forMode:NSRunLoopCommonModes];
 	}
+	void RemovePipeSerialBindings() {
+		if(mPipeSerialBindings.empty()) return;
+		if(!mSim || !mSim->GetDeviceManager()) { mPipeSerialBindings.clear(); return; }
+		auto& manager=*mSim->GetDeviceManager();
+		while(!mPipeSerialBindings.empty()) {
+			const auto binding=mPipeSerialBindings.back(); mPipeSerialBindings.pop_back();
+			if(binding.mpPort) {
+				if(auto *parent=binding.mpPort->GetParent()) {
+					if(auto *bus=parent->GetDeviceBus(binding.mpPort->GetParentBusIndex())) bus->RemoveChildDevice(binding.mpPort);
+				}
+				manager.RemoveDevice(binding.mpPort);
+			}
+			if(binding.mpAdapter) manager.RemoveDevice(binding.mpAdapter);
+		}
+	}
 	void StopTimer() {
 		if(mpTarget) mpTarget->owner=nullptr;
 		[mpTimer invalidate]; [mpTimer release]; mpTimer=nil; [mpTarget release]; mpTarget=nil;
@@ -319,6 +412,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		RemovePipeSerialBindings();
 		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
 		if(mRenderer) mRenderer->RemoveIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
 		if(mSim) mSim->GetGTIA().SetVideoOutput(nullptr);
@@ -337,6 +431,7 @@ private:
 	vdrefptr<ATMacDebugger> mDebugger;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
+	std::vector<PipeSerialBinding> mPipeSerialBindings;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
 	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false;
 	double mTargetTick=0;

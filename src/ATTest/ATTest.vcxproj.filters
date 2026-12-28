@@ -1125,6 +1125,18 @@
     <ClCompile Include="source\TestDevices_NetSerialPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_PipeSerialPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_PipeSerialSIOPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\platform\Windows_x64\ATTest\source\pipeserialpeer_win32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClInclude Include="source\pipeserialportablepeer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClCompile Include="source\TestAltirra_CustomNetworkPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

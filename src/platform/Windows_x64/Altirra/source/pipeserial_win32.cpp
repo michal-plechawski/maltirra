@@ -14,74 +14,40 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <utility>
 #include <at/atcore/asyncdispatcher.h>
-#include <at/atcore/deviceimpl.h>
-#include <at/atcore/deviceserial.h>
-#include <at/atcore/propertyset.h>
+#include <vd2/system/thread.h>
+#include <pipeserial.h>
 
-void ATCreateDevicePipeSerial(const ATPropertySet& pset, IATDevice **dev);
-
-extern const ATDeviceDefinition g_ATDeviceDefPipeSerial = { "pipeserial", "pipeserial", L"Named pipe serial port", ATCreateDevicePipeSerial };
-
-class ATDevicePipeSerial final : public ATDeviceT<IATDeviceSerial>, public VDThread
-{
+namespace {
+class PipeSerialEngine final : public vdrefcounted<IATPipeSerialEngine>, public VDThread {
 public:
-	ATDevicePipeSerial();
-	~ATDevicePipeSerial();
-
-public:
-	void GetDeviceInfo(ATDeviceInfo& info) override;
-	void Init() override;
+	~PipeSerialEngine() override { Shutdown(); }
+	bool Init(const wchar_t *path, IATAsyncDispatcher& dispatcher, vdfunction<void()> changed) override;
 	void Shutdown() override;
-	void GetSettingsBlurb(VDStringW& buf) override;
-	void GetSettings(ATPropertySet& pset) override;
-	bool SetSettings(const ATPropertySet& pset) override;
-	void ColdReset() override;
-	bool GetErrorStatus(uint32 idx, VDStringW& error) override;
-
-public:
-	void SetOnStatusChange(const vdfunction<void(const ATDeviceSerialStatus&)>& fn) override;
-	void SetTerminalState(const ATDeviceSerialTerminalState&) override;
-	ATDeviceSerialStatus GetStatus() override;
-	void SetOnReadReady(vdfunction<void()> fn) override;
-	bool Read(uint32& baudRate, uint8& c) override;
-	bool Read(uint32 baudRate, uint8& c, bool& framingError) override;
-	void Write(uint32 baudRate, uint8 c) override;
-	void FlushBuffers() override;
+	ATPipeSerialEngineState GetState() override;
+	bool Read(uint8& byte) override;
+	void Write(uint8 byte) override;
 
 private:
 	void ThreadRun() override;
+	void QueueChanged();
+	void OnDispatcherChanged();
+	void CloseHandles();
+	void SetError(const wchar_t *error);
 
-	void OnPipeStatusChanged();
-	void UpdatePipe();
-	bool InitPipe();
-	void ShutdownPipe();
-
-	bool CheckPipeName();
-	void SetPipePath();
-	void UpdateStatus();
-
-	vdfunction<void()> mpOnReadReady;
 	IATAsyncDispatcher *mpAsyncDispatcher = nullptr;
+	vdfunction<void()> mpChanged;
 	uint64 mAsyncCallback = 0;
-
-	bool mbCanRead = true;
-	bool mbLastConnected = false;
-	uint32 mBaudRate = 1;
-
-	enum class Status : uint8 {
-		NotSet,
-		Error,
-		NotConnected,
-		Connected
-	};
-
-	Status mStatus = Status::NotSet;
-	VDStringW mError;
-	VDStringW mPipeName;
-	VDStringW mPipePath;
+	bool mbInitialized = false;
+	std::atomic<bool> mbShutdown { false };
 
 	HANDLE mhPipe = nullptr;
 	HANDLE mhRecvEvent = nullptr;
@@ -98,210 +64,173 @@ private:
 	bool mbRecvWriteBlocked = false;
 	bool mbSendReadBlocked = false;
 	bool mbExitRequested = false;
+	VDStringW mError;
 
 	static constexpr uint32 kRecvBufferSize = 256;
 	static constexpr uint32 kSendBufferSize = 256;
-
 	uint8 mReadBuffer[kRecvBufferSize] {};
 	uint8 mWriteBuffer[kSendBufferSize] {};
-
-	static constexpr wchar_t kDefaultPipeName[] = L"AltirraSerial";
 };
-
-ATDevicePipeSerial::ATDevicePipeSerial() {
-	mPipeName = kDefaultPipeName;
-	SetPipePath();
 }
 
-ATDevicePipeSerial::~ATDevicePipeSerial() {
-	Shutdown();
-}
-
-void ATDevicePipeSerial::GetDeviceInfo(ATDeviceInfo& info) {
-	info.mpDef = &g_ATDeviceDefPipeSerial;
-}
-
-void ATDevicePipeSerial::Init() {
-	mpAsyncDispatcher = GetService<IATAsyncDispatcher>();
-
-	UpdatePipe();
-}
-
-void ATDevicePipeSerial::Shutdown() {
-	ShutdownPipe();
-
-	if (mpAsyncDispatcher) {
-		mpAsyncDispatcher->Cancel(&mAsyncCallback);
-		mpAsyncDispatcher = nullptr;
-	}
-}
-
-void ATDevicePipeSerial::GetSettingsBlurb(VDStringW& buf) {
-	buf.sprintf(L"listen at %ls at %u baud", mPipePath.c_str(), mBaudRate);
-}
-
-void ATDevicePipeSerial::GetSettings(ATPropertySet& pset) {
-	pset.Clear();
-
-	if (!mPipeName.empty())
-		pset.SetString("pipe_name", mPipeName.c_str());
-
-	pset.SetUint32("baud_rate", mBaudRate);
-}
-
-bool ATDevicePipeSerial::SetSettings(const ATPropertySet& pset) {
-	mBaudRate = std::clamp<uint32>(pset.GetUint32("baud_rate", 31250), 1, 1000000);
-
-	VDStringW newPipeName(pset.GetString("pipe_name", kDefaultPipeName));
-	if (mPipeName != newPipeName) {
-		mPipeName = newPipeName;
-
-		SetPipePath();
-		UpdatePipe();
-	}
-
-	return true;
-}
-
-void ATDevicePipeSerial::ColdReset() {
-	FlushBuffers();
-}
-
-bool ATDevicePipeSerial::GetErrorStatus(uint32 idx, VDStringW& error) {
-	if (idx || mStatus == Status::Connected)
+bool PipeSerialEngine::Init(const wchar_t *path, IATAsyncDispatcher& dispatcher, vdfunction<void()> changed) {
+	if (mbInitialized)
 		return false;
 
-	switch(mStatus) {
-		case Status::Error:
-			error = mError;
-			break;
-
-		case Status::Connected:
-			break;
-
-		case Status::NotConnected:
-			error = L"No incoming connection";
-			break;
+	mbInitialized = true;
+	mpAsyncDispatcher = &dispatcher;
+	mpChanged = std::move(changed);
+	mhRecvEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+	mhSendEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+	mhAttentionEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+	if (!mhRecvEvent || !mhSendEvent || !mhAttentionEvent) {
+		SetError(L"Unable to allocate resources.");
+		CloseHandles();
+		return false;
 	}
 
-	return true;
-}
-
-void ATDevicePipeSerial::SetOnStatusChange(const vdfunction<void(const ATDeviceSerialStatus&)>& fn) {
-}
-
-void ATDevicePipeSerial::SetTerminalState(const ATDeviceSerialTerminalState& state) {
-}
-
-ATDeviceSerialStatus ATDevicePipeSerial::GetStatus() {
-	return {};
-}
-
-void ATDevicePipeSerial::SetOnReadReady(vdfunction<void()> fn) {
-	mpOnReadReady = std::move(fn);
-}
-
-bool ATDevicePipeSerial::Read(uint32& baudRate, uint8& c) {
-	baudRate = 0;
-	c = 0;
-
+	mhPipe = CreateNamedPipe(
+		path,
+		PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_OVERLAPPED,
+		PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+		1, 256, 256, 0, nullptr);
+	if (mhPipe == INVALID_HANDLE_VALUE)
+		mhPipe = nullptr;
 	if (!mhPipe) {
-		mbCanRead = false;
+		SetError(L"Unable to create pipe.");
+		CloseHandles();
 		return false;
 	}
 
-	bool anyRead = false;
-	bool unblockRead = false;
+	if (!ThreadStart()) {
+		SetError(L"Unable to start pipe worker.");
+		CloseHandles();
+		return false;
+	}
 
+	return true;
+}
+
+
+void PipeSerialEngine::Shutdown() {
+	if (mbShutdown.exchange(true))
+		return;
+
+	if (isThreadActive()) {
+		vdsyncexclusive(mMutex) { mbExitRequested = true; }
+		if (mhAttentionEvent)
+			VDVERIFY(SetEvent(mhAttentionEvent));
+		ThreadWait();
+	}
+
+	if (mpAsyncDispatcher)
+		mpAsyncDispatcher->Cancel(&mAsyncCallback);
+	mpChanged = {};
+	mpAsyncDispatcher = nullptr;
+	CloseHandles();
+	vdsyncexclusive(mMutex) {
+		mbConnected = false;
+		mRecvLevel = 0;
+		mSendLevel = 0;
+	}
+}
+
+void PipeSerialEngine::CloseHandles() {
+	if (mhPipe) {
+		VDVERIFY(CloseHandle(mhPipe));
+		mhPipe = nullptr;
+	}
+	if (mhRecvEvent) {
+		VDVERIFY(CloseHandle(mhRecvEvent));
+		mhRecvEvent = nullptr;
+	}
+	if (mhSendEvent) {
+		VDVERIFY(CloseHandle(mhSendEvent));
+		mhSendEvent = nullptr;
+	}
+	if (mhAttentionEvent) {
+		VDVERIFY(CloseHandle(mhAttentionEvent));
+		mhAttentionEvent = nullptr;
+	}
+}
+
+void PipeSerialEngine::SetError(const wchar_t *error) {
+	vdsyncexclusive(mMutex) { mError = error; }
+}
+
+ATPipeSerialEngineState PipeSerialEngine::GetState() {
+	ATPipeSerialEngineState state;
+	vdsyncexclusive(mMutex) {
+		state.mbConnected = mbConnected;
+		state.mbReadable = mRecvLevel != 0;
+		state.mError = mError;
+	}
+	return state;
+}
+
+bool PipeSerialEngine::Read(uint8& byte) {
+	bool unblockRead = false;
+	bool anyRead = false;
 	vdsyncexclusive(mMutex) {
 		if (mRecvLevel) {
-			c = mReadBuffer[mRecvReadOffset];
+			byte = mReadBuffer[mRecvReadOffset];
 			if (++mRecvReadOffset >= kRecvBufferSize)
 				mRecvReadOffset = 0;
-
-			if (--mRecvLevel == kRecvBufferSize/2 && mbRecvWriteBlocked) {
+			if (--mRecvLevel == kRecvBufferSize / 2 && mbRecvWriteBlocked) {
 				mbRecvWriteBlocked = false;
 				unblockRead = true;
 			}
-
 			anyRead = true;
 		} else if (!mbRecvReadBlocked) {
 			mbRecvReadBlocked = true;
 		}
 	}
 
-	if (!anyRead) {
-		mbCanRead = false;
-		return false;
-	}
-
-	if (unblockRead)
+	if (unblockRead && mhAttentionEvent)
 		VDVERIFY(SetEvent(mhAttentionEvent));
-
-
-	baudRate = mBaudRate;
-	return true;
+	return anyRead;
 }
 
-bool ATDevicePipeSerial::Read(uint32 baudRate, uint8& c, bool& framingError) {
-	framingError = false;
-
-	uint32 transmitRate;
-	if (!Read(transmitRate, c))
-		return false;
-
-	// check for more than a 5% discrepancy in baud rates between modem and serial port
-	if (abs((int)baudRate - (int)transmitRate) * 20 > (int)transmitRate) {
-		// baud rate mismatch -- return some bogus character and flag a framing error
-		c = 'U';
-		framingError = true;
-	}
-
-	return true;
-}
-
-void ATDevicePipeSerial::Write(uint32 baudRate, uint8 c) {
-	if (!mhPipe)
-		return;
-
-	// drop byte if it is >5% from baud rate
-	if (baudRate && abs((int)mBaudRate - (int)baudRate) * 20 > (int)mBaudRate)
-		return;
-
-	// enqueue byte, if there is room
+void PipeSerialEngine::Write(uint8 byte) {
 	bool unblock = false;
-
 	vdsyncexclusive(mMutex) {
 		if (mbConnected && mSendLevel < kSendBufferSize) {
-			mWriteBuffer[mSendWriteOffset] = c;
-
+			mWriteBuffer[mSendWriteOffset] = byte;
 			if (++mSendWriteOffset >= kSendBufferSize)
 				mSendWriteOffset = 0;
-			
 			if (mSendLevel == 0 && mbSendReadBlocked) {
 				mbSendReadBlocked = false;
 				unblock = true;
 			}
-
 			++mSendLevel;
 		}
 	}
-
-	if (unblock)
+	if (unblock && mhAttentionEvent)
 		VDVERIFY(SetEvent(mhAttentionEvent));
 }
 
-void ATDevicePipeSerial::FlushBuffers() {
-	uint32 baudRate = 0;
-	uint8 c = 0;
-
-	for(uint32 i = 0; i < kRecvBufferSize; ++i) {
-		if (!Read(baudRate, c))
-			break;
-	}
+void PipeSerialEngine::QueueChanged() {
+	if (!mpAsyncDispatcher || mbShutdown.load())
+		return;
+	vdrefptr<PipeSerialEngine> keepAlive(this);
+	mpAsyncDispatcher->Queue(&mAsyncCallback, [keepAlive] { keepAlive->OnDispatcherChanged(); });
 }
 
-void ATDevicePipeSerial::ThreadRun() {
+void PipeSerialEngine::OnDispatcherChanged() {
+	auto changed = mpChanged;
+	if (!mbShutdown.load() && changed)
+		changed();
+}
+
+VDStringW ATGetPipeSerialPath(const wchar_t *name) {
+	return VDStringW(L"\\\\.\\pipe\\") + name;
+}
+
+vdrefptr<IATPipeSerialEngine> ATCreatePipeSerialEngine() {
+	return vdmakerefptr(new PipeSerialEngine);
+}
+
+void PipeSerialEngine::ThreadRun() {
 	OVERLAPPED recvOp {};
 	OVERLAPPED sendOp {};
 	HANDLE handles[3] {
@@ -325,6 +254,7 @@ void ATDevicePipeSerial::ThreadRun() {
 	uint32 sendBytesPending = 0;
 
 	for(;;) {
+		vdsyncexclusive(mMutex) { if (mbExitRequested) break; }
 		if (prevConnected != connected) {
 			prevConnected = connected;
 
@@ -332,6 +262,9 @@ void ATDevicePipeSerial::ThreadRun() {
 			// may already be disconnected)
 			if (!connected) {
 				(void)CancelIo(mhPipe);
+				DWORD actual = 0;
+				if (recvPending) (void)GetOverlappedResult(mhPipe, &recvOp, &actual, TRUE);
+				if (sendPending) (void)GetOverlappedResult(mhPipe, &sendOp, &actual, TRUE);
 				(void)DisconnectNamedPipe(mhPipe);
 
 				sendPending = false;
@@ -359,7 +292,7 @@ void ATDevicePipeSerial::ThreadRun() {
 				}
 			}
 
-			mpAsyncDispatcher->Queue(&mAsyncCallback, [this] { OnPipeStatusChanged(); });
+			QueueChanged();
 		}
 
 		if (recvBytesPending) {
@@ -376,7 +309,7 @@ void ATDevicePipeSerial::ThreadRun() {
 			}
 
 			if (unblock)
-				mpAsyncDispatcher->Queue(&mAsyncCallback, [this] { OnPipeStatusChanged(); });
+				QueueChanged();
 
 			recvWriteOffset += recvBytesPending;
 			if (recvWriteOffset >= kRecvBufferSize)
@@ -418,9 +351,8 @@ void ATDevicePipeSerial::ThreadRun() {
 			if (err == ERROR_PIPE_CONNECTED) {
 				connected = true;
 			} else {
-				const DWORD err = GetLastError();
-
 				if (err != ERROR_IO_PENDING) {
+					SetError(L"The named pipe could not wait for a client.");
 					VDFAIL("Connect failed");
 					break;
 				}
@@ -530,7 +462,9 @@ void ATDevicePipeSerial::ThreadRun() {
 			// read event
 			DWORD actual = 0;
 
-			if (!GetOverlappedResult(mhPipe, &recvOp, &actual, TRUE)) {
+			const BOOL completed = GetOverlappedResult(mhPipe, &recvOp, &actual, TRUE);
+			VDVERIFY(ResetEvent(mhRecvEvent));
+			if (!completed) {
 				connected = false;
 				connectPending = false;
 				recvPending = false;
@@ -548,7 +482,9 @@ void ATDevicePipeSerial::ThreadRun() {
 			// write event
 			DWORD actual = 0;
 
-			if (!GetOverlappedResult(mhPipe, &sendOp, &actual, TRUE)) {
+			const BOOL completed = GetOverlappedResult(mhPipe, &sendOp, &actual, TRUE);
+			VDVERIFY(ResetEvent(mhSendEvent));
+			if (!completed) {
 				connected = false;
 				sendPending = false;
 				continue;
@@ -567,6 +503,7 @@ void ATDevicePipeSerial::ThreadRun() {
 				sendReadBlockedLocal = mbSendReadBlocked;
 			}
 		} else {
+			SetError(L"The named pipe worker could not wait for I/O.");
 			VDFAIL("Wait failed");
 			break;
 		}
@@ -585,172 +522,9 @@ void ATDevicePipeSerial::ThreadRun() {
 
 		(void)GetOverlappedResult(mhPipe, &sendOp, &actual, TRUE);
 	}
-}
-
-void ATDevicePipeSerial::OnPipeStatusChanged() {
-	bool canRead {};
-	bool connected {};
-
 	vdsyncexclusive(mMutex) {
-		canRead = (mRecvLevel > 0);
-		connected = mbConnected;
+		mbConnected = false;
+		mRecvLevel = mSendLevel = 0;
 	}
-
-	if (mbLastConnected != connected) {
-		mbLastConnected = connected;
-
-		UpdateStatus();
-	}
-
-	if (canRead && !mbCanRead) {
-		mbCanRead = true;
-
-		if (mpOnReadReady)
-			mpOnReadReady();
-	}
-}
-
-void ATDevicePipeSerial::UpdatePipe() {
-	ShutdownPipe();
-
-	if (!mpAsyncDispatcher)
-		return;
-
-	if (!InitPipe())
-		ShutdownPipe();
-
-	UpdateStatus();
-}
-
-bool ATDevicePipeSerial::InitPipe() {
-	mError.clear();
-
-	if (!CheckPipeName()) {
-		mError = L"Pipe name is reserved and can't be used.";
-		return false;
-	}
-
-	mhRecvEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
-	mhSendEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
-	mhAttentionEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
-
-	if (!mhRecvEvent || !mhSendEvent || !mhAttentionEvent) {
-		mError = L"Unable to allocate resources.";
-		return false;
-	}
-
-	mhPipe = CreateNamedPipe(
-		mPipePath.c_str(),
-		PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_WRITE_THROUGH | FILE_FLAG_OVERLAPPED,
-		PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-		1,
-		256,
-		256,
-		0,
-		nullptr);
-
-	if (mhPipe == INVALID_HANDLE_VALUE)
-		mhPipe = nullptr;
-
-	if (!mhPipe) {
-		mError = L"Unable to create pipe.";
-		return false;
-	}
-
-	return ThreadStart();
-}
-
-void ATDevicePipeSerial::ShutdownPipe() {
-	if (isThreadActive()) {
-		vdsyncexclusive(mMutex) {
-			mbExitRequested = true;
-		}
-
-		VDVERIFY(SetEvent(mhAttentionEvent));
-		ThreadWait();
-	}
-
-	if (mhPipe) {
-		VDVERIFY(CloseHandle(mhPipe));
-		mhPipe = nullptr;
-	}
-
-	if (mhRecvEvent) {
-		VDVERIFY(CloseHandle(mhRecvEvent));
-		mhRecvEvent = nullptr;
-	}
-
-	if (mhSendEvent) {
-		VDVERIFY(CloseHandle(mhSendEvent));
-		mhSendEvent = nullptr;
-	}
-
-	if (mhAttentionEvent) {
-		VDVERIFY(CloseHandle(mhAttentionEvent));
-		mhAttentionEvent = nullptr;
-	}
-}
-
-bool ATDevicePipeSerial::CheckPipeName() {
-	if (mPipeName.empty())
-		return false;
-
-	// trap invalid characters
-	// reject names consisting solely of periods
-	bool nonPeriod = false;
-
-	for(wchar_t c : mPipeName) {
-		if (c < 32)
-			return false;
-
-		switch(c) {
-			case L'<':
-			case L'>':
-			case L':':
-			case L'"':
-			case L'/':
-			case L'\\':
-			case L'|':
-			case L'?':
-			case L'*':
-				return false;
-		}
-
-		if (c != L'.')
-			nonPeriod = true;
-	}
-
-	if (!nonPeriod)
-		return false;
-	
-
-	return !mPipeName.empty();
-}
-
-void ATDevicePipeSerial::SetPipePath() {
-	mPipePath = VDStringW(L"\\\\.\\pipe\\") + mPipeName;
-}
-
-void ATDevicePipeSerial::UpdateStatus() {
-	Status status = Status::NotConnected;
-
-	if (!mError.empty())
-		status = Status::Error;
-	else if (mhPipe && mbLastConnected)
-		status = Status::Connected;
-
-	if (mStatus != status) {
-		mStatus = status;
-
-		NotifyStatusChanged();
-	}
-}
-
-///////////////////////////////////////////////////////////////////////////
-
-void ATCreateDevicePipeSerial(const ATPropertySet& pset, IATDevice **dev) {
-	vdrefptr<ATDevicePipeSerial> p(new ATDevicePipeSerial);
-
-	*dev = p;
-	(*dev)->AddRef();
+	QueueChanged();
 }

@@ -196,6 +196,10 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_CorvusPortable.cpp
 	src/ATTest/source/TestDevices_ExeLoaderPortable.cpp
 	src/ATTest/source/TestDevices_NetSerialPortable.cpp
+	src/ATTest/source/TestAltirra_PipeSerialPortable.cpp
+	src/ATTest/source/TestAltirra_PipeSerialSIOPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/pipeserialpeer_macos.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_PipeSerialMac.mm
 	src/ATTest/source/TestAltirra_CustomNetworkPortable.cpp
 	src/ATTest/source/TestAltirra_CustomVMTypesPortable.cpp
 	src/ATTest/source/TestAltirra_CustomDevicePortable.cpp
@@ -919,6 +923,8 @@ portable_test_sources=(
 	src/Altirra/source/customdevicenetwork.cpp
 	src/Altirra/source/customdevice.cpp
 	src/Altirra/source/customdevicevmtypes.cpp
+	src/Altirra/source/pipeserial.cpp
+	src/platform/macOS_arm64/Altirra/source/pipeserial_macos.cpp
 	src/Altirra/source/decode_png.cpp
 	src/ATVM/source/compiler.cpp
 	src/ATVM/source/vm.cpp

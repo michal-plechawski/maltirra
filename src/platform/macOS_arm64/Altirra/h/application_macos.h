@@ -35,6 +35,9 @@ public:
 	virtual void AddCustomDevice(const wchar_t *path,bool hotReload=false,bool allowUICommands=false)=0;
 	virtual void RemoveCustomDevices()=0;
 	virtual uint32 GetCustomDeviceCount() const=0;
+	virtual void AddPipeSerialDevice(const wchar_t *name,uint32 baudRate)=0;
+	virtual void RemovePipeSerialDevices()=0;
+	virtual uint32 GetPipeSerialDeviceCount() const=0;
 	virtual bool AreFilePanelsAllowed() const=0;
 	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false,bool boot=true)=0;
 	virtual void SaveSnapshot(const wchar_t *path)=0;

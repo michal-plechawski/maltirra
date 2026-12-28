@@ -5,6 +5,7 @@
 #include <consoletext.h>
 #include <console_macos.h>
 #include <debugger.h>
+#include <pipeserial.h>
 #include <vd2/system/cpuaccel.h>
 #include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
@@ -34,6 +35,7 @@ std::string Screen(ATSimulator& sim) {
 	BOOL smoke;
 	NSString *initialPath;
 	NSTimer *smokeTimer;
+	NSTextField *pipeSerialPathField;
 	unsigned smokePhase;
 	std::chrono::steady_clock::time_point smokeStart;
 	std::chrono::steady_clock::time_point smokeReady;
@@ -47,6 +49,10 @@ std::string Screen(ATSimulator& sim) {
 -(void)browser:(id)sender;
 -(void)addCustom:(id)sender;
 -(void)removeCustom:(id)sender;
+-(void)addPipeSerial:(id)sender;
+-(void)removePipeSerial:(id)sender;
+-(void)updatePipeSerialPath:(id)sender;
+-(void)pipeSerialNameChanged:(NSNotification *)notification;
 -(void)setNTSC:(id)sender;
 -(void)setPAL:(id)sender;
 -(void)audio:(id)sender;
@@ -120,6 +126,43 @@ std::string Screen(ATSimulator& sim) {
 	catch(const MyError& error) { ShowError(error); }
 }
 -(void)removeCustom:(id)sender { application->RemoveCustomDevices(); }
+-(void)addPipeSerial:(id)sender {
+	NSAlert *alert=[[[NSAlert alloc] init] autorelease];
+	alert.messageText=@"Local Serial Port";
+	alert.informativeText=@"This creates an R-Verter on the Atari SIO bus. Load an R-Verter R: handler in your Atari software, then connect your local client to the socket path shown below.";
+	[alert addButtonWithTitle:@"Add Port"]; [alert addButtonWithTitle:@"Cancel"];
+	NSView *accessory=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,460,104)] autorelease];
+	NSTextField *nameLabel=[NSTextField labelWithString:@"Logical name:"]; nameLabel.frame=NSMakeRect(0,76,108,20);
+	NSTextField *name=[NSTextField textFieldWithString:@"AltirraSerial"]; name.frame=NSMakeRect(112,74,348,24);
+	NSTextField *baudLabel=[NSTextField labelWithString:@"Baud rate:"]; baudLabel.frame=NSMakeRect(0,44,108,20);
+	NSTextField *baud=[NSTextField textFieldWithString:@"9600"]; baud.frame=NSMakeRect(112,42,120,24);
+	NSTextField *pathLabel=[NSTextField labelWithString:@"Socket path:"]; pathLabel.frame=NSMakeRect(0,8,108,20);
+	NSTextField *path=[NSTextField labelWithString:@""]; path.frame=NSMakeRect(112,4,348,30); path.lineBreakMode=NSLineBreakByTruncatingMiddle; path.selectable=YES;
+	[accessory addSubview:nameLabel]; [accessory addSubview:name]; [accessory addSubview:baudLabel]; [accessory addSubview:baud]; [accessory addSubview:pathLabel]; [accessory addSubview:path];
+	alert.accessoryView=accessory;
+	pipeSerialPathField=path; [name setTarget:self]; [name setAction:@selector(updatePipeSerialPath:)]; [self updatePipeSerialPath:name];
+	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(pipeSerialNameChanged:) name:NSControlTextDidChangeNotification object:name];
+	const NSModalResponse response=[alert runModal]; pipeSerialPathField=nil;
+	[[NSNotificationCenter defaultCenter] removeObserver:self name:NSControlTextDidChangeNotification object:name];
+	if(response!=NSAlertFirstButtonReturn) return;
+	const VDStringW logicalName=Wide(name.stringValue);
+	const char *baudText=baud.stringValue.UTF8String; char *end=nullptr; const unsigned long baudRate=baudText ? std::strtoul(baudText,&end,10) : 0;
+	if(logicalName.empty() || !baudText || end==baudText || *end || baudRate<1 || baudRate>1000000) {
+		NSAlert *error=[[[NSAlert alloc] init] autorelease]; error.messageText=@"Invalid Local Serial Port";
+		error.informativeText=@"Enter a logical name and a whole-number baud rate from 1 through 1000000."; [error runModal]; return;
+	}
+	try {
+		application->AddPipeSerialDevice(logicalName.c_str(),uint32(baudRate));
+	}
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)updatePipeSerialPath:(id)sender {
+	if(!pipeSerialPathField) return;
+	const VDStringW logicalName=Wide([(NSTextField *)sender stringValue]);
+	pipeSerialPathField.stringValue=logicalName.empty() ? @"Enter a logical name to see its socket path." : String(ATGetPipeSerialPath(logicalName.c_str()).c_str());
+}
+-(void)pipeSerialNameChanged:(NSNotification *)notification { [self updatePipeSerialPath:notification.object]; }
+-(void)removePipeSerial:(id)sender { application->RemovePipeSerialDevices(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
@@ -138,6 +181,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(removeCustom:)) return application->GetCustomDeviceCount()!=0;
+	if(item.action==@selector(removePipeSerial:)) return application->GetPipeSerialDeviceCount()!=0;
 	if(item.action==@selector(setPAL:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOff : NSControlStateValueOn;
 	if(item.action==@selector(audio:)) item.state=application->GetRenderer().GetAudioWindow().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -212,6 +256,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
 	Item(devices,@"Add Custom Device…",@selector(addCustom:),@"",delegate); Item(devices,@"Remove Custom Devices",@selector(removeCustom:),@"",delegate);
+	[devices addItem:NSMenuItem.separatorItem]; Item(devices,@"Local Serial Port…",@selector(addPipeSerial:),@"",delegate); Item(devices,@"Remove Local Serial Ports",@selector(removePipeSerial:),@"",delegate);
 	NSMenu *debug=Menu(bar,@"Debug"); Item(debug,@"Open Debugger / Break",@selector(debugger:),@"d",delegate);
 	NSMenu *help=Menu(bar,@"Help"); Item(help,@"Altirra Help",@selector(help:),@"",delegate); NSApp.helpMenu=help;
 	NSApp.mainMenu=bar;
