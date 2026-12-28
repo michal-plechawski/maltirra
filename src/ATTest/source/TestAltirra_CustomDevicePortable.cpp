@@ -200,3 +200,87 @@ bool ATTestAltirraCustomDeviceCancelQueuedUICommand(ATPortableTestContext& conte
 	AT_PORTABLE_TEST_ASSERT(context, executed==0);
 	return true;
 }
+
+namespace {
+struct UICommandFixture {
+	std::vector<vdfunction<void()>> queued;
+	std::vector<std::pair<std::string,bool>> executed;
+	ATSimulatorTest::Machine machine;
+	UICommandFixture() : machine(nullptr,[this](ATSimulatorHostServices& host) {
+		host.mpQueueUICommand=[this](vdfunction<void()> step) { queued.push_back(std::move(step)); };
+		host.mpExecuteUICommand=[this](const char *command,bool quiet) { executed.emplace_back(command,quiet); };
+	}) {}
+	IATDevice *Add(const CustomDescriptionFile& description) {
+		ATPropertySet settings;
+		settings.SetString("path",description.Path().c_str()); settings.SetBool("allowunsafe",true);
+		return machine.sim->GetDeviceManager()->AddDevice(&g_ATDeviceDefCustom,settings);
+	}
+	void Advance() { for(unsigned i=0;i<8;++i) ATSCHEDULER_ADVANCE(machine.sim->GetScheduler()); }
+};
+}
+
+bool ATTestAltirraCustomDeviceIndependentUICommands(ATPortableTestContext& context) {
+	CustomDescriptionFile description(
+		"Thread first; Thread second;\n"
+		"function void run_first() { $emulator.run_command(\"Video.StandardPAL\"); }\n"
+		"function void run_second() { $emulator.run_command(\"Video.StandardNTSC!\"); }\n"
+		"event \"warm_reset\": function { first.run(run_first); second.run(run_second); };\n");
+	UICommandFixture f; auto *device=f.Add(description);
+	VDStringW error; AT_PORTABLE_TEST_ASSERT(context, device && !device->GetErrorStatus(0,error));
+	device->WarmReset(); f.Advance();
+	AT_PORTABLE_TEST_ASSERT(context, f.queued.size()==2 && f.executed.empty());
+	f.queued[0](); f.queued[1]();
+	AT_PORTABLE_TEST_ASSERT(context, f.executed.size()==2);
+	AT_PORTABLE_TEST_ASSERT(context, f.executed[0].first=="Video.StandardPAL" && !f.executed[0].second);
+	AT_PORTABLE_TEST_ASSERT(context, f.executed[1].first=="Video.StandardNTSC" && f.executed[1].second);
+	return true;
+}
+
+bool ATTestAltirraCustomDeviceDuplicateUICommands(ATPortableTestContext& context) {
+	CustomDescriptionFile description(
+		"Thread first; Thread second;\n"
+		"function void run_ui() { $emulator.run_command(\"System.TogglePause\"); }\n"
+		"event \"warm_reset\": function { first.run(run_ui); second.run(run_ui); };\n");
+	UICommandFixture f; auto *device=f.Add(description);
+	VDStringW error; AT_PORTABLE_TEST_ASSERT(context, device && !device->GetErrorStatus(0,error));
+	device->WarmReset(); f.Advance();
+	AT_PORTABLE_TEST_ASSERT(context, f.queued.size()==2);
+	for(auto& step:f.queued) step();
+	AT_PORTABLE_TEST_ASSERT(context, f.executed.size()==2);
+	AT_PORTABLE_TEST_ASSERT(context, f.executed[0].first=="System.TogglePause" && f.executed[1].first=="System.TogglePause");
+	return true;
+}
+
+bool ATTestAltirraCustomDeviceCancelOneUICommand(ATPortableTestContext& context) {
+	CustomDescriptionFile description(
+		"Thread first; Thread second;\n"
+		"function void run_first() { $emulator.run_command(\"Video.StandardPAL\"); }\n"
+		"function void run_second() { $emulator.run_command(\"Video.StandardNTSC\"); }\n"
+		"event \"warm_reset\": function { first.run(run_first); second.run(run_second); };\n"
+		"MemoryLayer control: { name: \"Cancel first thread\", address: $D500, size: $100, control: [ "
+		"{ address: $D500, mode: \"w\", script: function { first.interrupt(); } } ] };\n");
+	UICommandFixture f; auto *device=f.Add(description);
+	VDStringW error; AT_PORTABLE_TEST_ASSERT(context, device && !device->GetErrorStatus(0,error));
+	device->WarmReset(); f.Advance();
+	AT_PORTABLE_TEST_ASSERT(context, f.queued.size()==2);
+	f.machine.sim->DebugGlobalWriteByte(0xD500,1);
+	for(auto& step:f.queued) step();
+	AT_PORTABLE_TEST_ASSERT(context, f.executed.size()==1 && f.executed[0].first=="Video.StandardNTSC");
+	return true;
+}
+
+bool ATTestAltirraCustomDeviceRestartUICommandThread(ATPortableTestContext& context) {
+	CustomDescriptionFile description(
+		"Thread worker; function void run_ui() { $emulator.run_command(\"System.TogglePause\"); }\n"
+		"event \"warm_reset\": function { worker.run(run_ui); };\n");
+	UICommandFixture f; auto *device=f.Add(description);
+	VDStringW error; AT_PORTABLE_TEST_ASSERT(context, device && !device->GetErrorStatus(0,error));
+	device->WarmReset(); f.Advance();
+	device->WarmReset(); f.Advance();
+	AT_PORTABLE_TEST_ASSERT(context, f.queued.size()==2);
+	f.queued[0]();
+	AT_PORTABLE_TEST_ASSERT(context, f.executed.empty());
+	f.queued[1]();
+	AT_PORTABLE_TEST_ASSERT(context, f.executed.size()==1 && f.executed[0].first=="System.TogglePause");
+	return true;
+}

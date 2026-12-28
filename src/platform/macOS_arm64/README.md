@@ -3106,14 +3106,17 @@ recognizes the ZIP container used by `.atstate2`. Quick state slots and the rest
 of the Windows UI command catalog still need native implementations, as do
 persistent device profiles and the complete device configuration UI.
 
-Thirty-five new functional groups cover compiler arithmetic/control flow and
+Thirty-nine new functional groups cover compiler arithmetic/control flow and
 host calls, segment/image/sound parameter operations, PNG RGB decoding, silent
 PCM WAV detection, description settings and recovery, mapped RAM and scripted
 registers, initialization/reset/VBLANK events, instance isolation, deferred and
 cancelled UI commands, native device attachment, image open/boot, and state file
-round trips. The work also corrects WAV/FLAC signature matching, readonly
+round trips. Each queued UI command owns its payload and cancellation state;
+commands from separate VM threads, duplicate commands, selective cancellation,
+and restarting a thread no longer overwrite or consume another request.
+The work also corrects WAV/FLAC signature matching, readonly
 rectangle copies, and the element count used for four-byte initialization
-patterns. All 2797 native groups and the standalone app smoke test pass locally.
+patterns. All 2801 native groups and the standalone app smoke test pass locally.
 The native test binary now links 112 of the original 113 device factories;
 `PipeSerial` remains. Complete Custom SIO, video, audio, and external server
 integration still need end-to-end validation.

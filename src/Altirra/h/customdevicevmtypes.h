@@ -17,6 +17,8 @@
 #ifndef f_AT_CUSTOMDEVICEVMCLASSES_H
 #define f_AT_CUSTOMDEVICEVMCLASSES_H
 
+#include <memory>
+#include <vector>
 #include <vd2/system/date.h>
 #include <vd2/system/VDString.h>
 #include <vd2/system/refcount.h>
@@ -431,7 +433,7 @@ public:
 private:
 	struct UIStep;
 
-	VDStringA mPendingCommand;
+	std::vector<std::shared_ptr<UIStep>> mPendingCommands;
 	bool mbValid = true;
 
 	vdfunction<void(ATVMThread& thread)> mpCancelFn;

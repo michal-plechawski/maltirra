@@ -853,6 +853,10 @@ bool ATTestAltirraCustomDeviceInvalidConfigRepairAndDetach(ATPortableTestContext
 bool ATTestAltirraCustomDeviceConsoleTargetsMachine(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceDeferredUICommand(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceCancelQueuedUICommand(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceIndependentUICommands(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceDuplicateUICommands(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceCancelOneUICommand(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceRestartUICommandThread(ATPortableTestContext& context);
 bool ATTestAltirraCustomHardwareScriptedRegisters(ATPortableTestContext& context);
 bool ATTestAltirraCustomHardwareVBlankCallback(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkPartialTransfers(ATPortableTestContext& context);
@@ -3655,6 +3659,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_CustomDeviceConsoleTargetsMachine", ATTestAltirraCustomDeviceConsoleTargetsMachine },
 		{ "Altirra_CustomDeviceDeferredUICommand", ATTestAltirraCustomDeviceDeferredUICommand },
 		{ "Altirra_CustomDeviceCancelQueuedUICommand", ATTestAltirraCustomDeviceCancelQueuedUICommand },
+		{ "Altirra_CustomDeviceIndependentUICommands", ATTestAltirraCustomDeviceIndependentUICommands },
+		{ "Altirra_CustomDeviceDuplicateUICommands", ATTestAltirraCustomDeviceDuplicateUICommands },
+		{ "Altirra_CustomDeviceCancelOneUICommand", ATTestAltirraCustomDeviceCancelOneUICommand },
+		{ "Altirra_CustomDeviceRestartUICommandThread", ATTestAltirraCustomDeviceRestartUICommandThread },
 		{ "Altirra_CustomHardwareScriptedRegisters", ATTestAltirraCustomHardwareScriptedRegisters },
 		{ "Altirra_CustomHardwareVBlankCallback", ATTestAltirraCustomHardwareVBlankCallback },
 		{ "Altirra_CustomNetworkPartialTransfers", ATTestAltirraCustomNetworkPartialTransfers },

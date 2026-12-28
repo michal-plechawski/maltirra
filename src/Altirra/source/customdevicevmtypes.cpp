@@ -1444,37 +1444,53 @@ const ATVMObjectClass ATDeviceCustomEmulatorObj::kVMObjectClass {
 	}
 };
 
+struct ATDeviceCustomEmulatorObj::UIStep {
+	ATVMThread *mpThread = nullptr;
+	VDStringA mCommand;
+	bool mbPending = true;
+};
+
 ATDeviceCustomEmulatorObj::ATDeviceCustomEmulatorObj() {
 	mpCancelFn = [this](ATVMThread& thread) {
-		mPendingCommand.clear();
+		std::erase_if(mPendingCommands, [&thread](const auto& step) {
+			if (step->mpThread != &thread) return false;
+			step->mbPending = false;
+			return true;
+		});
 	};
 }
 
 void ATDeviceCustomEmulatorObj::Shutdown() {
 	mbValid = false;
-	mPendingCommand.clear();
+	for (const auto& step : mPendingCommands) step->mbPending = false;
+	mPendingCommands.clear();
 }
 
 void ATDeviceCustomEmulatorObj::VMCallRunCommand(const char *cmd, ATVMDomain& domain) {
 	auto& sim = static_cast<ATDeviceCustomDomain&>(domain).mpParent->GetSimulator();
 	auto execute = sim.GetUICommandHandler();
 	if (!execute) throw MyError("The emulator frontend has no UI command handler.");
+	auto step = std::make_shared<UIStep>();
+	step->mpThread = domain.mpActiveThread;
+	step->mCommand = cmd;
+	mPendingCommands.push_back(step);
 	domain.mpActiveThread->Suspend(&mpCancelFn);
 
-	mPendingCommand = cmd;
-
 	sim.QueueUICommand(
-		[self = vdrefptr(this), execute = std::move(execute)] {
-			if (self->mbValid && !self->mPendingCommand.empty()) {
+		[self = vdrefptr(this), step, execute = std::move(execute)] {
+			if (self->mbValid && step->mbPending) {
+				step->mbPending = false;
+				std::erase(self->mPendingCommands, step);
+				auto command = std::move(step->mCommand);
+				if (command.empty()) return;
 				bool quiet = false;
 
-				if (self->mPendingCommand.back() == '!') {
-					self->mPendingCommand.pop_back();
+				if (command.back() == '!') {
+					command.pop_back();
 
 					quiet = true;
 				}
 
-				const auto command = std::exchange(self->mPendingCommand, VDStringA());
 				execute(command.c_str(), quiet);
 			}
 		}
