@@ -846,6 +846,11 @@ public:
 		return *this;
 	}
 
+	IATUIConfigIntDropDownView& SetWriteMapping(vdfunction<void(ATPropertySet&, sint32)> mapping) override {
+		mWriteMapping = std::move(mapping);
+		return *this;
+	}
+
 	void Read(const ATPropertySet& pset) override {
 		if (mReadMapping) {
 			mValue = Normalize(mReadMapping(pset));
@@ -857,7 +862,9 @@ public:
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty())
+		if (mWriteMapping)
+			mWriteMapping(pset, mValue);
+		else if (!mTag.empty())
 			pset.SetInt32(mTag.c_str(), mValue);
 	}
 
@@ -868,6 +875,7 @@ private:
 	sint32 mDefaultValue = 0;
 	bool mbHasDefault = false;
 	vdfunction<sint32(const ATPropertySet&)> mReadMapping;
+	vdfunction<void(ATPropertySet&, sint32)> mWriteMapping;
 
 	struct Choice {
 		sint32 mValue;

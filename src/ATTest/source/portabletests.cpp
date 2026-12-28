@@ -852,6 +852,9 @@ bool ATTestAltirraDeviceOptionsXEP80(ATPortableTestContext& context);
 bool ATTestAltirraDeviceOptions815(ATPortableTestContext& context);
 bool ATTestAltirraDeviceOptionsSIDE3(ATPortableTestContext& context);
 bool ATTestAltirraDeviceOptionsVBXE(ATPortableTestContext& context);
+bool ATTestAltirraGenericIntDropWriteMapping(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIDEConfig(ATPortableTestContext& context);
+bool ATTestAltirraCovoxConfig(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateEmptyAndClear(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateRestoreAndBasic(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateReplaceRepeatAndIsolation(ATPortableTestContext& context);
@@ -2788,6 +2791,8 @@ bool ATTestAltirraXEP80MacPortMappingAndSettings(ATPortableTestContext& context)
 bool ATTestAltirra815MacDriveAndInvertOptions(ATPortableTestContext& context);
 bool ATTestAltirraSIDE3MacDefaultsAndOptions(ATPortableTestContext& context);
 bool ATTestAltirraVBXEMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraKMKJZIDEMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraCovoxMacRangesChannelsAndFallback(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacEmptyLoadAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
@@ -3762,6 +3767,9 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DeviceOptions815", ATTestAltirraDeviceOptions815 },
 		{ "Altirra_DeviceOptionsSIDE3", ATTestAltirraDeviceOptionsSIDE3 },
 		{ "Altirra_DeviceOptionsVBXE", ATTestAltirraDeviceOptionsVBXE },
+		{ "Altirra_GenericIntDropWriteMapping", ATTestAltirraGenericIntDropWriteMapping },
+		{ "Altirra_KMKJZIDEConfig", ATTestAltirraKMKJZIDEConfig },
+		{ "Altirra_CovoxConfig", ATTestAltirraCovoxConfig },
 		{ "Altirra_QuickStateEmptyAndClear", ATTestAltirraQuickStateEmptyAndClear },
 		{ "Altirra_QuickStateRestoreAndBasic", ATTestAltirraQuickStateRestoreAndBasic },
 		{ "Altirra_QuickStateReplaceRepeatAndIsolation", ATTestAltirraQuickStateReplaceRepeatAndIsolation },
@@ -5698,6 +5706,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_815MacDriveAndInvertOptions", ATTestAltirra815MacDriveAndInvertOptions },
 		{ "Altirra_SIDE3MacDefaultsAndOptions", ATTestAltirraSIDE3MacDefaultsAndOptions },
 		{ "Altirra_VBXEMacOptionsAndSettings", ATTestAltirraVBXEMacOptionsAndSettings },
+		{ "Altirra_KMKJZIDEMacOptionsAndSettings", ATTestAltirraKMKJZIDEMacOptionsAndSettings },
+		{ "Altirra_CovoxMacRangesChannelsAndFallback", ATTestAltirraCovoxMacRangesChannelsAndFallback },
 		{ "Altirra_QuickStateMacEmptyLoadAndArguments", ATTestAltirraQuickStateMacEmptyLoadAndArguments },
 		{ "Altirra_QuickStateMacRAMCPUAndExecution", ATTestAltirraQuickStateMacRAMCPUAndExecution },
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },

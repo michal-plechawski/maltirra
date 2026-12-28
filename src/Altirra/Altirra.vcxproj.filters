@@ -727,7 +727,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcovox.cpp">
+    <ClCompile Include="source\uiconfdevcovox.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicompatdb.cpp">
@@ -748,7 +748,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\compatengine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide.cpp">
+    <ClCompile Include="source\uiconfdevkmkjzide.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiexportroms.cpp">

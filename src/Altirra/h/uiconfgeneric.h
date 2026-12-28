@@ -199,6 +199,8 @@ public:
 	virtual IATUIConfigIntDropDownView& SetDefault(sint32 value) = 0;
 	// Decode legacy property values before matching them to a displayed choice.
 	virtual IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping) = 0;
+	// Encode a displayed choice into one or more real properties.
+	virtual IATUIConfigIntDropDownView& SetWriteMapping(vdfunction<void(ATPropertySet&, sint32)> mapping) = 0;
 
 	virtual sint32 GetValue() const = 0;
 	virtual void SetValue(sint32 value) = 0;
@@ -287,5 +289,7 @@ void ATUIBuildConfigDevNetSerial(IATUIConfigView& view);
 void ATUIBuildConfigDev850(IATUIConfigView& view);
 void ATUIBuildConfigDev850Full(IATUIConfigView& view);
 void ATUIBuildConfigDevSoundBoard(IATUIConfigView& view);
+void ATUIBuildConfigDevKMKJZIDE(IATUIConfigView& view);
+void ATUIBuildConfigDevCovox(IATUIConfigView& view);
 
 #endif

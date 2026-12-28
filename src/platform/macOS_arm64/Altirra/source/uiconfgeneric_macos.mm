@@ -230,10 +230,11 @@ public:
 };
 class IntDropField final : public Field, public IATUIConfigIntDropDownView {
 public:
-	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0,defaultValue=0;bool hasDefault=false;vdfunction<sint32(const ATPropertySet&)> readMapping;
+	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0,defaultValue=0;bool hasDefault=false;vdfunction<sint32(const ATPropertySet&)> readMapping;vdfunction<void(ATPropertySet&,sint32)> writeMapping;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t*s)override{choices.emplace_back(v,s?s:L"");if(control)[(NSPopUpButton *)control addItemWithTitle:ToNSString(s)];return *this;}
 	IATUIConfigIntDropDownView& SetDefault(sint32 v)override{defaultValue=v;hasDefault=true;return *this;}
 	IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping)override{readMapping=std::move(mapping);return *this;}
+	IATUIConfigIntDropDownView& SetWriteMapping(vdfunction<void(ATPropertySet&,sint32)> mapping)override{writeMapping=std::move(mapping);return *this;}
 	sint32 Normalize(sint32 v) const {
 		if(choices.empty())return v;
 		for(const auto& choice:choices)if(choice.first==v)return v;
@@ -242,7 +243,7 @@ public:
 	}
 	sint32 GetValue()const override{return value;}void SetValue(sint32 v)override{value=Normalize(v);SyncToControl();}
 	void Read(const ATPropertySet&p)override{if(readMapping)value=Normalize(readMapping(p));else if(!tag.empty())value=Normalize(p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first));SyncToControl();}
-	void Write(ATPropertySet&p)const override{if(!tag.empty())p.SetInt32(tag.c_str(),value);}
+	void Write(ATPropertySet&p)const override{if(writeMapping)writeMapping(p,value);else if(!tag.empty())p.SetInt32(tag.c_str(),value);}
 	bool SyncFromControl()override{if(control){NSInteger i=((NSPopUpButton *)control).indexOfSelectedItem;if(i>=0&&(size_t)i<choices.size())value=choices[i].first;}return true;}
 	void SyncToControl()override{if(control){for(size_t i=0;i<choices.size();++i)if(choices[i].first==value){[(NSPopUpButton *)control selectItemAtIndex:(NSInteger)i];break;}}}
 	void SetTagImpl(const char*s)override{AssignTag(s);}void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);}void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);}void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);}void SetEnableExprImpl(vdfunction<bool()>f)override{SetEnable(std::move(f));}
@@ -587,6 +588,8 @@ bool ATUIConfDevXEP80(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDev815(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevSIDE3(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevVBXE(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevKMKJZIDE(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevCovox(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -608,4 +611,6 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("diskdrive815", ATUIConfDev815);
 	manager.AddDeviceConfigurer("side3", ATUIConfDevSIDE3);
 	manager.AddDeviceConfigurer("vbxe", ATUIConfDevVBXE);
+	manager.AddDeviceConfigurer("kmkjzide", ATUIConfDevKMKJZIDE);
+	manager.AddDeviceConfigurer("covox", ATUIConfDevCovox);
 }

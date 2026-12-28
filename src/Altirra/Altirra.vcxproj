@@ -832,11 +832,15 @@
     <ClCompile Include="source\uiconfdevcorvus.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcovox.cpp" />
+    <ClCompile Include="source\uiconfdevcovox.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevdongle.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhappy810.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide.cpp" />
+    <ClCompile Include="source\uiconfdevkmkjzide.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp" />
     <ClCompile Include="source\uiconfdevmultiplexer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

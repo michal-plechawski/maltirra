@@ -1155,6 +1155,9 @@
     <ClCompile Include="source\TestAltirra_DeviceOptionsPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_CovoxKMKConfigPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_QuickStatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

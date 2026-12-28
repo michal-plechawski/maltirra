@@ -144,9 +144,11 @@ public:
 	sint32 value=0,defaultValue=0;
 	bool hasDefault=false;
 	vdfunction<sint32(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t *s) override { choices.emplace_back(v,s?s:L"");return *this; }
 	IATUIConfigIntDropDownView& SetDefault(sint32 v) override { defaultValue=v;hasDefault=true;return *this; }
 	IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping);return *this; }
+	IATUIConfigIntDropDownView& SetWriteMapping(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping);return *this; }
 	sint32 GetValue() const override { return value; }
 	sint32 Normalize(sint32 v) const {
 		if(choices.empty())return v;
@@ -156,7 +158,7 @@ public:
 	}
 	void SetValue(sint32 v) override { value=Normalize(v); }
 	void Read(const ATPropertySet& p) override { if(tag.empty()&&!readMapping)return;const sint32 stored=readMapping?readMapping(p):p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first);value=Normalize(stored); }
-	void Write(ATPropertySet& p) const override { if(!tag.empty())p.SetInt32(tag.c_str(),value); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty())p.SetInt32(tag.c_str(),value); }
 };
 class EnumDropField final : public Field, public IATUIConfigDropDownView {
 public:

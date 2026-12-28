@@ -3361,3 +3361,24 @@ standalone smoke test also opens and cancels Controller Setup through its menu
 and verifies all 129 packaged resources outside the source tree. The final
 test-only rebuild reused 990 objects and compiled one; the preceding application
 change reused 988 and compiled three of the 991 translation units.
+
+KMK/JZ IDE v1 and Covox now have shared configuration builders and native
+AppKit forms available through Configure Devices. KMK/JZ IDE v1 exposes its PBI
+device ID, from 0 to 7, with invalid imported IDs displayed as 0. SDX controls
+belong to v2 and are not presented for v1. The v2 configuration form remains to
+be ported.
+
+Covox retains all six original address ranges, including the two different
+sizes at `$D600`, and its mono/four-channel stereo choices. Imported settings
+select the largest supported range at the requested base that fits the supplied
+size, falling back to `$D600-D6FF` when none matches. A single address choice
+writes both `base` and `size` into the normal transactional settings draft.
+Windows and macOS use the same read/write mappings. Both forms preserve unrelated
+settings, including properties not used by a particular hardware revision;
+Cancel leaves the original settings intact.
+
+All 2910 native functional groups pass after this step, including three shared
+configuration contracts and two native form/device integration groups. The
+standalone application smoke test also passes with all 129 packaged resources.
+The incremental build reused 967 objects and compiled 28 of 995 translation
+units after the shared dropdown interface changed.
