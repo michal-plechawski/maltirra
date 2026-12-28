@@ -201,6 +201,23 @@ bool ATTestAltirraCustomNetworkShutdownWaiters(ATPortableTestContext& context) {
 	return true;
 }
 
+bool ATTestAltirraCustomNetworkShutdownFromNotification(ATPortableTestContext& context) {
+	Timer timer; vdrefptr<Stream> socket(new Stream);
+	vdrefptr<IATDeviceCustomNetworkEngine> engine;
+	unsigned notifications=0; bool stop=false;
+	engine=ATCreateDeviceCustomNetworkEngine(4321,timer,[&] {
+		++notifications;
+		if(stop) { engine->Shutdown(); engine=nullptr; }
+	},[&](const ATSocketAddress&) -> vdrefptr<IATStreamSocket> { return socket; });
+	EngineScope cleanup {engine};
+	AT_PORTABLE_TEST_ASSERT(context, engine->Restore() && engine->SetRecvNotifyEnabled());
+	cleanup.engine=nullptr; stop=true;
+	socket->status.mbRemoteClosed=true;
+	socket->Input({0x37});
+	AT_PORTABLE_TEST_ASSERT(context, !engine && !socket->HasCallback() && !timer.Pending() && notifications==2);
+	return true;
+}
+
 bool ATTestAltirraCustomNetworkNativeTransfer(ATPortableTestContext& context) {
 	ModemTCPPortable::SocketSystemScope sockets;
 	AT_PORTABLE_TEST_ASSERT(context, sockets.mbInitialized);

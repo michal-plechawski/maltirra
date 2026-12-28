@@ -141,7 +141,10 @@ private:
 		if(!installed) { Retire(socket); return; }
 		if(!socket) { mWake.notify_all(); QueueReconnect(generation); return; }
 		socket->SetOnEvent(nullptr,[self=vdrefptr(this),generation](const ATSocketStatus& status) {
-			self->OnSocketEvent(generation,status);
+			// The receiver can call Shutdown and release its owner reference.
+			// Keep this call alive even when Shutdown clears the stored callback.
+			auto pin=self;
+			pin->OnSocketEvent(generation,status);
 		},true);
 		bool active;
 		{ std::lock_guard lock(mMutex); active=mbAllowReconnect && generation==mConnectionGeneration; }

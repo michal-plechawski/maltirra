@@ -3075,14 +3075,15 @@ and closes B: from guest BASIC before checking the BASIC result and debugger.
 
 The Custom device's communication helper is now shared as
 `customdevicenetwork.cpp`, using the native socket implementations on each OS.
-Ten portable groups cover connection setup/failure, restore handshakes, partial
+Eleven portable groups cover connection setup/failure, restore handshakes, partial
 transfers, one-shot notifications, reconnect, callback detachment, and shutdown
-while connection/read/write operations wait. Two groups exercise real localhost
+while connection/read/write operations wait, including shutdown from the
+receiver's own notification. Two groups exercise real localhost
 connections, including a 32 KB round trip and reconnect after a graceful close.
 The first seven tests exposed three issues in the original implementation:
 an old connection retained its callback, a missing socket never completed the
 first-connection wait, and a failed connection was reported as successful.
-All ten groups pass normally and with ThreadSanitizer instrumentation of the
+All eleven groups pass normally and with ThreadSanitizer instrumentation of the
 helper and its tests. Shutdown also wakes all waiting operations, and a graceful
 remote close now permits reconnect. The full Custom device, VM bindings, and
 native configuration are still pending; this is its lower-level dependency.

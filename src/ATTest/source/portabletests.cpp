@@ -835,6 +835,7 @@ bool ATTestAltirraCustomNetworkFailedCreation(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkFailedConnection(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkShutdown(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkShutdownWaiters(ATPortableTestContext& context);
+bool ATTestAltirraCustomNetworkShutdownFromNotification(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkNativeTransfer(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkNativeReconnect(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialLoopbackTransferAndFraming(ATPortableTestContext& context);
@@ -3601,6 +3602,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_CustomNetworkFailedConnection", ATTestAltirraCustomNetworkFailedConnection },
 		{ "Altirra_CustomNetworkShutdown", ATTestAltirraCustomNetworkShutdown },
 		{ "Altirra_CustomNetworkShutdownWaiters", ATTestAltirraCustomNetworkShutdownWaiters },
+		{ "Altirra_CustomNetworkShutdownFromNotification", ATTestAltirraCustomNetworkShutdownFromNotification },
 		{ "Altirra_CustomNetworkNativeTransfer", ATTestAltirraCustomNetworkNativeTransfer },
 		{ "Altirra_CustomNetworkNativeReconnect", ATTestAltirraCustomNetworkNativeReconnect },
 		{ "Devices_NetSerialLoopbackTransferAndFraming", ATTestDevicesNetSerialLoopbackTransferAndFraming },
