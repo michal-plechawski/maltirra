@@ -44,6 +44,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
 -(void)toggleBasic:(id)sender;
+-(void)browser:(id)sender;
 -(void)setNTSC:(id)sender;
 -(void)setPAL:(id)sender;
 -(void)audio:(id)sender;
@@ -101,6 +102,9 @@ std::string Screen(ATSimulator& sim) {
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
 -(void)toggleBasic:(id)sender { application->SetBASIC(!application->GetSimulator().IsBASICEnabled()); }
+-(void)browser:(id)sender {
+	try { application->SetBrowserEnabled(!application->IsBrowserEnabled()); } catch(const MyError& error) { ShowError(error); }
+}
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
@@ -117,6 +121,7 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return NO;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setPAL:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOff : NSControlStateValueOn;
 	if(item.action==@selector(audio:)) item.state=application->GetRenderer().GetAudioWindow().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -126,11 +131,20 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return;
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
+		NSMenuItem *browserItem=[[NSApp.mainMenu itemWithTitle:@"Devices"].submenu itemWithTitle:@"Browser (B:)"];
+		if(!browserItem || ![NSApp sendAction:browserItem.action to:browserItem.target from:browserItem] || !application->IsBrowserEnabled()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: B: menu did not enable the browser device\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		[self validateMenuItem:browserItem];
+		if(browserItem.state!=NSControlStateValueOn || ![NSApp sendAction:browserItem.action to:browserItem.target from:browserItem] || application->IsBrowserEnabled()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: B: menu did not disable the browser device\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		[NSApp sendAction:browserItem.action to:browserItem.target from:browserItem];
 		NSWindow *window=reinterpret_cast<NSWindow *>(application->GetWindow().GetWindowHandle());
 		[window makeFirstResponder:reinterpret_cast<NSView *>(application->GetWindow().GetClientViewHandle())];
 		id responder=window.firstResponder;
 		if(![responder respondsToSelector:@selector(insertText:replacementRange:)]) { std::fprintf(stderr,"APP SMOKE FAILED: native text input unavailable\n"); gExitCode=1; [self finishSmoke]; return; }
-		[(id<NSTextInputClient>)responder insertText:@"PRINT 2+2\r" replacementRange:NSMakeRange(NSNotFound,0)]; smokePhase=1;
+		[(id<NSTextInputClient>)responder insertText:@"OPEN #1,8,0,\"B:\":CLOSE #1:PRINT 2+2\r" replacementRange:NSMakeRange(NSNotFound,0)]; smokePhase=1;
 	}
 	const auto command=text.find("PRINT 2+2");
 	const auto value=command==std::string::npos ? std::string::npos : text.find('4',command+9);
@@ -138,6 +152,7 @@ std::string Screen(ATSimulator& sim) {
 		smokePhase=2; smokeReady=std::chrono::steady_clock::now();
 	}
 	if(smokePhase==2 && std::chrono::steady_clock::now()-smokeReady>=std::chrono::milliseconds(100)) {
+		application->SetBrowserEnabled(false);
 		if(const char *path=std::getenv("ALTIRRA_APPLICATION_SNAPSHOT")) {
 			NSView *view=reinterpret_cast<NSView *>(application->GetWindow().GetClientViewHandle());
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
@@ -155,7 +170,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, BASIC PRINT 2+2 = 4, native debugger breakpoint and step\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -179,6 +194,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
 	NSMenu *debug=Menu(bar,@"Debug"); Item(debug,@"Open Debugger / Break",@selector(debugger:),@"d",delegate);
 	NSMenu *help=Menu(bar,@"Help"); Item(help,@"Altirra Help",@selector(help:),@"",delegate); NSApp.helpMenu=help;
 	NSApp.mainMenu=bar;

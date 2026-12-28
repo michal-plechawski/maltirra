@@ -30,6 +30,8 @@ public:
 	virtual void Reset(bool cold)=0;
 	virtual void SetVideoStandard(ATVideoStandard standard)=0;
 	virtual void SetBASIC(bool enabled)=0;
+	virtual void SetBrowserEnabled(bool enabled)=0;
+	virtual bool IsBrowserEnabled() const=0;
 	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false)=0;
 	virtual void SaveSnapshot(const wchar_t *path)=0;
 	virtual void ShowAudio(bool visible)=0;

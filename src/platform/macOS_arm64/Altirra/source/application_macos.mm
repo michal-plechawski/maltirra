@@ -6,6 +6,8 @@
 #include <firmwaremanager.h>
 #include <disk.h>
 #include <mediamanager.h>
+#include <devicemanager.h>
+#include <at/atcore/propertyset.h>
 #include <savestateio.h>
 #include <at/ataudio/audiooutput.h>
 #include <at/atnetworksockets/nativesockets.h>
@@ -18,6 +20,8 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+
+extern const ATDeviceDefinition g_ATDeviceDefBrowser;
 
 namespace {
 // AppKit controllers share the process-wide lookup and socket workers.
@@ -79,6 +83,9 @@ public:
 			ATSimulatorHostServices host; host.mpCreateUIRenderer=[this]() -> vdrefptr<IATUIRenderer> { return mRenderer; };
 			host.mpGetDebugger=[this]() -> IATDebugger * { return mDebugger ? &mDebugger->GetDebugger() : nullptr; };
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
+			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefBrowser);
+			if(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Browser"])
+				SetBrowserEnabled(true);
 			ATMacDebuggerHostServices debuggerHost; debuggerHost.mbAllowFilePanels=options.allowFilePanels;
 			debuggerHost.mpRunMachineAction=[this](const vdfunction<void()>& action) {
 				if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -175,6 +182,18 @@ public:
 	void Reset(bool cold) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
+	}
+	void SetBrowserEnabled(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		auto& manager=*mSim->GetDeviceManager();
+		auto *device=manager.GetDeviceByTag("browser");
+		if(enabled && !device) manager.AddDevice("browser",ATPropertySet());
+		else if(!enabled && device) manager.RemoveDevice(device);
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.Browser"];
+	}
+	bool IsBrowserEnabled() const override {
+		return mInitialized && mSim && mSim->GetDeviceManager()->GetDeviceByTag("browser")!=nullptr;
 	}
 	void SetVideoStandard(ATVideoStandard standard) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);

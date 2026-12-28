@@ -2663,6 +2663,8 @@ bool ATTestAltirraVideoBit3Mac(ATPortableTestContext& context);
 bool ATTestAltirraMidiOutputMacRender(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacPresentation(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacDeny(ATPortableTestContext& context);
+bool ATTestAltirraBrowserMacApplicationToggle(ATPortableTestContext& context);
+bool ATTestAltirraBrowserMacApplicationRequest(ATPortableTestContext& context);
 bool ATTestAltirraMidiOutputMacReset(ATPortableTestContext& context);
 bool ATTestAltirraGTIADisplayMac(ATPortableTestContext& context);
 bool ATTestAltirraGTIAFrameMac(ATPortableTestContext& context);
@@ -5417,6 +5419,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_MidiOutputMacRender", ATTestAltirraMidiOutputMacRender },
 		{ "Altirra_BrowserMacPresentation", ATTestAltirraBrowserMacPresentation },
 		{ "Altirra_BrowserMacDeny", ATTestAltirraBrowserMacDeny },
+		{ "Altirra_BrowserMacApplicationToggle", ATTestAltirraBrowserMacApplicationToggle },
+		{ "Altirra_BrowserMacApplicationRequest", ATTestAltirraBrowserMacApplicationRequest },
 		{ "Altirra_MidiOutputMacReset", ATTestAltirraMidiOutputMacReset },
 		{ "Altirra_GTIADisplayMac", ATTestAltirraGTIADisplayMac },
 		{ "Altirra_GTIAFrameMac", ATTestAltirraGTIAFrameMac },

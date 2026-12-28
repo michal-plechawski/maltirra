@@ -3065,7 +3065,10 @@ a native AppKit alert showing the requested host and full address before the
 default browser is opened. Eight portable groups cover CIO registration and
 status, fragmented and multiple lines, supported schemes, invalid characters,
 long-line recovery, open/close state, cooldown escalation, and timer wraparound.
-Two native groups inspect the alert and exercise modal denial without opening
-a browser. All ten groups pass locally. The port fixes recovery after a full
-URL buffer and reports zero bytes consumed while a request is delayed. Native
-device configuration still needs to expose B: in the application.
+Four native groups inspect the alert, exercise modal denial without opening
+a browser, and check device toggling and requests in the application. All twelve
+groups pass locally. The port fixes recovery after a full
+URL buffer and reports zero bytes consumed while a request is delayed. The
+native `Devices > Browser (B:)` menu toggles the device, with its setting retained between
+application launches. The standalone smoke test exercises the menu and opens
+and closes B: from guest BASIC before checking the BASIC result and debugger.
