@@ -26,4 +26,11 @@
 // view reference. The caller still owns its view and must release it separately.
 IVDVideoDisplay *VDCreateVideoDisplayMac(VDGUIHandle view, sint32 width = 0, sint32 height = 0);
 
+// Map a normalized point in the full native view to normalized coordinates in
+// the displayed source image. Destination layout, source cropping, and view
+// bounds are applied. Points in letterbox regions or invalid layouts return
+// false and remain unchanged. Coordinates use logical view bounds, not backing
+// pixels, so Retina scale does not affect the result.
+bool VDMapVideoDisplayPointMac(IVDVideoDisplay *display, vdfloat2& point);
+
 #endif

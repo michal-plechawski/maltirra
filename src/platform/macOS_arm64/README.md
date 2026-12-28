@@ -3293,3 +3293,27 @@ reused 959 objects and compiled 19. The standalone app smoke test now also check
 the quick-state menu's initial availability, capture and actual RAM restoration
 before exercising BASIC and the debugger. Mouse/controller input and further
 native frontend features remain unfinished.
+
+Mouse input is now connected to the native application. The Input > Mouse menu
+offers the core's mouse presets, including ST Mouse on ports 1/2, paddle, light
+pen and light gun, and keeps the selected preset and automatic-capture setting
+in application preferences. A left click captures mapped input by default;
+Command-Shift-M captures explicitly, while Escape, Right Option or an unmapped
+middle button releases it. Relative capture hides and disconnects the host
+cursor, then restores it on release, focus loss, app deactivation or close.
+
+The shared `ATMouseInput` router handles five buttons, fractional relative
+motion, precise scrolling and normalized pad/virtual-stick positions. Native
+light-pen coordinates use the actual presented image, crop, destination layout
+and logical view dimensions. The passive video view and HUD labels let mouse
+events reach the native host; watched values remain selectable and HUD
+customization controls remain interactive.
+Portable tests use the real input manager and controllers. Native tests cover
+event metadata, capture and focus lifecycle, preset selection and beam mapping.
+Physical joystick acquisition and the input-map editor remain unfinished.
+
+All 2882 native functional groups pass after this step, including five shared
+mouse-router contracts and three native mouse/application groups. The standalone
+smoke test also selects and disables a mouse preset through the real menu.
+The initial local incremental build reused 939 of 982 objects and compiled 43
+in 14.2 seconds; the final HUD correction reused 978 and compiled four.

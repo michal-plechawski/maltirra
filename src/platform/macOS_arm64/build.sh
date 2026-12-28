@@ -206,6 +206,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_PrinterVideoConfigPortable.cpp
 	src/ATTest/source/TestAltirra_DeviceOptionsPortable.cpp
 	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
+	src/ATTest/source/TestAltirra_MouseInputPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestNativeUI_MouseCaptureMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_MouseInputMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_AdapterConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PrinterVideoConfigMac.mm
@@ -724,6 +727,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/debugger_macos.mm
 	src/Altirra/source/simulator.cpp
 	src/Altirra/source/quickstate.cpp
+	src/Altirra/source/mouseinput.cpp
 	src/Altirra/source/diskinterfaceadapter.cpp
 	src/ATIO/source/programimage.cpp
 	src/Altirra/source/siomanageradapter.cpp

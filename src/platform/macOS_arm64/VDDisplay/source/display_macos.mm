@@ -466,6 +466,29 @@ namespace {
 		VDDHDRAvailability IsHDRCapable() const override { return VDDHDRAvailability::NoMinidriverSupport; }
 		bool MapNormSourcePtToDest(vdfloat2&) const override { return true; }
 		bool MapNormDestPtToSource(vdfloat2&) const override { return true; }
+		bool MapViewDestPtToSource(vdfloat2& point) const {
+			bool mapped = false;
+			const auto state = mpState;
+			OnDisplayMain([&] {
+				MappingGeometry geometry;
+				if (!GetMappingGeometry(*state, geometry) || !std::isfinite(point.x) || !std::isfinite(point.y)
+					|| point.x < 0.0f || point.x > 1.0f || point.y < 0.0f || point.y > 1.0f)
+					return;
+
+				const double destX = point.x * geometry.mOutputWidth;
+				const double destY = point.y * geometry.mOutputHeight;
+				if (destX < geometry.mDestLeft || destX > geometry.mDestRight
+					|| destY < geometry.mDestTop || destY > geometry.mDestBottom)
+					return;
+
+				point.x = (float)((geometry.mCropLeft + (destX - geometry.mDestLeft) /
+					(geometry.mDestRight - geometry.mDestLeft) * (geometry.mCropRight - geometry.mCropLeft)) / geometry.mSourceWidth);
+				point.y = (float)((geometry.mCropTop + (destY - geometry.mDestTop) /
+					(geometry.mDestBottom - geometry.mDestTop) * (geometry.mCropBottom - geometry.mCropTop)) / geometry.mSourceHeight);
+				mapped = true;
+			});
+			return mapped;
+		}
 
 		vdrect32 GetMonitorRect() override {
 			vdrect32 result {};
@@ -511,6 +534,59 @@ namespace {
 		void SetAccelerationMode(AccelerationMode) override {}
 
 	private:
+		struct MappingGeometry {
+			double mSourceWidth = 0, mSourceHeight = 0;
+			double mOutputWidth = 0, mOutputHeight = 0;
+			double mCropLeft = 0, mCropTop = 0, mCropRight = 0, mCropBottom = 0;
+			double mDestLeft = 0, mDestTop = 0, mDestRight = 0, mDestBottom = 0;
+		};
+		static bool GetMappingGeometry(const DisplayState& state, MappingGeometry& geometry) {
+			if (state.mbShutdown || state.mbSolidColor) return false;
+			const VDPixmap& source = state.mpPresented->GetPixmap();
+			if (!source.data || source.w <= 0 || source.h <= 0) return false;
+			geometry.mSourceWidth = source.w;
+			geometry.mSourceHeight = source.h;
+			if (state.mView) {
+				const NSRect bounds = [reinterpret_cast<NSView *>(state.mView) bounds];
+				geometry.mOutputWidth = NSWidth(bounds);
+				geometry.mOutputHeight = NSHeight(bounds);
+			} else {
+				geometry.mOutputWidth = state.mHeadlessWidth;
+				geometry.mOutputHeight = state.mHeadlessHeight;
+			}
+			if (!std::isfinite(geometry.mOutputWidth) || !std::isfinite(geometry.mOutputHeight)
+				|| geometry.mOutputWidth <= 0 || geometry.mOutputHeight <= 0)
+				return false;
+
+			geometry.mCropLeft = 0;
+			geometry.mCropTop = 0;
+			geometry.mCropRight = geometry.mSourceWidth;
+			geometry.mCropBottom = geometry.mSourceHeight;
+			if (state.mbSourceRect) {
+				geometry.mCropLeft = std::max<double>(geometry.mCropLeft, state.mSourceRect.left);
+				geometry.mCropTop = std::max<double>(geometry.mCropTop, state.mSourceRect.top);
+				geometry.mCropRight = std::min<double>(geometry.mCropRight, state.mSourceRect.right);
+				geometry.mCropBottom = std::min<double>(geometry.mCropBottom, state.mSourceRect.bottom);
+			}
+			if (geometry.mCropRight <= geometry.mCropLeft || geometry.mCropBottom <= geometry.mCropTop) return false;
+
+			geometry.mDestLeft = 0;
+			geometry.mDestTop = 0;
+			geometry.mDestRight = geometry.mOutputWidth;
+			geometry.mDestBottom = geometry.mOutputHeight;
+			if (state.mbDestRect) {
+				geometry.mDestLeft = state.mDestRect.left;
+				geometry.mDestTop = state.mDestRect.top;
+				geometry.mDestRight = state.mDestRect.right;
+				geometry.mDestBottom = state.mDestRect.bottom;
+			}
+			if (!std::isfinite(geometry.mDestLeft) || !std::isfinite(geometry.mDestTop)
+				|| !std::isfinite(geometry.mDestRight) || !std::isfinite(geometry.mDestBottom)
+				|| geometry.mDestRight <= geometry.mDestLeft || geometry.mDestBottom <= geometry.mDestTop)
+				return false;
+			return std::max(geometry.mDestLeft,0.0) < std::min(geometry.mDestRight,geometry.mOutputWidth)
+				&& std::max(geometry.mDestTop,0.0) < std::min(geometry.mDestBottom,geometry.mOutputHeight);
+		}
 		bool SetSourceImpl(bool autoUpdate, const VDPixmap& src, bool allowConversion,
 			bool persistent, const VDVideoDisplayScreenFXInfo *fx, IVDVideoDisplayScreenFXEngine *engine) {
 			const auto s = mpState;
@@ -549,4 +625,9 @@ IVDVideoDisplay *VDCreateVideoDisplayMac(VDGUIHandle view, sint32 width, sint32 
 		|| (!!width != !!height) || (view && (width || height)))
 		return nullptr;
 	return new VDVideoDisplayMac(view, width, height);
+}
+
+bool VDMapVideoDisplayPointMac(IVDVideoDisplay *display, vdfloat2& point) {
+	if (!display) return false;
+	return static_cast<VDVideoDisplayMac *>(display)->MapViewDestPtToSource(point);
 }

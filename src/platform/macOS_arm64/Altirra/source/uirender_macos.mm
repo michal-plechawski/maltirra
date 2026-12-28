@@ -18,6 +18,11 @@ class ATMacRenderer;
 @end
 @interface ATHUDPad : NSView
 @end
+@interface ATHUDLabel : NSTextField
+@end
+@implementation ATHUDLabel
+-(NSView *)hitTest:(NSPoint)point { return self.isSelectable ? [super hitTest:point] : nil; }
+@end
 @implementation ATHUDPad
 -(void)drawRect:(NSRect)dirty { [[NSColor colorWithCalibratedWhite:0.6 alpha:0.25] setFill]; [[NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:8 yRadius:8] fill]; }
 -(NSView *)hitTest:(NSPoint)point { return nil; }
@@ -184,8 +189,8 @@ private:
 		mPadArea={}; if(mSafeHeight) { mSafeHeight=0; if(notify) NotifyHeight(); }
 	}
 	NSTextField *Label(NSString *identifier) {
-		NSTextField *label=[[NSTextField alloc] initWithFrame:NSZeroRect]; label.identifier=identifier;
-		[label setEditable:NO]; [label setSelectable:YES]; [label setBezeled:NO]; [label setDrawsBackground:YES];
+		NSTextField *label=[[ATHUDLabel alloc] initWithFrame:NSZeroRect]; label.identifier=identifier;
+		[label setEditable:NO]; [label setSelectable:[identifier hasPrefix:@"altirra.watch."]]; [label setBezeled:NO]; [label setDrawsBackground:YES];
 		[label setBackgroundColor:[NSColor.windowBackgroundColor colorWithAlphaComponent:0.9]]; [label setFont:[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular]];
 		[mpRoot addSubview:label]; [label release]; return label;
 	}

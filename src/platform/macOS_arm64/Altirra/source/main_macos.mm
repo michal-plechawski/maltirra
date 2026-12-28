@@ -6,6 +6,7 @@
 #include <console_macos.h>
 #include <debugger.h>
 #include <pipeserial.h>
+#include <inputmanager.h>
 #include <vd2/system/cpuaccel.h>
 #include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
@@ -29,13 +30,14 @@ std::string Screen(ATSimulator& sim) {
 	return text;
 }
 }
-@interface ATApplicationDelegate : NSObject<NSApplicationDelegate,NSMenuItemValidation> {
+@interface ATApplicationDelegate : NSObject<NSApplicationDelegate,NSMenuItemValidation,NSMenuDelegate> {
 @public
 	vdrefptr<ATMacApplication> application;
 	BOOL smoke;
 	NSString *initialPath;
 	NSTimer *smokeTimer;
 	NSTextField *pipeSerialPathField;
+	NSMenu *mouseMenu;
 	unsigned smokePhase;
 	std::chrono::steady_clock::time_point smokeStart;
 	std::chrono::steady_clock::time_point smokeReady;
@@ -44,6 +46,10 @@ std::string Screen(ATSimulator& sim) {
 -(void)saveState:(id)sender;
 -(void)quickSaveState:(id)sender;
 -(void)quickLoadState:(id)sender;
+-(void)selectMouseInput:(id)sender;
+-(void)captureMouse:(id)sender;
+-(void)releaseMouse:(id)sender;
+-(void)toggleMouseAutoCapture:(id)sender;
 -(void)pause:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
@@ -115,6 +121,26 @@ std::string Screen(ATSimulator& sim) {
 -(void)quickLoadState:(id)sender {
 	try { application->QuickLoadState(); } catch(const MyError& error) { ShowError(error); }
 }
+-(void)menuNeedsUpdate:(NSMenu *)menu {
+	if(menu!=mouseMenu) return;
+	[menu removeAllItems];
+	NSMenuItem *disabled=[[[NSMenuItem alloc] initWithTitle:@"Disabled" action:@selector(selectMouseInput:) keyEquivalent:@""] autorelease];
+	disabled.target=self; disabled.representedObject=@""; [menu addItem:disabled];
+	if(!application || !application->GetWindow().IsValid()) return;
+	[menu addItem:NSMenuItem.separatorItem];
+	for(const auto& name:application->GetMouseInputPresets()) {
+		NSString *title=String(name.c_str());
+		NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:title action:@selector(selectMouseInput:) keyEquivalent:@""] autorelease];
+		item.target=self; item.representedObject=title; [menu addItem:item];
+	}
+}
+-(void)selectMouseInput:(id)sender {
+	try { application->SetMouseInputPreset(Wide([(NSMenuItem *)sender representedObject]).c_str()); application->GetWindow().Focus(); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)captureMouse:(id)sender { application->CaptureMouse(); }
+-(void)releaseMouse:(id)sender { application->ReleaseMouse(); }
+-(void)toggleMouseAutoCapture:(id)sender { application->SetMouseAutoCapture(!application->IsMouseAutoCapture()); }
 -(void)pause:(id)sender { application->Pause(!application->GetSimulator().IsPaused()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
@@ -188,6 +214,10 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)validateMenuItem:(NSMenuItem *)item {
 	if(!application || !application->GetWindow().IsValid()) return NO;
 	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
+	if(item.action==@selector(selectMouseInput:)) item.state=application->GetMouseInputPreset()==Wide(item.representedObject).c_str() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(captureMouse:)) return application->GetSimulator().IsRunning() && application->GetSimulator().GetInputManager()->IsMouseMapped() && !application->IsMouseCaptured();
+	if(item.action==@selector(releaseMouse:)) return application->IsMouseCaptured();
+	if(item.action==@selector(toggleMouseAutoCapture:)) item.state=application->IsMouseAutoCapture() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -202,6 +232,15 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return;
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
+		[self menuNeedsUpdate:mouseMenu];
+		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
+		if(!mouse || ![NSApp sendAction:mouse.action to:mouse.target from:mouse] || !application->GetSimulator().GetInputManager()->IsMouseMapped()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: mouse input menu selection\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		NSMenuItem *noMouse=[mouseMenu itemWithTitle:@"Disabled"];
+		if(!noMouse || ![NSApp sendAction:noMouse.action to:noMouse.target from:noMouse] || application->GetSimulator().GetInputManager()->IsMouseMapped()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: mouse input menu disable\n"); gExitCode=1; [self finishSmoke]; return;
+		}
 		NSMenu *file=[NSApp.mainMenu itemWithTitle:@"File"].submenu;
 		NSMenuItem *quickSave=[file itemWithTitle:@"Quick Save State"];
 		NSMenuItem *quickLoad=[file itemWithTitle:@"Quick Load State"];
@@ -258,7 +297,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse input menu\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -285,6 +324,11 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	Item(file,@"Quick Load State",@selector(quickLoadState:),@"l",delegate);
 	[file itemWithTitle:@"Quick Load State"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
 	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
+	NSMenu *input=Menu(bar,@"Input"); delegate->mouseMenu=Menu(input,@"Mouse"); delegate->mouseMenu.delegate=delegate;
+	Item(input,@"Capture Mouse (Escape to release)",@selector(captureMouse:),@"m",delegate);
+	[input itemWithTitle:@"Capture Mouse (Escape to release)"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
+	Item(input,@"Release Mouse",@selector(releaseMouse:),@"",delegate);
+	Item(input,@"Automatic Mouse Capture",@selector(toggleMouseAutoCapture:),@"",delegate);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);

@@ -158,6 +158,11 @@ void VDDrawDisplayImageMac(CGContextRef context, CGImageRef image, CGRect bounds
 
 @implementation VDMacVideoDisplayView
 
+- (NSView *)hitTest:(NSPoint)point {
+	(void)point;
+	return nil;
+}
+
 - (id)initWithFrame:(NSRect)frameRect {
 	self = [super initWithFrame:frameRect];
 	if (self) {

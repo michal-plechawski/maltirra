@@ -23,6 +23,10 @@ struct ATNativeInputEvent {
 	uint32 mButton = 0; // 0=left, 1=right, 2=middle, >=3=auxiliary.
 	uint32 mClickCount = 0;
 	float mScrollX = 0, mScrollY = 0;
+	float mDeltaX = 0, mDeltaY = 0;
+	bool mbHasRelativeMotion = false;
+	bool mbPreciseScroll = false;
+	bool mbScrollDirectionInverted = false;
 	bool mbRepeat = false;
 	uintptr mPointerId = 0;
 	uint8 mTouchPhase = 0; // 0=began, 1=moved, 2=ended, 3=cancelled.

@@ -9,6 +9,9 @@
 #include <pipeserial.h>
 #include <quickstate.h>
 #include <keyboardmap.h>
+#include <inputmanager.h>
+#include <inputmap.h>
+#include <mouseinput.h>
 #include <firmwaremanager.h>
 #include <disk.h>
 #include <mediamanager.h>
@@ -63,6 +66,7 @@ protected:
 	void OnDestroy() override;
 	bool OnInput(const ATNativeInputEvent& event) override;
 	void OnKillFocus() override;
+	void OnMouseCaptureLost() override;
 };
 class ATMacApplicationImpl final : public vdrefcounted<ATMacApplication> {
 public:
@@ -144,6 +148,7 @@ public:
 			mSim->SetBASICEnabled(basic);
 			mSim->SetVideoStandard(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
 			mSim->LoadROMs(); mSim->ColdReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
+			InitializeMouseInput();
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
 			if(options.runTimer) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
@@ -168,11 +173,15 @@ public:
 			}
 		} else mTargetTick=double(mSim->GetScheduler()->GetTick64());
 		if(!mDestroyRequested) mDebugger->Tick();
+		if(!mDestroyRequested && !mSim->IsRunning()) ReleaseMouse();
 		if(!mDestroyRequested) { mDisplay->Update(0); mRenderer->Refresh(); }
 	}
 	bool HandleInput(const ATNativeInputEvent& e) override {
-		if(!mInitialized || mDestroying || mDestroyRequested || (e.mModifiers&kATNativeInputCommand)) return false;
+		if(!mInitialized || mDestroying || mDestroyRequested) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(e.mType==ATNativeInputType::KeyDown && IsMouseCaptured() && (e.mNativeKeyCode==kVK_Escape || e.mNativeKeyCode==kVK_RightOption)) { ReleaseMouse(); return true; }
+		if(e.mType>=ATNativeInputType::PointerDown && e.mType<=ATNativeInputType::Scroll) return HandleMouseInput(e);
+		if(e.mModifiers&kATNativeInputCommand) return false;
 		if(e.mType==ATNativeInputType::Text) { QueueCharacter(e.mCodePoint,(e.mModifiers&kATNativeInputControl)!=0,(e.mModifiers&kATNativeInputShift)!=0); return true; }
 		if(e.mType!=ATNativeInputType::KeyDown && e.mType!=ATNativeInputType::KeyUp) return false;
 		const bool down=e.mType==ATNativeInputType::KeyDown;
@@ -215,7 +224,7 @@ public:
 	}
 	void Pause(bool pause) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
-		if(pause) mSim->Pause(); else mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mRenderer->Refresh();
+		if(pause) { ReleaseMouse(); mSim->Pause(); } else mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mRenderer->Refresh();
 	}
 	void Reset(bool cold) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
@@ -373,6 +382,64 @@ public:
 		mDisplay->Update(0); mRenderer->Refresh();
 		return true;
 	}
+	std::vector<std::wstring> GetMouseInputPresets() const override {
+		std::vector<std::wstring> names;
+		if(!mInitialized || mDestroying || mDestroyRequested) return names;
+		for(const auto& preset:mMousePresets)
+			if(IsMousePresetAvailable(*preset)) names.emplace_back(preset->GetName());
+		return names;
+	}
+	std::wstring GetMouseInputPreset() const override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mMousePreset || !IsMousePresetAvailable(*mMousePreset) || !mSim->GetInputManager()->IsInputMapEnabled(mMousePreset)) return {};
+		return mMousePreset->GetName();
+	}
+	void SetMouseInputPreset(const wchar_t *name) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		vdrefptr<ATInputMap> selected;
+		if(name && *name) {
+			for(const auto& preset:mMousePresets)
+				if(!std::wcscmp(preset->GetName(),name) && IsMousePresetAvailable(*preset)) { selected=preset; break; }
+			if(!selected) throw MyError("The selected mouse input preset is not available for this machine.");
+		}
+		ReleaseMouse();
+		auto& manager=*mSim->GetInputManager();
+		if(mMousePreset) manager.ActivateInputMap(mMousePreset,false);
+		if(selected) {
+			bool registered=false;
+			for(uint32 i=0;i<manager.GetInputMapCount();++i) {
+				vdrefptr<ATInputMap> existing;
+				if(manager.GetInputMapByIndex(i,~existing) && existing==selected) { registered=true; break; }
+			}
+			if(!registered) manager.AddInputMap(selected);
+			manager.ActivateInputMap(selected,true);
+		}
+		mMousePreset=selected;
+		mRenderer->SetPadInputEnabled(manager.HasNonBeamPointer());
+		if(mOptions.persistPreferences) {
+			if(selected) { const auto text=VDTextWToU8(VDStringW(selected->GetName())); [NSUserDefaults.standardUserDefaults setObject:[NSString stringWithUTF8String:text.c_str()] forKey:@"Altirra.Mac.MousePreset"]; }
+			else [NSUserDefaults.standardUserDefaults removeObjectForKey:@"Altirra.Mac.MousePreset"];
+		}
+	}
+	bool CaptureMouse() override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mSim->IsRunning() || !mSim->GetInputManager()->IsMouseMapped()) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mWindow->IsMouseCaptured() && !mWindow->CaptureMouse(!mSim->GetInputManager()->IsMouseAbsoluteMode())) return false;
+		mMouseInput.SetCaptured(true);
+		reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).title=@"Altirra — Mouse captured (Escape to release)";
+		return true;
+	}
+	void ReleaseMouse() override {
+		if(!mInitialized || mDestroying) { ReleaseMouseNow(); return; }
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ReleaseMouseNow();
+	}
+	bool IsMouseCaptured() const override { return mInitialized && mWindow->IsMouseCaptured(); }
+	bool IsMouseAutoCapture() const override { return mMouseInput.IsAutoCapture(); }
+	void SetMouseAutoCapture(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		mMouseInput.SetAutoCapture(enabled);
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.MouseAutoCapture"];
+	}
 	void ShowAudio(bool visible) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetAudioMonitorEnabled(visible); mSim->SetAudioScopeEnabled(visible); mSim->SetAudioStatusEnabled(visible); mRenderer->ShowAudioWindow(visible);
@@ -390,7 +457,9 @@ public:
 		auto callback=mClosed; if(callback) callback();
 	}
 	void ReleaseKeys() {
-		if(!mInitialized) return;
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ReleaseMouse();
 		mSim->GetPokey().SetShiftKeyState(false,true); mSim->GetPokey().SetControlKeyState(false); mSim->GetPokey().SetBreakKeyState(false,true);
 		for(uint8 mask:{1,2,4}) mSim->GetGTIA().SetConsoleSwitch(mask,false);
 		mRenderer->SetHeldButtonStatus(0);
@@ -403,6 +472,73 @@ public:
 		}
 	}
 private:
+	void ReleaseMouseNow() {
+		mWindow->ReleaseMouse();
+		mMouseInput.SetCaptured(false);
+		mMouseInput.ReleaseButtons();
+		if(mWindow->IsValid()) reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).title=@"Altirra";
+	}
+	bool IsMousePresetAvailable(const ATInputMap& preset) const {
+		if(!mSim || !mInitialized) return false;
+		for(uint32 i=0;i<preset.GetControllerCount();++i)
+			if(ATInputIs5200ControllerType(preset.GetController(i).mType)!=mSim->GetInputManager()->Is5200Mode()) return false;
+		return true;
+	}
+	void InitializeMouseInput() {
+		auto& manager=*mSim->GetInputManager();
+		manager.ResetToDefaults();
+		mMouseInput.Attach(&manager);
+		mMousePresets.clear(); mMousePreset=nullptr;
+		for(uint32 i=0;i<manager.GetPresetInputMapCount();++i) {
+			vdrefptr<ATInputMap> preset;
+			if(!manager.GetPresetInputMapByIndex(i,~preset)) continue;
+			bool mouse=false;
+			for(uint32 j=0;j<preset->GetMappingCount();++j)
+				if((preset->GetMapping(j).mInputCode&kATInputCode_ClassMask)==kATInputCode_MouseClass) { mouse=true; break; }
+			if(!mouse) continue;
+			for(uint32 j=0;j<manager.GetInputMapCount();++j) {
+				vdrefptr<ATInputMap> existing;
+				if(manager.GetInputMapByIndex(j,~existing) && !std::wcscmp(existing->GetName(),preset->GetName())) { preset=existing; break; }
+			}
+			mMousePresets.push_back(preset);
+		}
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		mMouseInput.SetAutoCapture(!mOptions.persistPreferences || ![preferences objectForKey:@"Altirra.Mac.MouseAutoCapture"] || [preferences boolForKey:@"Altirra.Mac.MouseAutoCapture"]);
+		if(mOptions.persistPreferences) {
+			NSString *name=[preferences stringForKey:@"Altirra.Mac.MousePreset"];
+			if(name.length) {
+				const VDStringW wide=VDTextU8ToW(name.UTF8String,-1);
+				for(const auto& preset:mMousePresets)
+					if(!std::wcscmp(preset->GetName(),wide.c_str()) && IsMousePresetAvailable(*preset)) { SetMouseInputPreset(wide.c_str()); break; }
+			}
+		}
+	}
+	bool MapMouseToBeam(vdfloat2& point) const {
+		if(!mView || !mDisplay || !mRenderer) return false;
+		NSView *video=reinterpret_cast<NSView *>(mView);
+		NSView *parent=reinterpret_cast<NSView *>(mWindow->GetClientViewHandle());
+		const NSPoint local=[video convertPoint:NSMakePoint(point.x+NSMinX(parent.bounds)+0.5,point.y+NSMinY(parent.bounds)+0.5) fromView:parent];
+		const NSRect bounds=video.bounds;
+		if(bounds.size.width<=0 || bounds.size.height<=0 || !NSPointInRect(local,bounds)) return false;
+		vdfloat2 normalized{float((local.x-NSMinX(bounds))/bounds.size.width),float((local.y-NSMinY(bounds))/bounds.size.height)};
+		if(!video.isFlipped) normalized.y=1.0f-normalized.y;
+		if(!VDMapVideoDisplayPointMac(mDisplay,normalized)) return false;
+		const auto area=mSim->GetGTIA().GetFrameScanArea();
+		if(area.empty()) return false;
+		point={float(area.left)+normalized.x*area.width()-0.5f,float(area.top)+normalized.y*area.height()-0.5f};
+		return true;
+	}
+	bool HandleMouseInput(const ATNativeInputEvent& event) {
+		if((event.mModifiers&kATNativeInputCommand) && event.mType!=ATNativeInputType::PointerUp) return false;
+		mMouseInput.SetCaptured(mWindow->IsMouseCaptured());
+		ATMouseInputGeometry geometry;
+		geometry.mPadArea=mRenderer->GetPadArea();
+		geometry.mpMapToBeam=[this](vdfloat2& point) { return MapMouseToBeam(point); };
+		const auto result=mMouseInput.HandleEvent(event,mSim->IsRunning(),geometry);
+		if(result.mbRelease) ReleaseMouse();
+		else if(result.mbCapture) CaptureMouse();
+		return result.mbHandled;
+	}
 	struct PipeSerialBinding {
 		PipeSerialBinding(IATDevice *adapter,IATDevice *port):mpAdapter(adapter),mpPort(port) {}
 		vdrefptr<IATDevice> mpAdapter;
@@ -462,6 +598,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		ReleaseMouse(); mMouseInput.Detach(); mMousePreset=nullptr; mMousePresets.clear();
 		mQuickState.Clear();
 		if(mDevices) { mDevices->Detach(); mDevices=nullptr; }
 		RemovePipeSerialBindings();
@@ -485,6 +622,9 @@ private:
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	ATQuickState mQuickState;
+	ATMouseInput mMouseInput;
+	std::vector<vdrefptr<ATInputMap>> mMousePresets;
+	vdrefptr<ATInputMap> mMousePreset;
 	std::vector<PipeSerialBinding> mPipeSerialBindings;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
 	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false,mQuickStateBusy=false;
@@ -496,6 +636,7 @@ void ATApplicationWindow::OnSize() { if(owner) owner->Layout(); }
 void ATApplicationWindow::OnDestroy() { if(owner) owner->WindowGone(); }
 bool ATApplicationWindow::OnInput(const ATNativeInputEvent& event) { return owner && owner->HandleInput(event); }
 void ATApplicationWindow::OnKillFocus() { if(owner) owner->ReleaseKeys(); }
+void ATApplicationWindow::OnMouseCaptureLost() { if(owner) owner->ReleaseMouse(); }
 @implementation ATApplicationTimer
 -(void)fire:(NSTimer *)timer { if(owner) { vdrefptr<ATMacApplicationImpl> pin(owner); pin->TimerFired(); } }
 @end

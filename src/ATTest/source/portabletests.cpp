@@ -857,6 +857,11 @@ bool ATTestAltirraQuickStateRestoreAndBasic(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateReplaceRepeatAndIsolation(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateSaveFailurePreservesSlot(ATPortableTestContext& context);
 bool ATTestAltirraQuickStatePreservesPauseState(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputGeometry(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputCaptureAndActiveMap(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputAbsoluteButtonsAndRelease(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputRelativeAndAlt(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputWheelFractions(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableDefaultsAndLimits(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableReadAndEdit(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableBoundaryValues(ATPortableTestContext& context);
@@ -2777,6 +2782,9 @@ bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacLifecycleAndAppIsolation(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacPartialSaveCancellation(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputMacPresetsAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraMouseInputMacWindowBeamAndMapChange(ATPortableTestContext& context);
+bool ATTestNativeUIMouseCaptureMac(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
@@ -3736,6 +3744,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_QuickStateReplaceRepeatAndIsolation", ATTestAltirraQuickStateReplaceRepeatAndIsolation },
 		{ "Altirra_QuickStateSaveFailurePreservesSlot", ATTestAltirraQuickStateSaveFailurePreservesSlot },
 		{ "Altirra_QuickStatePreservesPauseState", ATTestAltirraQuickStatePreservesPauseState },
+		{ "Altirra_MouseInputGeometry", ATTestAltirraMouseInputGeometry },
+		{ "Altirra_MouseInputCaptureAndActiveMap", ATTestAltirraMouseInputCaptureAndActiveMap },
+		{ "Altirra_MouseInputAbsoluteButtonsAndRelease", ATTestAltirraMouseInputAbsoluteButtonsAndRelease },
+		{ "Altirra_MouseInputRelativeAndAlt", ATTestAltirraMouseInputRelativeAndAlt },
+		{ "Altirra_MouseInputWheelFractions", ATTestAltirraMouseInputWheelFractions },
 		{ "Altirra_NetSerialConfigPortableDefaultsAndLimits", ATTestAltirraNetSerialConfigPortableDefaultsAndLimits },
 		{ "Altirra_NetSerialConfigPortableReadAndEdit", ATTestAltirraNetSerialConfigPortableReadAndEdit },
 		{ "Altirra_NetSerialConfigPortableBoundaryValues", ATTestAltirraNetSerialConfigPortableBoundaryValues },
@@ -5656,6 +5669,9 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },
 		{ "Altirra_QuickStateMacLifecycleAndAppIsolation", ATTestAltirraQuickStateMacLifecycleAndAppIsolation },
 		{ "Altirra_QuickStateMacPartialSaveCancellation", ATTestAltirraQuickStateMacPartialSaveCancellation },
+		{ "Altirra_MouseInputMacPresetsAndLifecycle", ATTestAltirraMouseInputMacPresetsAndLifecycle },
+		{ "Altirra_MouseInputMacWindowBeamAndMapChange", ATTestAltirraMouseInputMacWindowBeamAndMapChange },
+		{ "NativeUI_MouseCaptureMac", ATTestNativeUIMouseCaptureMac },
 		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
 		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
 		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },

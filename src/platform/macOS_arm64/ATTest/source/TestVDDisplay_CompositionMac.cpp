@@ -1,6 +1,7 @@
 // macOS scaled-output capture and software overlay integration (headless).
 
 #include <memory>
+#include <cmath>
 #include <CoreFoundation/CoreFoundation.h>
 #include <at/attest/portabletest.h>
 #include <vd2/Kasumi/pixmaputils.h>
@@ -45,6 +46,12 @@ bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, display != nullptr);
 	AT_PORTABLE_TEST_ASSERT(context, VDCreateVideoDisplayMac(nullptr, -1, 8) == nullptr);
 	AT_PORTABLE_TEST_ASSERT(context, VDCreateVideoDisplayMac(nullptr, 12, 0) == nullptr);
+	vdfloat2 noSource { 0.3f, 0.7f };
+	const vdfloat2 noSourceOriginal = noSource;
+	AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), noSource));
+	AT_PORTABLE_TEST_ASSERT(context, noSource.x == noSourceOriginal.x && noSource.y == noSourceOriginal.y);
+	AT_PORTABLE_TEST_ASSERT(context, display->MapNormDestPtToSource(noSource));
+	AT_PORTABLE_TEST_ASSERT(context, noSource.x == noSourceOriginal.x && noSource.y == noSourceOriginal.y);
 	display->SetFilterMode(IVDVideoDisplay::kFilterPoint);
 	display->SetCompositor(compositor);
 	AT_PORTABLE_TEST_ASSERT(context, compositor->mAttach == 1);
@@ -72,6 +79,13 @@ bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(9, 2) == 0x0000FF00);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(2, 5) == 0x000000FF);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(9, 5) == 0x00FFFFFF);
+	vdfloat2 mapped { 0.5f, 0.5f };
+	AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, std::abs(mapped.x - 0.5f) < 0.0001f && std::abs(mapped.y - 0.5f) < 0.0001f);
+	vdfloat2 letterbox { 0.1f, 0.5f };
+	const vdfloat2 letterboxOriginal = letterbox;
+	AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), letterbox));
+	AT_PORTABLE_TEST_ASSERT(context, letterbox.x == letterboxOriginal.x && letterbox.y == letterboxOriginal.y);
 
 	// Layout changes rerender owned pixels without touching expired source data.
 	display->Cache();
@@ -81,8 +95,37 @@ bool ATTestVDDisplayCompositionMac(ATPortableTestContext& context) {
 	display->RequestCapture(captureFrame);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(2, 2) == 0x0000FF00);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(9, 5) == 0x00FFFFFF);
+	mapped = { 0.75f, 0.5f };
+	AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), mapped));
+	// View x=.75 is output x=9. The destination starts at x=2 and spans 8
+	// pixels, so the cropped source coordinate is (1 + (9-2)/8) / 2 = .9375.
+	AT_PORTABLE_TEST_ASSERT(context, std::abs(mapped.x - 0.9375f) < 0.0001f && std::abs(mapped.y - 0.5f) < 0.0001f);
+	mapped = { 0.5f, 0.5f };
+	AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, std::abs(mapped.x - 0.75f) < 0.0001f && std::abs(mapped.y - 0.5f) < 0.0001f);
+	const vdrect32 clippedCrop(-1, 0, 1, 2);
+	display->SetSourceSubrect(&clippedCrop);
+	mapped = { 0.5f, 0.5f };
+	AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, std::abs(mapped.x - 0.25f) < 0.0001f && std::abs(mapped.y - 0.5f) < 0.0001f);
+	const vdrect32 invalidCrop(3, 3, 4, 4);
+	display->SetSourceSubrect(&invalidCrop);
+	mapped = { 0.3f, 0.7f };
+	const vdfloat2 invalidOriginal = mapped;
+	AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, mapped.x == invalidOriginal.x && mapped.y == invalidOriginal.y);
+	display->SetSourceSubrect(nullptr);
+	const vdrect32 invalidDest(2, 2, 2, 6);
+	display->SetDestRect(&invalidDest, 0);
+	mapped = { 0.3f, 0.7f };
+	AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, mapped.x == invalidOriginal.x && mapped.y == invalidOriginal.y);
+	display->SetDestRect(&dest, 0x00101112);
 	display->SetSourceSolidColor(0x00334455);
 	display->RequestCapture(captureFrame);
+	mapped = { 0.3f, 0.7f };
+	AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), mapped));
+	AT_PORTABLE_TEST_ASSERT(context, mapped.x == invalidOriginal.x && mapped.y == invalidOriginal.y);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(2, 2) == 0x00334455);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(9, 5) == 0x00334455);
 	AT_PORTABLE_TEST_ASSERT(context, pixelAt(0, 0) == 0x00AA5500);

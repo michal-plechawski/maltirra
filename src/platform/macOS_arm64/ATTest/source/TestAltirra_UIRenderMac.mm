@@ -35,6 +35,11 @@ bool ATTestAltirraUIRenderMacControls(ATPortableTestContext& context) {
 		AT_PORTABLE_TEST_ASSERT(context,[f.Text(@"altirra.info") containsString:@"START"] && [f.Text(@"altirra.info") containsString:@"OPTION"]);
 		AT_PORTABLE_TEST_ASSERT(context,[f.Text(@"altirra.fps") isEqualToString:@"60.000 fps"] && [f.Text(@"altirra.trace") isEqualToString:@"Tracing 1.0M"] && [f.Text(@"altirra.paused") isEqualToString:@"Paused"]);
 		AT_PORTABLE_TEST_ASSERT(context,[(NSTextField *)f.View(@"altirra.watch.0") isSelectable] && ![(NSTextField *)f.View(@"altirra.watch.0") isEditable]);
+		NSView *hud=reinterpret_cast<NSView *>(f.renderer->GetView());
+		NSView *watch=f.View(@"altirra.watch.0");
+		AT_PORTABLE_TEST_ASSERT(context,[hud hitTest:NSMakePoint(NSMidX(watch.frame),NSMidY(watch.frame))]==watch);
+		NSView *info=f.View(@"altirra.info");
+		AT_PORTABLE_TEST_ASSERT(context,!info.isHidden&&[hud hitTest:NSMakePoint(NSMidX(info.frame),NSMidY(info.frame))]==nil);
 		f.renderer->ClearWatchedValue(0); f.renderer->SetWatchedValue(7,3,IATUIRenderer::WatchFormat::None); f.renderer->Refresh();
 		AT_PORTABLE_TEST_ASSERT(context,[f.View(@"altirra.watch.0") isHidden] && [f.View(@"altirra.watch.7") isHidden]);
 		f.renderer->SetHoverTip(20,20,L"Atari display"); f.renderer->SetHoverTip(0,0,nullptr);

@@ -20,6 +20,9 @@ struct ATMacNativeWindowState {
 	bool mbNativeRef = false;
 	bool mbEnteredCreate = false;
 	bool mbDestroyQueued = false;
+	bool mbMouseCaptured = false;
+	bool mbRelativeMouseCapture = false;
+	CGPoint mMouseCaptureOrigin {};
 	uint32 mPaintDepth = 0;
 	bool IsEnding() const {
 		if (mbDestroying || mbDestroyQueued) return true;
@@ -40,6 +43,13 @@ struct ATMacNativeWindowState {
 		for(const auto& weak : mChildren)
 			if (const auto c = weak.lock(); c && c->mParent.lock().get() == this && c->IsPainting()) return true;
 		return false;
+	}
+	void EndMouseCapture(bool notify);
+	void EndMouseCapturesInTree(bool notify) {
+		EndMouseCapture(notify);
+		for(const auto& weak : mChildren)
+			if (const auto child = weak.lock(); child && child->mParent.lock().get() == this)
+				child->EndMouseCapturesInTree(notify);
 	}
 
 	void Resize() {
@@ -75,6 +85,41 @@ struct ATMacNativeWindowState {
 	}
 };
 
+namespace {
+	std::weak_ptr<ATMacNativeWindowState> gMouseCaptureState;
+	id gMouseCaptureDeactivateObserver = nil;
+
+	void ClearMouseCaptureObserver() {
+		if (gMouseCaptureDeactivateObserver) {
+			[[NSNotificationCenter defaultCenter] removeObserver:gMouseCaptureDeactivateObserver];
+			[gMouseCaptureDeactivateObserver release];
+			gMouseCaptureDeactivateObserver = nil;
+		}
+	}
+
+	void LoseMouseCaptureOnAppDeactivation() {
+		if (const auto state = gMouseCaptureState.lock()) state->EndMouseCapture(true);
+	}
+}
+
+void ATMacNativeWindowState::EndMouseCapture(bool notify) {
+	if (!mbMouseCaptured) return;
+	const bool relative = mbRelativeMouseCapture;
+	mbMouseCaptured = false;
+	mbRelativeMouseCapture = false;
+	if (gMouseCaptureState.lock().get() == this) gMouseCaptureState.reset();
+	ClearMouseCaptureObserver();
+	if (relative) {
+		CGAssociateMouseAndMouseCursorPosition(true);
+		CGWarpMouseCursorPosition(mMouseCaptureOrigin);
+		[NSCursor unhide];
+	}
+	if (notify && mpOwner && !mbDestroying) {
+		const vdrefptr<ATUINativeWindow> pin(mpOwner);
+		try { pin->OnMouseCaptureLost(); } catch (...) {}
+	}
+}
+
 @interface ATMacNativeHostView : NSView <NSTextInputClient> {
 @public
 	std::shared_ptr<ATMacNativeWindowState> _state;
@@ -87,7 +132,7 @@ struct ATMacNativeWindowState {
 - (void)atDestroyNativeWindow;
 - (void)performClose:(id)sender;
 @end
-@interface ATMacNativeHostWindow : NSWindow {
+@interface ATMacNativeHostWindow : NSWindow <NSWindowDelegate> {
 @public
 	std::shared_ptr<ATMacNativeWindowState> _state;
 }
@@ -168,6 +213,11 @@ namespace {
 		const NSPoint p = [view convertPoint:[event locationInWindow] fromView:nil];
 		const NSRect bounds = [view bounds];
 		e.mPosition = vdpoint32((sint32)(p.x - NSMinX(bounds)), (sint32)(p.y - NSMinY(bounds)));
+		if (type == ATNativeInputType::PointerMove) {
+			e.mDeltaX = (float)[event deltaX];
+			e.mDeltaY = (float)[event deltaY]; // Cocoa mouse deltas are down-positive, matching native client coordinates.
+			e.mbHasRelativeMotion = true;
+		}
 		switch([event type]) {
 			case NSEventTypeLeftMouseDown: case NSEventTypeLeftMouseUp:
 			case NSEventTypeRightMouseDown: case NSEventTypeRightMouseUp:
@@ -186,6 +236,11 @@ namespace {
 
 @implementation ATMacNativeHostView
 - (BOOL)isFlipped { return YES; }
+- (void)setHidden:(BOOL)hidden {
+	const auto s = _state;
+	[super setHidden:hidden];
+	if (hidden && s) s->EndMouseCapturesInTree(true);
+}
 - (void)atBindParent {
 	const auto s = _state;
 	if (!s || s->mbDestroying || s->mpWindow) return;
@@ -365,6 +420,8 @@ namespace {
 	// Pointer deltas stay precise; do not manufacture legacy 120-unit wheel ticks.
 	e.mScrollX = (float)[event scrollingDeltaX];
 	e.mScrollY = (float)[event scrollingDeltaY];
+	e.mbPreciseScroll = [event hasPreciseScrollingDeltas];
+	e.mbScrollDirectionInverted = [event isDirectionInvertedFromDevice];
 	if (s && s->TouchMode(e.mPosition) == kATUITouchMode_VerticalPan) e.mScrollX = 0;
 	if (s) s->Input(e);
 }
@@ -414,6 +471,20 @@ namespace {
 @implementation ATMacNativeHostWindow
 - (void)atDestroyNativeWindow { const NativeReceiverPin pin(self); const auto s = _state; if (s && s->mpOwner) s->mpOwner->Destroy(); }
 - (void)performClose:(id)sender { const NativeReceiverPin pin(self); const auto s = _state; if (s && s->mpOwner) s->mpOwner->Close(); }
+- (void)windowDidResignKey:(NSNotification *)notification {
+	const NativeReceiverPin pin(self);
+	const auto s = _state;
+	if (s) {
+		s->Focus(false);
+		s->EndMouseCapturesInTree(true);
+	}
+}
+- (void)orderOut:(id)sender {
+	const NativeReceiverPin pin(self);
+	const auto s = _state;
+	if (s) s->EndMouseCapturesInTree(true);
+	[super orderOut:sender];
+}
 - (void)close {
 	const NativeReceiverPin receiver(self);
 	const auto s = _state;
@@ -480,6 +551,7 @@ bool ATUINativeWindow::CreateWindow(const vdrect32& area, const wchar_t *title, 
 	if (!window) return false;
 	[window setReleasedWhenClosed:NO];
 	[window setAcceptsMouseMovedEvents:YES];
+	[window setDelegate:window];
 	auto *view = [[ATMacNativeHostView alloc] initWithFrame:NSZeroRect];
 	if (!view) { [window release]; return false; }
 	view->_state = s;
@@ -504,6 +576,69 @@ ATUINativeWindow *ATUINativeWindow::FromNativeHandle(VDGUIHandle handle) {
 	const auto s = StateFor(reinterpret_cast<id>(handle));
 	return s ? s->mpOwner : nullptr;
 }
+bool ATUINativeWindow::CaptureMouse(bool relative) {
+	if (![NSThread isMainThread]) return false;
+	const vdrefptr<ATUINativeWindow> pin(this);
+	const auto s = mpState;
+	if (!s || !s->mpOwner || s->mbCreating || s->mbDestroying || !s->mpView) return false;
+	auto getEligibleWindow = [&]() -> NSWindow * {
+		if (!s->mpOwner || s->mbCreating || s->mbDestroying || !s->mpView) return nil;
+		NSWindow *const candidate = [s->mpView window];
+		return candidate && [candidate isVisible] && [candidate isKeyWindow] && ![s->mpView isHiddenOrHasHiddenAncestor]
+			? candidate : nil;
+	};
+	NSWindow *window = getEligibleWindow();
+	if (!window) return false;
+	if (s->mbMouseCaptured && s->mbRelativeMouseCapture == relative) return true;
+
+	if (const auto current = gMouseCaptureState.lock()) {
+		if (current.get() != s.get()) current->EndMouseCapture(true);
+		if (const auto active = gMouseCaptureState.lock(); active && active.get() != s.get()) return false;
+	}
+	window = getEligibleWindow();
+	if (!window) return false;
+	if (s->mbMouseCaptured && s->mbRelativeMouseCapture == relative) return true;
+	if (s->mbMouseCaptured) s->EndMouseCapture(false);
+
+	CGPoint origin {};
+	if (relative) {
+		CGEventRef currentEvent = CGEventCreate(nullptr);
+		if (!currentEvent) return false;
+		origin = CGEventGetLocation(currentEvent);
+		CFRelease(currentEvent);
+		NSView *const content = [window contentView];
+		const NSRect bounds = [content bounds];
+		const NSPoint centerInWindow = [content convertPoint:NSMakePoint(NSMidX(bounds), NSMidY(bounds)) toView:nil];
+		const NSPoint centerOnScreen = [window convertPointToScreen:centerInWindow];
+		NSScreen *const primaryScreen = [[NSScreen screens] firstObject];
+		if (!primaryScreen) return false;
+		const CGPoint warpPoint = CGPointMake(centerOnScreen.x, NSMaxY([primaryScreen frame]) - centerOnScreen.y);
+		if (CGWarpMouseCursorPosition(warpPoint) != kCGErrorSuccess) return false;
+		if (CGAssociateMouseAndMouseCursorPosition(false) != kCGErrorSuccess) {
+			CGWarpMouseCursorPosition(origin);
+			return false;
+		}
+		[NSCursor hide];
+	}
+
+	s->mMouseCaptureOrigin = origin;
+	s->mbRelativeMouseCapture = relative;
+	s->mbMouseCaptured = true;
+	gMouseCaptureState = s;
+	if (!gMouseCaptureDeactivateObserver) {
+		gMouseCaptureDeactivateObserver = [[NSNotificationCenter defaultCenter]
+			addObserverForName:NSApplicationDidResignActiveNotification object:nil queue:nil
+			usingBlock:^(NSNotification *) { LoseMouseCaptureOnAppDeactivation(); }];
+		[gMouseCaptureDeactivateObserver retain];
+	}
+	return true;
+}
+void ATUINativeWindow::ReleaseMouse() {
+	if (mpState) mpState->EndMouseCapture(false);
+}
+bool ATUINativeWindow::IsMouseCaptured() const {
+	return mpState && mpState->mbMouseCaptured;
+}
 void ATUINativeWindow::Close() {
 	const auto s = mpState;
 	if (!s || s->mbDestroying) return;
@@ -516,6 +651,7 @@ void ATUINativeWindow::Destroy() {
 	const auto s = mpState;
 	if (!s || s->mbDestroying) return;
 	if (s->IsPainting()) {
+		s->EndMouseCapturesInTree(false);
 		if (!s->mbDestroyQueued) {
 			s->mbDestroyQueued = true;
 			const std::weak_ptr<ATMacNativeWindowState> weak = s;
@@ -527,6 +663,7 @@ void ATUINativeWindow::Destroy() {
 	}
 	const vdrefptr<ATUINativeWindow> pin(this);
 	s->mbDestroying = true;
+	s->EndMouseCapture(false);
 	if (!s->mpView) mhwnd = nullptr; // Native deallocation already started.
 	if (s->mbEnteredCreate) { try { OnDestroy(); } catch (...) {} }
 	const auto children = std::move(s->mChildren);

@@ -7,6 +7,7 @@
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
 #include <string>
+#include <vector>
 
 enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
 struct ATMacApplicationOptions {
@@ -47,6 +48,14 @@ public:
 	virtual bool HasQuickState() const=0;
 	virtual bool QuickSaveState()=0;
 	virtual bool QuickLoadState()=0;
+	virtual std::vector<std::wstring> GetMouseInputPresets() const=0;
+	virtual std::wstring GetMouseInputPreset() const=0;
+	virtual void SetMouseInputPreset(const wchar_t *name)=0;
+	virtual bool CaptureMouse()=0;
+	virtual void ReleaseMouse()=0;
+	virtual bool IsMouseCaptured() const=0;
+	virtual bool IsMouseAutoCapture() const=0;
+	virtual void SetMouseAutoCapture(bool enabled)=0;
 	virtual void ShowAudio(bool visible)=0;
 	virtual void SetOnClosed(vdfunction<void()> callback)=0;
 };

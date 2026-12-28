@@ -31,6 +31,9 @@ public:
 	VDGUIHandle GetClientViewHandle() const;
 	void Destroy();
 	void Close();
+	bool CaptureMouse(bool relative);
+	void ReleaseMouse();
+	bool IsMouseCaptured() const;
 	void SetTouchMode(ATUITouchMode mode);
 	static ATUINativeWindow *FromNativeHandle(VDGUIHandle handle);
 	template<class T> static T *FromHandle(VDGUIHandle handle) {
@@ -45,6 +48,7 @@ protected:
 	virtual void OnSetFocus() {}
 	virtual void OnKillFocus() {}
 	virtual bool OnInput(const ATNativeInputEvent&) { return false; }
+	virtual void OnMouseCaptureLost() {}
 	virtual void OnPaint(VDGUIHandle /* CGContextRef */, const vdrect32&) {}
 	virtual ATUITouchMode GetTouchModeAtPoint(const vdpoint32&) const { return kATUITouchMode_Default; }
 

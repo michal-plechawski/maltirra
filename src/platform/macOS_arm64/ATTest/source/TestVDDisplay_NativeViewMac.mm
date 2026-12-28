@@ -24,6 +24,7 @@ bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context) {
 		AT_PORTABLE_TEST_ASSERT(context, handle != nullptr);
 		NSView *view = reinterpret_cast<NSView *>(handle.get());
 		[view setFrameSize:NSMakeSize(8, 4)];
+		AT_PORTABLE_TEST_ASSERT(context, [view hitTest:NSMakePoint(4, 2)] == nil);
 		const auto output = VDDisplayViewGetOutputInfoMac(handle.get());
 		AT_PORTABLE_TEST_ASSERT(context, output.mWidth > 0 && output.mHeight > 0);
 		std::unique_ptr<IVDVideoDisplay, DestroyDisplay> display(VDCreateVideoDisplayMac(handle.get()));
@@ -79,10 +80,22 @@ bool ATTestVDDisplayNativeViewMac(ATPortableTestContext& context) {
 		AT_PORTABLE_TEST_ASSERT(context, (capture.GetPixelRow<uint32>(0)[0] & 0x00FFFFFF) == 0x00FF0000);
 		AT_PORTABLE_TEST_ASSERT(context,
 			(capture.GetPixelRow<uint32>(capture.h - 1)[capture.w - 1] & 0x00FFFFFF) == 0x00FFFFFF);
+		const vdrect32 logicalDestination(2, 1, 6, 3);
+		display->SetDestRect(&logicalDestination, 0);
+		vdfloat2 logicalTopLeft { 0.125f, 0.125f };
+		AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), logicalTopLeft));
+		AT_PORTABLE_TEST_ASSERT(context, logicalTopLeft.x == 0.0f && logicalTopLeft.y == 0.0f);
+		vdfloat2 logicalBottomRight { 0.375f, 0.375f };
+		AT_PORTABLE_TEST_ASSERT(context, VDMapVideoDisplayPointMac(display.get(), logicalBottomRight));
+		AT_PORTABLE_TEST_ASSERT(context, logicalBottomRight.x == 1.0f && logicalBottomRight.y == 1.0f);
+		display->SetDestRect(nullptr, 0);
 
 		// A zero-size view must accept new video and defer capture until its
 		// surface is available again, rather than lose the emulator's last frame.
 		[view setFrameSize:NSMakeSize(0, 0)];
+		vdfloat2 zeroBounds { 0.5f, 0.5f };
+		AT_PORTABLE_TEST_ASSERT(context, !VDMapVideoDisplayPointMac(display.get(), zeroBounds));
+		AT_PORTABLE_TEST_ASSERT(context, zeroBounds.x == 0.5f && zeroBounds.y == 0.5f);
 		pixels[0] = 0x00112233;
 		AT_PORTABLE_TEST_ASSERT(context, display->SetSource(true, source, false));
 		captured = false;
