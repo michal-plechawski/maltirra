@@ -3271,3 +3271,25 @@ and the VBXE version threshold together with register-page/shared-memory
 choices. The standalone app smoke test also passes. The initial incremental
 build reused 950 objects and compiled 25; the final test correction reused 973
 and compiled two. Further device forms and automatic profiles remain unfinished.
+
+Quick save/load is now available in the native File menu and through the
+`File.QuickSaveState` / `File.QuickLoadState` UI commands. The shortcuts are
+Command-Shift-S and Command-Shift-L. A shared `ATQuickState` holds the simulator's
+complete in-memory snapshot; Windows uses the same class. Restoring leaves the
+current run/pause mode intact, permits repeated loads, and resynchronizes the
+native application's scheduler target. Each application owns its slot and clears
+it on close; the load menu item is disabled until a snapshot exists.
+
+A failed capture retains the previous successful snapshot. As in Windows, an
+in-flight disk operation with partial snapshot accuracy asks for confirmation;
+canceling retains the old slot, and headless operation declines that capture.
+Nested quick-state commands during the confirmation leave the machine unchanged.
+Portable tests verify real RAM/register restoration, BASIC execution after load,
+replacement/repeat loads, independent slots, failed capture and run/pause mode.
+Native tests cover the application commands, lifecycle and the confirmation.
+
+All 2874 native functional groups pass after this step. The incremental build
+reused 959 objects and compiled 19. The standalone app smoke test now also checks
+the quick-state menu's initial availability, capture and actual RAM restoration
+before exercising BASIC and the debugger. Mouse/controller input and further
+native frontend features remain unfinished.

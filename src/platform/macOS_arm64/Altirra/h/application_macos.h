@@ -44,6 +44,9 @@ public:
 	virtual bool AreFilePanelsAllowed() const=0;
 	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false,bool boot=true)=0;
 	virtual void SaveSnapshot(const wchar_t *path)=0;
+	virtual bool HasQuickState() const=0;
+	virtual bool QuickSaveState()=0;
+	virtual bool QuickLoadState()=0;
 	virtual void ShowAudio(bool visible)=0;
 	virtual void SetOnClosed(vdfunction<void()> callback)=0;
 };

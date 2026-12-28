@@ -94,7 +94,7 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name == "File.OpenImage" || command.name == "File.LoadState") { OpenPath(app,command,false); return; }
 	if (command.name == "File.BootImage") { OpenPath(app,command,true); return; }
 	if (command.name == "File.SaveState") { const auto path=SelectPath(app,command,true); if(!path.empty()) app.SaveSnapshot(path.c_str()); return; }
-	if (command.name == "File.QuickLoadState" || command.name == "File.QuickSaveState")
-		throw MyError("UI command '%s' is not available in the macOS application", command.name.c_str());
+	if (command.name == "File.QuickLoadState") { RequireNoArgument(command); app.QuickLoadState(); return; }
+	if (command.name == "File.QuickSaveState") { RequireNoArgument(command); app.QuickSaveState(); return; }
 	throw MyError("Unknown UI command '%s'", command.name.c_str());
 }

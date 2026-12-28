@@ -358,6 +358,9 @@
     <ClCompile Include="source\simulator.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\quickstate.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulatoradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1492,6 +1495,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\simulator.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\quickstate.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\siomanager.h">

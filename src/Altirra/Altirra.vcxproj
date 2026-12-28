@@ -731,6 +731,9 @@
     <ClCompile Include="source\simulator.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\quickstate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulatoradapter.cpp" />
     <ClCompile Include="source\sio2sd.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -1147,6 +1150,7 @@
     <ClInclude Include="h\side.h" />
     <ClInclude Include="h\simeventmanager.h" />
     <ClInclude Include="h\simulator.h" />
+    <ClInclude Include="h\quickstate.h" />
     <ClInclude Include="h\siomanager.h" />
     <ClInclude Include="h\slightsid.h" />
     <ClInclude Include="h\soundboard.h" />

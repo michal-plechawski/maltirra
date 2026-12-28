@@ -205,10 +205,12 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_AdapterConfigPortable.cpp
 	src/ATTest/source/TestAltirra_PrinterVideoConfigPortable.cpp
 	src/ATTest/source/TestAltirra_DeviceOptionsPortable.cpp
+	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_AdapterConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PrinterVideoConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DeviceOptionsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_QuickStateMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
 	src/ATTest/source/TestAltirra_PipeSerialSIOPortable.cpp
@@ -721,6 +723,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/application_macos.mm
 	src/platform/macOS_arm64/Altirra/source/debugger_macos.mm
 	src/Altirra/source/simulator.cpp
+	src/Altirra/source/quickstate.cpp
 	src/Altirra/source/diskinterfaceadapter.cpp
 	src/ATIO/source/programimage.cpp
 	src/Altirra/source/siomanageradapter.cpp

@@ -81,6 +81,7 @@
 #include <at/atdebugger/target.h>
 #include "console.h"
 #include "simulator.h"
+#include <quickstate.h>
 #include "cassette.h"
 #include "debugger.h"
 #include "debuggerlog.h"
@@ -405,7 +406,7 @@ int g_dispFilterSharpness = +1;
 int g_enhancedText = 0;
 LOGFONTW g_enhancedTextFont;
 
-vdrefptr<IATSerializable> g_pATQuickState;
+ATQuickState g_ATQuickState;
 
 uint32 g_ATUIBootUnloadStorageMask = 0;
 
@@ -2163,13 +2164,12 @@ void OnCommandBootImage(ATUICommandContext& ctx) {
 }
 
 bool OnTestCommandQuickLoadState() {
-	return g_pATQuickState != nullptr;
+	return g_ATQuickState.HasSnapshot();
 }
 
 void OnCommandQuickLoadState() {
 	try {
-		if (g_pATQuickState)
-			g_sim.ApplySnapshot(*g_pATQuickState, nullptr);
+		g_ATQuickState.Load(g_sim);
 	} catch(const MyError& e) {
 		e.post(g_hwnd, "Altirra Error");
 	}
@@ -2194,8 +2194,7 @@ void OnCommandQuickSaveState() {
 		return;
 
 	try {
-		vdrefptr<IATSerializable> quickStateInfo;
-		g_sim.CreateSnapshot(~g_pATQuickState, ~quickStateInfo);
+		g_ATQuickState.Save(g_sim);
 	} catch(const MyError& e) {
 		e.post(g_hwnd, "Altirra Error");
 	}
@@ -5248,6 +5247,7 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 	ATUISetDispatcher(nullptr);
 	ATUIUnlinkMainWindowFromSimulator();
 	ATShutdownDebuggerLogging();
+	g_ATQuickState.Clear();
 	g_sim.Shutdown();
 
 	ATStartupLog("Shutting down native UI");

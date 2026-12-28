@@ -42,6 +42,8 @@ std::string Screen(ATSimulator& sim) {
 }
 -(void)openFile:(id)sender;
 -(void)saveState:(id)sender;
+-(void)quickSaveState:(id)sender;
+-(void)quickLoadState:(id)sender;
 -(void)pause:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
@@ -106,6 +108,12 @@ std::string Screen(ATSimulator& sim) {
 -(void)saveState:(id)sender {
 	NSSavePanel *panel=NSSavePanel.savePanel; panel.nameFieldStringValue=@"Altirra.atstate";
 	if([panel runModal]==NSModalResponseOK) try { application->SaveSnapshot(Wide(panel.URL.path).c_str()); } catch(const MyError& error) { ShowError(error); }
+}
+-(void)quickSaveState:(id)sender {
+	try { application->QuickSaveState(); } catch(const MyError& error) { ShowError(error); }
+}
+-(void)quickLoadState:(id)sender {
+	try { application->QuickLoadState(); } catch(const MyError& error) { ShowError(error); }
 }
 -(void)pause:(id)sender { application->Pause(!application->GetSimulator().IsPaused()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
@@ -179,6 +187,7 @@ std::string Screen(ATSimulator& sim) {
 }
 -(BOOL)validateMenuItem:(NSMenuItem *)item {
 	if(!application || !application->GetWindow().IsValid()) return NO;
+	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -193,6 +202,23 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return;
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
+		NSMenu *file=[NSApp.mainMenu itemWithTitle:@"File"].submenu;
+		NSMenuItem *quickSave=[file itemWithTitle:@"Quick Save State"];
+		NSMenuItem *quickLoad=[file itemWithTitle:@"Quick Load State"];
+		auto& sim=application->GetSimulator();
+		const uint8 original=sim.DebugReadByte(0x7000);
+		if(!quickSave || !quickLoad || [self validateMenuItem:quickLoad]) {
+			std::fprintf(stderr,"APP SMOKE FAILED: quick state menu availability\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		sim.DebugGlobalWriteByte(0x7000,0x6B);
+		if(![NSApp sendAction:quickSave.action to:quickSave.target from:quickSave] || ![self validateMenuItem:quickLoad]) {
+			std::fprintf(stderr,"APP SMOKE FAILED: quick state menu save\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		sim.DebugGlobalWriteByte(0x7000,0x17);
+		if(![NSApp sendAction:quickLoad.action to:quickLoad.target from:quickLoad] || sim.DebugReadByte(0x7000)!=0x6B) {
+			std::fprintf(stderr,"APP SMOKE FAILED: quick state menu restore\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		sim.DebugGlobalWriteByte(0x7000,original);
 		NSMenuItem *browserItem=[[NSApp.mainMenu itemWithTitle:@"Devices"].submenu itemWithTitle:@"Browser (B:)"];
 		if(!browserItem || ![NSApp sendAction:browserItem.action to:browserItem.target from:browserItem] || !application->IsBrowserEnabled()) {
 			std::fprintf(stderr,"APP SMOKE FAILED: B: menu did not enable the browser device\n"); gExitCode=1; [self finishSmoke]; return;
@@ -232,7 +258,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -253,6 +279,11 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *bar=[[[NSMenu alloc] initWithTitle:@""] autorelease];
 	NSMenu *app=Menu(bar,@"Altirra"); Item(app,@"About Altirra",@selector(orderFrontStandardAboutPanel:),@"",NSApp); [app addItem:NSMenuItem.separatorItem]; Item(app,@"Hide Altirra",@selector(hide:),@"h",NSApp); [app addItem:NSMenuItem.separatorItem]; Item(app,@"Quit Altirra",@selector(terminate:),@"q",NSApp);
 	NSMenu *file=Menu(bar,@"File"); Item(file,@"Open…",@selector(openFile:),@"o",delegate); Item(file,@"Save State…",@selector(saveState:),@"s",delegate);
+	[file addItem:NSMenuItem.separatorItem];
+	Item(file,@"Quick Save State",@selector(quickSaveState:),@"s",delegate);
+	[file itemWithTitle:@"Quick Save State"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
+	Item(file,@"Quick Load State",@selector(quickLoadState:),@"l",delegate);
+	[file itemWithTitle:@"Quick Load State"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
 	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);

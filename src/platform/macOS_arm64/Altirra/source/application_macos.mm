@@ -7,12 +7,14 @@
 #include <commands_macos.h>
 #include <devicecatalog.h>
 #include <pipeserial.h>
+#include <quickstate.h>
 #include <keyboardmap.h>
 #include <firmwaremanager.h>
 #include <disk.h>
 #include <mediamanager.h>
 #include <devicemanager.h>
 #include <at/atcore/propertyset.h>
+#include <at/atcore/devicesnapshot.h>
 #include <savestateio.h>
 #include <at/ataudio/audiooutput.h>
 #include <at/atnetworksockets/nativesockets.h>
@@ -82,6 +84,7 @@ public:
 	void Create(const ATMacApplicationOptions& options) override {
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
+		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
 			mSim=std::make_unique<ATSimulator>();
@@ -351,6 +354,25 @@ public:
 		throw MyError("The media configuration could not be resolved.");
 	}
 	void SaveSnapshot(const wchar_t *path) override { if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mSim->SaveState(path); }
+	bool HasQuickState() const override {
+		return mInitialized && !mDestroying && !mDestroyRequested && mQuickState.HasSnapshot();
+	}
+	bool QuickSaveState() override {
+		if(!mInitialized || mDestroying || mDestroyRequested || mQuickStateBusy) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); QuickStateOperation busy(*this);
+		if(!ConfirmQuickSnapshot() || mDestroyRequested) return false;
+		mQuickState.Save(*mSim);
+		return !mDestroyRequested;
+	}
+	bool QuickLoadState() override {
+		if(!HasQuickState() || mQuickStateBusy) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); QuickStateOperation busy(*this);
+		if(!mQuickState.Load(*mSim) || mDestroyRequested) return false;
+		mTargetTick=double(mSim->GetScheduler()->GetTick64());
+		mLastTime=std::chrono::steady_clock::now();
+		mDisplay->Update(0); mRenderer->Refresh();
+		return true;
+	}
 	void ShowAudio(bool visible) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetAudioMonitorEnabled(visible); mSim->SetAudioScopeEnabled(visible); mSim->SetAudioStatusEnabled(visible); mRenderer->ShowAudioWindow(visible);
@@ -391,6 +413,20 @@ private:
 		explicit Operation(ATMacApplicationImpl& p):owner(p) { ++owner.mDepth; }
 		~Operation() { if(!--owner.mDepth && owner.mDestroyRequested) owner.DestroyNow(); }
 	};
+	struct QuickStateOperation {
+		ATMacApplicationImpl& owner;
+		explicit QuickStateOperation(ATMacApplicationImpl& p):owner(p) { owner.mQuickStateBusy=true; }
+		~QuickStateOperation() { owner.mQuickStateBusy=false; }
+	};
+	bool ConfirmQuickSnapshot() {
+		if(!mSim->GetSnapshotStatus().mbPartialAccuracy) return true;
+		if(!mOptions.allowFilePanels || mDestroyRequested) return false;
+		NSAlert *question=[[[NSAlert alloc] init] autorelease];
+		question.messageText=@"Unstable save state";
+		question.informativeText=@"A disk I/O operation is in progress that may not save correctly. Capture save state anyway?";
+		[question addButtonWithTitle:@"Capture State"]; [question addButtonWithTitle:@"Cancel"];
+		return [question runModal]==NSAlertFirstButtonReturn;
+	}
 	void QueueCharacter(uint32 c,bool control,bool shift) {
 		if(c=='\n' && mbLastCR) { mbLastCR=false; return; } mbLastCR=c=='\r';
 		uint8 code;
@@ -426,6 +462,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		mQuickState.Clear();
 		if(mDevices) { mDevices->Detach(); mDevices=nullptr; }
 		RemovePipeSerialBindings();
 		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
@@ -447,9 +484,10 @@ private:
 	vdrefptr<ATMacDevicesUI> mDevices;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
+	ATQuickState mQuickState;
 	std::vector<PipeSerialBinding> mPipeSerialBindings;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
-	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false;
+	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false,mQuickStateBusy=false;
 	double mTargetTick=0;
 	std::chrono::steady_clock::time_point mLastTime;
 	ATApplicationTimer *mpTarget=nil; NSTimer *mpTimer=nil;
