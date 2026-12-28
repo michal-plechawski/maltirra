@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <commands_macos.h>
 #include <keyboardmap.h>
 #include <firmwaremanager.h>
 #include <disk.h>
@@ -22,6 +23,7 @@
 #include <memory>
 
 extern const ATDeviceDefinition g_ATDeviceDefBrowser;
+extern const ATDeviceDefinition g_ATDeviceDefCustom;
 
 namespace {
 // AppKit controllers share the process-wide lookup and socket workers.
@@ -82,8 +84,19 @@ public:
 			mSafeHeightChanged=[this] { Layout(); }; mRenderer->AddIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
 			ATSimulatorHostServices host; host.mpCreateUIRenderer=[this]() -> vdrefptr<IATUIRenderer> { return mRenderer; };
 			host.mpGetDebugger=[this]() -> IATDebugger * { return mDebugger ? &mDebugger->GetDebugger() : nullptr; };
+			host.mpQueueUICommand=[](vdfunction<void()> step) {
+				auto pending=std::make_shared<vdfunction<void()>>(std::move(step));
+				dispatch_async(dispatch_get_main_queue(), ^{ (*pending)(); });
+			};
+			host.mpExecuteUICommand=[this](const char *command,bool quiet) {
+				if(!mInitialized || mDestroying || mDestroyRequested) return;
+				vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+				try { ATExecuteMacUICommand(*this,command,quiet); }
+				catch(const MyError& error) { error.post(reinterpret_cast<VDExceptionPostContext>(mWindow->GetWindowHandle()),"Altirra Error"); }
+			};
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
 			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefBrowser);
+			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefCustom);
 			if(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Browser"])
 				SetBrowserEnabled(true);
 			ATMacDebuggerHostServices debuggerHost; debuggerHost.mbAllowFilePanels=options.allowFilePanels;
@@ -205,20 +218,44 @@ public:
 		mSim->SetBASICEnabled(enabled); Reset(true);
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.Basic"];
 	}
-	ATMacMediaResult OpenFile(const wchar_t *path,bool adjust) override {
+	void AddCustomDevice(const wchar_t *path,bool hotReload,bool allowUICommands) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ATPropertySet properties; properties.SetString("path",path);
+		properties.SetBool("hotreload",hotReload); properties.SetBool("allowunsafe",allowUICommands);
+		mSim->GetDeviceManager()->AddDevice("custom",properties);
+	}
+	void RemoveCustomDevices() override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		auto& manager=*mSim->GetDeviceManager();
+		while(auto *device=manager.GetDeviceByTag("custom")) manager.RemoveDevice(device);
+	}
+	uint32 GetCustomDeviceCount() const override {
+		if(!mInitialized || !mSim) return 0;
+		uint32 count=0;
+		while(mSim->GetDeviceManager()->GetDeviceByTag("custom",count)) ++count;
+		return count;
+	}
+	bool AreFilePanelsAllowed() const override { return mOptions.allowFilePanels; }
+	ATMacMediaResult OpenFile(const wchar_t *path,bool adjust,bool boot) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) throw MyError("The emulator is not running.");
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		ATMediaLoadContext load; load.mOriginalPath=path; load.mImageName=path; load.mWriteMode=kATMediaWriteMode_RO;
+		const bool wasRunning=mSim->IsRunning();
 		load.mbStopOnModeIncompatibility=true; load.mbStopOnMemoryConflictBasic=true;
+		bool configurationChanged=false;
 		for(unsigned attempt=0;attempt<3;++attempt) {
 			load.mbModeIncompatible=load.mbModeComputerRequired=load.mbMode5200Required=load.mbMemoryConflictBasic=false;
 			if(mSim->Load(load)) {
 				const auto type=load.mpImage->GetImageType();
-				if(type!=kATImageType_SaveState && type!=kATImageType_SaveState2) mSim->ColdReset();
-				mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mWindow->SetCaption(path); mWindow->Focus();
+				if((boot || configurationChanged) && type!=kATImageType_SaveState && type!=kATImageType_SaveState2) mSim->ColdReset();
+				if(boot || wasRunning) mSim->Resume(); else mSim->Pause();
+				mTargetTick=double(mSim->GetScheduler()->GetTick64()); mWindow->SetCaption(path); mWindow->Focus();
 				return ATMacMediaResult::Loaded;
 			}
 			if(!adjust) return load.mbMode5200Required ? ATMacMediaResult::Needs5200 : load.mbModeComputerRequired ? ATMacMediaResult::NeedsComputer : load.mbMemoryConflictBasic ? ATMacMediaResult::NeedsBasicDisabled : throw MyError("The media could not be loaded.");
+			configurationChanged=true;
 			if(load.mbMode5200Required) { mSim->SetHardwareMode(kATHardwareMode_5200); mSim->SetKernel(kATFirmwareId_5200_LLE); }
 			else if(load.mbModeComputerRequired) { mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); }
 			else if(load.mbMemoryConflictBasic) mSim->SetBASICEnabled(false);

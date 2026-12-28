@@ -3085,5 +3085,35 @@ an old connection retained its callback, a missing socket never completed the
 first-connection wait, and a failed connection was reported as successful.
 All eleven groups pass normally and with ThreadSanitizer instrumentation of the
 helper and its tests. Shutdown also wakes all waiting operations, and a graceful
-remote close now permits reconnect. The full Custom device, VM bindings, and
-native configuration are still pending; this is its lower-level dependency.
+remote close now permits reconnect.
+
+The Custom device implementation and VM bindings are now shared as
+`customdevice.cpp` and `customdevicevmtypes.cpp`, together with the PNG decoder.
+The ATVM compiler/runtime and audio format selector are also included in the
+native build. Console access, VBLANK callbacks, and queued UI commands use the
+device's own simulator, so separate emulator instances remain independent.
+Detaching or reloading a device cancels its suspended calls and queued commands
+before the script objects are released. Windows retains its existing UI command
+queue and command manager through simulator host callbacks.
+
+The native `Devices > Add Custom Device…` file panel attaches an `.atdevice`
+description and offers automatic reload and emulator UI commands, both off by
+default. `Remove Custom Devices` detaches the attached descriptions. The macOS
+command adapter supports pause, reset, BASIC, video standards, debugger and audio
+monitor toggles, image open/boot, and state save/load. Opening an image preserves
+the running/paused state and RAM; booting performs a cold reset. State loading
+recognizes the ZIP container used by `.atstate2`. Quick state slots and the rest
+of the Windows UI command catalog still need native implementations, as do
+persistent device profiles and the complete device configuration UI.
+
+Thirty-five new functional groups cover compiler arithmetic/control flow and
+host calls, segment/image/sound parameter operations, PNG RGB decoding, silent
+PCM WAV detection, description settings and recovery, mapped RAM and scripted
+registers, initialization/reset/VBLANK events, instance isolation, deferred and
+cancelled UI commands, native device attachment, image open/boot, and state file
+round trips. The work also corrects WAV/FLAC signature matching, readonly
+rectangle copies, and the element count used for four-byte initialization
+patterns. All 2797 native groups and the standalone app smoke test pass locally.
+The native test binary now links 112 of the original 113 device factories;
+`PipeSerial` remains. Complete Custom SIO, video, audio, and external server
+integration still need end-to-end validation.

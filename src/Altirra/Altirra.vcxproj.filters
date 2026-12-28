@@ -802,7 +802,7 @@
     <ClCompile Include="source\tracevideo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\decode_png.cpp">
+    <ClCompile Include="source\decode_png.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\tracecpu.cpp">
@@ -889,7 +889,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice.cpp">
+    <ClCompile Include="source\customdevice.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp">
@@ -1189,7 +1189,7 @@
     <ClCompile Include="source\thepill.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevicevmtypes.cpp">
+    <ClCompile Include="source\customdevicevmtypes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\audiostocksamples.cpp">
@@ -1704,7 +1704,7 @@
     <ClInclude Include="h\videotap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\decode_png.h">
+    <ClInclude Include="h\decode_png.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\tracecpu.h">
@@ -1767,7 +1767,7 @@
     <ClInclude Include="h\diskvirtimagebase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice.h">
+    <ClInclude Include="h\customdevice.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\customdevicenetwork.h">
@@ -1986,7 +1986,7 @@
     <ClInclude Include="h\thepill.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevicevmtypes.h">
+    <ClInclude Include="h\customdevicevmtypes.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uifullscreenmode.h">

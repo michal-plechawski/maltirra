@@ -3,7 +3,9 @@
   <Import Project="../Build/ProjectConfigurations.props" />
   <ItemGroup>
     <ClCompile Include="source\atfs.cpp" />
-    <ClCompile Include="source\audioreader.cpp" />
+    <ClCompile Include="source\audioreader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\audioreaderflac.cpp" />
     <ClCompile Include="source\audioreaderflac_arm64.cpp" />
     <ClCompile Include="..\platform\Windows_x64\ATIO\source\audioreaderflac_x86.cpp" />

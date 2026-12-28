@@ -116,6 +116,8 @@ struct ATSimulatorHostServices {
 	vdfunction<vdrefptr<IATUIRenderer>()> mpCreateUIRenderer;
 	vdfunction<IATDebugger *()> mpGetDebugger;
 	vdfunction<vdrefptr<IVDRefCount>(ATTraceContext&, const ATNativeTraceSettings&)> mpCreateNativeTracer;
+	vdfunction<void(vdfunction<void()>)> mpQueueUICommand;
+	vdfunction<void(const char *, bool)> mpExecuteUICommand;
 };
 
 class ATSimulator final : ATCPUEmulatorCallbacks,
@@ -124,11 +126,14 @@ class ATSimulator final : ATCPUEmulatorCallbacks,
 					IATGTIAEmulatorConnections
 {
 public:
+	static constexpr uint32 kTypeID = "ATSimulator"_vdtypeid;
 	ATSimulator();
 	~ATSimulator();
 
 	void Init();
 	void Init(const ATSimulatorHostServices& host);
+	void QueueUICommand(vdfunction<void()> step);
+	vdfunction<void(const char *, bool)> GetUICommandHandler() const;
 	void Shutdown();
 
 	void SetJoystickManager(IATJoystickManager *jm);

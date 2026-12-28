@@ -351,6 +351,8 @@ public:
 
 	ATSimulator& mParent;
 	vdfunction<IATDebugger *()> mpGetDebugger;
+	vdfunction<void(vdfunction<void()>)> mpQueueUICommand;
+	vdfunction<void(const char *, bool)> mpExecuteUICommand;
 	vdfunction<vdrefptr<IVDRefCount>(ATTraceContext&, const ATNativeTraceSettings&)> mpCreateNativeTracer;
 	vdautoptr<ATTraceContext> mpTraceContext;
 	vdautoptr<ATCPUTracer> mpCPUTracer;
@@ -833,6 +835,17 @@ IATDebugger *ATSimulator::GetDebugger() const {
 	return mpPrivateData && mpPrivateData->mpGetDebugger ? mpPrivateData->mpGetDebugger() : nullptr;
 }
 
+void ATSimulator::QueueUICommand(vdfunction<void()> step) {
+	if (!mpPrivateData || !mpPrivateData->mpQueueUICommand)
+		throw MyError("Simulator UI command queue is not attached.");
+	mpPrivateData->mpQueueUICommand(std::move(step));
+}
+
+vdfunction<void(const char *, bool)> ATSimulator::GetUICommandHandler() const {
+	if (!mpPrivateData || !mpPrivateData->mpQueueUICommand) return nullptr;
+	return mpPrivateData->mpExecuteUICommand;
+}
+
 void ATSimulator::Init(const ATSimulatorHostServices& host) {
 	if (mpPrivateData)
 		throw MyError("Simulator is already initialized.");
@@ -844,6 +857,8 @@ void ATSimulator::Init(const ATSimulatorHostServices& host) {
 
 	mpPrivateData = new PrivateData(*this);
 	mpPrivateData->mpGetDebugger = host.mpGetDebugger;
+	mpPrivateData->mpQueueUICommand = host.mpQueueUICommand;
+	mpPrivateData->mpExecuteUICommand = host.mpExecuteUICommand;
 	mpPrivateData->mpCreateNativeTracer = host.mpCreateNativeTracer;
 	mpMemMan = new ATMemoryManager;
 	mpMMU = new ATMMUEmulator;
@@ -860,6 +875,7 @@ void ATSimulator::Init(const ATSimulatorHostServices& host) {
 	mpPrivateData->mpPrinterOutputManager = ATCreatePrinterOutputManager();
 
 	mpDeviceManager->Init();
+	mpDeviceManager->RegisterService<ATSimulator>(this);
 	mpDeviceManager->AddDeviceChangeCallback(ATSlightSIDEmulator::kTypeID, mpPrivateData);
 	mpDeviceManager->AddDeviceChangeCallback(IATDeviceButtons::kTypeID, mpPrivateData);
 	mpDeviceManager->AddDeviceChangeCallback(IATDeviceDiskDrive::kTypeID, mpPrivateData);

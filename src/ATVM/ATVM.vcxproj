@@ -25,11 +25,15 @@
     <ClInclude Include="h\stdafx.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="source\compiler.cpp" />
+    <ClCompile Include="source\compiler.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="source\vm.cpp" />
+    <ClCompile Include="source\vm.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

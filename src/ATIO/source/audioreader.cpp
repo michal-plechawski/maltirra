@@ -14,20 +14,20 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <cstring>
 #include <vd2/system/Error.h>
 #include <vd2/system/file.h>
 #include <at/atio/audioreader.h>
 
 IATAudioReader *ATCreateAudioReaderDetect(IVDRandomAccessStream& inputStream) {
-	char buf[4];
-	const auto actual = inputStream.ReadData(buf, 4);
+	char buf[12];
+	const auto actual = inputStream.ReadData(buf, sizeof buf);
 	inputStream.Seek(0);
 
-	if (actual == 4) {
-		if (!memcmp(buf, "WAVE", 4))
+	if (actual >= 4) {
+		if (actual >= 12 && !memcmp(buf, "RIFF", 4) && !memcmp(buf + 8, "WAVE", 4))
 			return ATCreateAudioReaderWAV(inputStream);
-		else if (!memcmp(buf, "FLAC", 4))
+		else if (!memcmp(buf, "fLaC", 4))
 			return ATCreateAudioReaderFLAC(inputStream, false);
 		else if (!memcmp(buf, "OggS", 4))
 			return ATCreateAudioReaderVorbis(inputStream);

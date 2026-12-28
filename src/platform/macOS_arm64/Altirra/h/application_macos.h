@@ -32,7 +32,11 @@ public:
 	virtual void SetBASIC(bool enabled)=0;
 	virtual void SetBrowserEnabled(bool enabled)=0;
 	virtual bool IsBrowserEnabled() const=0;
-	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false)=0;
+	virtual void AddCustomDevice(const wchar_t *path,bool hotReload=false,bool allowUICommands=false)=0;
+	virtual void RemoveCustomDevices()=0;
+	virtual uint32 GetCustomDeviceCount() const=0;
+	virtual bool AreFilePanelsAllowed() const=0;
+	virtual ATMacMediaResult OpenFile(const wchar_t *path,bool adjustConfiguration=false,bool boot=true)=0;
 	virtual void SaveSnapshot(const wchar_t *path)=0;
 	virtual void ShowAudio(bool visible)=0;
 	virtual void SetOnClosed(vdfunction<void()> callback)=0;

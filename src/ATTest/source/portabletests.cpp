@@ -828,6 +828,33 @@ bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkRestore(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSegmentEndian(ATPortableTestContext& context);
+bool ATTestAltirraPNGDecoderHeader(ATPortableTestContext& context);
+bool ATTestAltirraPNGDecoderRGBPixels(ATPortableTestContext& context);
+bool ATTestAltirraPNGDecoderInputErrors(ATPortableTestContext& context);
+bool ATTestATVMCompilerArithmetic(ATPortableTestContext& context);
+bool ATTestATVMCompilerControlFlow(ATPortableTestContext& context);
+bool ATTestATVMCompilerExternalMethodDomainParameter(ATPortableTestContext& context);
+bool ATTestIOAudioReaderDetectWAV(ATPortableTestContext& context);
+bool ATTestIOAudioReaderDetectUnsupported(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSegmentRanges(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSegmentBulkOps(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSegmentTranslate(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSegmentReadOnly(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMImagePixelsAndClipping(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMImageBlt(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMImageExpand1(ATPortableTestContext& context);
+bool ATTestAltirraCustomVMSoundParams(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceFactoryAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceSegmentMemoryMapping(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceLifecycleEvents(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceFourByteInitialPattern(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceInvalidConfigRepairAndDetach(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceConsoleTargetsMachine(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceDeferredUICommand(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceCancelQueuedUICommand(ATPortableTestContext& context);
+bool ATTestAltirraCustomHardwareScriptedRegisters(ATPortableTestContext& context);
+bool ATTestAltirraCustomHardwareVBlankCallback(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkPartialTransfers(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkNotifications(ATPortableTestContext& context);
 bool ATTestAltirraCustomNetworkReconnect(ATPortableTestContext& context);
@@ -2673,6 +2700,14 @@ bool ATTestAltirraVideo1090Mac(ATPortableTestContext& context);
 bool ATTestAltirraVideoBit3Mac(ATPortableTestContext& context);
 bool ATTestAltirraMidiOutputMacRender(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacPresentation(ATPortableTestContext& context);
+bool ATTestAltirraUICommandsMacMachineState(ATPortableTestContext& context);
+bool ATTestAltirraUICommandFilesMacOpenAndBoot(ATPortableTestContext& context);
+bool ATTestAltirraUICommandFilesMacStateRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraUICommandFilesMacRejectNonState(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceMacAttach(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceMacUICommand(ATPortableTestContext& context);
+bool ATTestAltirraCustomDeviceMacCancelAfterClose(ATPortableTestContext& context);
+bool ATTestAltirraUICommandsMacPauseResetAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacDeny(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacApplicationToggle(ATPortableTestContext& context);
 bool ATTestAltirraBrowserMacApplicationRequest(ATPortableTestContext& context);
@@ -3595,6 +3630,33 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
 		{ "Devices_NetSerialSettingsAndPortBounds", ATTestDevicesNetSerialSettingsAndPortBounds },
 		{ "Altirra_CustomNetworkRestore", ATTestAltirraCustomNetworkRestore },
+		{ "Altirra_CustomVMSegmentEndian", ATTestAltirraCustomVMSegmentEndian },
+		{ "Altirra_PNGDecoderHeader", ATTestAltirraPNGDecoderHeader },
+		{ "Altirra_PNGDecoderRGBPixels", ATTestAltirraPNGDecoderRGBPixels },
+		{ "Altirra_PNGDecoderInputErrors", ATTestAltirraPNGDecoderInputErrors },
+		{ "ATVM_CompilerArithmetic", ATTestATVMCompilerArithmetic },
+		{ "ATVM_CompilerControlFlow", ATTestATVMCompilerControlFlow },
+		{ "ATVM_CompilerExternalMethodDomainParameter", ATTestATVMCompilerExternalMethodDomainParameter },
+		{ "IO_AudioReaderDetectWAV", ATTestIOAudioReaderDetectWAV },
+		{ "IO_AudioReaderDetectUnsupported", ATTestIOAudioReaderDetectUnsupported },
+		{ "Altirra_CustomVMSegmentRanges", ATTestAltirraCustomVMSegmentRanges },
+		{ "Altirra_CustomVMSegmentBulkOps", ATTestAltirraCustomVMSegmentBulkOps },
+		{ "Altirra_CustomVMSegmentTranslate", ATTestAltirraCustomVMSegmentTranslate },
+		{ "Altirra_CustomVMSegmentReadOnly", ATTestAltirraCustomVMSegmentReadOnly },
+		{ "Altirra_CustomVMImagePixelsAndClipping", ATTestAltirraCustomVMImagePixelsAndClipping },
+		{ "Altirra_CustomVMImageBlt", ATTestAltirraCustomVMImageBlt },
+		{ "Altirra_CustomVMImageExpand1", ATTestAltirraCustomVMImageExpand1 },
+		{ "Altirra_CustomVMSoundParams", ATTestAltirraCustomVMSoundParams },
+		{ "Altirra_CustomDeviceFactoryAndSettings", ATTestAltirraCustomDeviceFactoryAndSettings },
+		{ "Altirra_CustomDeviceSegmentMemoryMapping", ATTestAltirraCustomDeviceSegmentMemoryMapping },
+		{ "Altirra_CustomDeviceLifecycleEvents", ATTestAltirraCustomDeviceLifecycleEvents },
+		{ "Altirra_CustomDeviceFourByteInitialPattern", ATTestAltirraCustomDeviceFourByteInitialPattern },
+		{ "Altirra_CustomDeviceInvalidConfigRepairAndDetach", ATTestAltirraCustomDeviceInvalidConfigRepairAndDetach },
+		{ "Altirra_CustomDeviceConsoleTargetsMachine", ATTestAltirraCustomDeviceConsoleTargetsMachine },
+		{ "Altirra_CustomDeviceDeferredUICommand", ATTestAltirraCustomDeviceDeferredUICommand },
+		{ "Altirra_CustomDeviceCancelQueuedUICommand", ATTestAltirraCustomDeviceCancelQueuedUICommand },
+		{ "Altirra_CustomHardwareScriptedRegisters", ATTestAltirraCustomHardwareScriptedRegisters },
+		{ "Altirra_CustomHardwareVBlankCallback", ATTestAltirraCustomHardwareVBlankCallback },
 		{ "Altirra_CustomNetworkPartialTransfers", ATTestAltirraCustomNetworkPartialTransfers },
 		{ "Altirra_CustomNetworkNotifications", ATTestAltirraCustomNetworkNotifications },
 		{ "Altirra_CustomNetworkReconnect", ATTestAltirraCustomNetworkReconnect },
@@ -5440,6 +5502,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VideoBit3Mac", ATTestAltirraVideoBit3Mac },
 		{ "Altirra_MidiOutputMacRender", ATTestAltirraMidiOutputMacRender },
 		{ "Altirra_BrowserMacPresentation", ATTestAltirraBrowserMacPresentation },
+		{ "Altirra_UICommandsMacMachineState", ATTestAltirraUICommandsMacMachineState },
+		{ "Altirra_UICommandFilesMacOpenAndBoot", ATTestAltirraUICommandFilesMacOpenAndBoot },
+		{ "Altirra_UICommandFilesMacStateRoundTrip", ATTestAltirraUICommandFilesMacStateRoundTrip },
+		{ "Altirra_UICommandFilesMacRejectNonState", ATTestAltirraUICommandFilesMacRejectNonState },
+		{ "Altirra_CustomDeviceMacAttach", ATTestAltirraCustomDeviceMacAttach },
+		{ "Altirra_CustomDeviceMacUICommand", ATTestAltirraCustomDeviceMacUICommand },
+		{ "Altirra_CustomDeviceMacCancelAfterClose", ATTestAltirraCustomDeviceMacCancelAfterClose },
+		{ "Altirra_UICommandsMacPauseResetAndArguments", ATTestAltirraUICommandsMacPauseResetAndArguments },
 		{ "Altirra_BrowserMacDeny", ATTestAltirraBrowserMacDeny },
 		{ "Altirra_BrowserMacApplicationToggle", ATTestAltirraBrowserMacApplicationToggle },
 		{ "Altirra_BrowserMacApplicationRequest", ATTestAltirraBrowserMacApplicationRequest },

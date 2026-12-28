@@ -14,7 +14,11 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <optional>
+#include <utility>
 #include <vd2/system/binary.h>
 #include <vd2/system/date.h>
 #include <vd2/system/file.h>
@@ -40,7 +44,6 @@
 #include "simulator.h"
 #include "decode_png.h"
 
-extern ATSimulator g_sim;
 
 ATLogChannel g_ATLCCustomDev(true, false, "CUSTOMDEV", "Custom device");
 
@@ -124,7 +127,9 @@ bool ATDeviceCustom::SetSettings(const ATPropertySet& settings) {
 }
 
 void ATDeviceCustom::Init() {
-	const auto hardwareMode = g_sim.GetHardwareMode();
+	mpSimulator = GetService<ATSimulator>();
+	if (!mpSimulator) throw MyError("Custom device requires an attached simulator.");
+	const auto hardwareMode = mpSimulator->GetHardwareMode();
 	const bool hasPort34 = kATHardwareModeTraits[hardwareMode].mbHasPort34;
 
 	for(int i=0; i<4; ++i) {
@@ -167,6 +172,7 @@ void ATDeviceCustom::Shutdown() {
 	mpScheduler = nullptr;
 	mpSIOMgr = nullptr;
 	mpPBIMgr = nullptr;
+	mpSimulator = nullptr;
 }
 
 void ATDeviceCustom::ColdReset() {
@@ -977,7 +983,9 @@ void ATDeviceCustom::ResetPBIInterrupt() {
 }
 
 void ATDeviceCustom::ShutdownCustomDevice() {
-	auto& sem = *g_sim.GetEventManager();
+	if (mpEmulatorObj) mpEmulatorObj->Shutdown();
+	// Cancel suspended calls while their objects and queues are still alive.
+	for (auto *thread : mVMDomain.mThreads) thread->Abort();
 
 	if (mpScheduler) {
 		mpScheduler->UnsetEvent(mpEventThreadRun);
@@ -986,7 +994,7 @@ void ATDeviceCustom::ShutdownCustomDevice() {
 	}
 
 	if (mEventBindingVBLANK) {
-		sem.RemoveEventCallback(mEventBindingVBLANK);
+		mpSimulator->GetEventManager()->RemoveEventCallback(mEventBindingVBLANK);
 		mEventBindingVBLANK = 0;
 	}
 
@@ -1129,7 +1137,7 @@ void ATDeviceCustom::ReinitSegmentData(bool clearNonVolatile) {
 			VDMemset16(dst, VDReadUnalignedU16(pat), len >> 1);
 			memcpy(dst + (len & ~1), pat, len & 1);
 		} else if (seg->mInitSize == 4) {
-			VDMemset32(dst, VDReadUnalignedU32(pat), len >> 1);
+			VDMemset32(dst, VDReadUnalignedU32(pat), len >> 2);
 			memcpy(dst + (len & ~3), pat, len & 3);
 		} else if (pat) {
 			// we are guaranteed that the segment is at least as big as the pattern,
@@ -1348,7 +1356,7 @@ void ATDeviceCustom::ReloadConfig() {
 		}
 
 		if (mpScriptEventVBLANK) {
-			mEventBindingVBLANK = g_sim.GetEventManager()->AddEventCallback(kATSimEvent_VBLANK,
+			mEventBindingVBLANK = mpSimulator->GetEventManager()->AddEventCallback(kATSimEvent_VBLANK,
 				[this] {
 					mVMThread.mThreadVariables[(int)ThreadVarIndex::Timestamp] = ATSCHEDULER_GETTIME(mpScheduler);
 					mVMThread.RunVoid(*mpScriptEventVBLANK);

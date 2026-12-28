@@ -1,0 +1,100 @@
+#import <AppKit/AppKit.h>
+#include <commands_macos.h>
+#include <application_macos.h>
+#include <vd2/system/error.h>
+#include <vd2/system/strutil.h>
+#include <vd2/system/file.h>
+#include <at/atio/image.h>
+#include <cctype>
+#include <string>
+
+namespace {
+struct ParsedCommand {
+	std::string name;
+	std::string argument;
+	bool hasArgument = false;
+};
+
+ParsedCommand Parse(const char *text) {
+	if (!text) throw MyError("UI command is null");
+	ParsedCommand result;
+	while (*text && std::isspace((unsigned char)*text)) ++text;
+	while (*text && !std::isspace((unsigned char)*text)) result.name.push_back(*text++);
+	while (*text && std::isspace((unsigned char)*text)) ++text;
+	if (!*text) return result;
+	result.hasArgument = true;
+	if (*text == '"' || *text == '\'') {
+		const char quote = *text++;
+		while (*text && *text != quote) result.argument.push_back(*text++);
+		if (*text != quote) throw MyError("Unterminated quoted argument for UI command '%s'", result.name.c_str());
+		++text;
+		while (*text && std::isspace((unsigned char)*text)) ++text;
+		if (*text) throw MyError("UI command '%s' accepts one path argument", result.name.c_str());
+	} else {
+		while (*text && !std::isspace((unsigned char)*text)) result.argument.push_back(*text++);
+		while (*text && std::isspace((unsigned char)*text)) ++text;
+		if (*text) throw MyError("UI command '%s' accepts one path argument", result.name.c_str());
+	}
+	if (result.argument.empty()) throw MyError("UI command '%s' requires a path", result.name.c_str());
+	return result;
+}
+
+void RequireNoArgument(const ParsedCommand& command) {
+	if (command.hasArgument) throw MyError("UI command '%s' does not accept arguments", command.name.c_str());
+}
+
+VDStringW SelectPath(ATMacApplication& app,const ParsedCommand& command,bool save) {
+	if(command.hasArgument) return VDTextU8ToW(command.argument.c_str(),(int)command.argument.size());
+	if(!app.AreFilePanelsAllowed()) throw MyError("UI command '%s' requires a file path.",command.name.c_str());
+	NSSavePanel *panel=save ? NSSavePanel.savePanel : NSOpenPanel.openPanel;
+	panel.title=save ? @"Save State" : @"Open Image or State";
+	if(save) panel.nameFieldStringValue=@"Altirra.atstate2";
+	if([panel runModal]!=NSModalResponseOK) return {};
+	const char *path=panel.URL.path.fileSystemRepresentation;
+	return VDTextU8ToW(path,-1);
+}
+
+void OpenPath(ATMacApplication& app,const ParsedCommand& command,bool boot) {
+	const VDStringW path=SelectPath(app,command,false);
+	if(path.empty()) return;
+	if(command.name=="File.LoadState") {
+		// Modern save states are ZIP containers; inspect the decoded image.
+		const auto image=ATImageLoadFromFile(path.c_str(),nullptr);
+		if(!image || (image->GetImageType()!=kATImageType_SaveState && image->GetImageType()!=kATImageType_SaveState2))
+			throw MyError("The selected file is not an emulator save state.");
+	}
+	const auto result=app.OpenFile(path.c_str(),false,boot);
+	if(result==ATMacMediaResult::Loaded) return;
+	if(!app.AreFilePanelsAllowed()) throw MyError("UI command '%s' requires a machine configuration change.",command.name.c_str());
+	NSAlert *question=[[[NSAlert alloc] init] autorelease];
+	question.messageText=@"Change machine configuration?";
+	question.informativeText=result==ATMacMediaResult::NeedsBasicDisabled ? @"Disable BASIC and restart to load this image?" : result==ATMacMediaResult::Needs5200 ? @"Switch to an Atari 5200 and restart to load this image?" : @"Switch to an Atari 800XL and restart to load this image?";
+	[question addButtonWithTitle:@"Load and restart"]; [question addButtonWithTitle:@"Cancel"];
+	if([question runModal]==NSAlertFirstButtonReturn) app.OpenFile(path.c_str(),true,boot);
+}
+}
+
+void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool quiet) {
+	(void)quiet;
+	const ParsedCommand command = Parse(commandText);
+	if (command.name.empty()) throw MyError("UI command is empty");
+
+	if (command.name == "System.TogglePause") { RequireNoArgument(command); app.Pause(app.GetSimulator().IsRunning()); return; }
+	if (command.name == "System.WarmReset") { RequireNoArgument(command); app.Reset(false); return; }
+	if (command.name == "System.ColdReset") { RequireNoArgument(command); app.Reset(true); return; }
+	if (command.name == "System.ColdResetComputerOnly") { RequireNoArgument(command); app.GetSimulator().ColdResetComputerOnly(); app.Pause(false); return; }
+	if (command.name == "System.ToggleBASIC") { RequireNoArgument(command); app.SetBASIC(!app.GetSimulator().IsBASICEnabled()); return; }
+	if (command.name == "Video.StandardNTSC") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_NTSC); return; }
+	if (command.name == "Video.StandardPAL") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_PAL); return; }
+	if (command.name == "Video.StandardNTSC50") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_NTSC50); return; }
+	if (command.name == "Video.StandardPAL60") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_PAL60); return; }
+	if (command.name == "Video.ToggleStandardNTSCPAL") { RequireNoArgument(command); app.SetVideoStandard(app.GetSimulator().GetVideoStandard()==kATVideoStandard_NTSC ? kATVideoStandard_PAL : kATVideoStandard_NTSC); return; }
+	if (command.name == "Debug.ToggleDebugger") { RequireNoArgument(command); if(app.GetDebuggerUI().IsVisible()) app.GetDebuggerUI().Hide(); else app.ShowDebugger(); return; }
+	if (command.name == "Audio.ToggleMonitor") { RequireNoArgument(command); auto& sim = app.GetSimulator(); sim.SetAudioMonitorEnabled(!sim.IsAudioMonitorEnabled()); return; }
+	if (command.name == "File.OpenImage" || command.name == "File.LoadState") { OpenPath(app,command,false); return; }
+	if (command.name == "File.BootImage") { OpenPath(app,command,true); return; }
+	if (command.name == "File.SaveState") { const auto path=SelectPath(app,command,true); if(!path.empty()) app.SaveSnapshot(path.c_str()); return; }
+	if (command.name == "File.QuickLoadState" || command.name == "File.QuickSaveState")
+		throw MyError("UI command '%s' is not available in the macOS application", command.name.c_str());
+	throw MyError("Unknown UI command '%s'", command.name.c_str());
+}

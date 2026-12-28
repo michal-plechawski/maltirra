@@ -18,6 +18,7 @@
 #define f_AT_CUSTOMDEVICEVMCLASSES_H
 
 #include <vd2/system/date.h>
+#include <vd2/system/VDString.h>
 #include <vd2/system/refcount.h>
 #include <vd2/Kasumi/pixmaputils.h>
 #include <at/atcore/devicevideo.h>
@@ -271,9 +272,9 @@ struct ATDeviceCustomConsole final : public ATVMObject {
 public:
 	static const ATVMObjectClass kVMObjectClass;
 
-	static void VMCallSetConsoleButtonState(sint32 button, sint32 depressed);
-	static void VMCallSetKeyState(sint32 key, sint32 state);
-	static void VMCallPushBreak();
+	static void VMCallSetConsoleButtonState(sint32 button, sint32 depressed, ATVMDomain& domain);
+	static void VMCallSetKeyState(sint32 key, sint32 state, ATVMDomain& domain);
+	static void VMCallPushBreak(ATVMDomain& domain);
 };
 
 struct ATDeviceCustomControllerPort final : public ATVMObject {

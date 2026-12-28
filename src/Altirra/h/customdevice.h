@@ -18,6 +18,7 @@
 #define f_AT_CUSTOMDEVICE_H
 
 #include <vd2/system/filewatcher.h>
+#include <vd2/system/VDString.h>
 #include <vd2/system/vdstl_vectorview.h>
 #include <at/atcore/devicecart.h>
 #include <at/atcore/deviceimpl.h>
@@ -31,6 +32,7 @@
 #include "customdevicevmtypes.h"
 
 class ATMemoryLayer;
+class ATSimulator;
 class ATMemoryManager;
 class ATMMUEmulator;
 class IATDeviceCustomNetworkEngine;
@@ -54,6 +56,7 @@ class ATDeviceCustom final
 {
 public:
 	ATDeviceCustom();
+	ATSimulator& GetSimulator() const { return *mpSimulator; }
 
 	void *AsInterface(uint32 iid) override;
 
@@ -244,6 +247,7 @@ private:
 	bool CheckForTrackedChanges();
 	void UpdateLayerModes(MemoryLayer& ml);
 
+	ATSimulator *mpSimulator = nullptr;
 	ATMemoryManager *mpMemMan = nullptr;
 	ATMMUEmulator *mpMMU = nullptr;
 	ATScheduler *mpScheduler = nullptr;

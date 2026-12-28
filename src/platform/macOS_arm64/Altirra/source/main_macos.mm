@@ -45,6 +45,8 @@ std::string Screen(ATSimulator& sim) {
 -(void)coldReset:(id)sender;
 -(void)toggleBasic:(id)sender;
 -(void)browser:(id)sender;
+-(void)addCustom:(id)sender;
+-(void)removeCustom:(id)sender;
 -(void)setNTSC:(id)sender;
 -(void)setPAL:(id)sender;
 -(void)audio:(id)sender;
@@ -105,6 +107,19 @@ std::string Screen(ATSimulator& sim) {
 -(void)browser:(id)sender {
 	try { application->SetBrowserEnabled(!application->IsBrowserEnabled()); } catch(const MyError& error) { ShowError(error); }
 }
+-(void)addCustom:(id)sender {
+	NSOpenPanel *panel=NSOpenPanel.openPanel;
+	panel.title=@"Select Custom Device Description"; panel.canChooseFiles=YES; panel.canChooseDirectories=NO;
+	NSView *accessory=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,420,58)] autorelease];
+	NSButton *reload=[NSButton checkboxWithTitle:@"Reload when this file changes" target:nil action:nil];
+	NSButton *commands=[NSButton checkboxWithTitle:@"Allow emulator UI commands" target:nil action:nil];
+	reload.frame=NSMakeRect(0,30,420,24); commands.frame=NSMakeRect(0,2,420,24);
+	[accessory addSubview:reload]; [accessory addSubview:commands]; panel.accessoryView=accessory;
+	if([panel runModal]!=NSModalResponseOK) return;
+	try { application->AddCustomDevice(Wide(panel.URL.path).c_str(),reload.state==NSControlStateValueOn,commands.state==NSControlStateValueOn); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)removeCustom:(id)sender { application->RemoveCustomDevices(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
@@ -122,6 +137,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(removeCustom:)) return application->GetCustomDeviceCount()!=0;
 	if(item.action==@selector(setPAL:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOff : NSControlStateValueOn;
 	if(item.action==@selector(audio:)) item.state=application->GetRenderer().GetAudioWindow().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -195,6 +211,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
+	Item(devices,@"Add Custom Device…",@selector(addCustom:),@"",delegate); Item(devices,@"Remove Custom Devices",@selector(removeCustom:),@"",delegate);
 	NSMenu *debug=Menu(bar,@"Debug"); Item(debug,@"Open Debugger / Break",@selector(debugger:),@"d",delegate);
 	NSMenu *help=Menu(bar,@"Help"); Item(help,@"Altirra Help",@selector(help:),@"",delegate); NSApp.helpMenu=help;
 	NSApp.mainMenu=bar;

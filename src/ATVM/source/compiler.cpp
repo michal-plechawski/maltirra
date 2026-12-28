@@ -14,9 +14,12 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
 #include <array>
+#include <cstdarg>
+#include <cstring>
 #include <unordered_set>
+#include <utility>
 #include <vd2/system/binary.h>
 #include <vd2/system/hash.h>
 #include <at/atvm/compiler.h>

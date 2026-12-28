@@ -75,11 +75,11 @@
     <ClInclude Include="h\compatengine.h" />
     <ClInclude Include="h\constants.h" />
     <ClInclude Include="h\cputracer.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevice.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\customdevicevmtypes.h" />
+    <ClInclude Include="h\customdevice.h" />
+    <ClInclude Include="h\customdevicevmtypes.h" />
     <ClInclude Include="h\customdevicenetwork.h" />
     <ClInclude Include="h\debuggersettings.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\decode_png.h" />
+    <ClInclude Include="h\decode_png.h" />
     <ClInclude Include="h\devicemanager.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\devxcmdcopypaste.h" />
     <ClInclude Include="h\diskdrive815.h" />
@@ -332,8 +332,12 @@
     <ClCompile Include="source\cs8900a.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevice.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\customdevicevmtypes.cpp" />
+    <ClCompile Include="source\customdevice.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\customdevicevmtypes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\customdevicenetwork.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -361,7 +365,9 @@
     <ClCompile Include="source\decmath.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\decode_png.cpp" />
+    <ClCompile Include="source\decode_png.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\devicemanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

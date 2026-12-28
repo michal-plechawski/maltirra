@@ -197,6 +197,15 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_ExeLoaderPortable.cpp
 	src/ATTest/source/TestDevices_NetSerialPortable.cpp
 	src/ATTest/source/TestAltirra_CustomNetworkPortable.cpp
+	src/ATTest/source/TestAltirra_CustomVMTypesPortable.cpp
+	src/ATTest/source/TestAltirra_CustomDevicePortable.cpp
+	src/ATTest/source/TestAltirra_CustomHardwarePortable.cpp
+	src/ATTest/source/TestAltirra_PNGDecoderPortable.cpp
+	src/ATTest/source/TestATVM_CompilerPortable.cpp
+	src/ATTest/source/TestIO_AudioReaderDetectPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_UICommandsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_UICommandFilesMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_CustomDeviceMac.mm
 	src/ATTest/source/TestDevices_VideoLeavesPortable.cpp
 	src/ATTest/source/TestDevices_SuperSALTPortable.cpp
 	src/ATTest/source/TestDevices_LibraryDiskDrivePortable.cpp
@@ -908,6 +917,13 @@ portable_test_sources=(
 	src/Altirra/source/idephysdisk.cpp
 	src/Altirra/source/browser.cpp
 	src/Altirra/source/customdevicenetwork.cpp
+	src/Altirra/source/customdevice.cpp
+	src/Altirra/source/customdevicevmtypes.cpp
+	src/Altirra/source/decode_png.cpp
+	src/ATVM/source/compiler.cpp
+	src/ATVM/source/vm.cpp
+	src/ATIO/source/audioreader.cpp
+	src/platform/macOS_arm64/Altirra/source/commands_macos.mm
 	src/platform/macOS_arm64/Altirra/source/browser_macos.mm
 	src/platform/macOS_arm64/Altirra/source/idephysdisk_macos.cpp
 	src/Altirra/source/idevhdimage.cpp

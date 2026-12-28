@@ -14,21 +14,21 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <utility>
 #include <vd2/system/binary.h>
+#include <vd2/system/error.h>
 #include <at/atcore/audiomixer.h>
 #include <at/atcore/deviceport.h>
 #include <at/atcore/logging.h>
-#include <at/atui/uicommandmanager.h>
 #include "customdevicevmtypes.h"
 #include "customdevice.h"
 #include "memorymanager.h"
 #include "simulator.h"
 #include "irqcontroller.h"
-#include "uiaccessors.h"
-#include "uiqueue.h"
 
-extern ATSimulator g_sim;
 extern ATLogChannel g_ATLCCustomDev;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -234,7 +234,7 @@ void ATDeviceCustomSegment::VMCallCopy(sint32 destOffset, ATDeviceCustomSegment 
 }
 
 void ATDeviceCustomSegment::VMCallCopyRect(sint32 dstOffset, sint32 dstSkip, ATDeviceCustomSegment *srcSegment, sint32 srcOffset, sint32 srcSkip, sint32 width, sint32 height) {
-	if (dstOffset < 0
+	if (mbReadOnly || dstOffset < 0
 		|| dstSkip < 0
 		|| srcOffset < 0
 		|| srcSkip < 0
@@ -776,18 +776,18 @@ const ATVMObjectClass ATDeviceCustomConsole::kVMObjectClass {
 	}
 };
 
-void ATDeviceCustomConsole::VMCallSetConsoleButtonState(sint32 button, sint32 state) {
+void ATDeviceCustomConsole::VMCallSetConsoleButtonState(sint32 button, sint32 state, ATVMDomain& domain) {
 	if (button != 1 && button != 2 && button != 4)
 		return;
 
-	g_sim.GetGTIA().SetConsoleSwitch((uint8)button, state != 0);
+	static_cast<ATDeviceCustomDomain&>(domain).mpParent->GetSimulator().GetGTIA().SetConsoleSwitch((uint8)button, state != 0);
 }
 
-void ATDeviceCustomConsole::VMCallSetKeyState(sint32 key, sint32 state) {
+void ATDeviceCustomConsole::VMCallSetKeyState(sint32 key, sint32 state, ATVMDomain& domain) {
 	if (key != (uint8)key)
 		return;
 
-	auto& pokey = g_sim.GetPokey();
+	auto& pokey = static_cast<ATDeviceCustomDomain&>(domain).mpParent->GetSimulator().GetPokey();
 
 	if (state)
 		pokey.PushRawKey((uint8)key, false);
@@ -795,8 +795,8 @@ void ATDeviceCustomConsole::VMCallSetKeyState(sint32 key, sint32 state) {
 		pokey.ReleaseRawKey((uint8)key, false);
 }
 
-void ATDeviceCustomConsole::VMCallPushBreak() {
-	auto& pokey = g_sim.GetPokey();
+void ATDeviceCustomConsole::VMCallPushBreak(ATVMDomain& domain) {
+	auto& pokey = static_cast<ATDeviceCustomDomain&>(domain).mpParent->GetSimulator().GetPokey();
 
 	pokey.PushBreak();
 }
@@ -1452,28 +1452,33 @@ ATDeviceCustomEmulatorObj::ATDeviceCustomEmulatorObj() {
 
 void ATDeviceCustomEmulatorObj::Shutdown() {
 	mbValid = false;
+	mPendingCommand.clear();
 }
 
 void ATDeviceCustomEmulatorObj::VMCallRunCommand(const char *cmd, ATVMDomain& domain) {
+	auto& sim = static_cast<ATDeviceCustomDomain&>(domain).mpParent->GetSimulator();
+	auto execute = sim.GetUICommandHandler();
+	if (!execute) throw MyError("The emulator frontend has no UI command handler.");
 	domain.mpActiveThread->Suspend(&mpCancelFn);
 
 	mPendingCommand = cmd;
 
-	ATUIGetQueue().PushStep(
-		[self = vdrefptr(this)] {
-			if (!self->mPendingCommand.empty()) {
-				ATUICommandOptions opts;
+	sim.QueueUICommand(
+		[self = vdrefptr(this), execute = std::move(execute)] {
+			if (self->mbValid && !self->mPendingCommand.empty()) {
+				bool quiet = false;
 
 				if (self->mPendingCommand.back() == '!') {
 					self->mPendingCommand.pop_back();
 
-					opts.mbQuiet = true;
+					quiet = true;
 				}
 
-				ATUIExecuteCommandStringAndShowErrors(self->mPendingCommand.c_str(), &opts);
+				const auto command = std::exchange(self->mPendingCommand, VDStringA());
+				execute(command.c_str(), quiet);
 			}
 		}
 	);
 
-	g_sim.PostInterruptingEvent(kATSimEvent_AnonymousPause);
+	sim.PostInterruptingEvent(kATSimEvent_AnonymousPause);
 }
