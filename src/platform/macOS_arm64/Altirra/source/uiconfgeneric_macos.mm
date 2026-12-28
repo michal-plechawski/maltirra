@@ -1,0 +1,476 @@
+#import <AppKit/AppKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#include <at/atcore/propertyset.h>
+#include <at/atcore/enumparseimpl.h>
+#include <devicemanager.h>
+#include <uiconfgeneric.h>
+#include <vd2/system/VDString.h>
+#include <vd2/system/text.h>
+#include <algorithm>
+#include <climits>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <stdexcept>
+#include <cwchar>
+#include <cmath>
+#include <vector>
+
+namespace {
+NSString *ToNSString(const wchar_t *s) {
+	if (!s) return @"";
+	VDStringA utf8=VDTextWToU8(s,-1);
+	return [NSString stringWithUTF8String:utf8.c_str()];
+}
+VDStringW ToWide(NSString *s) {
+	if (!s) return VDStringW();
+	const char *utf8=[s UTF8String];
+	return VDTextU8ToW(utf8,(int)strlen(utf8));
+}
+NSString *ToLabel(const wchar_t *s) {
+	VDStringW clean;
+	for(;s&&*s;++s) { if(*s==L'&'&&s[1]==L'&') { clean.append(L"&"); ++s; } else if(*s!=L'&') clean.append(s,1); }
+	return ToNSString(clean.c_str());
+}
+NSColor *ColorFromRGB(uint32 c) { return [NSColor colorWithCalibratedRed:((c >> 16) & 255) / 255.0 green:((c >> 8) & 255) / 255.0 blue:(c & 255) / 255.0 alpha:1.0]; }
+uint32 RGBFromColor(NSColor *c) {
+	c = [c colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
+	return ((uint32)lrint([c redComponent] * 255) << 16) | ((uint32)lrint([c greenComponent] * 255) << 8) | (uint32)lrint([c blueComponent] * 255);
+}
+
+class MacView;
+class Field {
+public:
+	virtual ~Field() = default;
+	std::string tag;
+	VDStringW label, help;
+	NSControl *control = nil;
+	std::vector<NSControl *> extraControls;
+	NSView *row = nil;
+	vdfunction<bool()> enable;
+	virtual void Read(const ATPropertySet&) = 0;
+	virtual void Write(ATPropertySet&) const = 0;
+	virtual bool SyncFromControl() = 0;
+	virtual void SyncToControl() = 0;
+	virtual void UpdateEnable() { const bool state=!enable||enable();if(control)[control setEnabled:state];for(NSControl *c:extraControls)[c setEnabled:state]; }
+	virtual void AssignTag(const char *s) { tag = s ? s : ""; if (control) control.identifier = [NSString stringWithUTF8String:tag.c_str()]; }
+	virtual void AssignLabel(const wchar_t *s) { label = s ? s : L""; }
+	virtual void AssignHelp(const wchar_t *s) { help = s ? s : L""; }
+	virtual void AssignHelp(const wchar_t *c, const wchar_t *s) { AssignHelp(s); }
+	void SetEnable(vdfunction<bool()> fn) { enable = std::move(fn); UpdateEnable(); }
+};
+class BoolField : public Field, public virtual IATUIConfigBoolView {
+public:
+	bool def=false, value=false;
+	void SetDefaultImpl(bool v) override { def=v; }
+	bool GetValue() const override { return value; }
+	void SetValueImpl(bool v) override { value=v; SyncToControl(); }
+	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetBool(tag.c_str(),def); SyncToControl(); }
+	void Write(ATPropertySet& p) const override { if(!tag.empty()) { if(value!=def) p.SetBool(tag.c_str(),value); else p.Unset(tag.c_str()); } }
+	bool SyncFromControl() override { if(auto *b=(NSButton *)control) value=b.state==NSControlStateValueOn; return true; }
+	void SyncToControl() override { if(control) ((NSButton *)control).state=value?NSControlStateValueOn:NSControlStateValueOff; }
+	void SetTagImpl(const char *s) override { AssignTag(s); }
+	void SetLabelImpl(const wchar_t *s) override { AssignLabel(s); }
+	void SetHelpImpl(const wchar_t *s) override { AssignHelp(s); }
+	void SetHelpImpl(const wchar_t *c,const wchar_t *s) override { AssignHelp(c,s); }
+	void SetEnableExprImpl(vdfunction<bool()> f) override { SetEnable(std::move(f)); }
+};
+class CheckboxField final : public BoolField, public IATUIConfigCheckboxView {
+public:
+	VDStringW text;
+	IATUIConfigCheckboxView& SetText(const wchar_t *s) override { text=s?s:L""; if(control) ((NSButton *)control).title=ToNSString(text.c_str()); return *this; }
+};
+class IntField : public Field, public virtual IATUIConfigIntView {
+public:
+	sint32 def=0,value=0,min=INT32_MIN,max=INT32_MAX; bool writeDefault=false;
+	void SetDefaultImpl(sint32 v,bool wd) override { def=v;writeDefault=wd; }
+	sint32 GetValue() const override { return value; }
+	void SetValueImpl(sint32 v) override { value=std::clamp(v,min,max);SyncToControl(); }
+	void SetRange(sint32 a,sint32 b) { min=a;max=b; value=std::clamp(value,min,max);SyncToControl(); }
+	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetInt32(tag.c_str(),def);value=std::clamp(value,min,max);SyncToControl(); }
+	void Write(ATPropertySet& p) const override { if(!tag.empty()) { if(writeDefault||value!=def)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str()); } }
+	bool SyncFromControl() override { if(!control)return true; NSString *s=((NSTextField *)control).stringValue; NSScanner *sc=[NSScanner scannerWithString:s]; long long v; if(![sc scanLongLong:&v]||!sc.isAtEnd||v<min||v>max)return false;value=(sint32)v;return true; }
+	void SyncToControl() override { if(control)((NSTextField *)control).stringValue=[NSString stringWithFormat:@"%d",value]; }
+	void SetTagImpl(const char *s) override { AssignTag(s); }
+	void SetLabelImpl(const wchar_t *s) override { AssignLabel(s); }
+	void SetHelpImpl(const wchar_t *s) override { AssignHelp(s); }
+	void SetHelpImpl(const wchar_t *c,const wchar_t *s) override { AssignHelp(c,s); }
+	void SetEnableExprImpl(vdfunction<bool()> f) override { SetEnable(std::move(f)); }
+};
+class IntEditField final : public IntField, public IATUIConfigIntEditView { public: IATUIConfigIntEditView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; } };
+class StringField : public Field, public virtual IATUIConfigStringView {
+public:
+	VDStringW def,value;bool writeDefault=false;
+	const wchar_t *GetValue() const override{return value.c_str();}
+	void SetValueImpl(const wchar_t *s) override{value=s?s:L"";SyncToControl();}
+	void SetDefaultImpl(const wchar_t *s,bool wd) override{def=s?s:L"";writeDefault=wd;}
+	void Read(const ATPropertySet&p)override{if(!tag.empty())value=p.GetString(tag.c_str(),def.c_str());SyncToControl();}
+	void Write(ATPropertySet&p)const override{if(!tag.empty()) { if(writeDefault||value!=def)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }}
+	bool SyncFromControl()override{if(control)value=ToWide(((NSTextField *)control).stringValue);return true;}
+	void SyncToControl()override{if(control)((NSTextField *)control).stringValue=ToNSString(value.c_str());}
+	void SetTagImpl(const char*s)override{AssignTag(s);} void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);} void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);} void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);} void SetEnableExprImpl(vdfunction<bool()> f)override{SetEnable(std::move(f));}
+};
+class StringEditField final : public StringField, public IATUIConfigStringEditView {};
+class ColorField final : public Field, public IATUIConfigColorView {
+public:
+	sint32 value=-1;std::vector<uint32> palette;std::string paletteKey;NSButton *enableCheck=nil;NSPopUpButton *palettePopup=nil;
+	void UpdateEnable() override {
+		Field::UpdateEnable();
+		const bool active=(!enable||enable()) && value>=0;
+		if(control) control.enabled=active;
+		if(palettePopup) palettePopup.enabled=active;
+	}
+	sint32 GetValue()const override{return value;} void SetValueImpl(sint32 v)override{value=v;SyncToControl();}
+	void SetFixedPaletteImpl(vdspan<const uint32> c)override{palette.assign(c.begin(),c.end());}
+	void SetCustomPaletteKeyImpl(const char*k)override{paletteKey=k?k:"";}
+	void LoadCustomPalette(){
+		if(paletteKey.empty())return;
+		NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Palette.%s",paletteKey.c_str()];
+		for(NSNumber *number in [[NSUserDefaults standardUserDefaults] arrayForKey:key]){
+			uint32 color=number.unsignedIntValue&0xffffff;
+			if(std::find(palette.begin(),palette.end(),color)==palette.end())palette.push_back(color);
+		}
+	}
+	void RememberCustomColor(uint32 color){
+		if(paletteKey.empty()||std::find(palette.begin(),palette.end(),color)!=palette.end())return;
+		palette.push_back(color);
+		NSMutableArray *colors=[NSMutableArray array];
+		for(uint32 value:palette) [colors addObject:@(value)];
+		NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Palette.%s",paletteKey.c_str()];
+		[[NSUserDefaults standardUserDefaults] setObject:colors forKey:key];
+	}
+	void Read(const ATPropertySet&p)override{uint32 v;if(!tag.empty()&&p.TryGetUint32(tag.c_str(),v))value=(sint32)(v&0xffffff);SyncToControl();}
+	void Write(ATPropertySet&p)const override{if(!tag.empty()) { if(value>=0)p.SetUint32(tag.c_str(),(uint32)value&0xffffff);else p.Unset(tag.c_str()); }}
+	bool SyncFromControl() override {
+		if(enableCheck && enableCheck.state!=NSControlStateValueOn) {
+			value=-1;
+			return true;
+		}
+		if(palettePopup && palettePopup.indexOfSelectedItem>=0 && (size_t)palettePopup.indexOfSelectedItem<palette.size())
+			value=(sint32)palette[palettePopup.indexOfSelectedItem];
+		else if(control)
+			value=(sint32)RGBFromColor(((NSColorWell *)control).color);
+		return true;
+	}
+	void SyncToControl() override {
+		if(enableCheck)
+			enableCheck.state=value>=0?NSControlStateValueOn:NSControlStateValueOff;
+		if(control) {
+			((NSColorWell *)control).enabled=value>=0;
+			if(value>=0)((NSColorWell *)control).color=ColorFromRGB((uint32)value);
+		}
+		if(palettePopup) {
+			[palettePopup selectItemAtIndex:-1];
+			if(value>=0)for(size_t i=0;i<palette.size();++i)if(palette[i]==(uint32)value) {
+				[palettePopup selectItemAtIndex:(NSInteger)i];
+				break;
+			}
+		}
+	}
+	void SetTagImpl(const char*s)override{AssignTag(s);} void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);} void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);} void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);} void SetEnableExprImpl(vdfunction<bool()>f)override{SetEnable(std::move(f));}
+};
+class IntDropField final : public Field, public IATUIConfigIntDropDownView {
+public:
+	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0;
+	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t*s)override{choices.emplace_back(v,s?s:L"");if(control)[(NSPopUpButton *)control addItemWithTitle:ToNSString(s)];return *this;}
+	sint32 GetValue()const override{return value;}void SetValue(sint32 v)override{value=v;SyncToControl();}
+	void Read(const ATPropertySet&p)override{if(!tag.empty())value=p.GetInt32(tag.c_str(),choices.empty()?0:choices.front().first);SyncToControl();}
+	void Write(ATPropertySet&p)const override{if(!tag.empty())p.SetInt32(tag.c_str(),value);}
+	bool SyncFromControl()override{if(control){NSInteger i=((NSPopUpButton *)control).indexOfSelectedItem;if(i>=0&&(size_t)i<choices.size())value=choices[i].first;}return true;}
+	void SyncToControl()override{if(control){for(size_t i=0;i<choices.size();++i)if(choices[i].first==value){[(NSPopUpButton *)control selectItemAtIndex:(NSInteger)i];break;}}}
+	void SetTagImpl(const char*s)override{AssignTag(s);}void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);}void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);}void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);}void SetEnableExprImpl(vdfunction<bool()>f)override{SetEnable(std::move(f));}
+};
+class EnumDropField final : public Field, public IATUIConfigDropDownView {
+public:
+	std::vector<std::pair<uint32,VDStringW>> choices;uint32 value=0,def=0;const ATEnumLookupTable *table=nullptr;
+	IATUIConfigDropDownView& AddRawChoice(uint32 v,const wchar_t*s)override{choices.emplace_back(v,s?s:L"");if(control)[(NSPopUpButton *)control addItemWithTitle:ToNSString(s)];return *this;}
+	uint32 GetRawValue()const override{return value;}void SetRawValue(uint32 v)override{value=v;SyncToControl();}void SetRawDefaultValue(uint32 v)override{def=v;}
+	void Read(const ATPropertySet&p)override{uint32 v;if(table&&!tag.empty()&&p.TryGetEnum(*table,tag.c_str(),v))value=v;else value=def;SyncToControl();}
+	void Write(ATPropertySet&p)const override{if(table&&!tag.empty())p.SetEnum(*table,tag.c_str(),value);}
+	bool SyncFromControl()override{if(control){NSInteger i=((NSPopUpButton *)control).indexOfSelectedItem;if(i>=0&&(size_t)i<choices.size())value=choices[i].first;}return true;}
+	void SyncToControl()override{if(control){for(size_t i=0;i<choices.size();++i)if(choices[i].first==value){[(NSPopUpButton *)control selectItemAtIndex:(NSInteger)i];break;}}}
+	void SetTagImpl(const char*s)override{AssignTag(s);}void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);}void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);}void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);}void SetEnableExprImpl(vdfunction<bool()>f)override{SetEnable(std::move(f));}
+};
+class SpaceField final : public Field {
+public:
+	void Read(const ATPropertySet&) override {} void Write(ATPropertySet&) const override {} bool SyncFromControl() override { return true; } void SyncToControl() override {}
+};
+class PathField final : public StringField, public IATUIConfigPathView {
+public:
+	VDStringW caption,ext;bool save=false,image=false;std::vector<NSString *> types;uint32 key=0;
+	PathField() { caption=L"Browse…"; }
+	IATUIConfigPathView& SetBrowseCaption(const wchar_t*s)override{caption=s?s:L"Browse…";return *this;}IATUIConfigPathView& SetBrowseKey(uint32 k)override{key=k;return *this;}IATUIConfigPathView& SetSave()override{save=true;return *this;}
+	IATUIConfigPathView& SetType(const wchar_t *filter,const wchar_t *extension) override {
+		ext=extension?extension:L"";
+		if(filter) {
+			VDStringW filterString(filter);
+			const wchar_t *p=filterString.c_str();
+			while((p=wcsstr(p,L"*."))) {
+				p+=2;
+				const wchar_t *begin=p;
+				while(*p && *p!=L';' && *p!=L' ' && *p!=L'\t' && *p!=L'\r' && *p!=L'\n')
+					++p;
+				if(p>begin)
+					types.push_back(ToNSString(VDStringW(begin,(size_t)(p-begin)).c_str()));
+			}
+		}
+		return *this;
+	}
+	IATUIConfigPathView& SetTypeImage()override{image=true;return *this;}
+};
+
+}
+@interface ATGenericBrowseTarget : NSObject { @public void *fieldPtr; }
+-(void)browse:(id)sender;
+@end
+@implementation ATGenericBrowseTarget
+-(void)browse:(id)sender {
+	PathField *field=(PathField *)fieldPtr;
+	if(!field) return;
+
+	NSOpenPanel *open=[NSOpenPanel openPanel];
+	NSSavePanel *panel=field->save ? [NSSavePanel savePanel] : open;
+	if(field->save) {
+		[panel setNameFieldStringValue:ToNSString(field->value.c_str())];
+	} else {
+		[open setCanChooseFiles:YES];
+		[open setCanChooseDirectories:NO];
+		[open setAllowsMultipleSelection:NO];
+	}
+	if(field->key) {
+		NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Directory.%u",field->key];
+		NSString *path=[[NSUserDefaults standardUserDefaults] stringForKey:key];
+		if(path.length)panel.directoryURL=[NSURL fileURLWithPath:path isDirectory:!field->save];
+	}
+
+	if(field->image) {
+		[panel setAllowedContentTypes:@[
+			[UTType typeWithFilenameExtension:@"png"],
+			[UTType typeWithFilenameExtension:@"jpg"],
+			[UTType typeWithFilenameExtension:@"jpeg"]
+		]];
+	} else if(!field->types.empty()) {
+		NSMutableArray *allowed=[NSMutableArray array];
+		for(NSString *extension : field->types) {
+			if(UTType *type=[UTType typeWithFilenameExtension:extension])
+				[allowed addObject:type];
+		}
+		if(allowed.count)
+			[panel setAllowedContentTypes:allowed];
+	}
+
+	if([panel runModal]==NSModalResponseOK) {
+		field->value=ToWide(panel.URL.path);
+		field->SyncToControl();
+		if(field->key) {
+			NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Directory.%u",field->key];
+			[[NSUserDefaults standardUserDefaults] setObject:panel.URL.URLByDeletingLastPathComponent.path forKey:key];
+		}
+	}
+}
+@end
+
+@interface ATGenericChangeTarget : NSObject { @public void *viewPtr; }
+-(void)changed:(id)sender;
+@end
+
+namespace {
+class MacView final : public IATUIConfigView {
+public:
+	std::vector<std::unique_ptr<Field>> fields;
+	std::vector<id> targets;
+	~MacView() { for(id target:targets)[target release]; }
+	void RefreshFields() { for(auto& f:fields) { f->SyncFromControl(); f->UpdateEnable(); } }
+	NSView *Build() {
+		NSStackView *stack=[[NSStackView alloc] initWithFrame:NSMakeRect(0,0,500,40)];
+		stack.orientation=NSUserInterfaceLayoutOrientationVertical;
+		stack.alignment=NSLayoutAttributeLeading;
+		stack.spacing=10;
+		stack.edgeInsets=NSEdgeInsetsMake(10,12,10,12);
+		for(auto& f:fields) {
+			NSView *row=[[NSView alloc] initWithFrame:NSMakeRect(0,0,470,30)];
+			row.translatesAutoresizingMaskIntoConstraints=NO;
+			[row.widthAnchor constraintEqualToConstant:470].active=YES;
+			[row.heightAnchor constraintEqualToConstant:dynamic_cast<SpaceField *>(f.get()) ? 10 : 30].active=YES;
+			f->row=row;
+			NSControl *control=nil;
+			if(dynamic_cast<SpaceField *>(f.get())) {
+				row.frame=NSMakeRect(0,0,470,10);
+			} else if(auto *checkbox=dynamic_cast<CheckboxField *>(f.get())) {
+				NSButton *button=[NSButton checkboxWithTitle:ToLabel(checkbox->text.c_str()) target:nil action:nil];
+				button.frame=NSMakeRect(0,3,450,24);
+				control=button;
+				[row addSubview:button];
+			} else {
+				if(!f->label.empty()) {
+					NSTextField *label=[NSTextField labelWithString:ToLabel(f->label.c_str())];
+					label.frame=NSMakeRect(0,4,150,22);
+					[row addSubview:label];
+				}
+				CGFloat x=f->label.empty()?0:160;
+				if(dynamic_cast<IntDropField *>(f.get()) || dynamic_cast<EnumDropField *>(f.get())) {
+					NSPopUpButton *popup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(x,1,300,26) pullsDown:NO];
+					if(auto *dropdown=dynamic_cast<IntDropField *>(f.get()))
+						for(auto& choice:dropdown->choices)[popup addItemWithTitle:ToLabel(choice.second.c_str())];
+					if(auto *dropdown=dynamic_cast<EnumDropField *>(f.get()))
+						for(auto& choice:dropdown->choices)[popup addItemWithTitle:ToLabel(choice.second.c_str())];
+					control=popup;
+				} else if(auto *color=dynamic_cast<ColorField *>(f.get())) {
+					color->LoadCustomPalette();
+					NSButton *enabled=[NSButton checkboxWithTitle:@"Use" target:nil action:nil];
+					enabled.frame=NSMakeRect(x,2,58,24);
+					color->enableCheck=enabled;
+					[row addSubview:enabled];
+					color->extraControls.push_back(enabled);
+					x+=62;
+					if(!color->palette.empty()) {
+						NSPopUpButton *palette=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(x,1,145,26) pullsDown:NO];
+						for(uint32 rgb:color->palette)[palette addItemWithTitle:[NSString stringWithFormat:@"#%06X",rgb]];
+						color->palettePopup=palette;
+						[row addSubview:palette];
+						color->extraControls.push_back(palette);
+						[palette release];
+						x+=150;
+					}
+					control=[[NSColorWell alloc] initWithFrame:NSMakeRect(x,1,70,26)];
+				} else if(auto *path=dynamic_cast<PathField *>(f.get())) {
+					NSTextField *text=[[NSTextField alloc] initWithFrame:NSMakeRect(x,1,245,26)];
+					[row addSubview:text];
+					NSButton *browse=[NSButton buttonWithTitle:ToNSString(path->caption.c_str()) target:nil action:nil];
+					browse.frame=NSMakeRect(x+250,1,80,26);
+					ATGenericBrowseTarget *target=[[ATGenericBrowseTarget alloc] init];
+					target->fieldPtr=path;
+					browse.target=target;
+					browse.action=@selector(browse:);
+					targets.push_back(target);
+					[row addSubview:browse];
+					path->extraControls.push_back(browse);
+					control=text;
+				} else {
+					control=[[NSTextField alloc] initWithFrame:NSMakeRect(x,1,300,26)];
+				}
+				[row addSubview:control];
+				[control release];
+			}
+
+			f->control=control;
+			if(control) {
+				if(!f->tag.empty())control.identifier=[NSString stringWithUTF8String:f->tag.c_str()];
+				if(!f->help.empty())control.toolTip=ToNSString(f->help.c_str());
+			}
+			f->SyncToControl();
+			f->UpdateEnable();
+			for(NSControl *subcontrol:f->extraControls) {
+				if(subcontrol.target)
+					continue;
+				ATGenericChangeTarget *target=[[ATGenericChangeTarget alloc] init];
+				target->viewPtr=this;
+				subcontrol.target=target;
+				subcontrol.action=@selector(changed:);
+				targets.push_back(target);
+			}
+			if(control) {
+				ATGenericChangeTarget *target=[[ATGenericChangeTarget alloc] init];
+				target->viewPtr=this;
+				control.target=target;
+				control.action=@selector(changed:);
+				targets.push_back(target);
+			}
+			[stack addArrangedSubview:row];
+			[row release];
+		}
+		[stack setFrameSize:NSMakeSize(500,std::max<CGFloat>(40,stack.fittingSize.height))];
+		return [stack autorelease];
+	}
+	IATUIConfigCheckboxView& AddCheckbox()override{auto p=std::make_unique<CheckboxField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigPathView& AddPath()override{auto p=std::make_unique<PathField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigStringEditView& AddStringEdit()override{auto p=std::make_unique<StringEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigIntEditView& AddIntEdit()override{auto p=std::make_unique<IntEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigColorView& AddColor()override{auto p=std::make_unique<ColorField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigIntDropDownView& AddIntDropDown()override{auto p=std::make_unique<IntDropField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable&t)override{auto p=std::make_unique<EnumDropField>();p->table=&t;p->def=t.mDefaultValue;auto&r=*p;fields.push_back(std::move(p));return r;}
+	void AddVerticalSpace()override{fields.push_back(std::make_unique<SpaceField>());}
+	void Read(const ATPropertySet&p)override{for(auto&f:fields)f->Read(p);}
+	void Write(ATPropertySet&p)const override{for(auto&f:fields){if(!f->SyncFromControl())throw std::runtime_error("Invalid integer field");f->Write(p);}}
+};
+
+}
+@implementation ATGenericChangeTarget
+-(void)changed:(id)sender {
+	MacView *view=(MacView *)viewPtr;
+	if(!view)return;
+	for(auto& base:view->fields) {
+		auto *color=dynamic_cast<ColorField *>(base.get());
+		if(!color)continue;
+		if(sender==color->control) {
+			if(color->palettePopup)[color->palettePopup selectItemAtIndex:-1];
+			color->RememberCustomColor(RGBFromColor(((NSColorWell *)color->control).color));
+		} else if(sender==color->palettePopup && color->control) {
+			NSInteger index=color->palettePopup.indexOfSelectedItem;
+			if(index>=0 && (size_t)index<color->palette.size())
+				((NSColorWell *)color->control).color=ColorFromRGB(color->palette[(size_t)index]);
+		}
+	}
+	view->RefreshFields();
+}
+@end
+
+static bool ShowGeneric(VDGUIHandle h, ATPropertySet& properties,const wchar_t*name,vdfunction<void(IATUIConfigView&)> fn,bool readProperties=true) {
+	MacView view;
+	fn(view);
+	if(readProperties)
+		view.Read(properties);
+	NSView *content=view.Build();
+	NSScrollView *scroll=[[NSScrollView alloc] initWithFrame:NSMakeRect(0,0,520,MIN(content.frame.size.height,560))];
+	scroll.hasVerticalScroller=content.frame.size.height>560;
+	scroll.documentView=content;
+	NSAlert *alert=[[NSAlert alloc] init];
+	alert.messageText=ToNSString(name);
+	alert.accessoryView=scroll;
+	[alert addButtonWithTitle:@"OK"];
+	[alert addButtonWithTitle:@"Cancel"];
+	bool accepted=false;
+	for(;;) {
+		NSInteger result=[alert runModal];
+		if(result!=NSAlertFirstButtonReturn)break;
+		ATPropertySet draft=properties;
+		try {
+			view.Write(draft);
+			properties=std::move(draft);
+			accepted=true;
+			break;
+		} catch(...) {
+			NSAlert *error=[[NSAlert alloc] init];
+			error.messageText=@"Check the entered values";
+			error.informativeText=@"Enter a whole number within the displayed range.";
+			[error addButtonWithTitle:@"OK"];
+			[error runModal];
+			[error release];
+		}
+	}
+	[alert release];
+	[scroll release];
+	return accepted;
+}
+
+bool ATUIShowDialogGenericConfig(VDGUIHandle h,IATUIConfigController& controller) { ATPropertySet properties;return ShowGeneric(h,properties,L"Device configuration",[&](IATUIConfigView&v){controller.BuildDialog(v);},false); }
+bool ATUIShowDialogGenericConfig(VDGUIHandle h,ATPropertySet&pset,const wchar_t*name,vdfunction<void(IATUIConfigView&)>fn){return ShowGeneric(h,pset,name,std::move(fn));}
+
+bool ATUIConfDevBlackBoxFloppy(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev1020(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevMultiplexer(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPrinter(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPrinterHLE(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPipeSerial(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevVideoStillImage(VDGUIHandle,ATPropertySet&);
+void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
+	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
+	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
+	manager.AddDeviceConfigurer("multiplexer", ATUIConfDevMultiplexer);
+	manager.AddDeviceConfigurer("820", ATUIConfDevPrinter);
+	manager.AddDeviceConfigurer("1025", ATUIConfDevPrinter);
+	manager.AddDeviceConfigurer("1029", ATUIConfDevPrinter);
+	manager.AddDeviceConfigurer("printer", ATUIConfDevPrinterHLE);
+	manager.AddDeviceConfigurer("pipeserial", ATUIConfDevPipeSerial);
+	manager.AddDeviceConfigurer("videostillimage", ATUIConfDevVideoStillImage);
+}

@@ -223,6 +223,7 @@ public:
 
 	void SerializeProps(const ATPropertySet& props, VDStringW& str) const;
 	void DeserializeProps(ATPropertySet& props, const wchar_t *str);
+	void DeserializeProps(ATPropertySet& props, const VDJSONValueRef& val);
 
 	void RegisterService(uint32 iid, void *p);
 	void UnregisterService(uint32 iid);
@@ -271,7 +272,6 @@ protected:
 	void SerializeDevice(IATDevice *dev, VDJSONWriter& writer, bool includeChildren) const;
 	void DeserializeDevice(IATDeviceParent *parent, IATDeviceBus *bus, const VDJSONValueRef& val);
 	void SerializeProps(const ATPropertySet& props, VDJSONWriter& writer) const;
-	void DeserializeProps(ATPropertySet& props, const VDJSONValueRef& val);
 
 	uint32 mChangeCounter = 0;
 

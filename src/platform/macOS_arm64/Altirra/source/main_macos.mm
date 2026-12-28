@@ -51,6 +51,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)removeCustom:(id)sender;
 -(void)addPipeSerial:(id)sender;
 -(void)removePipeSerial:(id)sender;
+-(void)configureDevices:(id)sender;
 -(void)updatePipeSerialPath:(id)sender;
 -(void)pipeSerialNameChanged:(NSNotification *)notification;
 -(void)setNTSC:(id)sender;
@@ -163,6 +164,7 @@ std::string Screen(ATSimulator& sim) {
 }
 -(void)pipeSerialNameChanged:(NSNotification *)notification { [self updatePipeSerialPath:notification.object]; }
 -(void)removePipeSerial:(id)sender { application->RemovePipeSerialDevices(); }
+-(void)configureDevices:(id)sender { application->ShowDevices(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
@@ -255,6 +257,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
+	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate);
 	Item(devices,@"Add Custom Device…",@selector(addCustom:),@"",delegate); Item(devices,@"Remove Custom Devices",@selector(removeCustom:),@"",delegate);
 	[devices addItem:NSMenuItem.separatorItem]; Item(devices,@"Local Serial Port…",@selector(addPipeSerial:),@"",delegate); Item(devices,@"Remove Local Serial Ports",@selector(removePipeSerial:),@"",delegate);
 	NSMenu *debug=Menu(bar,@"Debug"); Item(debug,@"Open Debugger / Break",@selector(debugger:),@"d",delegate);

@@ -5,7 +5,9 @@
     <ClCompile Include="source\blockdevwritefilter.cpp" />
     <ClCompile Include="source\computereyes.cpp" />
     <ClCompile Include="source\corvus.cpp" />
-    <ClCompile Include="source\devices.cpp" />
+    <ClCompile Include="source\devices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\diskdrive.cpp" />
     <ClCompile Include="source\dongle.cpp" />
     <ClCompile Include="source\exeloader.cpp" />

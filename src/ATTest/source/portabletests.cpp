@@ -828,6 +828,20 @@ bool ATTestAltirraExeLoaderBootsXEXWithoutRUNAD(ATPortableTestContext& context);
 bool ATTestAltirraExeLoaderNoBasicInitExecution(ATPortableTestContext& context);
 bool ATTestDevicesNetSerialSettingsAndPortBounds(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialFactorySettings(ATPortableTestContext& context);
+bool ATTestAltirraDeviceCatalogDefinitions(ATPortableTestContext& context);
+bool ATTestAltirraDeviceCatalogDescriptions(ATPortableTestContext& context);
+bool ATTestAltirraDeviceCatalogRegistration(ATPortableTestContext& context);
+bool ATTestAltirraDeviceConfigurationAddUpdateRemove(ATPortableTestContext& context);
+bool ATTestAltirraDeviceConfigurationExportImportRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraDeviceConfigurationRejectsBeforeReplace(ATPortableTestContext& context);
+bool ATTestAltirraDeviceConfigurationPreservesProtectedDevices(ATPortableTestContext& context);
+bool ATTestAltirraDeviceConfigurationAppendRollbackPreservesExistingTree(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortablePipeSerial(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortableMultiplexer(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortablePrinter(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortableBlackBoxFloppy(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortable1020(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigPortableVideoStillImage(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialNameErrors(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialRXTXAndFraming(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialRingWrapAndReadReady(ATPortableTestContext& context);
@@ -2721,6 +2735,15 @@ bool ATTestAltirraUICommandFilesMacStateRoundTrip(ATPortableTestContext& context
 bool ATTestAltirraUICommandFilesMacRejectNonState(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacAttach(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialMacLifecycleAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigMacCommit(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigMacCancelIsTransactional(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigMacDefaultRemoval(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigMacValidationStaysOpen(ATPortableTestContext& context);
+bool ATTestAltirraGenericConfigMacControllerInitialValues(ATPortableTestContext& context);
+bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
+bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
+bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
+bool ATTestAltirraDevicesApplicationMacCatalogAndLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialMacOccupiedEndpointRollback(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacUICommand(ATPortableTestContext& context);
 bool ATTestAltirraCustomDeviceMacCancelAfterClose(ATPortableTestContext& context);
@@ -3647,6 +3670,20 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ExeLoaderNoBasicInitExecution", ATTestAltirraExeLoaderNoBasicInitExecution },
 		{ "Devices_NetSerialSettingsAndPortBounds", ATTestDevicesNetSerialSettingsAndPortBounds },
 		{ "Altirra_PipeSerialFactorySettings", ATTestAltirraPipeSerialFactorySettings },
+		{ "Altirra_DeviceCatalogDefinitions", ATTestAltirraDeviceCatalogDefinitions },
+		{ "Altirra_DeviceCatalogDescriptions", ATTestAltirraDeviceCatalogDescriptions },
+		{ "Altirra_DeviceCatalogRegistration", ATTestAltirraDeviceCatalogRegistration },
+		{ "Altirra_DeviceConfigurationAddUpdateRemove", ATTestAltirraDeviceConfigurationAddUpdateRemove },
+		{ "Altirra_DeviceConfigurationExportImportRoundTrip", ATTestAltirraDeviceConfigurationExportImportRoundTrip },
+		{ "Altirra_DeviceConfigurationRejectsBeforeReplace", ATTestAltirraDeviceConfigurationRejectsBeforeReplace },
+		{ "Altirra_DeviceConfigurationPreservesProtectedDevices", ATTestAltirraDeviceConfigurationPreservesProtectedDevices },
+		{ "Altirra_DeviceConfigurationAppendRollbackPreservesExistingTree", ATTestAltirraDeviceConfigurationAppendRollbackPreservesExistingTree },
+		{ "Altirra_GenericConfigPortablePipeSerial", ATTestAltirraGenericConfigPortablePipeSerial },
+		{ "Altirra_GenericConfigPortableMultiplexer", ATTestAltirraGenericConfigPortableMultiplexer },
+		{ "Altirra_GenericConfigPortablePrinter", ATTestAltirraGenericConfigPortablePrinter },
+		{ "Altirra_GenericConfigPortableBlackBoxFloppy", ATTestAltirraGenericConfigPortableBlackBoxFloppy },
+		{ "Altirra_GenericConfigPortable1020", ATTestAltirraGenericConfigPortable1020 },
+		{ "Altirra_GenericConfigPortableVideoStillImage", ATTestAltirraGenericConfigPortableVideoStillImage },
 		{ "Altirra_PipeSerialNameErrors", ATTestAltirraPipeSerialNameErrors },
 		{ "Altirra_PipeSerialRXTXAndFraming", ATTestAltirraPipeSerialRXTXAndFraming },
 		{ "Altirra_PipeSerialRingWrapAndReadReady", ATTestAltirraPipeSerialRingWrapAndReadReady },
@@ -5540,6 +5577,15 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UICommandFilesMacRejectNonState", ATTestAltirraUICommandFilesMacRejectNonState },
 		{ "Altirra_CustomDeviceMacAttach", ATTestAltirraCustomDeviceMacAttach },
 		{ "Altirra_PipeSerialMacLifecycleAndSettings", ATTestAltirraPipeSerialMacLifecycleAndSettings },
+		{ "Altirra_GenericConfigMacCommit", ATTestAltirraGenericConfigMacCommit },
+		{ "Altirra_GenericConfigMacCancelIsTransactional", ATTestAltirraGenericConfigMacCancelIsTransactional },
+		{ "Altirra_GenericConfigMacDefaultRemoval", ATTestAltirraGenericConfigMacDefaultRemoval },
+		{ "Altirra_GenericConfigMacValidationStaysOpen", ATTestAltirraGenericConfigMacValidationStaysOpen },
+		{ "Altirra_GenericConfigMacControllerInitialValues", ATTestAltirraGenericConfigMacControllerInitialValues },
+		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
+		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
+		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },
+		{ "Altirra_DevicesApplicationMacCatalogAndLifecycle", ATTestAltirraDevicesApplicationMacCatalogAndLifecycle },
 		{ "Altirra_PipeSerialMacOccupiedEndpointRollback", ATTestAltirraPipeSerialMacOccupiedEndpointRollback },
 		{ "Altirra_CustomDeviceMacUICommand", ATTestAltirraCustomDeviceMacUICommand },
 		{ "Altirra_CustomDeviceMacCancelAfterClose", ATTestAltirraCustomDeviceMacCancelAfterClose },

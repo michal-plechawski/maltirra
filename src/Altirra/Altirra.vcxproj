@@ -79,6 +79,8 @@
     <ClInclude Include="h\customdevicevmtypes.h" />
     <ClInclude Include="h\customdevicenetwork.h" />
     <ClInclude Include="h\pipeserial.h" />
+    <ClInclude Include="h\devicecatalog.h" />
+    <ClInclude Include="h\deviceconfiguration.h" />
     <ClInclude Include="h\debuggersettings.h" />
     <ClInclude Include="h\decode_png.h" />
     <ClInclude Include="h\devicemanager.h" />
@@ -372,7 +374,9 @@
     <ClCompile Include="source\devicemanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\devices.cpp" />
+    <ClCompile Include="..\platform\Windows_x64\Altirra\source\devices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\devxcmdcopypaste.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\devxcmdexploredisk.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\devxcmdmountvhd.cpp" />
@@ -613,6 +617,12 @@
     <ClCompile Include="source\pipeserial.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\devicecatalog.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\deviceconfiguration.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\pipeserial_win32.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -789,13 +799,17 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicompatdb.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconf850.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1020.cpp" />
+    <ClCompile Include="source\uiconfdev1020.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev815.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevatr8000.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevblackboxfloppy.cpp" />
+    <ClCompile Include="source\uiconfdevblackboxfloppy.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcomputereyes.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcorvus.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcovox.cpp" />
@@ -804,13 +818,19 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhappy810.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevkmkjzide2.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevmultiplexer.cpp" />
+    <ClCompile Include="source\uiconfdevmultiplexer.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevnetserial.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevparfilewriter.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpipeserial.cpp" />
+    <ClCompile Include="source\uiconfdevpipeserial.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpocketmodem.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevprinter.cpp" />
+    <ClCompile Include="source\uiconfdevprinter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevside3.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevsx212.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvbxe.cpp" />
@@ -826,7 +846,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfregister.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfsoundboard.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfveronica.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvideostillimage.cpp" />
+    <ClCompile Include="source\uiconfdevvideostillimage.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uidbgbreakpoints.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uidbgcallstack.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uidbgconsole.cpp" />
@@ -1052,7 +1074,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicalibrationscreen.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiclipboard.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicompat.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfgeneric.h" />
+    <ClInclude Include="h\uiconfgeneric.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfirm.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfmodem.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidbgbreakpoints.h" />

@@ -14,12 +14,11 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
-#include "uiconfgeneric.h"
+#include <at/atcore/propertyset.h>
+#include <uiconfgeneric.h>
 
-bool ATUIConfDevMultiplexer(VDGUIHandle hParent, ATPropertySet& props) {
-	return ATUIShowDialogGenericConfig(hParent, props, L"Multiplexer",
-		[](IATUIConfigView& view) {
+
+void ATUIBuildConfigDevMultiplexer(IATUIConfigView& view) {
 			auto& combo = view.AddIntDropDown();
 			combo.AddChoice(-1, L"Host");
 			combo.AddChoice(0, L"Client (ID 1)");
@@ -60,6 +59,8 @@ bool ATUIConfDevMultiplexer(VDGUIHandle hParent, ATPropertySet& props) {
 					return combo.GetValue() < 0;
 				}
 			);
-		}
-	);
+}
+
+bool ATUIConfDevMultiplexer(VDGUIHandle hParent, ATPropertySet& props) {
+	return ATUIShowDialogGenericConfig(hParent, props, L"Multiplexer", ATUIBuildConfigDevMultiplexer);
 }

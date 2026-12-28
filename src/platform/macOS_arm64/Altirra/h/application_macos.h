@@ -3,6 +3,7 @@
 #include <simulator.h>
 #include <uirender_macos.h>
 #include <debugger_macos.h>
+#include <devices_macos.h>
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
 #include <string>
@@ -23,6 +24,8 @@ public:
 	virtual ATUIRendererMac& GetRenderer()=0;
 	virtual ATMacDebugger& GetDebuggerUI()=0;
 	virtual void ShowDebugger()=0;
+	virtual ATMacDevicesUI& GetDevicesUI()=0;
+	virtual void ShowDevices()=0;
 	virtual void Advance(double seconds)=0;
 	virtual bool HandleInput(const ATNativeInputEvent& event)=0;
 	virtual void TypeText(const std::u32string& text)=0;

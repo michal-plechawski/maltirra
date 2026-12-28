@@ -5,6 +5,7 @@
 #include <rverter.h>
 #include <at/atcore/deviceparent.h>
 #include <commands_macos.h>
+#include <devicecatalog.h>
 #include <pipeserial.h>
 #include <keyboardmap.h>
 #include <firmwaremanager.h>
@@ -68,6 +69,11 @@ public:
 	ATSimulator& GetSimulator() override { return *mSim; }
 	ATUIRendererMac& GetRenderer() override { return *mRenderer; }
 	ATMacDebugger& GetDebuggerUI() override { return *mDebugger; }
+	ATMacDevicesUI& GetDevicesUI() override { return *mDevices; }
+	void ShowDevices() override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDevices->Show();
+	}
 	void ShowDebugger() override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDebugger->Break();
@@ -101,10 +107,8 @@ public:
 				catch(const MyError& error) { error.post(reinterpret_cast<VDExceptionPostContext>(mWindow->GetWindowHandle()),"Altirra Error"); }
 			};
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
-			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefBrowser);
-			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefCustom);
-			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefPipeSerial);
-			mSim->GetDeviceManager()->AddDeviceDefinition(&g_ATDeviceDefRVerter);
+			ATRegisterDeviceDefinitions(*mSim->GetDeviceManager());
+			ATRegisterMacDeviceConfigurers(*mSim->GetDeviceManager());
 			if(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Browser"])
 				SetBrowserEnabled(true);
 			ATMacDebuggerHostServices debuggerHost; debuggerHost.mbAllowFilePanels=options.allowFilePanels;
@@ -117,6 +121,16 @@ public:
 				if(window && bool(window.styleMask&NSWindowStyleMaskFullScreen)!=enabled) [window toggleFullScreen:nil];
 			};
 			mDebugger->Attach(*mSim,debuggerHost);
+			mDevices=ATCreateMacDevicesUI();
+			ATMacDevicesHostServices devicesHost;
+			devicesHost.mbAllowFilePanels=options.allowFilePanels;
+			devicesHost.mpRunMachineAction=debuggerHost.mpRunMachineAction;
+			devicesHost.mpConfigurationChanged=[this](bool reboot) {
+				if(!mInitialized || mDestroying || mDestroyRequested) return;
+				vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+				if(reboot) Reset(true);
+			};
+			mDevices->Attach(*mSim->GetDeviceManager(),devicesHost);
 			mSim->GetAudioOutput()->SetMute(options.muted); mSim->GetAudioOutput()->InitNativeAudio();
 			mSim->GetGTIA().SetColorSettings(mSim->GetGTIA().GetDefaultColorSettings()); mSim->GetGTIA().SetVideoOutput(mDisplay);
 			mSim->GetGTIA().SetArtifactingMode(ATArtifactMode::None);
@@ -412,6 +426,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		if(mDevices) { mDevices->Detach(); mDevices=nullptr; }
 		RemovePipeSerialBindings();
 		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
 		if(mRenderer) mRenderer->RemoveIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
@@ -429,6 +444,7 @@ private:
 	vdrefptr<ATApplicationWindow> mWindow=vdmakerefptr(new ATApplicationWindow);
 	vdrefptr<ATUIRendererMac> mRenderer;
 	vdrefptr<ATMacDebugger> mDebugger;
+	vdrefptr<ATMacDevicesUI> mDevices;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	std::vector<PipeSerialBinding> mPipeSerialBindings;

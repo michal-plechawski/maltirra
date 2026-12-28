@@ -197,6 +197,12 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_ExeLoaderPortable.cpp
 	src/ATTest/source/TestDevices_NetSerialPortable.cpp
 	src/ATTest/source/TestAltirra_PipeSerialPortable.cpp
+	src/ATTest/source/TestAltirra_DeviceCatalogPortable.cpp
+	src/ATTest/source/TestAltirra_DeviceConfigurationPortable.cpp
+	src/ATTest/source/TestAltirra_GenericConfigPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
 	src/ATTest/source/TestAltirra_PipeSerialSIOPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/pipeserialpeer_macos.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PipeSerialMac.mm
@@ -924,6 +930,17 @@ portable_test_sources=(
 	src/Altirra/source/customdevice.cpp
 	src/Altirra/source/customdevicevmtypes.cpp
 	src/Altirra/source/pipeserial.cpp
+	src/Altirra/source/devicecatalog.cpp
+	src/ATDevices/source/devices.cpp
+	src/Altirra/source/deviceconfiguration.cpp
+	src/Altirra/source/uiconfdevblackboxfloppy.cpp
+	src/Altirra/source/uiconfdev1020.cpp
+	src/Altirra/source/uiconfdevmultiplexer.cpp
+	src/Altirra/source/uiconfdevprinter.cpp
+	src/Altirra/source/uiconfdevpipeserial.cpp
+	src/Altirra/source/uiconfdevvideostillimage.cpp
+	src/platform/macOS_arm64/Altirra/source/uiconfgeneric_macos.mm
+	src/platform/macOS_arm64/Altirra/source/devices_macos.mm
 	src/platform/macOS_arm64/Altirra/source/pipeserial_macos.cpp
 	src/Altirra/source/decode_png.cpp
 	src/ATVM/source/compiler.cpp
@@ -1087,7 +1104,7 @@ done
 native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
 	-framework AppKit -framework AudioToolbox -framework AudioUnit -framework AVFAudio
 	-framework CoreFoundation -framework CoreAudio -framework CoreGraphics
-	-framework CoreServices -framework CoreText -framework ImageIO -framework Security)
+	-framework CoreServices -framework CoreText -framework ImageIO -framework Security -framework UniformTypeIdentifiers)
 "$compiler" "${portable_test_objects[@]}" "${native_link_flags[@]}" -o "$portable_test_executable"
 
 # The application links production objects only. In particular, its renderer,

@@ -114,6 +114,29 @@ bool ATTestSystemVDFunction(ATPortableTestContext& context) {
 	empty = nullptr;
 	AT_PORTABLE_TEST_ASSERT(context, !empty);
 
+	const vdfunction<int()> constCallback = [] { return 31; };
+	vdfunction<int()> copiedFromConstRvalue(std::move(constCallback));
+	AT_PORTABLE_TEST_ASSERT(context, copiedFromConstRvalue() == 31);
+	AT_PORTABLE_TEST_ASSERT(context, constCallback() == 31);
+	vdfunction<int()> assignedFromConstRvalue = [] { return 0; };
+	assignedFromConstRvalue = std::move(constCallback);
+	AT_PORTABLE_TEST_ASSERT(context, assignedFromConstRvalue() == 31);
+	AT_PORTABLE_TEST_ASSERT(context, constCallback() == 31);
+
+	const vdfunction<int()> constEmpty {};
+	vdfunction<int()> copiedEmpty(std::move(constEmpty));
+	AT_PORTABLE_TEST_ASSERT(context, !copiedEmpty);
+	vdfunction<int()> assignedEmpty = [] { return 0; };
+	assignedEmpty = std::move(constEmpty);
+	AT_PORTABLE_TEST_ASSERT(context, !assignedEmpty);
+
+	vdfunction<int()> capturedConstCallback;
+	{
+		const vdfunction<int()> source = [] { return 73; };
+		capturedConstCallback = [callback = std::move(source)] { return callback(); };
+	}
+	AT_PORTABLE_TEST_ASSERT(context, capturedConstCallback() == 73);
+
 	vdfunction<int(int, int)> add = [](int x, int y) { return x + y; };
 	AT_PORTABLE_TEST_ASSERT(context, add(19, 23) == 42);
 

@@ -1131,6 +1131,15 @@
     <ClCompile Include="source\TestAltirra_PipeSerialSIOPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DeviceCatalogPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_DeviceConfigurationPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_GenericConfigPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\pipeserialpeer_win32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -14,16 +14,16 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
-#include "blackboxfloppy.h"
-#include "uiconfgeneric.h"
+#include <vd2/system/VDString.h>
+#include <at/atcore/propertyset.h>
+#include <blackboxfloppy.h>
+#include <uiconfgeneric.h>
 
-bool ATUIConfDevBlackBoxFloppy(VDGUIHandle hParent, ATPropertySet& props) {
-	return ATUIShowDialogGenericConfig(hParent, props, L"Black Box Floppy Board",
-		[](IATUIConfigView& view) {
-			VDStringA tag;
-			VDStringW label;
-			for(int slot = 0; slot < 4; ++slot) {
+
+void ATUIBuildConfigDevBlackBoxFloppy(IATUIConfigView& view) {
+	VDStringA tag;
+	VDStringW label;
+	for(int slot = 0; slot < 4; ++slot) {
 				tag.sprintf("driveslot%u", slot);
 				label.sprintf(L"PBI Floppy %u", slot);
 
@@ -65,7 +65,9 @@ bool ATUIConfDevBlackBoxFloppy(VDGUIHandle hParent, ATPropertySet& props) {
 				driveMappingTypeOption.AddChoice(ATBlackBoxFloppyMappingType::Percom, L"Map double-sided as PERCOM");
 
 				view.AddVerticalSpace();
-			}
-		}
-	);
+	}
+}
+
+bool ATUIConfDevBlackBoxFloppy(VDGUIHandle hParent, ATPropertySet& props) {
+	return ATUIShowDialogGenericConfig(hParent, props, L"Black Box Floppy Board", ATUIBuildConfigDevBlackBoxFloppy);
 }

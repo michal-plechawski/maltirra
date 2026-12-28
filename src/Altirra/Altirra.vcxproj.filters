@@ -1003,7 +1003,7 @@
     <ClCompile Include="source\videostillimage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvideostillimage.cpp">
+    <ClCompile Include="source\uiconfdevvideostillimage.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfgeneric.cpp">
@@ -1144,7 +1144,7 @@
     <ClCompile Include="source\printerfont.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevprinter.cpp">
+    <ClCompile Include="source\uiconfdevprinter.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\autosavemanager.cpp">
@@ -1201,7 +1201,7 @@
     <ClCompile Include="source\blackboxfloppy.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevblackboxfloppy.cpp">
+    <ClCompile Include="source\uiconfdevblackboxfloppy.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskdrivespeedyxf.cpp">
@@ -1213,7 +1213,7 @@
     <ClCompile Include="source\vgmplayer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1020.cpp">
+    <ClCompile Include="source\uiconfdev1020.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\artifacting_pal_neon.cpp">
@@ -1222,7 +1222,7 @@
     <ClCompile Include="source\multiplexer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevmultiplexer.cpp">
+    <ClCompile Include="source\uiconfdevmultiplexer.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\pipeserial_win32.cpp">
@@ -1231,7 +1231,13 @@
     <ClCompile Include="source\pipeserial.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpipeserial.cpp">
+    <ClCompile Include="source\devicecatalog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\deviceconfiguration.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\uiconfdevpipeserial.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1779,6 +1785,12 @@
     <ClInclude Include="h\pipeserial.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="h\devicecatalog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\deviceconfiguration.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="h\videomanager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -1842,7 +1854,7 @@
     <ClInclude Include="h\videostillimage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfgeneric.h">
+    <ClInclude Include="h\uiconfgeneric.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicalibrationscreen.h">

@@ -17,7 +17,12 @@
 #ifndef f_AT_UICONFGENERIC_H
 #define f_AT_UICONFGENERIC_H
 
-#include <vd2/system/refcount.h>
+#include <type_traits>
+#include <vd2/system/function.h>
+#include <vd2/system/vdtypes.h>
+#include <vd2/system/vdstl_span.h>
+#include <at/atcore/propertyset.h>
+#include <at/atcore/enumparseimpl.h>
 
 class IATUIConfigPropView {
 public:
@@ -243,5 +248,15 @@ public:
 
 bool ATUIShowDialogGenericConfig(VDGUIHandle h, IATUIConfigController& controller);
 bool ATUIShowDialogGenericConfig(VDGUIHandle h, ATPropertySet& pset, const wchar_t *name, vdfunction<void(IATUIConfigView&)> fn);
+
+// Form builders are exposed so shared, non-windowed tests can verify their
+// property bindings on both platform renderers.
+void ATUIBuildConfigDevBlackBoxFloppy(IATUIConfigView& view);
+void ATUIBuildConfigDev1020(IATUIConfigView& view);
+void ATUIBuildConfigDevMultiplexer(IATUIConfigView& view);
+void ATUIBuildConfigDevPrinter(IATUIConfigView& view);
+void ATUIBuildConfigDevPrinterHLE(IATUIConfigView& view);
+void ATUIBuildConfigDevPipeSerial(IATUIConfigView& view);
+void ATUIBuildConfigDevVideoStillImage(IATUIConfigView& view);
 
 #endif

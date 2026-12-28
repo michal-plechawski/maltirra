@@ -1,5 +1,5 @@
 //	Altirra - Atari 800/800XL/5200 emulator
-//	Copyright (C) 2009-2022 Avery Lee
+//	Copyright (C) 2025 Avery Lee
 //
 //	This program is free software; you can redistribute it and/or modify
 //	it under the terms of the GNU General Public License as published by
@@ -14,13 +14,16 @@
 //	You should have received a copy of the GNU General Public License along
 //	with this program. If not, see <http://www.gnu.org/licenses/>.
 
-#include <stdafx.h>
-#include "uiconfgeneric.h"
+#include <at/atcore/propertyset.h>
+#include <uiconfgeneric.h>
 
-bool ATUIConfDevVideoStillImage(VDGUIHandle hParent, ATPropertySet& props) {
-	return ATUIShowDialogGenericConfig(hParent, props, L"Video still image",
-		[](IATUIConfigView& view) {
-			view.AddPath().SetTypeImage().SetLabel(L"&Path").SetTag("path");
-		}
-	);
+
+void ATUIBuildConfigDevPipeSerial(IATUIConfigView& view) {
+	view.AddStringEdit().SetDefault(L"AltirraSerial", true).SetLabel(L"&Pipe Name").SetTag("pipe_name");
+
+	view.AddIntEdit().SetRange(1, 1000000).SetDefault(9600, true).SetLabel(L"&Baud Rate").SetTag("baud_rate");
+}
+
+bool ATUIConfDevPipeSerial(VDGUIHandle hParent, ATPropertySet& props) {
+	return ATUIShowDialogGenericConfig(hParent, props, L"Named pipe serial device", ATUIBuildConfigDevPipeSerial);
 }

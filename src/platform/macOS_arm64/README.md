@@ -3152,3 +3152,36 @@ All 2814 native groups and the standalone app smoke test pass locally. The
 native binary now links all 113 original device factories. The complete device
 catalog, persistent configuration/profile UI and remaining Windows UI still
 need native implementations; factory coverage does not complete the full port.
+
+`Devices > Configure Devices…` now opens an AppKit device tree with the shared
+catalog of 113 factories and the original device descriptions. Windows uses
+the same catalog while retaining its native widgets. The macOS window shows
+child buses, settings summaries and device errors; its Add command filters the
+catalog for the selected bus. Settings is enabled only for devices with a
+native configuration form, and protected devices cannot be removed.
+
+The shared device-configuration model supports adding, reconfiguring and
+removing device subtrees, plus JSON import/export in the original manager
+format. Import validates the complete document before replacing the current
+tree and rolls back a failed construction. Appending a failed import preserves
+the existing device instances. Internal and hidden devices remain protected.
+The native window exports configuration files through a temporary sibling and
+atomic rename; importing and exporting files is explicit. Automatically restoring
+device profiles on application launch remains to be implemented.
+
+The original generic forms for Black Box floppy drives, the 1020 plotter,
+Multiplexer, printers, PipeSerial and still-image video sources now share their
+field builders between Windows and macOS. AppKit renders their checkboxes,
+numbers, text, file paths, choices and colors. Headless portable tests exercise
+each builder's defaults, property bindings, conditional activation and field
+metadata. Native dialog tests exercise commit, cancellation, Unicode, removal
+of default-valued properties, numeric validation and controller-supplied initial
+values. A callback-copy regression found while attaching the window also fixes
+copying a const-rvalue `vdfunction` and moving lambdas that capture const callbacks.
+
+Other device forms, automatic device profiles and remaining Windows UI commands
+still need native implementations. The full macOS port remains in progress.
+
+All 2837 native functional groups pass after this step, including the NetSerial
+connection/transfer test's 32 cycles. A one-file rebuild reused 955 of 956 objects.
+The standalone app smoke test also passes with all 129 packaged resources.
