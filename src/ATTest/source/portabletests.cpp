@@ -844,6 +844,9 @@ bool ATTestAltirraGenericConfigPortable1020(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigPortableVideoStillImage(ATPortableTestContext& context);
 bool ATTestAltirraConfigValidationDecimalAndBounds(ATPortableTestContext& context);
 bool ATTestAltirraConfigValidationRejectsInvalidFields(ATPortableTestContext& context);
+bool ATTestAltirraConfigValidationRequiredText(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesConfigPortable(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterConfigPortable(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableDefaultsAndLimits(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableReadAndEdit(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableBoundaryValues(ATPortableTestContext& context);
@@ -2752,6 +2755,8 @@ bool ATTestAltirraNetSerialConfigMacValidationAndCommit(ATPortableTestContext& c
 bool ATTestAltirraNetSerialConfigMacCancelTransactional(ATPortableTestContext& context);
 bool ATTestAltirraAdapterConfigMac850SoundBoard(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigMacSIOBridgeLoopback(ATPortableTestContext& context);
+bool ATTestAltirraComputerEyesMacSliderCommitAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraParFileWriterMacRequiredPathAndOutput(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
@@ -3698,6 +3703,9 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericConfigPortableVideoStillImage", ATTestAltirraGenericConfigPortableVideoStillImage },
 		{ "Altirra_ConfigValidationDecimalAndBounds", ATTestAltirraConfigValidationDecimalAndBounds },
 		{ "Altirra_ConfigValidationRejectsInvalidFields", ATTestAltirraConfigValidationRejectsInvalidFields },
+		{ "Altirra_ConfigValidationRequiredText", ATTestAltirraConfigValidationRequiredText },
+		{ "Altirra_ComputerEyesConfigPortable", ATTestAltirraComputerEyesConfigPortable },
+		{ "Altirra_ParFileWriterConfigPortable", ATTestAltirraParFileWriterConfigPortable },
 		{ "Altirra_NetSerialConfigPortableDefaultsAndLimits", ATTestAltirraNetSerialConfigPortableDefaultsAndLimits },
 		{ "Altirra_NetSerialConfigPortableReadAndEdit", ATTestAltirraNetSerialConfigPortableReadAndEdit },
 		{ "Altirra_NetSerialConfigPortableBoundaryValues", ATTestAltirraNetSerialConfigPortableBoundaryValues },
@@ -5606,6 +5614,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_NetSerialConfigMacCancelTransactional", ATTestAltirraNetSerialConfigMacCancelTransactional },
 		{ "Altirra_AdapterConfigMac850SoundBoard", ATTestAltirraAdapterConfigMac850SoundBoard },
 		{ "Altirra_NetSerialConfigMacSIOBridgeLoopback", ATTestAltirraNetSerialConfigMacSIOBridgeLoopback },
+		{ "Altirra_ComputerEyesMacSliderCommitAndCancel", ATTestAltirraComputerEyesMacSliderCommitAndCancel },
+		{ "Altirra_ParFileWriterMacRequiredPathAndOutput", ATTestAltirraParFileWriterMacRequiredPathAndOutput },
 		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
 		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
 		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },

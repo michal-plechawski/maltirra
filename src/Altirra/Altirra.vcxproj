@@ -812,7 +812,9 @@
     <ClCompile Include="source\uiconfdevblackboxfloppy.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcomputereyes.cpp" />
+    <ClCompile Include="source\uiconfdevcomputereyes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcorvus.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcovox.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp" />
@@ -829,7 +831,9 @@
     <ClCompile Include="source\uiconfvalidation.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevparfilewriter.cpp" />
+    <ClCompile Include="source\uiconfdevparfilewriter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp" />
     <ClCompile Include="source\uiconfdevpipeserial.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

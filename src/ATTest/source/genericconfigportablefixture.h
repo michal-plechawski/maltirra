@@ -3,6 +3,7 @@
 #define f_ATTEST_GENERICCONFIGPORTABLEFIXTURE_H
 
 #include <at/atcore/propertyset.h>
+#include <uiconfvalidation.h>
 #include <uiconfgeneric.h>
 #include <algorithm>
 #include <climits>
@@ -16,7 +17,7 @@
 namespace ATGenericConfigTest {
 class Field : public virtual IATUIConfigPropView {
 public:
-	enum class Kind { Unknown, Bool, Int, String, Path, Color, IntDrop, EnumDrop };
+	enum class Kind { Unknown, Bool, Int, String, Path, Color, IntDrop, EnumDrop, Slider };
 	Kind kind=Kind::Unknown;
 	virtual ~Field() = default;
 	std::string tag;
@@ -62,16 +63,33 @@ public:
 	IATUIConfigIntEditView& SetRange(sint32 minValue,sint32 maxValue) override { IntField::SetRange(minValue,maxValue);return *this; }
 };
 
+class SliderField final : public IntField, public IATUIConfigSliderView {
+public:
+	static constexpr Kind kKind=Kind::Slider;
+	sint32 page=0,displayOffset=0;
+	void SetValueImpl(sint32 value_) override { value=std::clamp(value_,minValue,maxValue); }
+	void Read(const ATPropertySet& p) override {
+		if(tag.empty())return;
+		const uint32 raw=p.GetUint32(tag.c_str(),(uint32)defaultValue);
+		value=(sint32)std::clamp<sint64>((sint64)raw,minValue,maxValue);
+	}
+	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(writeDefault||value!=defaultValue)p.SetUint32(tag.c_str(),(uint32)value);else p.Unset(tag.c_str()); }
+	IATUIConfigSliderView& SetRange(sint32 minValue_,sint32 maxValue_) override { IntField::SetRange(minValue_,maxValue_);value=std::clamp(value,minValue,maxValue);return *this; }
+	IATUIConfigSliderView& SetPage(sint32 page_) override { page=page_;return *this; }
+	IATUIConfigSliderView& SetDisplayOffset(sint32 offset) override { displayOffset=offset;return *this; }
+};
+
 class StringField : public Field, public virtual IATUIConfigStringView {
 public:
 	static constexpr Kind kKind=Kind::String;
 	std::wstring defaultValue,value;
-	bool writeDefault=false;
+	bool writeDefault=false,required=false;
 	const wchar_t *GetValue() const override { return value.c_str(); }
 	void SetValueImpl(const wchar_t *s) override { value=s?s:L""; }
 	void SetDefaultImpl(const wchar_t *s,bool write) override { defaultValue=s?s:L"";writeDefault=write; }
+	void SetRequiredImpl(bool required_) override { required=required_; }
 	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetString(tag.c_str(),defaultValue.c_str()); }
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(writeDefault||value!=defaultValue)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }
+	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(!ATUIConfigIsTextValid(value.c_str(),required))throw std::invalid_argument("Invalid required text field");if(writeDefault||value!=defaultValue)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
 class PathField final : public StringField, public IATUIConfigPathView {
@@ -79,11 +97,18 @@ public:
 	static constexpr Kind kKind=Kind::Path;
 	bool image=false,save=false;
 	uint32 browseKey=0;
-	std::wstring browseCaption;
+	std::wstring browseCaption,defaultExtension;
+	std::vector<std::wstring> filterEntries;
 	IATUIConfigPathView& SetBrowseCaption(const wchar_t *s) override { browseCaption=s?s:L"";return *this; }
 	IATUIConfigPathView& SetBrowseKey(uint32 key) override { browseKey=key;return *this; }
 	IATUIConfigPathView& SetSave() override { save=true;return *this; }
-	IATUIConfigPathView& SetType(const wchar_t *,const wchar_t *) override { return *this; }
+	IATUIConfigPathView& SetType(const wchar_t *filter,const wchar_t *extension) override {
+		defaultExtension=extension?extension:L"";
+		filterEntries.clear();
+		for(const wchar_t *entry=filter;entry&&*entry;entry+=std::wcslen(entry)+1)
+			filterEntries.emplace_back(entry);
+		return *this;
+	}
 	IATUIConfigPathView& SetTypeImage() override { image=true;return *this; }
 };
 class ColorField final : public Field, public IATUIConfigColorView {
@@ -139,6 +164,7 @@ public:
 	IATUIConfigPathView& AddPath() override { return Add<PathField>(); }
 	IATUIConfigStringEditView& AddStringEdit() override { return Add<StringEditField>(); }
 	IATUIConfigIntEditView& AddIntEdit() override { return Add<IntEditField>(); }
+	IATUIConfigSliderView& AddSlider() override { return Add<SliderField>(); }
 	IATUIConfigColorView& AddColor() override { return Add<ColorField>(); }
 	IATUIConfigIntDropDownView& AddIntDropDown() override { return Add<IntDropField>(); }
 	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable& table) override { auto& field=Add<EnumDropField>();field.table=&table;field.defaultValue=table.mDefaultValue;return field; }

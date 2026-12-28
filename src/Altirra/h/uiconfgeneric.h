@@ -118,9 +118,16 @@ public:
 		return self;
 	}
 
+	template<typename T>
+	T& SetRequired(this T& self, bool required = true) {
+		self.SetRequiredImpl(required);
+		return self;
+	}
+
 	virtual const wchar_t *GetValue() const = 0;
 	virtual void SetValueImpl(const wchar_t *s) = 0;
 	virtual void SetDefaultImpl(const wchar_t *s, bool writeDefault) = 0;
+	virtual void SetRequiredImpl(bool required) = 0;
 };
 
 class IATUIConfigColorView : public virtual IATUIConfigPropView  {
@@ -160,6 +167,7 @@ class IATUIConfigSliderView : public virtual IATUIConfigIntView {
 public:
 	virtual IATUIConfigSliderView& SetRange(sint32 minVal, sint32 maxVal) = 0;
 	virtual IATUIConfigSliderView& SetPage(sint32 pageSize) = 0;
+	virtual IATUIConfigSliderView& SetDisplayOffset(sint32 offset) = 0;
 };
 
 class IATUIConfigPathView : public virtual IATUIConfigStringView {
@@ -226,6 +234,7 @@ public:
 	virtual IATUIConfigPathView& AddPath() = 0;
 	virtual IATUIConfigStringEditView& AddStringEdit() = 0;
 	virtual IATUIConfigIntEditView& AddIntEdit() = 0;
+	virtual IATUIConfigSliderView& AddSlider() = 0;
 
 	virtual IATUIConfigColorView& AddColor() = 0;
 	virtual IATUIConfigIntDropDownView& AddIntDropDown() = 0;
@@ -259,6 +268,8 @@ void ATUIBuildConfigDevPrinter(IATUIConfigView& view);
 void ATUIBuildConfigDevPrinterHLE(IATUIConfigView& view);
 void ATUIBuildConfigDevPipeSerial(IATUIConfigView& view);
 void ATUIBuildConfigDevVideoStillImage(IATUIConfigView& view);
+void ATUIBuildConfigDevComputerEyes(IATUIConfigView& view);
+void ATUIBuildConfigDevParFileWriter(IATUIConfigView& view);
 void ATUIBuildConfigDevNetSerial(IATUIConfigView& view);
 void ATUIBuildConfigDev850(IATUIConfigView& view);
 void ATUIBuildConfigDev850Full(IATUIConfigView& view);

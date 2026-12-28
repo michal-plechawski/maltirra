@@ -3225,3 +3225,26 @@ All 2849 native functional groups pass after this step. The initial incremental
 build reused 946 objects and compiled 18; a subsequent one-file change reused
 963 of 964 objects. Additional device forms and automatic device profiles remain
 unfinished, along with the remaining native Windows UI replacements.
+
+ComputerEyes and the parallel file writer now use shared configuration builders
+and native AppKit forms. ComputerEyes has an integer brightness slider with a
+live -50 to +50 readout while retaining the stored 0 to 100 scale and default
+50. Imported brightness settings follow the device's unsigned read and range
+clamping. The file writer requires a nonempty output path, retains text
+translation, and uses a native save panel with its own caption and remembered
+directory. Both forms preserve unrelated settings and apply changes only on OK.
+
+The generic form API now includes sliders and required text fields. Portable
+contracts cover both builders and the shared required-text validator. Native
+tests exercise the slider and its labels, commit/cancel, correction of an empty
+path, and a real file writer added through the device tree. The latter writes
+translated Atari text to a Unicode path and compares the resulting file bytes.
+Windows uses its existing trackbar resource; its generic file picker now copies
+the selected path into the form and uses the supplied picker caption.
+
+All 2854 native functional groups pass after this step, including five new
+configuration and validation groups. The initial incremental build reused 947
+objects and compiled 21; correcting a Unicode expectation in one test reused
+967 objects and compiled one. The test compares typed Unicode text rather than
+the filesystem's decomposed representation. Further device forms, automatic
+profiles, and remaining native Windows UI replacements are still unfinished.

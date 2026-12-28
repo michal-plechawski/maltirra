@@ -22,3 +22,7 @@ bool ATUIConfigTryParseInt(const wchar_t *text, sint32 minimum, sint32 maximum, 
 	value = (sint32)parsed;
 	return true;
 }
+
+bool ATUIConfigIsTextValid(const wchar_t *text, bool required) {
+	return !required || (text && *text != L'\0');
+}

@@ -25,6 +25,7 @@
 #include "uiconfgeneric.h"
 
 #include <vd2/system/Error.h>
+#include <algorithm>
 #include <limits>
 
 class ATUIConfDialogGenericPanel final : public VDDialogFrameW32, public IATUIConfigView {
@@ -36,6 +37,7 @@ public:
 	IATUIConfigPathView& AddPath() override;
 	IATUIConfigStringEditView& AddStringEdit() override;
 	IATUIConfigIntEditView& AddIntEdit() override;
+	IATUIConfigSliderView& AddSlider() override;
 	IATUIConfigColorView& AddColor() override;
 	IATUIConfigIntDropDownView& AddIntDropDown() override;
 	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable& enumTable) override;
@@ -54,6 +56,7 @@ private:
 	class PathView;
 	class StringEditView;
 	class IntEditView;
+	class SliderView;
 	class ColorView;
 	class IntDropDownView;
 	class EnumDropDownView;
@@ -218,12 +221,19 @@ public:
 		mbWriteDefault = writeDefault;
 	}
 
+	void SetRequiredImpl(bool required) override {
+		mbRequired = required;
+	}
+
 	void Read(const ATPropertySet& pset) override {
 		if (!mTag.empty())
 			SetValue(pset.GetString(mTag.c_str(), mDefaultValue.c_str()));
 	}
 
 	void Write(ATPropertySet& pset) const override {
+		if (!ATUIConfigIsTextValid(mValue.c_str(), mbRequired))
+			throw MyError("This text field is required.");
+
 		if (!mTag.empty()) {
 			if (mbWriteDefault || mValue != mDefaultValue)
 				pset.SetString(mTag.c_str(), mValue.c_str());
@@ -236,6 +246,7 @@ protected:
 	VDStringW mValue;
 	VDStringW mDefaultValue;
 	bool mbWriteDefault = false;
+	bool mbRequired = false;
 };
 
 class ATUIConfDialogGenericPanel::CheckboxView final : public BoolView, public IATUIConfigCheckboxView {
@@ -356,6 +367,7 @@ private:
 		AddProxy(&mLabelView, IDC_LABEL);
 		AddProxy(&mPathView, IDC_PATH);
 		AddProxy(&mBrowseView, IDC_BROWSE);
+		mBrowseView.SetCaption(L"...");
 		mResizer.Add(mPathView.GetWindowHandle(), mResizer.kTC);
 		mResizer.Add(mBrowseView.GetWindowHandle(), mResizer.kTR);
 		UpdateLabel();
@@ -378,11 +390,17 @@ private:
 	void OnBrowse() {
 		const wchar_t *filter = mBrowseFilter.empty() ? L"All files\0*.*\0" : mBrowseFilter.c_str();
 		const wchar_t *ext = mBrowseExt.empty() ? nullptr : mBrowseExt.c_str();
+		const wchar_t *caption = mBrowseCaption.empty() ? (mbSave ? L"Save file" : L"Select file") : mBrowseCaption.c_str();
 
-		if (mbSave)
-			VDGetSaveFileName(mBrowseKey, (VDGUIHandle)mhdlg, L"Select file", filter, ext);
-		else
-			VDGetLoadFileName(mBrowseKey, (VDGUIHandle)mhdlg, L"Select file", filter, ext);
+		VDStringW path = mbSave
+			? VDGetSaveFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext)
+			: VDGetLoadFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext);
+
+		if (!path.empty()) {
+			mValue = std::move(path);
+			mPathView.SetText(mValue.c_str());
+			mpParent->OnValueChanged();
+		}
 	}
 };
 
@@ -493,6 +511,95 @@ private:
 
 	void UpdateLabel() override {
 		mLabelView.SetCaption(mLabel.c_str());
+	}
+};
+
+class ATUIConfDialogGenericPanel::SliderView final : public IntView, public IATUIConfigSliderView {
+public:
+	SliderView() : IntView(IDD_CFGPROP_SLIDER) {
+		mSlider.SetOnValueChanged(
+			[this](sint32 value, bool) {
+				const sint32 oldValue = mValue;
+				SetValueImpl(value);
+				if (mValue != oldValue)
+					mpParent->OnValueChanged();
+			}
+		);
+	}
+
+	IATUIConfigSliderView& SetRange(sint32 minVal, sint32 maxVal) override {
+		mMinValue = minVal;
+		mMaxValue = maxVal;
+		if (mMinValue > mMaxValue)
+			mMaxValue = mMinValue;
+		mSlider.SetRange(mMinValue, mMaxValue);
+		SetValueImpl(mValue);
+		return *this;
+	}
+
+	IATUIConfigSliderView& SetPage(sint32 pageSize) override {
+		mPageSize = pageSize;
+		mSlider.SetPageSize(pageSize);
+		return *this;
+	}
+
+	IATUIConfigSliderView& SetDisplayOffset(sint32 offset) override {
+		mDisplayOffset = offset;
+		UpdateValueLabel();
+		return *this;
+	}
+
+	void SetValueImpl(sint32 value) override {
+		IntView::SetValueImpl(std::clamp(value, mMinValue, mMaxValue));
+	}
+
+	void Read(const ATPropertySet& pset) override {
+		if (!mTag.empty()) {
+			const sint64 rawValue = (sint64)(uint64)pset.GetUint32(mTag.c_str(), (uint32)mDefault);
+			const sint64 clampedValue = std::clamp<sint64>(rawValue, mMinValue, mMaxValue);
+			SetValueImpl((sint32)clampedValue);
+		}
+	}
+
+private:
+	VDUIProxyControl mLabelView;
+	VDUIProxyTrackbarControl mSlider;
+	VDUIProxyControl mValueLabel;
+	sint32 mMinValue = std::numeric_limits<sint32>::min();
+	sint32 mMaxValue = std::numeric_limits<sint32>::max();
+	sint32 mPageSize = 1;
+	sint32 mDisplayOffset = 0;
+
+	bool OnLoaded() override {
+		AddProxy(&mLabelView, IDC_LABEL);
+		AddProxy(&mSlider, IDC_SLIDER);
+		AddProxy(&mValueLabel, IDC_STATIC_VALUE);
+		mResizer.Add(mSlider.GetWindowHandle(), mResizer.kTC);
+		mResizer.Add(mValueLabel.GetWindowHandle(), mResizer.kTR);
+		mSlider.SetRange(mMinValue, mMaxValue);
+		mSlider.SetPageSize(mPageSize);
+		UpdateLabel();
+		UpdateView();
+		return false;
+	}
+
+	void OnEnable(bool enable) override {
+		mSlider.SetEnabled(enable);
+	}
+
+	void UpdateView() override {
+		mSlider.SetValue(mValue);
+		UpdateValueLabel();
+	}
+
+	void UpdateLabel() override {
+		mLabelView.SetCaption(mLabel.c_str());
+	}
+
+	void UpdateValueLabel() {
+		VDStringW text;
+		text.sprintf(L"%lld", (long long)mValue + (long long)mDisplayOffset);
+		mValueLabel.SetCaption(text.c_str());
 	}
 };
 
@@ -889,6 +996,13 @@ IATUIConfigStringEditView& ATUIConfDialogGenericPanel::AddStringEdit() {
 
 IATUIConfigIntEditView& ATUIConfDialogGenericPanel::AddIntEdit() {
 	IntEditView *view = new IntEditView;
+	AddView(view);
+
+	return *view;
+}
+
+IATUIConfigSliderView& ATUIConfDialogGenericPanel::AddSlider() {
+	SliderView *view = new SliderView;
 	AddView(view);
 
 	return *view;

@@ -33,6 +33,14 @@ NSString *ToLabel(const wchar_t *s) {
 	for(;s&&*s;++s) { if(*s==L'&'&&s[1]==L'&') { clean.append(L"&"); ++s; } else if(*s!=L'&') clean.append(s,1); }
 	return ToNSString(clean.c_str());
 }
+VDStringW CleanLabel(const VDStringW& label) {
+	VDStringW clean;
+	for(size_t i=0;i<label.size();++i) {
+		if(label[i]==L'&' && i+1<label.size() && label[i+1]==L'&') { clean.append(L"&"); ++i; }
+		else if(label[i]!=L'&') clean.append(label.c_str()+i,1);
+	}
+	return clean;
+}
 NSColor *ColorFromRGB(uint32 c) { return [NSColor colorWithCalibratedRed:((c >> 16) & 255) / 255.0 green:((c >> 8) & 255) / 255.0 blue:(c & 255) / 255.0 alpha:1.0]; }
 uint32 RGBFromColor(NSColor *c) {
 	c = [c colorUsingColorSpace:[NSColorSpace deviceRGBColorSpace]];
@@ -99,16 +107,44 @@ public:
 	void SetEnableExprImpl(vdfunction<bool()> f) override { SetEnable(std::move(f)); }
 };
 class IntEditField final : public IntField, public IATUIConfigIntEditView { public: IATUIConfigIntEditView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; } };
+class SliderField final : public IntField, public IATUIConfigSliderView {
+public:
+	sint32 page=1,displayOffset=0;
+	NSTextField *valueLabel=nil;
+	IATUIConfigSliderView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; }
+	IATUIConfigSliderView& SetPage(sint32 v) override { page=std::max<sint32>(1,v);return *this; }
+	IATUIConfigSliderView& SetDisplayOffset(sint32 v) override { displayOffset=v;SyncToControl();return *this; }
+	void Read(const ATPropertySet& properties) override {
+		const uint32 rawValue=tag.empty() ? (uint32)std::max<sint32>(0,def) : properties.GetUint32(tag.c_str(),(uint32)std::max<sint32>(0,def));
+		value=(sint32)std::clamp<uint64>(rawValue,(uint64)std::max<sint32>(0,min),(uint64)std::max<sint32>(0,max));
+		SyncToControl();
+	}
+	bool SyncFromControl() override {
+		if(control) value=(sint32)std::clamp<sint64>((sint64)llround(((NSSlider *)control).doubleValue),min,max);
+		SyncDisplayLabel();
+		return true;
+	}
+	void SyncToControl() override {
+		if(control) ((NSSlider *)control).doubleValue=value;
+		SyncDisplayLabel();
+	}
+	void UpdateEnable() override {
+		IntField::UpdateEnable();
+		if(valueLabel) valueLabel.enabled=!enable||enable();
+	}
+	void SyncDisplayLabel() { if(valueLabel)valueLabel.stringValue=[NSString stringWithFormat:@"%d",value+displayOffset]; }
+};
 class StringField : public Field, public virtual IATUIConfigStringView {
 public:
-	VDStringW def,value;bool writeDefault=false;
+	VDStringW def,value;bool writeDefault=false,required=false;
 	const wchar_t *GetValue() const override{return value.c_str();}
 	void SetValueImpl(const wchar_t *s) override{value=s?s:L"";SyncToControl();}
 	void SetDefaultImpl(const wchar_t *s,bool wd) override{def=s?s:L"";writeDefault=wd;}
 	void Read(const ATPropertySet&p)override{if(!tag.empty())value=p.GetString(tag.c_str(),def.c_str());SyncToControl();}
 	void Write(ATPropertySet&p)const override{if(!tag.empty()) { if(writeDefault||value!=def)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }}
-	bool SyncFromControl()override{if(control)value=ToWide(((NSTextField *)control).stringValue);return true;}
+	bool SyncFromControl()override{if(control)value=ToWide(((NSTextField *)control).stringValue);return ATUIConfigIsTextValid(value.c_str(),required);}
 	void SyncToControl()override{if(control)((NSTextField *)control).stringValue=ToNSString(value.c_str());}
+	void SetRequiredImpl(bool v) override { required=v; }
 	void SetTagImpl(const char*s)override{AssignTag(s);} void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);} void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);} void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);} void SetEnableExprImpl(vdfunction<bool()> f)override{SetEnable(std::move(f));}
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
@@ -238,8 +274,14 @@ public:
 
 	NSOpenPanel *open=[NSOpenPanel openPanel];
 	NSSavePanel *panel=field->save ? [NSSavePanel savePanel] : open;
+	panel.title=ToNSString(field->caption.c_str());
 	if(field->save) {
-		[panel setNameFieldStringValue:ToNSString(field->value.c_str())];
+		NSString *currentPath=ToNSString(field->value.c_str());
+		if(currentPath.length) {
+			NSURL *currentURL=[NSURL fileURLWithPath:currentPath];
+			panel.nameFieldStringValue=currentURL.lastPathComponent;
+			panel.directoryURL=currentURL.URLByDeletingLastPathComponent;
+		}
 	} else {
 		[open setCanChooseFiles:YES];
 		[open setCanChooseDirectories:NO];
@@ -248,7 +290,7 @@ public:
 	if(field->key) {
 		NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Directory.%u",field->key];
 		NSString *path=[[NSUserDefaults standardUserDefaults] stringForKey:key];
-		if(path.length)panel.directoryURL=[NSURL fileURLWithPath:path isDirectory:!field->save];
+		if(path.length)panel.directoryURL=[NSURL fileURLWithPath:path isDirectory:YES];
 	}
 
 	if(field->image) {
@@ -344,7 +386,7 @@ public:
 				} else if(auto *path=dynamic_cast<PathField *>(f.get())) {
 					NSTextField *text=[[NSTextField alloc] initWithFrame:NSMakeRect(x,1,245,26)];
 					[row addSubview:text];
-					NSButton *browse=[NSButton buttonWithTitle:ToNSString(path->caption.c_str()) target:nil action:nil];
+					NSButton *browse=[NSButton buttonWithTitle:@"Browse…" target:nil action:nil];
 					browse.frame=NSMakeRect(x+250,1,80,26);
 					ATGenericBrowseTarget *target=[[ATGenericBrowseTarget alloc] init];
 					target->fieldPtr=path;
@@ -354,6 +396,24 @@ public:
 					[row addSubview:browse];
 					path->extraControls.push_back(browse);
 					control=text;
+					} else if(auto *slider=dynamic_cast<SliderField *>(f.get())) {
+						NSSlider *native=[[NSSlider alloc] initWithFrame:NSMakeRect(x,1,220,26)];
+						native.minValue=slider->min;
+						native.maxValue=slider->max;
+						native.continuous=YES;
+						native.allowsTickMarkValuesOnly=NO;
+						if(slider->max>slider->min) {
+							native.numberOfTickMarks=(slider->max-slider->min)/slider->page+1;
+						native.tickMarkPosition=NSTickMarkPositionBelow;
+							((NSSliderCell *)native.cell).altIncrementValue=slider->page;
+						}
+						NSTextField *valueLabel=[NSTextField labelWithString:@""];
+						valueLabel.frame=NSMakeRect(x+230,4,70,22);
+						valueLabel.alignment=NSTextAlignmentRight;
+						if(!slider->tag.empty()) valueLabel.identifier=[NSString stringWithFormat:@"%s.value",slider->tag.c_str()];
+						slider->valueLabel=valueLabel;
+						[row addSubview:valueLabel];
+						control=native;
 				} else {
 					control=[[NSTextField alloc] initWithFrame:NSMakeRect(x,1,300,26)];
 				}
@@ -394,6 +454,7 @@ public:
 	IATUIConfigPathView& AddPath()override{auto p=std::make_unique<PathField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigStringEditView& AddStringEdit()override{auto p=std::make_unique<StringEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigIntEditView& AddIntEdit()override{auto p=std::make_unique<IntEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigSliderView& AddSlider()override{auto p=std::make_unique<SliderField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigColorView& AddColor()override{auto p=std::make_unique<ColorField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigIntDropDownView& AddIntDropDown()override{auto p=std::make_unique<IntDropField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable&t)override{auto p=std::make_unique<EnumDropField>();p->table=&t;p->def=t.mDefaultValue;auto&r=*p;fields.push_back(std::move(p));return r;}
@@ -403,8 +464,13 @@ public:
 		for(auto& field:fields) {
 			if(!field->SyncFromControl()) {
 				VDStringW message(L"Check the entered value.");
-				if(auto *integer=dynamic_cast<IntField *>(field.get()))
-					message.sprintf(L"%ls: enter a whole number between %d and %d.",integer->label.empty()?L"Value":integer->label.c_str(),integer->min,integer->max);
+				if(auto *integer=dynamic_cast<IntField *>(field.get())) {
+					const VDStringW label=CleanLabel(integer->label.empty()?VDStringW(L"Value"):integer->label);
+					message.sprintf(L"%ls: enter a whole number between %d and %d.",label.c_str(),integer->min,integer->max);
+				} else if(auto *string=dynamic_cast<StringField *>(field.get());string&&string->required) {
+					const VDStringW label=CleanLabel(string->label.empty()?VDStringW(L"Value"):string->label);
+					message.sprintf(L"%ls: enter a value.",label.c_str());
+				}
 				throw std::invalid_argument(VDTextWToU8(message).c_str());
 			}
 			field->Write(properties);
@@ -485,6 +551,8 @@ bool ATUIConfDevNetSerial(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDev850(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDev850Full(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevSoundBoard(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevComputerEyes(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevParFileWriter(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -499,4 +567,6 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("850", ATUIConfDev850);
 	manager.AddDeviceConfigurer("850full", ATUIConfDev850Full);
 	manager.AddDeviceConfigurer("soundboard", ATUIConfDevSoundBoard);
+	manager.AddDeviceConfigurer("computereyes", ATUIConfDevComputerEyes);
+	manager.AddDeviceConfigurer("parfilewriter", ATUIConfDevParFileWriter);
 }

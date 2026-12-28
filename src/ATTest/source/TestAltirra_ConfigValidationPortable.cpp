@@ -45,3 +45,14 @@ bool ATTestAltirraConfigValidationRejectsInvalidFields(ATPortableTestContext& co
 	}
 	return true;
 }
+
+bool ATTestAltirraConfigValidationRequiredText(ATPortableTestContext& context) {
+	AT_PORTABLE_TEST_ASSERT(context, ATUIConfigIsTextValid(nullptr, false));
+	AT_PORTABLE_TEST_ASSERT(context, ATUIConfigIsTextValid(L"", false));
+	AT_PORTABLE_TEST_ASSERT(context, !ATUIConfigIsTextValid(nullptr, true));
+	AT_PORTABLE_TEST_ASSERT(context, !ATUIConfigIsTextValid(L"", true));
+	AT_PORTABLE_TEST_ASSERT(context, ATUIConfigIsTextValid(L"print.out", true));
+	AT_PORTABLE_TEST_ASSERT(context, ATUIConfigIsTextValid(L"wydruk-\u0142.txt", true));
+	AT_PORTABLE_TEST_ASSERT(context, ATUIConfigIsTextValid(L" ", true));
+	return true;
+}

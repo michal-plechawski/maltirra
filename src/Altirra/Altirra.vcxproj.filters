@@ -976,7 +976,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\updatefeed_win32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevparfilewriter.cpp">
+    <ClCompile Include="source\uiconfdevparfilewriter.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\pokeytrace.cpp">
@@ -997,7 +997,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uidisplaytool.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcomputereyes.cpp">
+    <ClCompile Include="source\uiconfdevcomputereyes.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\videostillimage.cpp">
