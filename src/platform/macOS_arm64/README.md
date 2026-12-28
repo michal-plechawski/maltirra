@@ -3185,3 +3185,12 @@ still need native implementations. The full macOS port remains in progress.
 All 2837 native functional groups pass after this step, including the NetSerial
 connection/transfer test's 32 cycles. A one-file rebuild reused 955 of 956 objects.
 The standalone app smoke test also passes with all 129 packaged resources.
+
+Windows builds without RTTI, so the headless form tests identify field types
+explicitly and also compile with `-fno-rtti`. The Windows ProfileTest workflow
+now saves successful compilation before running functional tests, preserving
+those objects when a test fails. Both MSBuild steps stream their output while
+retaining file logs for failure annotations. Changes to a widely included
+header such as `function.h` still require broad recompilation: the first Windows
+runner build after this header fix took 8 minutes 27 seconds, compared with
+33 seconds for the preceding incremental build; cache restore took 9 seconds.

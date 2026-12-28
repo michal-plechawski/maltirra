@@ -12,6 +12,8 @@
 namespace {
 class Field : public virtual IATUIConfigPropView {
 public:
+	enum class Kind { Unknown, Bool, Int, String, Path, Color, IntDrop, EnumDrop };
+	Kind kind=Kind::Unknown;
 	virtual ~Field() = default;
 	std::string tag;
 	std::wstring label, help;
@@ -28,6 +30,7 @@ public:
 
 class BoolField final : public Field, public IATUIConfigCheckboxView {
 public:
+	static constexpr Kind kKind=Kind::Bool;
 	bool defaultValue=false, value=false;
 	std::wstring text;
 	void SetDefaultImpl(bool v) override { defaultValue=v; }
@@ -40,6 +43,7 @@ public:
 
 class IntField : public Field, public virtual IATUIConfigIntView {
 public:
+	static constexpr Kind kKind=Kind::Int;
 	sint32 defaultValue=0,value=0,minValue=INT32_MIN,maxValue=INT32_MAX;
 	bool writeDefault=false;
 	void SetDefaultImpl(sint32 v,bool write) override { defaultValue=v;writeDefault=write; }
@@ -56,6 +60,7 @@ public:
 
 class StringField : public Field, public virtual IATUIConfigStringView {
 public:
+	static constexpr Kind kKind=Kind::String;
 	std::wstring defaultValue,value;
 	bool writeDefault=false;
 	const wchar_t *GetValue() const override { return value.c_str(); }
@@ -67,6 +72,7 @@ public:
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
 class PathField final : public StringField, public IATUIConfigPathView {
 public:
+	static constexpr Kind kKind=Kind::Path;
 	bool image=false,save=false;
 	uint32 browseKey=0;
 	std::wstring browseCaption;
@@ -78,6 +84,7 @@ public:
 };
 class ColorField final : public Field, public IATUIConfigColorView {
 public:
+	static constexpr Kind kKind=Kind::Color;
 	sint32 value=-1;
 	std::vector<uint32> palette;
 	std::string customPaletteKey;
@@ -90,6 +97,7 @@ public:
 };
 class IntDropField final : public Field, public IATUIConfigIntDropDownView {
 public:
+	static constexpr Kind kKind=Kind::IntDrop;
 	std::vector<std::pair<sint32,std::wstring>> choices;
 	sint32 value=0;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t *s) override { choices.emplace_back(v,s?s:L"");return *this; }
@@ -100,6 +108,7 @@ public:
 };
 class EnumDropField final : public Field, public IATUIConfigDropDownView {
 public:
+	static constexpr Kind kKind=Kind::EnumDrop;
 	const ATEnumLookupTable *table=nullptr;
 	std::vector<std::pair<uint32,std::wstring>> choices;
 	uint32 defaultValue=0,value=0;
@@ -124,9 +133,18 @@ public:
 	void AddVerticalSpace() override {}
 	void Read(const ATPropertySet& p) override { for(auto& field:fields)field->Read(p); }
 	void Write(ATPropertySet& p) const override { for(auto& field:fields)field->Write(p); }
-	template<class T> T& Find(const char *tag) const { for(auto& field:fields)if(field->tag==tag)if(auto *result=dynamic_cast<T *>(field.get()))return *result;throw std::runtime_error("Missing field binding"); }
+	template<class T> T& Find(const char *tag) const {
+		for(auto& field:fields) {
+			if(field->tag!=tag)
+				continue;
+			if(field->kind!=T::kKind)
+				throw std::runtime_error(std::string("Wrong field type for binding: ")+tag);
+			return static_cast<T&>(*field);
+		}
+		throw std::runtime_error(std::string("Missing field binding: ")+tag);
+	}
 private:
-	template<class T> T& Add() { auto field=std::make_unique<T>();auto& result=*field;fields.push_back(std::move(field));return result; }
+	template<class T> T& Add() { auto field=std::make_unique<T>();field->kind=T::kKind;auto& result=*field;fields.push_back(std::move(field));return result; }
 };
 
 void Build(HeadlessView& view,void (*builder)(IATUIConfigView&)) { builder(view); }

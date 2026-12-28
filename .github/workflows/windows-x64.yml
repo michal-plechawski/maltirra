@@ -234,7 +234,7 @@ jobs:
 
       - name: Restore ProfileTest x64 build cache
         id: test-cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             obj/ReleaseAMD64/
@@ -292,17 +292,18 @@ jobs:
           )
 
           foreach ($project in $toolProjects) {
-            $buildOutput = & $env:MSBUILD_EXE $project `
+            $buildLog = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileNameWithoutExtension($project) + '-build.log')
+            & $env:MSBUILD_EXE $project `
               /m `
               /t:Build `
               /p:Configuration=Release `
               /p:Platform=x64 `
-              /verbosity:minimal 2>&1
+              /verbosity:minimal 2>&1 |
+              Tee-Object -FilePath $buildLog | ForEach-Object { Write-Host $_ }
             $buildExitCode = $LASTEXITCODE
-            $buildOutput | ForEach-Object { Write-Host $_ }
 
             if ($buildExitCode -ne 0) {
-              $details = ($buildOutput | Select-Object -Last 50) -join "`n"
+              $details = (Get-Content -LiteralPath $buildLog | Select-Object -Last 50) -join "`n"
               $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
               Write-Host "::error title=Native tool build failed ($project)::$details"
               exit $buildExitCode
@@ -313,16 +314,18 @@ jobs:
         if: steps.test-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $buildOutput = & $env:MSBUILD_EXE 'src\Altirra.sln' `
+          $buildLog = Join-Path $env:RUNNER_TEMP 'altirra-profiletest-build.log'
+          & $env:MSBUILD_EXE 'src\Altirra.sln' `
             /m `
             /t:Build `
             /p:Configuration=ProfileTest `
             /p:Platform=x64 `
-            /verbosity:minimal 2>&1
+            /verbosity:minimal 2>&1 |
+            Tee-Object -FilePath $buildLog | ForEach-Object { Write-Host $_ }
           $buildExitCode = $LASTEXITCODE
-          $buildOutput | ForEach-Object { Write-Host $_ }
 
           if ($buildExitCode -ne 0) {
+            $buildOutput = Get-Content -LiteralPath $buildLog
             $failureLines = $buildOutput |
               Where-Object { "$_" -match '(?i)\b(?:fatal )?error\b' } |
               Select-Object -First 50
@@ -334,6 +337,31 @@ jobs:
             Write-Host "::error title=Automatic test runner build failed::$details"
             exit $buildExitCode
           }
+
+      # Preserve successful compilation even when a later functional test fails.
+      - name: Record ProfileTest x64 cache commit
+        if: steps.test-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'out/ProfileAMD64/AltirraTest64.exe' -PathType Leaf)) {
+            throw 'The compiled automatic test runner is missing.'
+          }
+          New-Item -ItemType Directory -Path 'obj/ProfileAMD64' -Force | Out-Null
+          Set-Content -LiteralPath 'obj/ProfileAMD64/.ci-cache-commit' -Value $env:GITHUB_SHA -NoNewline
+
+      - name: Save compiled ProfileTest x64 cache
+        if: steps.test-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            obj/ReleaseAMD64/
+            lib/ReleaseAMD64/
+            out/ReleaseAMD64/
+            obj/ProfileAMD64/
+            lib/ProfileAMD64/
+            out/ProfileAMD64/
+          key: ${{ steps.test-cache.outputs.cache-primary-key }}
 
       - name: Run x64 automatic tests
         shell: pwsh
@@ -373,10 +401,3 @@ jobs:
             Write-Host "::error title=Altirra automatic tests failed::$details"
             exit $testExitCode
           }
-
-      - name: Record ProfileTest x64 cache commit
-        if: steps.test-cache.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path 'obj/ProfileAMD64' -Force | Out-Null
-          Set-Content -LiteralPath 'obj/ProfileAMD64/.ci-cache-commit' -Value $env:GITHUB_SHA -NoNewline
