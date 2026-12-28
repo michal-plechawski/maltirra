@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <string>
 #include <cwchar>
-#include <genericconfigportablefixture.h>
+#include "genericconfigportablefixture.h"
 
 using namespace ATGenericConfigTest;
 
