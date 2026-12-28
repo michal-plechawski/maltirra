@@ -842,6 +842,14 @@ bool ATTestAltirraGenericConfigPortablePrinter(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigPortableBlackBoxFloppy(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigPortable1020(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigPortableVideoStillImage(ATPortableTestContext& context);
+bool ATTestAltirraConfigValidationDecimalAndBounds(ATPortableTestContext& context);
+bool ATTestAltirraConfigValidationRejectsInvalidFields(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigPortableDefaultsAndLimits(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigPortableReadAndEdit(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigPortableBoundaryValues(ATPortableTestContext& context);
+bool ATTestAltirraAdapterConfig850(ATPortableTestContext& context);
+bool ATTestAltirraAdapterConfig850FullBaudChoices(ATPortableTestContext& context);
+bool ATTestAltirraAdapterConfigSoundBoard(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialNameErrors(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialRXTXAndFraming(ATPortableTestContext& context);
 bool ATTestAltirraPipeSerialRingWrapAndReadReady(ATPortableTestContext& context);
@@ -2740,6 +2748,10 @@ bool ATTestAltirraGenericConfigMacCancelIsTransactional(ATPortableTestContext& c
 bool ATTestAltirraGenericConfigMacDefaultRemoval(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigMacValidationStaysOpen(ATPortableTestContext& context);
 bool ATTestAltirraGenericConfigMacControllerInitialValues(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigMacValidationAndCommit(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigMacCancelTransactional(ATPortableTestContext& context);
+bool ATTestAltirraAdapterConfigMac850SoundBoard(ATPortableTestContext& context);
+bool ATTestAltirraNetSerialConfigMacSIOBridgeLoopback(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
@@ -3684,6 +3696,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericConfigPortableBlackBoxFloppy", ATTestAltirraGenericConfigPortableBlackBoxFloppy },
 		{ "Altirra_GenericConfigPortable1020", ATTestAltirraGenericConfigPortable1020 },
 		{ "Altirra_GenericConfigPortableVideoStillImage", ATTestAltirraGenericConfigPortableVideoStillImage },
+		{ "Altirra_ConfigValidationDecimalAndBounds", ATTestAltirraConfigValidationDecimalAndBounds },
+		{ "Altirra_ConfigValidationRejectsInvalidFields", ATTestAltirraConfigValidationRejectsInvalidFields },
+		{ "Altirra_NetSerialConfigPortableDefaultsAndLimits", ATTestAltirraNetSerialConfigPortableDefaultsAndLimits },
+		{ "Altirra_NetSerialConfigPortableReadAndEdit", ATTestAltirraNetSerialConfigPortableReadAndEdit },
+		{ "Altirra_NetSerialConfigPortableBoundaryValues", ATTestAltirraNetSerialConfigPortableBoundaryValues },
+		{ "Altirra_AdapterConfig850", ATTestAltirraAdapterConfig850 },
+		{ "Altirra_AdapterConfig850FullBaudChoices", ATTestAltirraAdapterConfig850FullBaudChoices },
+		{ "Altirra_AdapterConfigSoundBoard", ATTestAltirraAdapterConfigSoundBoard },
 		{ "Altirra_PipeSerialNameErrors", ATTestAltirraPipeSerialNameErrors },
 		{ "Altirra_PipeSerialRXTXAndFraming", ATTestAltirraPipeSerialRXTXAndFraming },
 		{ "Altirra_PipeSerialRingWrapAndReadReady", ATTestAltirraPipeSerialRingWrapAndReadReady },
@@ -5582,6 +5602,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericConfigMacDefaultRemoval", ATTestAltirraGenericConfigMacDefaultRemoval },
 		{ "Altirra_GenericConfigMacValidationStaysOpen", ATTestAltirraGenericConfigMacValidationStaysOpen },
 		{ "Altirra_GenericConfigMacControllerInitialValues", ATTestAltirraGenericConfigMacControllerInitialValues },
+		{ "Altirra_NetSerialConfigMacValidationAndCommit", ATTestAltirraNetSerialConfigMacValidationAndCommit },
+		{ "Altirra_NetSerialConfigMacCancelTransactional", ATTestAltirraNetSerialConfigMacCancelTransactional },
+		{ "Altirra_AdapterConfigMac850SoundBoard", ATTestAltirraAdapterConfigMac850SoundBoard },
+		{ "Altirra_NetSerialConfigMacSIOBridgeLoopback", ATTestAltirraNetSerialConfigMacSIOBridgeLoopback },
 		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
 		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
 		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },

@@ -183,6 +183,7 @@ public:
 class IATUIConfigIntDropDownView : public virtual IATUIConfigPropView {
 public:
 	virtual IATUIConfigIntDropDownView& AddChoice(sint32 value, const wchar_t *text) = 0;
+	virtual IATUIConfigIntDropDownView& SetDefault(sint32 value) = 0;
 
 	virtual sint32 GetValue() const = 0;
 	virtual void SetValue(sint32 value) = 0;
@@ -258,5 +259,9 @@ void ATUIBuildConfigDevPrinter(IATUIConfigView& view);
 void ATUIBuildConfigDevPrinterHLE(IATUIConfigView& view);
 void ATUIBuildConfigDevPipeSerial(IATUIConfigView& view);
 void ATUIBuildConfigDevVideoStillImage(IATUIConfigView& view);
+void ATUIBuildConfigDevNetSerial(IATUIConfigView& view);
+void ATUIBuildConfigDev850(IATUIConfigView& view);
+void ATUIBuildConfigDev850Full(IATUIConfigView& view);
+void ATUIBuildConfigDevSoundBoard(IATUIConfigView& view);
 
 #endif

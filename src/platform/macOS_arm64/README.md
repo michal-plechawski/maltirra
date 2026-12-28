@@ -3194,3 +3194,34 @@ retaining file logs for failure annotations. Changes to a widely included
 header such as `function.h` still require broad recompilation: the first Windows
 runner build after this header fix took 8 minutes 27 seconds, compared with
 33 seconds for the preceding incremental build; cache restore took 9 seconds.
+
+NetSerial, the 850 interface in basic and full emulation, and SoundBoard now
+have shared configuration builders and native AppKit forms accessible from the
+device tree. The 850 retains all three SIO modes and the original fifteen baud
+codes for each of its four fully emulated ports. SoundBoard retains the original
+version codes and base addresses, defaulting to version 1.2 and `$D2C0` even when
+an imported setting has an unknown value. Dropdowns now support explicit defaults
+on both platforms rather than relying on the first choice.
+
+Windows and macOS numeric fields use the same decimal parser and enforce the
+declared ranges. NetSerial accepts ports 1–65535 and rates 1–1000000 baud.
+Windows generic configuration now validates the current edit text before commit,
+keeps the form open after an error, and commits a draft property set only when
+all fields succeed. Both renderers retain unrelated properties and remove only
+bound properties that return to their defaults. Portable tests exercise the
+actual form builders and shared numeric parser without RTTI.
+
+Native tests exercise repeated correction of invalid values, commit/cancel,
+850 port choices and SoundBoard defaults. A NetSerial integration test takes
+settings from the native dialog, adds the device to an R-Verter through the
+device window, and checks both directions against an owned localhost peer.
+Incoming bytes travel through the production R-Verter, SIO manager and POKEY;
+a short 6502 polling routine stores the received bytes in RAM. Outgoing bytes
+enter R-Verter through its raw SIO receive callback. This does not load an Atari
+R: handler. The test enters plain decimal strings because AppKit's programmatic
+integer setter may insert locale-specific grouping separators.
+
+All 2849 native functional groups pass after this step. The initial incremental
+build reused 946 objects and compiled 18; a subsequent one-file change reused
+963 of 964 objects. Additional device forms and automatic device profiles remain
+unfinished, along with the remaining native Windows UI replacements.

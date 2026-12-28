@@ -4,6 +4,7 @@
 #include <at/atcore/enumparseimpl.h>
 #include <devicemanager.h>
 #include <uiconfgeneric.h>
+#include <uiconfvalidation.h>
 #include <vd2/system/VDString.h>
 #include <vd2/system/text.h>
 #include <algorithm>
@@ -87,9 +88,9 @@ public:
 	sint32 GetValue() const override { return value; }
 	void SetValueImpl(sint32 v) override { value=std::clamp(v,min,max);SyncToControl(); }
 	void SetRange(sint32 a,sint32 b) { min=a;max=b; value=std::clamp(value,min,max);SyncToControl(); }
-	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetInt32(tag.c_str(),def);value=std::clamp(value,min,max);SyncToControl(); }
+	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetInt32(tag.c_str(),def);SyncToControl(); }
 	void Write(ATPropertySet& p) const override { if(!tag.empty()) { if(writeDefault||value!=def)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str()); } }
-	bool SyncFromControl() override { if(!control)return true; NSString *s=((NSTextField *)control).stringValue; NSScanner *sc=[NSScanner scannerWithString:s]; long long v; if(![sc scanLongLong:&v]||!sc.isAtEnd||v<min||v>max)return false;value=(sint32)v;return true; }
+	bool SyncFromControl() override { if(!control)return true; const VDStringW text=ToWide(((NSTextField *)control).stringValue);return ATUIConfigTryParseInt(text.c_str(),min,max,value); }
 	void SyncToControl() override { if(control)((NSTextField *)control).stringValue=[NSString stringWithFormat:@"%d",value]; }
 	void SetTagImpl(const char *s) override { AssignTag(s); }
 	void SetLabelImpl(const wchar_t *s) override { AssignLabel(s); }
@@ -171,10 +172,17 @@ public:
 };
 class IntDropField final : public Field, public IATUIConfigIntDropDownView {
 public:
-	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0;
+	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0,defaultValue=0;bool hasDefault=false;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t*s)override{choices.emplace_back(v,s?s:L"");if(control)[(NSPopUpButton *)control addItemWithTitle:ToNSString(s)];return *this;}
-	sint32 GetValue()const override{return value;}void SetValue(sint32 v)override{value=v;SyncToControl();}
-	void Read(const ATPropertySet&p)override{if(!tag.empty())value=p.GetInt32(tag.c_str(),choices.empty()?0:choices.front().first);SyncToControl();}
+	IATUIConfigIntDropDownView& SetDefault(sint32 v)override{defaultValue=v;hasDefault=true;return *this;}
+	sint32 Normalize(sint32 v) const {
+		if(choices.empty())return v;
+		for(const auto& choice:choices)if(choice.first==v)return v;
+		if(hasDefault)for(const auto& choice:choices)if(choice.first==defaultValue)return defaultValue;
+		return choices.front().first;
+	}
+	sint32 GetValue()const override{return value;}void SetValue(sint32 v)override{value=Normalize(v);SyncToControl();}
+	void Read(const ATPropertySet&p)override{if(!tag.empty())value=Normalize(p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first));SyncToControl();}
 	void Write(ATPropertySet&p)const override{if(!tag.empty())p.SetInt32(tag.c_str(),value);}
 	bool SyncFromControl()override{if(control){NSInteger i=((NSPopUpButton *)control).indexOfSelectedItem;if(i>=0&&(size_t)i<choices.size())value=choices[i].first;}return true;}
 	void SyncToControl()override{if(control){for(size_t i=0;i<choices.size();++i)if(choices[i].first==value){[(NSPopUpButton *)control selectItemAtIndex:(NSInteger)i];break;}}}
@@ -391,7 +399,17 @@ public:
 	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable&t)override{auto p=std::make_unique<EnumDropField>();p->table=&t;p->def=t.mDefaultValue;auto&r=*p;fields.push_back(std::move(p));return r;}
 	void AddVerticalSpace()override{fields.push_back(std::make_unique<SpaceField>());}
 	void Read(const ATPropertySet&p)override{for(auto&f:fields)f->Read(p);}
-	void Write(ATPropertySet&p)const override{for(auto&f:fields){if(!f->SyncFromControl())throw std::runtime_error("Invalid integer field");f->Write(p);}}
+	void Write(ATPropertySet& properties) const override {
+		for(auto& field:fields) {
+			if(!field->SyncFromControl()) {
+				VDStringW message(L"Check the entered value.");
+				if(auto *integer=dynamic_cast<IntField *>(field.get()))
+					message.sprintf(L"%ls: enter a whole number between %d and %d.",integer->label.empty()?L"Value":integer->label.c_str(),integer->min,integer->max);
+				throw std::invalid_argument(VDTextWToU8(message).c_str());
+			}
+			field->Write(properties);
+		}
+	}
 };
 
 }
@@ -439,10 +457,10 @@ static bool ShowGeneric(VDGUIHandle h, ATPropertySet& properties,const wchar_t*n
 			properties=std::move(draft);
 			accepted=true;
 			break;
-		} catch(...) {
+		} catch(const std::invalid_argument& validationError) {
 			NSAlert *error=[[NSAlert alloc] init];
 			error.messageText=@"Check the entered values";
-			error.informativeText=@"Enter a whole number within the displayed range.";
+			error.informativeText=[NSString stringWithUTF8String:validationError.what()];
 			[error addButtonWithTitle:@"OK"];
 			[error runModal];
 			[error release];
@@ -463,6 +481,10 @@ bool ATUIConfDevPrinter(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPrinterHLE(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPipeSerial(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevVideoStillImage(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevNetSerial(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev850(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev850Full(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevSoundBoard(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -473,4 +495,8 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("printer", ATUIConfDevPrinterHLE);
 	manager.AddDeviceConfigurer("pipeserial", ATUIConfDevPipeSerial);
 	manager.AddDeviceConfigurer("videostillimage", ATUIConfDevVideoStillImage);
+	manager.AddDeviceConfigurer("netserial", ATUIConfDevNetSerial);
+	manager.AddDeviceConfigurer("850", ATUIConfDev850);
+	manager.AddDeviceConfigurer("850full", ATUIConfDev850Full);
+	manager.AddDeviceConfigurer("soundboard", ATUIConfDevSoundBoard);
 }

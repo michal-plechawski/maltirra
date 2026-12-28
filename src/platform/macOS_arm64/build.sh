@@ -200,7 +200,11 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DeviceCatalogPortable.cpp
 	src/ATTest/source/TestAltirra_DeviceConfigurationPortable.cpp
 	src/ATTest/source/TestAltirra_GenericConfigPortable.cpp
+	src/ATTest/source/TestAltirra_NetSerialConfigPortable.cpp
+	src/ATTest/source/TestAltirra_ConfigValidationPortable.cpp
+	src/ATTest/source/TestAltirra_AdapterConfigPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_AdapterConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
 	src/ATTest/source/TestAltirra_PipeSerialSIOPortable.cpp
@@ -939,6 +943,10 @@ portable_test_sources=(
 	src/Altirra/source/uiconfdevprinter.cpp
 	src/Altirra/source/uiconfdevpipeserial.cpp
 	src/Altirra/source/uiconfdevvideostillimage.cpp
+	src/Altirra/source/uiconfdevnetserial.cpp
+	src/Altirra/source/uiconfvalidation.cpp
+	src/Altirra/source/uiconf850.cpp
+	src/Altirra/source/uiconfsoundboard.cpp
 	src/platform/macOS_arm64/Altirra/source/uiconfgeneric_macos.mm
 	src/platform/macOS_arm64/Altirra/source/devices_macos.mm
 	src/platform/macOS_arm64/Altirra/source/pipeserial_macos.cpp

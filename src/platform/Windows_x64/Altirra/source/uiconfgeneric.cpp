@@ -19,9 +19,13 @@
 #include <at/atcore/enumparseimpl.h>
 #include <at/atcore/propertyset.h>
 #include <at/atnativeui/dialog.h>
+#include <uiconfvalidation.h>
 #include "resource.h"
 #include "uiaccessors.h"
 #include "uiconfgeneric.h"
+
+#include <vd2/system/Error.h>
+#include <limits>
 
 class ATUIConfDialogGenericPanel final : public VDDialogFrameW32, public IATUIConfigView {
 public:
@@ -55,6 +59,7 @@ private:
 	class EnumDropDownView;
 
 	bool OnLoaded() override;
+	void OnDataExchange(bool write) override;
 
 	void OnValueChanged();
 	void UpdateEnables();
@@ -140,8 +145,12 @@ public:
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty() && mbValue != mbDefault)
-			pset.SetBool(mTag.c_str(), mbValue);
+		if (!mTag.empty()) {
+			if (mbValue != mbDefault)
+				pset.SetBool(mTag.c_str(), mbValue);
+			else
+				pset.Unset(mTag.c_str());
+		}
 	}
 
 protected:
@@ -173,8 +182,12 @@ public:
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty() && (mbWriteDefault || mValue != mDefault))
-			pset.SetInt32(mTag.c_str(), mValue);
+		if (!mTag.empty()) {
+			if (mbWriteDefault || mValue != mDefault)
+				pset.SetInt32(mTag.c_str(), mValue);
+			else
+				pset.Unset(mTag.c_str());
+		}
 	}
 
 protected:
@@ -211,8 +224,12 @@ public:
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty() && (mbWriteDefault || mValue != mDefaultValue))
-			pset.SetString(mTag.c_str(), mValue.c_str());
+		if (!mTag.empty()) {
+			if (mbWriteDefault || mValue != mDefaultValue)
+				pset.SetString(mTag.c_str(), mValue.c_str());
+			else
+				pset.Unset(mTag.c_str());
+		}
 	}
 
 protected:
@@ -419,17 +436,8 @@ public:
 		mEditView.SetOnTextChanged(
 			[this](VDUIProxyEditControl *c) {
 				VDStringW s = c->GetText();
-				long long v = 0;
-				wchar_t ch = 0;
-
-				if (1 != swscanf(s.c_str(), L"%llu %lc", &v, &ch) || v != (sint32)v) {
-					s.sprintf(L"%u", mValue);
-					c->SetText(s.c_str());
-					return;
-				}
-
-				sint32 val = (sint32)v;
-				if (mValue != val) {
+				sint32 val = 0;
+				if (ATUIConfigTryParseInt(s.c_str(), std::numeric_limits<sint32>::min(), std::numeric_limits<sint32>::max(), val) && mValue != val) {
 					mValue = val;
 
 					mpParent->OnValueChanged();
@@ -439,12 +447,30 @@ public:
 	}
 	
 	IATUIConfigIntEditView& SetRange(sint32 minVal, sint32 maxVal) override {
+		mMinValue = minVal;
+		mMaxValue = maxVal;
 		return *this;
+	}
+
+	void Write(ATPropertySet& pset) const override {
+		VDStringW text = mEditView.GetText();
+		sint32 value = 0;
+		if (!ATUIConfigTryParseInt(text.c_str(), mMinValue, mMaxValue, value))
+			throw MyError("Enter a whole number between %d and %d.", mMinValue, mMaxValue);
+
+		if (!mTag.empty()) {
+			if (mbWriteDefault || value != mDefault)
+				pset.SetInt32(mTag.c_str(), value);
+			else
+				pset.Unset(mTag.c_str());
+		}
 	}
 
 private:
 	VDUIProxyControl mLabelView;
 	VDUIProxyEditControl mEditView;
+	sint32 mMinValue = std::numeric_limits<sint32>::min();
+	sint32 mMaxValue = std::numeric_limits<sint32>::max();
 
 	bool OnLoaded() override {
 		AddProxy(&mLabelView, IDC_LABEL);
@@ -461,7 +487,7 @@ private:
 
 	void UpdateView() override {
 		VDStringW s;
-		s.sprintf(L"%u", mValue);
+		s.sprintf(L"%d", mValue);
 		mEditView.SetText(s.c_str());
 	}
 
@@ -531,8 +557,12 @@ public:
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty() && mValue >= 0)
-			pset.SetUint32(mTag.c_str(), mValue);
+		if (!mTag.empty()) {
+			if (mValue >= 0)
+				pset.SetUint32(mTag.c_str(), mValue);
+			else
+				pset.Unset(mTag.c_str());
+		}
 	}
 
 private:
@@ -610,6 +640,7 @@ public:
 
 	sint32 GetValue() const override { return mValue; }
 	void SetValue(sint32 value) override {
+		value = Normalize(value);
 		if (mValue != value) {
 			mValue = value;
 
@@ -628,12 +659,16 @@ public:
 		return *this;
 	}
 
+	IATUIConfigIntDropDownView& SetDefault(sint32 value) override {
+		mDefaultValue = value;
+		mbHasDefault = true;
+		return *this;
+	}
+
 	void Read(const ATPropertySet& pset) override {
 		if (!mTag.empty()) {
-			sint32 v = pset.GetInt32(mTag.c_str(), mChoices.empty() ? 0 : mChoices[0].mValue);
-			mValue = ~v;
-
-			SetValue(v);
+			mValue = Normalize(pset.GetInt32(mTag.c_str(), mbHasDefault ? mDefaultValue : mChoices.empty() ? 0 : mChoices[0].mValue));
+			UpdateView();
 		}
 	}
 
@@ -646,6 +681,8 @@ private:
 	VDUIProxyControl mLabelView;
 	VDUIProxyComboBoxControl mComboView;
 	sint32 mValue = 0;
+	sint32 mDefaultValue = 0;
+	bool mbHasDefault = false;
 
 	struct Choice {
 		sint32 mValue;
@@ -653,6 +690,19 @@ private:
 	};
 
 	vdvector<Choice> mChoices;
+
+	sint32 Normalize(sint32 value) const {
+		if (mChoices.empty())
+			return value;
+		for (const Choice& choice : mChoices)
+			if (choice.mValue == value)
+				return value;
+		if (mbHasDefault)
+			for (const Choice& choice : mChoices)
+				if (choice.mValue == mDefaultValue)
+					return mDefaultValue;
+		return mChoices.front().mValue;
+	}
 
 	bool OnLoaded() override {
 		AddProxy(&mLabelView, IDC_LABEL);
@@ -877,10 +927,19 @@ void ATUIConfDialogGenericPanel::Read(const ATPropertySet& pset) {
 }
 
 void ATUIConfDialogGenericPanel::Write(ATPropertySet& pset) const {
-	pset.Clear();
+	ATPropertySet draft = pset;
 
 	for(BaseView *view : mViews)
-		view->Write(pset);
+		view->Write(draft);
+
+	pset = std::move(draft);
+}
+
+void ATUIConfDialogGenericPanel::OnDataExchange(bool write) {
+	if (write) {
+		ATPropertySet validated;
+		Write(validated);
+	}
 }
 
 bool ATUIConfDialogGenericPanel::OnLoaded() {

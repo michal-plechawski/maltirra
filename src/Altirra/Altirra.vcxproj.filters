@@ -589,7 +589,7 @@
     <ClCompile Include="source\sio2sd.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconf850.cpp">
+    <ClCompile Include="source\uiconf850.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp">
@@ -613,7 +613,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfveronica.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfsoundboard.cpp">
+    <ClCompile Include="source\uiconfsoundboard.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\artifacting_ntsc_sse2_intrin.cpp">
@@ -1084,7 +1084,10 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevnetserial.cpp">
+    <ClCompile Include="source\uiconfdevnetserial.cpp">
+      <Filter>Source Files - Device Configuration UI</Filter>
+    </ClCompile>
+    <ClCompile Include="source\uiconfvalidation.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\devxcmdcopypaste.cpp">
@@ -1855,6 +1858,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\uiconfgeneric.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uiconfvalidation.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicalibrationscreen.h">

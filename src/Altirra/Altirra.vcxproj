@@ -797,7 +797,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicommondialogs.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicompat.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicompatdb.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconf850.cpp" />
+    <ClCompile Include="source\uiconf850.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp" />
     <ClCompile Include="source\uiconfdev1020.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -821,7 +823,12 @@
     <ClCompile Include="source\uiconfdevmultiplexer.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevnetserial.cpp" />
+    <ClCompile Include="source\uiconfdevnetserial.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\uiconfvalidation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevparfilewriter.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpercom.cpp" />
     <ClCompile Include="source\uiconfdevpipeserial.cpp">
@@ -844,7 +851,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmodem.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmyide2.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfregister.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfsoundboard.cpp" />
+    <ClCompile Include="source\uiconfsoundboard.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfveronica.cpp" />
     <ClCompile Include="source\uiconfdevvideostillimage.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -1075,6 +1084,7 @@
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiclipboard.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicompat.h" />
     <ClInclude Include="h\uiconfgeneric.h" />
+    <ClInclude Include="h\uiconfvalidation.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfirm.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfmodem.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidbgbreakpoints.h" />
