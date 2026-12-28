@@ -46,7 +46,7 @@ public:
 
 	template<typename T>
 	T& SetHelp(this T& self, const wchar_t *caption, const wchar_t *text) {
-		self.SetTagImpl(caption, text);
+		self.SetHelpImpl(caption, text);
 		return self;
 	}
 
@@ -163,6 +163,11 @@ public:
 	virtual IATUIConfigCheckboxView& SetText(const wchar_t *text) = 0;
 };
 
+class IATUIConfigBoolDropDownView : public virtual IATUIConfigBoolView {
+public:
+	virtual IATUIConfigBoolDropDownView& SetChoices(const wchar_t *falseText, const wchar_t *trueText) = 0;
+};
+
 class IATUIConfigSliderView : public virtual IATUIConfigIntView {
 public:
 	virtual IATUIConfigSliderView& SetRange(sint32 minVal, sint32 maxVal) = 0;
@@ -192,6 +197,8 @@ class IATUIConfigIntDropDownView : public virtual IATUIConfigPropView {
 public:
 	virtual IATUIConfigIntDropDownView& AddChoice(sint32 value, const wchar_t *text) = 0;
 	virtual IATUIConfigIntDropDownView& SetDefault(sint32 value) = 0;
+	// Decode legacy property values before matching them to a displayed choice.
+	virtual IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping) = 0;
 
 	virtual sint32 GetValue() const = 0;
 	virtual void SetValue(sint32 value) = 0;
@@ -231,6 +238,7 @@ public:
 class IATUIConfigView {
 public:
 	virtual IATUIConfigCheckboxView& AddCheckbox() = 0;
+	virtual IATUIConfigBoolDropDownView& AddBoolDropDown() = 0;
 	virtual IATUIConfigPathView& AddPath() = 0;
 	virtual IATUIConfigStringEditView& AddStringEdit() = 0;
 	virtual IATUIConfigIntEditView& AddIntEdit() = 0;
@@ -270,6 +278,11 @@ void ATUIBuildConfigDevPipeSerial(IATUIConfigView& view);
 void ATUIBuildConfigDevVideoStillImage(IATUIConfigView& view);
 void ATUIBuildConfigDevComputerEyes(IATUIConfigView& view);
 void ATUIBuildConfigDevParFileWriter(IATUIConfigView& view);
+void ATUIBuildConfigDevCorvus(IATUIConfigView& view);
+void ATUIBuildConfigDevXEP80(IATUIConfigView& view);
+void ATUIBuildConfigDev815(IATUIConfigView& view);
+void ATUIBuildConfigDevSIDE3(IATUIConfigView& view);
+void ATUIBuildConfigDevVBXE(IATUIConfigView& view);
 void ATUIBuildConfigDevNetSerial(IATUIConfigView& view);
 void ATUIBuildConfigDev850(IATUIConfigView& view);
 void ATUIBuildConfigDev850Full(IATUIConfigView& view);

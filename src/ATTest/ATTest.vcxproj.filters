@@ -1152,6 +1152,9 @@
     <ClCompile Include="source\TestAltirra_PrinterVideoConfigPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DeviceOptionsPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClInclude Include="source\genericconfigportablefixture.h">
       <Filter>Header Files</Filter>
     </ClInclude>

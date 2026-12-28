@@ -805,7 +805,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev815.cpp" />
+    <ClCompile Include="source\uiconfdev815.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevatr8000.cpp" />
@@ -815,7 +817,9 @@
     <ClCompile Include="source\uiconfdevcomputereyes.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcorvus.cpp" />
+    <ClCompile Include="source\uiconfdevcorvus.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcovox.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevdongle.cpp" />
@@ -842,11 +846,17 @@
     <ClCompile Include="source\uiconfdevprinter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevside3.cpp" />
+    <ClCompile Include="source\uiconfdevside3.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevsx212.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvbxe.cpp" />
+    <ClCompile Include="source\uiconfdevvbxe.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhdvirtfat32.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevxep80.cpp" />
+    <ClCompile Include="source\uiconfdevxep80.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdiskdrivefull.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfgeneric.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfharddisk.cpp" />

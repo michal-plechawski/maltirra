@@ -694,7 +694,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpocketmodem.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcorvus.cpp">
+    <ClCompile Include="source\uiconfdevcorvus.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\cartridgeport.cpp">
@@ -787,7 +787,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\browser_win32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevvbxe.cpp">
+    <ClCompile Include="source\uiconfdevvbxe.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uitraceviewer.cpp">
@@ -880,7 +880,7 @@
     <ClCompile Include="source\diskdriveamdc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevxep80.cpp">
+    <ClCompile Include="source\uiconfdevxep80.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskvirtimagebase.cpp">
@@ -925,7 +925,7 @@
     <ClCompile Include="source\diskdrive815.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev815.cpp">
+    <ClCompile Include="source\uiconfdev815.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\side3.cpp">
@@ -937,7 +937,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhdvirtfat32.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevside3.cpp">
+    <ClCompile Include="source\uiconfdevside3.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskprofile.cpp">

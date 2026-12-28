@@ -34,6 +34,7 @@ public:
 	~ATUIConfDialogGenericPanel();
 
 	IATUIConfigCheckboxView& AddCheckbox() override;
+	IATUIConfigBoolDropDownView& AddBoolDropDown() override;
 	IATUIConfigPathView& AddPath() override;
 	IATUIConfigStringEditView& AddStringEdit() override;
 	IATUIConfigIntEditView& AddIntEdit() override;
@@ -50,6 +51,7 @@ public:
 private:
 	class BaseView;
 	class BoolView;
+	class BoolDropDownView;
 	class StringView;
 	class IntView;
 	class CheckboxView;
@@ -294,6 +296,73 @@ private:
 
 	void UpdateView() override {
 		mCheckView.SetChecked(mbValue);
+	}
+
+	void UpdateLabel() override {
+		mLabelView.SetCaption(mLabel.c_str());
+	}
+};
+
+class ATUIConfDialogGenericPanel::BoolDropDownView final : public BoolView, public IATUIConfigBoolDropDownView {
+public:
+	BoolDropDownView() : BoolView(IDD_CFGPROP_DROPDOWN) {
+		mComboView.SetOnSelectionChanged(
+			[this](int index) {
+				if (index == 0 || index == 1) {
+					const bool value = index != 0;
+					if (mbValue != value) {
+						mbValue = value;
+						mpParent->OnValueChanged();
+					}
+				}
+			}
+		);
+	}
+
+	IATUIConfigBoolDropDownView& SetChoices(const wchar_t *falseText, const wchar_t *trueText) override {
+		mFalseText = falseText ? falseText : L"";
+		mTrueText = trueText ? trueText : L"";
+		mbChoicesSet = true;
+		if (IsCreated()) {
+			mComboView.Clear();
+			mComboView.AddItem(mFalseText.c_str());
+			mComboView.AddItem(mTrueText.c_str());
+			UpdateView();
+		}
+		return *this;
+	}
+
+	void Read(const ATPropertySet& pset) override {
+		BoolView::Read(pset);
+		UpdateView();
+	}
+
+private:
+	VDUIProxyControl mLabelView;
+	VDUIProxyComboBoxControl mComboView;
+	VDStringW mFalseText;
+	VDStringW mTrueText;
+	bool mbChoicesSet = false;
+
+	bool OnLoaded() override {
+		AddProxy(&mLabelView, IDC_LABEL);
+		AddProxy(&mComboView, IDC_COMBO);
+		mResizer.Add(mComboView.GetWindowHandle(), mResizer.kTC);
+		if (mbChoicesSet) {
+			mComboView.AddItem(mFalseText.c_str());
+			mComboView.AddItem(mTrueText.c_str());
+		}
+		UpdateLabel();
+		UpdateView();
+		return false;
+	}
+
+	void OnEnable(bool enable) override {
+		mComboView.SetEnabled(enable);
+	}
+
+	void UpdateView() override {
+		mComboView.SetSelection(mbValue ? 1 : 0);
 	}
 
 	void UpdateLabel() override {
@@ -772,8 +841,16 @@ public:
 		return *this;
 	}
 
+	IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping) override {
+		mReadMapping = std::move(mapping);
+		return *this;
+	}
+
 	void Read(const ATPropertySet& pset) override {
-		if (!mTag.empty()) {
+		if (mReadMapping) {
+			mValue = Normalize(mReadMapping(pset));
+			UpdateView();
+		} else if (!mTag.empty()) {
 			mValue = Normalize(pset.GetInt32(mTag.c_str(), mbHasDefault ? mDefaultValue : mChoices.empty() ? 0 : mChoices[0].mValue));
 			UpdateView();
 		}
@@ -790,6 +867,7 @@ private:
 	sint32 mValue = 0;
 	sint32 mDefaultValue = 0;
 	bool mbHasDefault = false;
+	vdfunction<sint32(const ATPropertySet&)> mReadMapping;
 
 	struct Choice {
 		sint32 mValue;
@@ -975,6 +1053,13 @@ ATUIConfDialogGenericPanel::~ATUIConfDialogGenericPanel() {
 
 IATUIConfigCheckboxView& ATUIConfDialogGenericPanel::AddCheckbox() {
 	CheckboxView *view = new CheckboxView;
+	AddView(view);
+
+	return *view;
+}
+
+IATUIConfigBoolDropDownView& ATUIConfDialogGenericPanel::AddBoolDropDown() {
+	BoolDropDownView *view = new BoolDropDownView;
 	AddView(view);
 
 	return *view;

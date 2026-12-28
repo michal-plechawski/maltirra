@@ -847,6 +847,11 @@ bool ATTestAltirraConfigValidationRejectsInvalidFields(ATPortableTestContext& co
 bool ATTestAltirraConfigValidationRequiredText(ATPortableTestContext& context);
 bool ATTestAltirraComputerEyesConfigPortable(ATPortableTestContext& context);
 bool ATTestAltirraParFileWriterConfigPortable(ATPortableTestContext& context);
+bool ATTestAltirraDeviceOptionsCorvus(ATPortableTestContext& context);
+bool ATTestAltirraDeviceOptionsXEP80(ATPortableTestContext& context);
+bool ATTestAltirraDeviceOptions815(ATPortableTestContext& context);
+bool ATTestAltirraDeviceOptionsSIDE3(ATPortableTestContext& context);
+bool ATTestAltirraDeviceOptionsVBXE(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableDefaultsAndLimits(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableReadAndEdit(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableBoundaryValues(ATPortableTestContext& context);
@@ -2757,6 +2762,11 @@ bool ATTestAltirraAdapterConfigMac850SoundBoard(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigMacSIOBridgeLoopback(ATPortableTestContext& context);
 bool ATTestAltirraComputerEyesMacSliderCommitAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraParFileWriterMacRequiredPathAndOutput(ATPortableTestContext& context);
+bool ATTestAltirraCorvusMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraXEP80MacPortMappingAndSettings(ATPortableTestContext& context);
+bool ATTestAltirra815MacDriveAndInvertOptions(ATPortableTestContext& context);
+bool ATTestAltirraSIDE3MacDefaultsAndOptions(ATPortableTestContext& context);
+bool ATTestAltirraVBXEMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
@@ -3706,6 +3716,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ConfigValidationRequiredText", ATTestAltirraConfigValidationRequiredText },
 		{ "Altirra_ComputerEyesConfigPortable", ATTestAltirraComputerEyesConfigPortable },
 		{ "Altirra_ParFileWriterConfigPortable", ATTestAltirraParFileWriterConfigPortable },
+		{ "Altirra_DeviceOptionsCorvus", ATTestAltirraDeviceOptionsCorvus },
+		{ "Altirra_DeviceOptionsXEP80", ATTestAltirraDeviceOptionsXEP80 },
+		{ "Altirra_DeviceOptions815", ATTestAltirraDeviceOptions815 },
+		{ "Altirra_DeviceOptionsSIDE3", ATTestAltirraDeviceOptionsSIDE3 },
+		{ "Altirra_DeviceOptionsVBXE", ATTestAltirraDeviceOptionsVBXE },
 		{ "Altirra_NetSerialConfigPortableDefaultsAndLimits", ATTestAltirraNetSerialConfigPortableDefaultsAndLimits },
 		{ "Altirra_NetSerialConfigPortableReadAndEdit", ATTestAltirraNetSerialConfigPortableReadAndEdit },
 		{ "Altirra_NetSerialConfigPortableBoundaryValues", ATTestAltirraNetSerialConfigPortableBoundaryValues },
@@ -5616,6 +5631,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_NetSerialConfigMacSIOBridgeLoopback", ATTestAltirraNetSerialConfigMacSIOBridgeLoopback },
 		{ "Altirra_ComputerEyesMacSliderCommitAndCancel", ATTestAltirraComputerEyesMacSliderCommitAndCancel },
 		{ "Altirra_ParFileWriterMacRequiredPathAndOutput", ATTestAltirraParFileWriterMacRequiredPathAndOutput },
+		{ "Altirra_CorvusMacOptionsAndSettings", ATTestAltirraCorvusMacOptionsAndSettings },
+		{ "Altirra_XEP80MacPortMappingAndSettings", ATTestAltirraXEP80MacPortMappingAndSettings },
+		{ "Altirra_815MacDriveAndInvertOptions", ATTestAltirra815MacDriveAndInvertOptions },
+		{ "Altirra_SIDE3MacDefaultsAndOptions", ATTestAltirraSIDE3MacDefaultsAndOptions },
+		{ "Altirra_VBXEMacOptionsAndSettings", ATTestAltirraVBXEMacOptionsAndSettings },
 		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
 		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
 		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },

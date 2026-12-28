@@ -3248,3 +3248,26 @@ objects and compiled 21; correcting a Unicode expectation in one test reused
 967 objects and compiled one. The test compares typed Unicode text rather than
 the filesystem's decomposed representation. Further device forms, automatic
 profiles, and remaining native Windows UI replacements are still unfinished.
+
+Corvus, XEP80, the 815 drive, SIDE 3 and VBXE now have shared configuration
+builders and native AppKit forms. Controller port, drive pair, hardware/core
+version, activity LED, recovery, data inversion, register page and shared-memory
+settings retain their original property names and defaults. Boolean choices use
+native popup buttons while keeping boolean property values. Other settings in
+the property set are retained and Cancel leaves the input unchanged.
+
+Integer dropdowns can decode imported properties before selecting a displayed
+choice. XEP80 preserves the original unsigned port clamping, SIDE 3 and VBXE
+preserve their version thresholds, and 815 drive-pair IDs use the device's
+existing `id & 6` mapping. The same decoding runs in Windows, AppKit and the
+portable form contracts. The caption-and-text help setter also now forwards
+to the help field correctly.
+
+All 2864 native functional groups pass after this step, including five shared
+form contracts and five native form/device integration groups. Native tests
+verify an edited Corvus form canceled without committing, non-default XEP80
+and 815 settings reaching their devices, SIDE 3 recovery and hardware options,
+and the VBXE version threshold together with register-page/shared-memory
+choices. The standalone app smoke test also passes. The initial incremental
+build reused 950 objects and compiled 25; the final test correction reused 973
+and compiled two. Further device forms and automatic profiles remain unfinished.

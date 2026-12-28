@@ -968,6 +968,9 @@
     <ClCompile Include="source\TestAltirra_PrinterVideoConfigPortable.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_DeviceOptionsPortable.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="source\genericconfigportablefixture.h" />
     <ClCompile Include="..\platform\Windows_x64\ATTest\source\pipeserialpeer_win32.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

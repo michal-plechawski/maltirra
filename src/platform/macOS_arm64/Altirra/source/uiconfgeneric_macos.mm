@@ -89,6 +89,28 @@ public:
 	VDStringW text;
 	IATUIConfigCheckboxView& SetText(const wchar_t *s) override { text=s?s:L""; if(control) ((NSButton *)control).title=ToNSString(text.c_str()); return *this; }
 };
+class BoolDropField final : public BoolField, public IATUIConfigBoolDropDownView {
+public:
+	VDStringW falseText{L"No"},trueText{L"Yes"};
+	IATUIConfigBoolDropDownView& SetChoices(const wchar_t *f,const wchar_t *t) override {
+		falseText=f?f:L"No"; trueText=t?t:L"Yes";
+		if(control) {
+			NSPopUpButton *popup=(NSPopUpButton *)control;
+			[popup removeAllItems];
+			[popup addItemWithTitle:ToLabel(falseText.c_str())];
+			[popup addItemWithTitle:ToLabel(trueText.c_str())];
+			SyncToControl();
+		}
+		return *this;
+	}
+	bool SyncFromControl() override {
+		if(control) value=((NSPopUpButton *)control).indexOfSelectedItem==1;
+		return true;
+	}
+	void SyncToControl() override {
+		if(control) [(NSPopUpButton *)control selectItemAtIndex:value?1:0];
+	}
+};
 class IntField : public Field, public virtual IATUIConfigIntView {
 public:
 	sint32 def=0,value=0,min=INT32_MIN,max=INT32_MAX; bool writeDefault=false;
@@ -208,9 +230,10 @@ public:
 };
 class IntDropField final : public Field, public IATUIConfigIntDropDownView {
 public:
-	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0,defaultValue=0;bool hasDefault=false;
+	std::vector<std::pair<sint32,VDStringW>> choices;sint32 value=0,defaultValue=0;bool hasDefault=false;vdfunction<sint32(const ATPropertySet&)> readMapping;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t*s)override{choices.emplace_back(v,s?s:L"");if(control)[(NSPopUpButton *)control addItemWithTitle:ToNSString(s)];return *this;}
 	IATUIConfigIntDropDownView& SetDefault(sint32 v)override{defaultValue=v;hasDefault=true;return *this;}
+	IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping)override{readMapping=std::move(mapping);return *this;}
 	sint32 Normalize(sint32 v) const {
 		if(choices.empty())return v;
 		for(const auto& choice:choices)if(choice.first==v)return v;
@@ -218,7 +241,7 @@ public:
 		return choices.front().first;
 	}
 	sint32 GetValue()const override{return value;}void SetValue(sint32 v)override{value=Normalize(v);SyncToControl();}
-	void Read(const ATPropertySet&p)override{if(!tag.empty())value=Normalize(p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first));SyncToControl();}
+	void Read(const ATPropertySet&p)override{if(readMapping)value=Normalize(readMapping(p));else if(!tag.empty())value=Normalize(p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first));SyncToControl();}
 	void Write(ATPropertySet&p)const override{if(!tag.empty())p.SetInt32(tag.c_str(),value);}
 	bool SyncFromControl()override{if(control){NSInteger i=((NSPopUpButton *)control).indexOfSelectedItem;if(i>=0&&(size_t)i<choices.size())value=choices[i].first;}return true;}
 	void SyncToControl()override{if(control){for(size_t i=0;i<choices.size();++i)if(choices[i].first==value){[(NSPopUpButton *)control selectItemAtIndex:(NSInteger)i];break;}}}
@@ -358,7 +381,12 @@ public:
 					[row addSubview:label];
 				}
 				CGFloat x=f->label.empty()?0:160;
-				if(dynamic_cast<IntDropField *>(f.get()) || dynamic_cast<EnumDropField *>(f.get())) {
+				if(auto *boolDrop=dynamic_cast<BoolDropField *>(f.get())) {
+					NSPopUpButton *popup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(x,1,300,26) pullsDown:NO];
+					[popup addItemWithTitle:ToLabel(boolDrop->falseText.c_str())];
+					[popup addItemWithTitle:ToLabel(boolDrop->trueText.c_str())];
+					control=popup;
+				} else if(dynamic_cast<IntDropField *>(f.get()) || dynamic_cast<EnumDropField *>(f.get())) {
 					NSPopUpButton *popup=[[NSPopUpButton alloc] initWithFrame:NSMakeRect(x,1,300,26) pullsDown:NO];
 					if(auto *dropdown=dynamic_cast<IntDropField *>(f.get()))
 						for(auto& choice:dropdown->choices)[popup addItemWithTitle:ToLabel(choice.second.c_str())];
@@ -451,6 +479,7 @@ public:
 		return [stack autorelease];
 	}
 	IATUIConfigCheckboxView& AddCheckbox()override{auto p=std::make_unique<CheckboxField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigBoolDropDownView& AddBoolDropDown()override{auto p=std::make_unique<BoolDropField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigPathView& AddPath()override{auto p=std::make_unique<PathField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigStringEditView& AddStringEdit()override{auto p=std::make_unique<StringEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigIntEditView& AddIntEdit()override{auto p=std::make_unique<IntEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
@@ -553,6 +582,11 @@ bool ATUIConfDev850Full(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevSoundBoard(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevComputerEyes(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevParFileWriter(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevCorvus(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevXEP80(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev815(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevSIDE3(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevVBXE(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -569,4 +603,9 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("soundboard", ATUIConfDevSoundBoard);
 	manager.AddDeviceConfigurer("computereyes", ATUIConfDevComputerEyes);
 	manager.AddDeviceConfigurer("parfilewriter", ATUIConfDevParFileWriter);
+	manager.AddDeviceConfigurer("corvus", ATUIConfDevCorvus);
+	manager.AddDeviceConfigurer("xep80", ATUIConfDevXEP80);
+	manager.AddDeviceConfigurer("diskdrive815", ATUIConfDev815);
+	manager.AddDeviceConfigurer("side3", ATUIConfDevSIDE3);
+	manager.AddDeviceConfigurer("vbxe", ATUIConfDevVBXE);
 }

@@ -17,7 +17,7 @@
 namespace ATGenericConfigTest {
 class Field : public virtual IATUIConfigPropView {
 public:
-	enum class Kind { Unknown, Bool, Int, String, Path, Color, IntDrop, EnumDrop, Slider };
+	enum class Kind { Unknown, Bool, BoolDrop, Int, String, Path, Color, IntDrop, EnumDrop, Slider };
 	Kind kind=Kind::Unknown;
 	virtual ~Field() = default;
 	std::string tag;
@@ -42,6 +42,19 @@ public:
 	bool GetValue() const override { return value; }
 	void SetValueImpl(bool v) override { value=v; }
 	IATUIConfigCheckboxView& SetText(const wchar_t *s) override { text=s?s:L"";return *this; }
+	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
+	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value); }
+};
+
+class BoolDropField final : public Field, public IATUIConfigBoolDropDownView {
+public:
+	static constexpr Kind kKind=Kind::BoolDrop;
+	bool defaultValue=false,value=false;
+	std::wstring falseText,trueText;
+	void SetDefaultImpl(bool v) override { defaultValue=v; }
+	bool GetValue() const override { return value; }
+	void SetValueImpl(bool v) override { value=v; }
+	IATUIConfigBoolDropDownView& SetChoices(const wchar_t *whenFalse,const wchar_t *whenTrue) override { falseText=whenFalse?whenFalse:L"";trueText=whenTrue?whenTrue:L"";return *this; }
 	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
 	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value); }
 };
@@ -130,8 +143,10 @@ public:
 	std::vector<std::pair<sint32,std::wstring>> choices;
 	sint32 value=0,defaultValue=0;
 	bool hasDefault=false;
+	vdfunction<sint32(const ATPropertySet&)> readMapping;
 	IATUIConfigIntDropDownView& AddChoice(sint32 v,const wchar_t *s) override { choices.emplace_back(v,s?s:L"");return *this; }
 	IATUIConfigIntDropDownView& SetDefault(sint32 v) override { defaultValue=v;hasDefault=true;return *this; }
+	IATUIConfigIntDropDownView& SetReadMapping(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping);return *this; }
 	sint32 GetValue() const override { return value; }
 	sint32 Normalize(sint32 v) const {
 		if(choices.empty())return v;
@@ -140,7 +155,7 @@ public:
 		return choices.front().first;
 	}
 	void SetValue(sint32 v) override { value=Normalize(v); }
-	void Read(const ATPropertySet& p) override { if(!tag.empty())value=Normalize(p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first)); }
+	void Read(const ATPropertySet& p) override { if(tag.empty()&&!readMapping)return;const sint32 stored=readMapping?readMapping(p):p.GetInt32(tag.c_str(),hasDefault?defaultValue:choices.empty()?0:choices.front().first);value=Normalize(stored); }
 	void Write(ATPropertySet& p) const override { if(!tag.empty())p.SetInt32(tag.c_str(),value); }
 };
 class EnumDropField final : public Field, public IATUIConfigDropDownView {
@@ -161,6 +176,7 @@ class HeadlessView final : public IATUIConfigView {
 public:
 	std::vector<std::unique_ptr<Field>> fields;
 	IATUIConfigCheckboxView& AddCheckbox() override { return Add<BoolField>(); }
+	IATUIConfigBoolDropDownView& AddBoolDropDown() override { return Add<BoolDropField>(); }
 	IATUIConfigPathView& AddPath() override { return Add<PathField>(); }
 	IATUIConfigStringEditView& AddStringEdit() override { return Add<StringEditField>(); }
 	IATUIConfigIntEditView& AddIntEdit() override { return Add<IntEditField>(); }

@@ -204,9 +204,11 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_ConfigValidationPortable.cpp
 	src/ATTest/source/TestAltirra_AdapterConfigPortable.cpp
 	src/ATTest/source/TestAltirra_PrinterVideoConfigPortable.cpp
+	src/ATTest/source/TestAltirra_DeviceOptionsPortable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_AdapterConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PrinterVideoConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DeviceOptionsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
 	src/ATTest/source/TestAltirra_PipeSerialSIOPortable.cpp
@@ -948,6 +950,11 @@ portable_test_sources=(
 	src/Altirra/source/uiconfdevnetserial.cpp
 	src/Altirra/source/uiconfdevcomputereyes.cpp
 	src/Altirra/source/uiconfdevparfilewriter.cpp
+	src/Altirra/source/uiconfdevcorvus.cpp
+	src/Altirra/source/uiconfdevxep80.cpp
+	src/Altirra/source/uiconfdev815.cpp
+	src/Altirra/source/uiconfdevside3.cpp
+	src/Altirra/source/uiconfdevvbxe.cpp
 	src/Altirra/source/uiconfvalidation.cpp
 	src/Altirra/source/uiconf850.cpp
 	src/Altirra/source/uiconfsoundboard.cpp
