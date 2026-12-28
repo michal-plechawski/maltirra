@@ -29,6 +29,7 @@
 #include <vd2/system/vdalloc.h>
 #include <vd2/system/w32assist.h>
 #include "joystick.h"
+#include <joysticktransform.h>
 #include "inputdefs.h"
 #include "inputmanager.h"
 
@@ -207,8 +208,6 @@ public:
 	virtual void PollForCapture(ATJoystickState& dst) = 0;
 
 protected:
-	static uint32 ConvertAnalogToDirectionMask(sint32 x, sint32 y, sint32 deadZone);
-
 	bool mbMarked;
 	ATInputUnitIdentifier mId;
 	ATJoystickTransforms mTransforms;
@@ -217,28 +216,6 @@ protected:
 ATController::ATController()
 	: mbMarked(false)
 {
-}
-
-uint32 ATController::ConvertAnalogToDirectionMask(sint32 x, sint32 y, sint32 deadZone) {
-	const float kTan22_5d = 0.4142135623730950488016887242097f;
-	float dxf = fabsf((float)x);
-	float dyf = fabsf((float)y);
-	uint32 mask = 0;
-
-	if (dxf * dxf + dyf * dyf < (float)deadZone * (float)deadZone)
-		return 0;
-
-	if (dxf > dyf * kTan22_5d) {
-		if (x < 0) mask |= (1 << 0);
-		if (x > 0) mask |= (1 << 1);
-	}
-
-	if (dyf > dxf * kTan22_5d) {
-		if (y > 0) mask |= (1 << 2);
-		if (y < 0) mask |= (1 << 3);
-	}
-
-	return mask;
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -264,7 +241,6 @@ protected:
 	};
 
 	void PollState(DecodedState& state, const XINPUT_STATE& xis);
-	void ConvertStick(sint32 dst[2], sint32 x, sint32 y);
 
 	ATXInputBinding& mXInput;
 	ATInputManager *const mpInputManager;
@@ -474,8 +450,8 @@ bool ATControllerXInput::GetInputCodeName(uint32 id, VDStringW& name) const {
 }
 
 void ATControllerXInput::PollState(DecodedState& state, const XINPUT_STATE& xis) {
-	ConvertStick(state.mDeadifiedAxisVals, xis.Gamepad.sThumbLX, xis.Gamepad.sThumbLY);
-	ConvertStick(state.mDeadifiedAxisVals + 3, xis.Gamepad.sThumbRX, xis.Gamepad.sThumbRY);
+	ATJoystickTransformStick(state.mDeadifiedAxisVals, xis.Gamepad.sThumbLX * 2, xis.Gamepad.sThumbLY * 2, mTransforms, true);
+	ATJoystickTransformStick(state.mDeadifiedAxisVals + 3, xis.Gamepad.sThumbRX * 2, xis.Gamepad.sThumbRY * 2, mTransforms, true);
 
 	state.mAxisVals[0] = xis.Gamepad.sThumbLX * 2;
 	state.mAxisVals[1] = xis.Gamepad.sThumbLY * -2;
@@ -485,19 +461,11 @@ void ATControllerXInput::PollState(DecodedState& state, const XINPUT_STATE& xis)
 	state.mDeadifiedAxisVals[1] = -state.mDeadifiedAxisVals[1];
 	state.mDeadifiedAxisVals[4] = -state.mDeadifiedAxisVals[4];
 
-	const float triggerThreshold = (float)mTransforms.mTriggerAnalogDeadZone / (float)0x10000;
-
 	for(int i=0; i<2; ++i) {
 		const int rawVal = i ? xis.Gamepad.bRightTrigger : xis.Gamepad.bLeftTrigger;
 		const float fVal = (float)rawVal / 255.0f;
 		const sint32 axisVal = VDRoundToInt32(fVal * (float)0x10000);
-		sint32 adjVal = 0;
-
-		if (fVal > triggerThreshold) {
-			const float deadVal = (fVal - triggerThreshold) / (1.0f - triggerThreshold);
-
-			adjVal = VDRoundToInt32(65536.0f * powf(deadVal, mTransforms.mTriggerAnalogPower));
-		}
+		const sint32 adjVal = ATJoystickTransformUnsignedTrigger((uint8)rawVal, mTransforms);
 
 		if (i) {
 			state.mAxisVals[5] = axisVal;
@@ -518,10 +486,10 @@ void ATControllerXInput::PollState(DecodedState& state, const XINPUT_STATE& xis)
 	// Axis button 15 is D-pad down.
 
 	uint32 axisButtonStates = 0;
-	axisButtonStates |= ConvertAnalogToDirectionMask(xis.Gamepad.sThumbLX, xis.Gamepad.sThumbLY, mTransforms.mStickDigitalDeadZone / 2);
+	axisButtonStates |= ATJoystickConvertAnalogToDirectionMask(xis.Gamepad.sThumbLX, xis.Gamepad.sThumbLY, mTransforms.mStickDigitalDeadZone / 2);
 	if (xis.Gamepad.bLeftTrigger > (mTransforms.mTriggerDigitalDeadZone >> 8)) axisButtonStates |= (1 << 5);
 	if (xis.Gamepad.bRightTrigger > (mTransforms.mTriggerDigitalDeadZone >> 8)) axisButtonStates |= (1 << 11);
-	axisButtonStates |= ConvertAnalogToDirectionMask(xis.Gamepad.sThumbRX, xis.Gamepad.sThumbRY, mTransforms.mStickDigitalDeadZone / 2) << 6;
+	axisButtonStates |= ATJoystickConvertAnalogToDirectionMask(xis.Gamepad.sThumbRX, xis.Gamepad.sThumbRY, mTransforms.mStickDigitalDeadZone / 2) << 6;
 	if (xis.Gamepad.wButtons & XINPUT_GAMEPAD_DPAD_LEFT)				axisButtonStates |= (1 << 12);
 	if (xis.Gamepad.wButtons & XINPUT_GAMEPAD_DPAD_RIGHT)				axisButtonStates |= (1 << 13);
 	if (xis.Gamepad.wButtons & XINPUT_GAMEPAD_DPAD_UP)					axisButtonStates |= (1 << 14);
@@ -561,37 +529,6 @@ void ATControllerXInput::PollState(DecodedState& state, const XINPUT_STATE& xis)
 	}
 
 	state.mButtons = buttonStates;		
-}
-
-void ATControllerXInput::ConvertStick(sint32 dst[2], sint32 x, sint32 y) {
-	float fx = (float)x * 2;
-	float fy = (float)y * 2;
-	const float mag = sqrtf(fx*fx + fy*fy);
-	sint32 rx = 0;
-	sint32 ry = 0;
-
-	if (mag > mTransforms.mStickAnalogDeadZone) {
-		float scale = (mag - mTransforms.mStickAnalogDeadZone) / (mag * (65536 - mTransforms.mStickAnalogDeadZone));
-
-		// vec * scale = intended vector at power=1, so each
-		// integer power needs to scale by mag*scale. Note that
-		// we need to scale along the vector and not component-wise.
-		// Also, analog power must not be 0 or else we will potentially
-		// divide by zero.
-		scale *= powf(mag * scale, mTransforms.mStickAnalogPower - 1.0f);
-
-		fx *= scale;
-		fy *= scale;
-
-		rx = VDRoundToInt(fx * 65536.0f);
-		ry = VDRoundToInt(fy * 65536.0f);
-
-		if (rx < -65536) rx = -65536; else if (rx > 65536) rx = 65536;
-		if (ry < -65536) ry = -65536; else if (ry > 65536) ry = 65536;
-	}
-
-	dst[0] = rx;
-	dst[1] = ry;
 }
 
 ///////////////////////////////////////////////////////////////////////////
@@ -976,8 +913,8 @@ void ATControllerDirectInput::PollState(DecodedState& state) {
 	state.mAxisVals[4] = mState.lRy << 6;
 	state.mAxisVals[5] = mState.lRz << 6;
 
-	axisButtonStates |= ConvertAnalogToDirectionMask(state.mAxisVals[0], -state.mAxisVals[1], mTransforms.mStickDigitalDeadZone);
-	axisButtonStates |= ConvertAnalogToDirectionMask(state.mAxisVals[3], -state.mAxisVals[4], mTransforms.mStickDigitalDeadZone) << 6;
+	axisButtonStates |= ATJoystickConvertAnalogToDirectionMask(state.mAxisVals[0], -state.mAxisVals[1], mTransforms.mStickDigitalDeadZone);
+	axisButtonStates |= ATJoystickConvertAnalogToDirectionMask(state.mAxisVals[3], -state.mAxisVals[4], mTransforms.mStickDigitalDeadZone) << 6;
 	if (state.mAxisVals[2] < -mTransforms.mTriggerDigitalDeadZone) axisButtonStates |= (1 << 4);
 	if (state.mAxisVals[2] > +mTransforms.mTriggerDigitalDeadZone) axisButtonStates |= (1 << 5);
 	if (state.mAxisVals[5] < -mTransforms.mTriggerDigitalDeadZone) axisButtonStates |= (1 << 10);
@@ -985,39 +922,9 @@ void ATControllerDirectInput::PollState(DecodedState& state) {
 
 	// We treat the X/Y axes as one 2D controller, and lRx/lRy as another.
 	// The Z axes are deadified as 1D vertical axes.
-	const float stickAnalogDeadZone = (float)mTransforms.mStickAnalogDeadZone;
-	const float triggerAnalogDeadZone = (float)mTransforms.mTriggerAnalogDeadZone;
 	for(int i=0; i<=3; i+=3) {
-		float x = (float)state.mAxisVals[i];
-		float y = (float)state.mAxisVals[i+1];
-
-		float lensq = x*x + y*y;
-		if (lensq < stickAnalogDeadZone * stickAnalogDeadZone) {
-			state.mAxisDeadVals[i] = 0;
-			state.mAxisDeadVals[i+1] = 0;
-		} else {
-			float len = sqrtf(lensq);
-			float scale = (len - stickAnalogDeadZone) / (len * (65536.0f - stickAnalogDeadZone));
-
-			scale *= powf(len * scale, mTransforms.mStickAnalogPower - 1.0f);
-			scale *= 65536.0f;
-
-			state.mAxisDeadVals[i] = VDRoundToInt32(x * scale);
-			state.mAxisDeadVals[i+1] = VDRoundToInt32(y * scale);
-		}
-
-		float z = (float)state.mAxisVals[i+2];
-		float zlen = fabsf(z);
-		if (zlen < triggerAnalogDeadZone)
-			state.mAxisDeadVals[i+2] = 0;
-		else {
-			float zscale = (zlen - triggerAnalogDeadZone) / (zlen * (65536.0f - triggerAnalogDeadZone));
-
-			zscale *= powf(zlen * zscale, mTransforms.mTriggerAnalogPower - 1.0f);
-			zscale *= 65536.0f;
-
-			state.mAxisDeadVals[i+2] = VDRoundToInt32(z * zscale);
-		}
+		ATJoystickTransformStick(state.mAxisDeadVals + i, state.mAxisVals[i], state.mAxisVals[i+1], mTransforms, false, true);
+		state.mAxisDeadVals[i+2] = ATJoystickTransformSignedTrigger(state.mAxisVals[i+2], mTransforms);
 	}
 
 	uint32 buttonStates = 0;
@@ -1068,14 +975,7 @@ protected:
 
 	vdfunction<void()> mpActivityFn;
 
-	ATJoystickTransforms mTransforms = ATJoystickTransforms {
-		0x2666,	// 15%
-		0x7333,	// 45%
-		1,
-		0x0CCC,	// 5%
-		0x3333,	// 20%
-		1
-	};
+	ATJoystickTransforms mTransforms = ATJoystickGetDefaultTransforms();
 
 	typedef vdfastvector<ATController *> Controllers;
 	Controllers mControllers;

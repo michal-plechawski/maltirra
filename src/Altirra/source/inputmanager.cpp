@@ -353,10 +353,12 @@ void ATInputManager::UnregisterInputUnit(int unit) {
 
 	// An unplugged device may not send button-up events. Release only its
 	// contribution so that buttons held by other devices remain asserted.
+	// Game controllers share unit zero with host mouse/keyboard events.
 	vdfastvector<uint32> ids;
 	mButtons.get_keys(ids);
 	for (uint32 id : ids)
-		OnButtonUp(unit, id);
+		if ((id & kATInputCode_ClassMask) == kATInputCode_JoyClass)
+			OnButtonUp(unit, id);
 
 	mAllocatedUnits &= ~bit;
 	mpUnitNameSources[unit] = NULL;

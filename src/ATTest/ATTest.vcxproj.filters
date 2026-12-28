@@ -1161,6 +1161,12 @@
     <ClCompile Include="source\TestAltirra_MouseInputPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_JoystickTransformsPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_JoystickManagerPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClInclude Include="source\genericconfigportablefixture.h">
       <Filter>Header Files</Filter>
     </ClInclude>

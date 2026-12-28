@@ -862,6 +862,17 @@ bool ATTestAltirraMouseInputCaptureAndActiveMap(ATPortableTestContext& context);
 bool ATTestAltirraMouseInputAbsoluteButtonsAndRelease(ATPortableTestContext& context);
 bool ATTestAltirraMouseInputRelativeAndAlt(ATPortableTestContext& context);
 bool ATTestAltirraMouseInputWheelFractions(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerAnalogSurvivesUnplug(ATPortableTestContext& context);
+bool ATTestAltirraJoystickTransformDefaultsAndStick(ATPortableTestContext& context);
+bool ATTestAltirraJoystickTransformTriggers(ATPortableTestContext& context);
+bool ATTestAltirraJoystickTransformDirections(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerInitAndStableSlots(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerRouteAndUnplug(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerPreservesOtherInputs(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerTransformsAndActivity(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerCaptureAndTransientPoll(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerCaptureAxisAndPOV(ATPortableTestContext& context);
+bool ATTestAltirraJoystickManagerLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableDefaultsAndLimits(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableReadAndEdit(ATPortableTestContext& context);
 bool ATTestAltirraNetSerialConfigPortableBoundaryValues(ATPortableTestContext& context);
@@ -2785,6 +2796,18 @@ bool ATTestAltirraQuickStateMacPartialSaveCancellation(ATPortableTestContext& co
 bool ATTestAltirraMouseInputMacPresetsAndLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraMouseInputMacWindowBeamAndMapChange(ATPortableTestContext& context);
 bool ATTestNativeUIMouseCaptureMac(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacXboxConsoleControls(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacMultiplePorts(ATPortableTestContext& context);
+bool ATTestAltirraJoystickSetupPreviewCancel(ATPortableTestContext& context);
+bool ATTestAltirraJoystickSetupAcceptDefaultsAndRange(ATPortableTestContext& context);
+bool ATTestAltirraJoystickSetupChooserAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacPresetsAndButtonRoute(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacPausedPollAndRescan(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacApplicationIsolation(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacNativeSourceLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacAxisMapping(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacHatSwitch(ATPortableTestContext& context);
+bool ATTestAltirraJoystickMacStableIdentityAndPairing(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacWindowAndBusMutation(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacConfigurationFiles(ATPortableTestContext& context);
 bool ATTestAltirraDevicesMacDetachCancelsRefresh(ATPortableTestContext& context);
@@ -3749,6 +3772,17 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_MouseInputAbsoluteButtonsAndRelease", ATTestAltirraMouseInputAbsoluteButtonsAndRelease },
 		{ "Altirra_MouseInputRelativeAndAlt", ATTestAltirraMouseInputRelativeAndAlt },
 		{ "Altirra_MouseInputWheelFractions", ATTestAltirraMouseInputWheelFractions },
+		{ "Altirra_JoystickManagerAnalogSurvivesUnplug", ATTestAltirraJoystickManagerAnalogSurvivesUnplug },
+		{ "Altirra_JoystickTransformDefaultsAndStick", ATTestAltirraJoystickTransformDefaultsAndStick },
+		{ "Altirra_JoystickTransformTriggers", ATTestAltirraJoystickTransformTriggers },
+		{ "Altirra_JoystickTransformDirections", ATTestAltirraJoystickTransformDirections },
+		{ "Altirra_JoystickManagerInitAndStableSlots", ATTestAltirraJoystickManagerInitAndStableSlots },
+		{ "Altirra_JoystickManagerRouteAndUnplug", ATTestAltirraJoystickManagerRouteAndUnplug },
+		{ "Altirra_JoystickManagerPreservesOtherInputs", ATTestAltirraJoystickManagerPreservesOtherInputs },
+		{ "Altirra_JoystickManagerTransformsAndActivity", ATTestAltirraJoystickManagerTransformsAndActivity },
+		{ "Altirra_JoystickManagerCaptureAndTransientPoll", ATTestAltirraJoystickManagerCaptureAndTransientPoll },
+		{ "Altirra_JoystickManagerCaptureAxisAndPOV", ATTestAltirraJoystickManagerCaptureAxisAndPOV },
+		{ "Altirra_JoystickManagerLifecycle", ATTestAltirraJoystickManagerLifecycle },
 		{ "Altirra_NetSerialConfigPortableDefaultsAndLimits", ATTestAltirraNetSerialConfigPortableDefaultsAndLimits },
 		{ "Altirra_NetSerialConfigPortableReadAndEdit", ATTestAltirraNetSerialConfigPortableReadAndEdit },
 		{ "Altirra_NetSerialConfigPortableBoundaryValues", ATTestAltirraNetSerialConfigPortableBoundaryValues },
@@ -5672,6 +5706,18 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_MouseInputMacPresetsAndLifecycle", ATTestAltirraMouseInputMacPresetsAndLifecycle },
 		{ "Altirra_MouseInputMacWindowBeamAndMapChange", ATTestAltirraMouseInputMacWindowBeamAndMapChange },
 		{ "NativeUI_MouseCaptureMac", ATTestNativeUIMouseCaptureMac },
+		{ "Altirra_JoystickMacXboxConsoleControls", ATTestAltirraJoystickMacXboxConsoleControls },
+		{ "Altirra_JoystickMacMultiplePorts", ATTestAltirraJoystickMacMultiplePorts },
+		{ "Altirra_JoystickSetupPreviewCancel", ATTestAltirraJoystickSetupPreviewCancel },
+		{ "Altirra_JoystickSetupAcceptDefaultsAndRange", ATTestAltirraJoystickSetupAcceptDefaultsAndRange },
+		{ "Altirra_JoystickSetupChooserAndLifecycle", ATTestAltirraJoystickSetupChooserAndLifecycle },
+		{ "Altirra_JoystickMacPresetsAndButtonRoute", ATTestAltirraJoystickMacPresetsAndButtonRoute },
+		{ "Altirra_JoystickMacPausedPollAndRescan", ATTestAltirraJoystickMacPausedPollAndRescan },
+		{ "Altirra_JoystickMacApplicationIsolation", ATTestAltirraJoystickMacApplicationIsolation },
+		{ "Altirra_JoystickMacNativeSourceLifecycle", ATTestAltirraJoystickMacNativeSourceLifecycle },
+		{ "Altirra_JoystickMacAxisMapping", ATTestAltirraJoystickMacAxisMapping },
+		{ "Altirra_JoystickMacHatSwitch", ATTestAltirraJoystickMacHatSwitch },
+		{ "Altirra_JoystickMacStableIdentityAndPairing", ATTestAltirraJoystickMacStableIdentityAndPairing },
 		{ "Altirra_DevicesMacWindowAndBusMutation", ATTestAltirraDevicesMacWindowAndBusMutation },
 		{ "Altirra_DevicesMacConfigurationFiles", ATTestAltirraDevicesMacConfigurationFiles },
 		{ "Altirra_DevicesMacDetachCancelsRefresh", ATTestAltirraDevicesMacDetachCancelsRefresh },

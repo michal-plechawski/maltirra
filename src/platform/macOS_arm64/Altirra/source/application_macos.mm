@@ -12,6 +12,8 @@
 #include <inputmanager.h>
 #include <inputmap.h>
 #include <mouseinput.h>
+#include <joystick_macos.h>
+#include <joysticksetup_macos.h>
 #include <firmwaremanager.h>
 #include <disk.h>
 #include <mediamanager.h>
@@ -68,7 +70,7 @@ protected:
 	void OnKillFocus() override;
 	void OnMouseCaptureLost() override;
 };
-class ATMacApplicationImpl final : public vdrefcounted<ATMacApplication> {
+class ATMacApplicationImpl final : public vdrefcounted<ATMacApplication>, public IATInputConsoleCallback {
 public:
 	~ATMacApplicationImpl() override { DestroyNow(); }
 	ATUINativeWindow& GetWindow() override { return *mWindow; }
@@ -88,6 +90,7 @@ public:
 	void Create(const ATMacApplicationOptions& options) override {
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
+		mKeyboardConsoleButtons=0; mJoystickConsoleButtons=0; mbJoystickTurbo=false; mbTurboBeforeJoystick=false;
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -114,6 +117,7 @@ public:
 				catch(const MyError& error) { error.post(reinterpret_cast<VDExceptionPostContext>(mWindow->GetWindowHandle()),"Altirra Error"); }
 			};
 			ATInitSaveStateDeserializer(); mSim->Init(host); mInitialized=true;
+			mSim->GetInputManager()->SetConsoleCallback(this);
 			ATRegisterDeviceDefinitions(*mSim->GetDeviceManager());
 			ATRegisterMacDeviceConfigurers(*mSim->GetDeviceManager());
 			if(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Browser"])
@@ -149,6 +153,7 @@ public:
 			mSim->SetVideoStandard(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
 			mSim->LoadROMs(); mSim->ColdReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
 			InitializeMouseInput();
+			InitializeJoystickInput();
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
 			if(options.runTimer) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
@@ -164,13 +169,19 @@ public:
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(!std::isfinite(seconds) || seconds<0) return;
 		mDebugger->Tick(); if(mDestroyRequested) return;
+		if(auto *joysticks=mSim->GetJoystickManager()) joysticks->Poll();
+		if(mDestroyRequested) return;
 		if(mSim->IsRunning()) {
 			mTargetTick+=std::min(seconds,0.2)*mSim->GetScheduler()->GetRate().asDouble();
-			for(unsigned steps=0;steps<256 && double(mSim->GetScheduler()->GetTick64())<mTargetTick && !mDestroyRequested;++steps) {
+			const bool turbo=mSim->IsTurboModeEnabled() && seconds>0;
+			const auto sliceStart=std::chrono::steady_clock::now();
+			for(unsigned steps=0;steps<256 && (turbo || double(mSim->GetScheduler()->GetTick64())<mTargetTick) && !mDestroyRequested;++steps) {
 				const auto result=mSim->Advance(false);
-				if(result==ATSimulator::kAdvanceResult_WaitingForFrame) { mDisplay->Update(0); break; }
+				if(result==ATSimulator::kAdvanceResult_WaitingForFrame) { mDisplay->Update(0); if(!turbo) break; }
 				if(result==ATSimulator::kAdvanceResult_Stopped) break;
+				if(turbo && std::chrono::steady_clock::now()-sliceStart>=std::chrono::milliseconds(4)) break;
 			}
+			if(turbo) mTargetTick=double(mSim->GetScheduler()->GetTick64());
 		} else mTargetTick=double(mSim->GetScheduler()->GetTick64());
 		if(!mDestroyRequested) mDebugger->Tick();
 		if(!mDestroyRequested && !mSim->IsRunning()) ReleaseMouse();
@@ -191,7 +202,10 @@ public:
 		if(e.mNativeKeyCode==kVK_F2) console=1;
 		if(e.mNativeKeyCode==kVK_F3) console=2;
 		if(e.mNativeKeyCode==kVK_F4) console=4;
-		if(console) { mSim->GetGTIA().SetConsoleSwitch(console,down); mRenderer->SetHeldButtonStatus(uint8(~mSim->GetGTIA().ReadConsoleSwitchInputs())&7); return true; }
+		if(console) {
+			if(down) mKeyboardConsoleButtons|=console; else mKeyboardConsoleButtons&=uint8(~console);
+			UpdateConsoleButtons(console); return true;
+		}
 		if(e.mNativeKeyCode==kVK_F7) { mSim->GetPokey().SetBreakKeyState(down,true); return true; }
 		if(!down) return false;
 		if(e.mNativeKeyCode==kVK_F5) { Reset((e.mModifiers&kATNativeInputShift)!=0); return true; }
@@ -216,6 +230,31 @@ public:
 		if(e.mModifiers&kATNativeInputShift) code|=0x40;
 		if(e.mModifiers&kATNativeInputControl) code|=0x80;
 		mSim->GetPokey().PushKey(code,e.mbRepeat,true,false,true); return true;
+	}
+	void SetConsoleTrigger(uint32 trigger,bool state) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(state && NSApp.modalWindow) return;
+		uint8 console=0;
+		if(trigger==kATInputTrigger_Start) console=1;
+		if(trigger==kATInputTrigger_Select) console=2;
+		if(trigger==kATInputTrigger_Option) console=4;
+		if(console) {
+			if(state) mJoystickConsoleButtons|=console; else mJoystickConsoleButtons&=uint8(~console);
+			UpdateConsoleButtons(console); return;
+		}
+		if(trigger==kATInputTrigger_Turbo && mbJoystickTurbo!=state) {
+			mbJoystickTurbo=state;
+			if(state) { mbTurboBeforeJoystick=mSim->IsTurboModeEnabled(); mSim->SetTurboModeEnabled(true); }
+			else mSim->SetTurboModeEnabled(mbTurboBeforeJoystick);
+			mTargetTick=double(mSim->GetScheduler()->GetTick64());
+		} else if(trigger==kATInputTrigger_KeySpace) {
+			if(state) mSim->GetPokey().PushRawKey(0x21,true);
+			else mSim->GetPokey().ReleaseRawKey(0x21,true);
+		} else if(state && (trigger==kATInputTrigger_ColdReset || trigger==kATInputTrigger_WarmReset)) {
+			const bool cold=trigger==kATInputTrigger_ColdReset;
+			dispatch_async(dispatch_get_main_queue(), ^{ if(!NSApp.modalWindow) pin->Reset(cold); });
+		}
 	}
 	void TypeText(const std::u32string& text) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -386,11 +425,11 @@ public:
 		std::vector<std::wstring> names;
 		if(!mInitialized || mDestroying || mDestroyRequested) return names;
 		for(const auto& preset:mMousePresets)
-			if(IsMousePresetAvailable(*preset)) names.emplace_back(preset->GetName());
+			if(IsInputPresetAvailable(*preset)) names.emplace_back(preset->GetName());
 		return names;
 	}
 	std::wstring GetMouseInputPreset() const override {
-		if(!mInitialized || mDestroying || mDestroyRequested || !mMousePreset || !IsMousePresetAvailable(*mMousePreset) || !mSim->GetInputManager()->IsInputMapEnabled(mMousePreset)) return {};
+		if(!mInitialized || mDestroying || mDestroyRequested || !mMousePreset || !IsInputPresetAvailable(*mMousePreset) || !mSim->GetInputManager()->IsInputMapEnabled(mMousePreset)) return {};
 		return mMousePreset->GetName();
 	}
 	void SetMouseInputPreset(const wchar_t *name) override {
@@ -399,10 +438,11 @@ public:
 		vdrefptr<ATInputMap> selected;
 		if(name && *name) {
 			for(const auto& preset:mMousePresets)
-				if(!std::wcscmp(preset->GetName(),name) && IsMousePresetAvailable(*preset)) { selected=preset; break; }
+				if(!std::wcscmp(preset->GetName(),name) && IsInputPresetAvailable(*preset)) { selected=preset; break; }
 			if(!selected) throw MyError("The selected mouse input preset is not available for this machine.");
 		}
 		ReleaseMouse();
+		IATJoystickManager *const joysticks=BeginInputMapChange();
 		auto& manager=*mSim->GetInputManager();
 		if(mMousePreset) manager.ActivateInputMap(mMousePreset,false);
 		if(selected) {
@@ -415,6 +455,7 @@ public:
 			manager.ActivateInputMap(selected,true);
 		}
 		mMousePreset=selected;
+		EndInputMapChange(joysticks);
 		mRenderer->SetPadInputEnabled(manager.HasNonBeamPointer());
 		if(mOptions.persistPreferences) {
 			if(selected) { const auto text=VDTextWToU8(VDStringW(selected->GetName())); [NSUserDefaults.standardUserDefaults setObject:[NSString stringWithUTF8String:text.c_str()] forKey:@"Altirra.Mac.MousePreset"]; }
@@ -440,6 +481,90 @@ public:
 		mMouseInput.SetAutoCapture(enabled);
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.MouseAutoCapture"];
 	}
+	std::vector<std::wstring> GetJoystickInputPresets() const override {
+		std::vector<std::wstring> names;
+		if(!mInitialized || mDestroying || mDestroyRequested) return names;
+		for(const auto& preset:mJoystickPresets)
+			if(IsInputPresetAvailable(*preset)) names.emplace_back(preset->GetName());
+		return names;
+	}
+	std::wstring GetJoystickInputPreset() const override {
+		const auto names=GetEnabledJoystickInputPresets();
+		return names.size()==1 ? names.front() : std::wstring();
+	}
+	std::vector<std::wstring> GetEnabledJoystickInputPresets() const override {
+		std::vector<std::wstring> names;
+		if(!mInitialized || mDestroying || mDestroyRequested) return names;
+		for(const auto& preset:mJoystickPresets)
+			if(IsInputPresetAvailable(*preset) && mSim->GetInputManager()->IsInputMapEnabled(preset)) names.emplace_back(preset->GetName());
+		return names;
+	}
+	bool IsJoystickInputPresetEnabled(const wchar_t *name) const override {
+		if(!name) return false;
+		const auto names=GetEnabledJoystickInputPresets();
+		return std::find(names.begin(),names.end(),std::wstring(name))!=names.end();
+	}
+	void SetJoystickInputPreset(const wchar_t *name) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		vdrefptr<ATInputMap> selected;
+		if(name && *name) {
+			for(const auto& preset:mJoystickPresets)
+				if(!std::wcscmp(preset->GetName(),name) && IsInputPresetAvailable(*preset)) { selected=preset; break; }
+			if(!selected) throw MyError("The selected controller input preset is not available for this machine.");
+		}
+		ReleaseMouse();
+		IATJoystickManager *const joysticks=BeginInputMapChange();
+		auto& manager=*mSim->GetInputManager();
+		for(const auto& preset:mJoystickPresets)
+			if(manager.IsInputMapEnabled(preset)) manager.ActivateInputMap(preset,false);
+		if(selected) {
+			bool registered=false;
+			for(uint32 i=0;i<manager.GetInputMapCount();++i) {
+				vdrefptr<ATInputMap> existing;
+				if(manager.GetInputMapByIndex(i,~existing) && existing==selected) { registered=true; break; }
+			}
+			if(!registered) manager.AddInputMap(selected);
+			manager.ActivateInputMap(selected,true);
+		}
+		EndInputMapChange(joysticks); SaveJoystickSelections();
+	}
+	void SetJoystickInputPresetEnabled(const wchar_t *name,bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		vdrefptr<ATInputMap> selected;
+		if(name) for(const auto& preset:mJoystickPresets)
+			if(!std::wcscmp(preset->GetName(),name) && IsInputPresetAvailable(*preset)) { selected=preset; break; }
+		if(!selected) throw MyError("The selected controller input preset is not available for this machine.");
+		auto& manager=*mSim->GetInputManager();
+		if(manager.IsInputMapEnabled(selected)==enabled) return;
+		ReleaseMouse();
+		IATJoystickManager *const joysticks=BeginInputMapChange();
+		if(enabled) {
+			bool registered=false;
+			for(uint32 i=0;i<manager.GetInputMapCount();++i) {
+				vdrefptr<ATInputMap> existing;
+				if(manager.GetInputMapByIndex(i,~existing) && existing==selected) { registered=true; break; }
+			}
+			if(!registered) manager.AddInputMap(selected);
+		}
+		manager.ActivateInputMap(selected,enabled);
+		EndInputMapChange(joysticks); SaveJoystickSelections();
+	}
+	void RescanJoysticks() override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(auto *joysticks=mSim->GetJoystickManager()) joysticks->RescanForDevices();
+	}
+	void ShowJoystickSetup() override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mJoystickSetup) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mJoystickSetup->Show();
+	}
+	std::wstring GetJoystickInputStatus() const override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mpNativeJoystickSource) return {};
+		const VDStringW status=ATGetMacJoystickSourceStatus(*mpNativeJoystickSource);
+		return status.c_str();
+	}
 	void ShowAudio(bool visible) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetAudioMonitorEnabled(visible); mSim->SetAudioScopeEnabled(visible); mSim->SetAudioStatusEnabled(visible); mRenderer->ShowAudioWindow(visible);
@@ -461,8 +586,7 @@ public:
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		ReleaseMouse();
 		mSim->GetPokey().SetShiftKeyState(false,true); mSim->GetPokey().SetControlKeyState(false); mSim->GetPokey().SetBreakKeyState(false,true);
-		for(uint8 mask:{1,2,4}) mSim->GetGTIA().SetConsoleSwitch(mask,false);
-		mRenderer->SetHeldButtonStatus(0);
+		const uint8 released=mKeyboardConsoleButtons; mKeyboardConsoleButtons=0; UpdateConsoleButtons(released);
 	}
 	void TimerFired() {
 		const auto now=std::chrono::steady_clock::now(); const double delta=std::chrono::duration<double>(now-mLastTime).count(); mLastTime=now;
@@ -472,17 +596,115 @@ public:
 		}
 	}
 private:
+	void UpdateConsoleButtons(uint8 changed) {
+		const uint8 buttons=mKeyboardConsoleButtons|mJoystickConsoleButtons;
+		for(uint8 mask:{1,2,4}) if(changed&mask) mSim->GetGTIA().SetConsoleSwitch(mask,(buttons&mask)!=0);
+		mRenderer->SetHeldButtonStatus(uint8(~mSim->GetGTIA().ReadConsoleSwitchInputs())&7);
+	}
 	void ReleaseMouseNow() {
 		mWindow->ReleaseMouse();
 		mMouseInput.SetCaptured(false);
 		mMouseInput.ReleaseButtons();
 		if(mWindow->IsValid()) reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).title=@"Altirra";
 	}
-	bool IsMousePresetAvailable(const ATInputMap& preset) const {
+	bool IsInputPresetAvailable(const ATInputMap& preset) const {
 		if(!mSim || !mInitialized) return false;
-		for(uint32 i=0;i<preset.GetControllerCount();++i)
-			if(ATInputIs5200ControllerType(preset.GetController(i).mType)!=mSim->GetInputManager()->Is5200Mode()) return false;
+		// Dialog navigation and rewind need their native frontends before their
+		// bindings can be offered as working presets.
+		for(uint32 i=0;i<preset.GetMappingCount();++i) {
+			const uint32 trigger=preset.GetMapping(i).mCode&kATInputTrigger_Mask;
+			if((trigger>=kATInputTrigger_UILeft && trigger<=kATInputTrigger_UIRightShift) || trigger==kATInputTrigger_Rewind || trigger==kATInputTrigger_RewindMenu) return false;
+		}
+		for(uint32 i=0;i<preset.GetControllerCount();++i) {
+			const auto type=preset.GetController(i).mType;
+			if(type!=kATInputControllerType_Console && type!=kATInputControllerType_InputState && ATInputIs5200ControllerType(type)!=mSim->GetInputManager()->Is5200Mode()) return false;
+		}
 		return true;
+	}
+	IATJoystickManager *BeginInputMapChange() {
+		if(mJoystickSetup && mJoystickSetup->IsVisible()) return nullptr;
+		auto *joysticks=mSim->GetJoystickManager();
+		if(joysticks) joysticks->SetCaptureMode(true);
+		return joysticks;
+	}
+	void EndInputMapChange(IATJoystickManager *joysticks) {
+		if(joysticks) { joysticks->SetCaptureMode(false); if(!mDestroyRequested) joysticks->Poll(); }
+	}
+	void SaveJoystickSelections() {
+		if(!mOptions.persistPreferences || mDestroyRequested) return;
+		NSMutableArray *names=[NSMutableArray array];
+		for(const auto& preset:mJoystickPresets) if(mSim->GetInputManager()->IsInputMapEnabled(preset)) {
+			const auto text=VDTextWToU8(VDStringW(preset->GetName()));
+			[names addObject:[NSString stringWithUTF8String:text.c_str()]];
+		}
+		[NSUserDefaults.standardUserDefaults setObject:names forKey:@"Altirra.Mac.JoystickPresets"];
+		[NSUserDefaults.standardUserDefaults removeObjectForKey:@"Altirra.Mac.JoystickPreset"];
+	}
+	void InitializeJoystickInput() {
+		auto& manager=*mSim->GetInputManager();
+		mJoystickPresets.clear();
+		for(uint32 i=0;i<manager.GetPresetInputMapCount();++i) {
+			vdrefptr<ATInputMap> preset;
+			if(!manager.GetPresetInputMapByIndex(i,~preset)) continue;
+			bool joystick=false;
+			for(uint32 j=0;j<preset->GetMappingCount();++j)
+				if((preset->GetMapping(j).mInputCode&kATInputCode_ClassMask)==kATInputCode_JoyClass) { joystick=true; break; }
+			if(!joystick) continue;
+			for(uint32 j=0;j<manager.GetInputMapCount();++j) {
+				vdrefptr<ATInputMap> existing;
+				if(manager.GetInputMapByIndex(j,~existing) && !std::wcscmp(existing->GetName(),preset->GetName())) { preset=existing; break; }
+			}
+			mJoystickPresets.push_back(preset);
+		}
+		auto source=mOptions.createJoystickSource ? mOptions.createJoystickSource() : ATCreateMacJoystickSource();
+		mpNativeJoystickSource=mOptions.createJoystickSource ? nullptr : source.get();
+		std::unique_ptr<IATJoystickManager> joysticks(ATCreateJoystickManagerWithSource(std::move(source)));
+		if(!joysticks->Init(mWindow->GetWindowHandle(),&manager)) throw MyError("Cannot initialize controller input.");
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		auto transforms=joysticks->GetTransforms();
+		if(mOptions.persistPreferences) {
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.StickAnalogDeadZone"]) transforms.mStickAnalogDeadZone=(sint32)[preferences integerForKey:@"Altirra.Mac.Joystick.StickAnalogDeadZone"];
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.StickDigitalDeadZone"]) transforms.mStickDigitalDeadZone=(sint32)[preferences integerForKey:@"Altirra.Mac.Joystick.StickDigitalDeadZone"];
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.StickAnalogPower"]) transforms.mStickAnalogPower=[preferences floatForKey:@"Altirra.Mac.Joystick.StickAnalogPower"];
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.TriggerAnalogDeadZone"]) transforms.mTriggerAnalogDeadZone=(sint32)[preferences integerForKey:@"Altirra.Mac.Joystick.TriggerAnalogDeadZone"];
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.TriggerDigitalDeadZone"]) transforms.mTriggerDigitalDeadZone=(sint32)[preferences integerForKey:@"Altirra.Mac.Joystick.TriggerDigitalDeadZone"];
+			if([preferences objectForKey:@"Altirra.Mac.Joystick.TriggerAnalogPower"]) transforms.mTriggerAnalogPower=[preferences floatForKey:@"Altirra.Mac.Joystick.TriggerAnalogPower"];
+		}
+		joysticks->SetTransforms(transforms);
+		mSim->SetJoystickManager(joysticks.release());
+		mJoystickSetup=ATCreateMacJoystickSetupUI();
+		ATMacJoystickSetupHostServices host;
+		host.mpRunMachineAction=[this](const vdfunction<void()>& action) {
+			if(!mInitialized || mDestroying || mDestroyRequested) return;
+			vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); action();
+		};
+		host.mpTransformsAccepted=[this](const ATJoystickTransforms& value) {
+			if(!mInitialized || mDestroying || mDestroyRequested || !mOptions.persistPreferences) return;
+			vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+			NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
+			[prefs setInteger:value.mStickAnalogDeadZone forKey:@"Altirra.Mac.Joystick.StickAnalogDeadZone"];
+			[prefs setInteger:value.mStickDigitalDeadZone forKey:@"Altirra.Mac.Joystick.StickDigitalDeadZone"];
+			[prefs setFloat:value.mStickAnalogPower forKey:@"Altirra.Mac.Joystick.StickAnalogPower"];
+			[prefs setInteger:value.mTriggerAnalogDeadZone forKey:@"Altirra.Mac.Joystick.TriggerAnalogDeadZone"];
+			[prefs setInteger:value.mTriggerDigitalDeadZone forKey:@"Altirra.Mac.Joystick.TriggerDigitalDeadZone"];
+			[prefs setFloat:value.mTriggerAnalogPower forKey:@"Altirra.Mac.Joystick.TriggerAnalogPower"];
+		};
+		mJoystickSetup->Attach(*mSim->GetJoystickManager(),manager,host);
+		if(mOptions.persistPreferences) {
+			std::vector<std::wstring> selections;
+			NSArray *saved=[preferences arrayForKey:@"Altirra.Mac.JoystickPresets"];
+			if(saved) for(id name in saved) {
+				if([name isKindOfClass:NSString.class]) selections.emplace_back(VDTextU8ToW([(NSString *)name UTF8String],-1).c_str());
+			}
+			else {
+				NSString *name=[preferences stringForKey:@"Altirra.Mac.JoystickPreset"];
+				if(name.length) selections.emplace_back(VDTextU8ToW(name.UTF8String,-1).c_str());
+			}
+			for(const auto& name:selections) {
+				for(const auto& preset:mJoystickPresets)
+					if(!std::wcscmp(preset->GetName(),name.c_str()) && IsInputPresetAvailable(*preset)) { SetJoystickInputPresetEnabled(name.c_str(),true); break; }
+			}
+		}
 	}
 	void InitializeMouseInput() {
 		auto& manager=*mSim->GetInputManager();
@@ -509,7 +731,7 @@ private:
 			if(name.length) {
 				const VDStringW wide=VDTextU8ToW(name.UTF8String,-1);
 				for(const auto& preset:mMousePresets)
-					if(!std::wcscmp(preset->GetName(),wide.c_str()) && IsMousePresetAvailable(*preset)) { SetMouseInputPreset(wide.c_str()); break; }
+					if(!std::wcscmp(preset->GetName(),wide.c_str()) && IsInputPresetAvailable(*preset)) { SetMouseInputPreset(wide.c_str()); break; }
 			}
 		}
 	}
@@ -598,6 +820,10 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		if(mJoystickSetup) { mJoystickSetup->Detach(); mJoystickSetup=nullptr; }
+		if(mInitialized) mSim->GetInputManager()->SetConsoleCallback(nullptr);
+		mJoystickPresets.clear();
+		mpNativeJoystickSource=nullptr;
 		ReleaseMouse(); mMouseInput.Detach(); mMousePreset=nullptr; mMousePresets.clear();
 		mQuickState.Clear();
 		if(mDevices) { mDevices->Detach(); mDevices=nullptr; }
@@ -625,6 +851,11 @@ private:
 	ATMouseInput mMouseInput;
 	std::vector<vdrefptr<ATInputMap>> mMousePresets;
 	vdrefptr<ATInputMap> mMousePreset;
+	std::vector<vdrefptr<ATInputMap>> mJoystickPresets;
+	vdrefptr<ATMacJoystickSetupUI> mJoystickSetup;
+	IATJoystickSource *mpNativeJoystickSource=nullptr;
+	uint8 mKeyboardConsoleButtons=0,mJoystickConsoleButtons=0;
+	bool mbJoystickTurbo=false,mbTurboBeforeJoystick=false;
 	std::vector<PipeSerialBinding> mPipeSerialBindings;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
 	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false,mQuickStateBusy=false;

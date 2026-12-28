@@ -3317,3 +3317,47 @@ mouse-router contracts and three native mouse/application groups. The standalone
 smoke test also selects and disables a mouse preset through the real menu.
 The initial local incremental build reused 939 of 982 objects and compiled 43
 in 14.2 seconds; the final HUD correction reused 978 and compiled four.
+
+Physical controllers now use native IOHID and GameController discovery. The
+shared joystick manager delivers six axes, 32 buttons and a POV hat per device
+to the existing input manager, with up to 32 host input units. It handles
+hot-plugging, stable connected-device slots, transient read failures and release
+on disconnect. Windows and macOS share the original dead-zone, response-curve
+and digital-direction calculations; Windows keeps its XInput and DirectInput
+acquisition paths and their rounding behavior.
+
+The Input > Controller menu enables presets independently, allowing two host
+controllers to drive Atari ports 1 and 2 at the same time. Its Controller Setup
+window provides live raw/processed axes and button/POV states, four dead-zone
+controls, two response curves and defaults. Preview temporarily captures input;
+Cancel restores the previous transforms and OK saves them in preferences.
+Controller selection is retained while devices remain connected. Rescan and
+Controller Status commands expose discovery without automatically opening alerts.
+Preset selections and accepted transforms persist between application launches.
+
+The Xbox preset also reaches START/SELECT/OPTION, Space and held Turbo in the
+native application. Console switches combine keyboard and controller state, so
+releasing F2 does not release START while it is still held on the controller.
+Turbo uses bounded native execution slices and restores the preceding speed
+mode when released. Removing a controller releases its own input without
+releasing mouse/keyboard input or losing another controller's analog position.
+
+The native source excludes GameController's synthetic HID devices and pairs
+physical HID and GameController reports to avoid duplicate controllers. See
+Apple's [game controller compatibility documentation](https://developer.apple.com/documentation/gamecontroller/understanding-game-controller-backward-compatibility).
+Controllers exposed only by GameController retain an identifier during their
+current connection; identical devices cannot be reliably distinguished across
+reconnection or application relaunch. No physical controller was connected to
+the development machine during verification. Native discovery/lifecycle tests
+use the actual backend; routing tests inject host samples into the production
+manager, application and emulated input hardware.
+
+Native gamepad navigation of host dialogs, gamepad rewind bindings, the input-map
+editor, additional device forms and automatic profiles remain unfinished.
+
+All 2905 native functional groups pass after this step, including 11 new shared
+joystick contracts and 12 native source, setup and application groups. The
+standalone smoke test also opens and cancels Controller Setup through its menu
+and verifies all 129 packaged resources outside the source tree. The final
+test-only rebuild reused 990 objects and compiled one; the preceding application
+change reused 988 and compiled three of the 991 translation units.

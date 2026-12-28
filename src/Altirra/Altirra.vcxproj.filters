@@ -364,6 +364,12 @@
     <ClCompile Include="source\mouseinput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\joysticktransform.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\joystickmanager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\simulatoradapter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1504,6 +1510,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\mouseinput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\joysticktransform.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\joysticksource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\siomanager.h">

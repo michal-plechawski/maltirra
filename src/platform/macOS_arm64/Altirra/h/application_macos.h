@@ -4,6 +4,7 @@
 #include <uirender_macos.h>
 #include <debugger_macos.h>
 #include <devices_macos.h>
+#include <joysticksource.h>
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
 #include <string>
@@ -12,6 +13,7 @@
 enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
 struct ATMacApplicationOptions {
 	bool visible=true,runTimer=true,persistPreferences=true,muted=false,allowFilePanels=true;
+	vdfunction<std::unique_ptr<IATJoystickSource>()> createJoystickSource;
 };
 // Real native application controller. The NSTimer and deterministic Advance
 // entry share the same production scheduler path. Destruction requested by UI
@@ -56,6 +58,15 @@ public:
 	virtual bool IsMouseCaptured() const=0;
 	virtual bool IsMouseAutoCapture() const=0;
 	virtual void SetMouseAutoCapture(bool enabled)=0;
+	virtual std::vector<std::wstring> GetJoystickInputPresets() const=0;
+	virtual std::wstring GetJoystickInputPreset() const=0;
+	virtual void SetJoystickInputPreset(const wchar_t *name)=0;
+	virtual std::vector<std::wstring> GetEnabledJoystickInputPresets() const=0;
+	virtual bool IsJoystickInputPresetEnabled(const wchar_t *name) const=0;
+	virtual void SetJoystickInputPresetEnabled(const wchar_t *name,bool enabled)=0;
+	virtual void RescanJoysticks()=0;
+	virtual void ShowJoystickSetup()=0;
+	virtual std::wstring GetJoystickInputStatus() const=0;
 	virtual void ShowAudio(bool visible)=0;
 	virtual void SetOnClosed(vdfunction<void()> callback)=0;
 };

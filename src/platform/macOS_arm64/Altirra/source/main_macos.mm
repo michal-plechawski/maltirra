@@ -21,6 +21,11 @@ namespace {
 int gExitCode=0;
 VDStringW Wide(NSString *text) { const char *bytes=text.UTF8String; return bytes ? VDTextU8ToW(bytes,int(std::strlen(bytes))) : VDStringW(); }
 NSString *String(const wchar_t *text) { const auto utf8=VDTextWToU8(VDStringW(text)); return [NSString stringWithUTF8String:utf8.c_str()]; }
+NSView *FindControl(NSView *view,NSString *identifier) {
+	if([view.identifier isEqualToString:identifier]) return view;
+	for(NSView *child in view.subviews) if(NSView *found=FindControl(child,identifier)) return found;
+	return nil;
+}
 void ShowError(const MyError& error) {
 	NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"Altirra"; alert.informativeText=[NSString stringWithUTF8String:error.c_str()]; [alert runModal];
 }
@@ -38,6 +43,7 @@ std::string Screen(ATSimulator& sim) {
 	NSTimer *smokeTimer;
 	NSTextField *pipeSerialPathField;
 	NSMenu *mouseMenu;
+	NSMenu *joystickMenu;
 	unsigned smokePhase;
 	std::chrono::steady_clock::time_point smokeStart;
 	std::chrono::steady_clock::time_point smokeReady;
@@ -50,6 +56,10 @@ std::string Screen(ATSimulator& sim) {
 -(void)captureMouse:(id)sender;
 -(void)releaseMouse:(id)sender;
 -(void)toggleMouseAutoCapture:(id)sender;
+-(void)selectJoystickInput:(id)sender;
+-(void)rescanJoysticks:(id)sender;
+-(void)joystickSetup:(id)sender;
+-(void)joystickStatus:(id)sender;
 -(void)pause:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
@@ -92,7 +102,9 @@ std::string Screen(ATSimulator& sim) {
 	}
 }
 -(void)applicationWillTerminate:(NSNotification *)notification { [smokeTimer invalidate]; application->Destroy(); }
--(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
+// Closing the emulator window schedules quit through SetOnClosed. Auxiliary
+// windows may close while the emulator window is hidden or minimized.
+-(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return NO; }
 -(BOOL)application:(NSApplication *)sender openFile:(NSString *)filename {
 	if(!application || !application->GetWindow().IsValid()) { [initialPath release]; initialPath=[filename copy]; return YES; }
 	try { application->OpenFile(Wide(filename).c_str(),true); return YES; } catch(const MyError& error) { ShowError(error); return NO; }
@@ -122,16 +134,31 @@ std::string Screen(ATSimulator& sim) {
 	try { application->QuickLoadState(); } catch(const MyError& error) { ShowError(error); }
 }
 -(void)menuNeedsUpdate:(NSMenu *)menu {
-	if(menu!=mouseMenu) return;
+	if(menu!=mouseMenu && menu!=joystickMenu) return;
+	const bool joystick=menu==joystickMenu;
 	[menu removeAllItems];
-	NSMenuItem *disabled=[[[NSMenuItem alloc] initWithTitle:@"Disabled" action:@selector(selectMouseInput:) keyEquivalent:@""] autorelease];
+	const SEL select=joystick ? @selector(selectJoystickInput:) : @selector(selectMouseInput:);
+	NSMenuItem *disabled=[[[NSMenuItem alloc] initWithTitle:@"Disabled" action:select keyEquivalent:@""] autorelease];
 	disabled.target=self; disabled.representedObject=@""; [menu addItem:disabled];
 	if(!application || !application->GetWindow().IsValid()) return;
 	[menu addItem:NSMenuItem.separatorItem];
-	for(const auto& name:application->GetMouseInputPresets()) {
+	const auto names=joystick ? application->GetJoystickInputPresets() : application->GetMouseInputPresets();
+	for(const auto& name:names) {
 		NSString *title=String(name.c_str());
-		NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:title action:@selector(selectMouseInput:) keyEquivalent:@""] autorelease];
+		NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:title action:select keyEquivalent:@""] autorelease];
 		item.target=self; item.representedObject=title; [menu addItem:item];
+	}
+	if(joystick) {
+		[menu addItem:NSMenuItem.separatorItem];
+		bool connected=false;
+		for(int i=0;i<32;++i) {
+			const wchar_t *name=application->GetSimulator().GetInputManager()->GetInputUnitName(i);
+			if(!name) continue;
+			connected=true;
+			NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:[NSString stringWithFormat:@"Controller %d: %@",i+1,String(name)] action:nil keyEquivalent:@""] autorelease];
+			item.enabled=NO; [menu addItem:item];
+		}
+		if(!connected) { NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:@"No controllers connected" action:nil keyEquivalent:@""] autorelease]; item.enabled=NO; [menu addItem:item]; }
 	}
 }
 -(void)selectMouseInput:(id)sender {
@@ -141,6 +168,24 @@ std::string Screen(ATSimulator& sim) {
 -(void)captureMouse:(id)sender { application->CaptureMouse(); }
 -(void)releaseMouse:(id)sender { application->ReleaseMouse(); }
 -(void)toggleMouseAutoCapture:(id)sender { application->SetMouseAutoCapture(!application->IsMouseAutoCapture()); }
+-(void)selectJoystickInput:(id)sender {
+	try {
+		const auto name=Wide([(NSMenuItem *)sender representedObject]);
+		if(name.empty()) application->SetJoystickInputPreset(nullptr);
+		else application->SetJoystickInputPresetEnabled(name.c_str(),!application->IsJoystickInputPresetEnabled(name.c_str()));
+		application->GetWindow().Focus();
+	}
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)rescanJoysticks:(id)sender { application->RescanJoysticks(); }
+-(void)joystickSetup:(id)sender { application->ShowJoystickSetup(); }
+-(void)joystickStatus:(id)sender {
+	const auto status=application->GetJoystickInputStatus();
+	NSAlert *alert=[[[NSAlert alloc] init] autorelease];
+	alert.messageText=@"Controller Input";
+	alert.informativeText=status.empty() ? @"Controller input is initialized." : String(status.c_str());
+	[alert runModal];
+}
 -(void)pause:(id)sender { application->Pause(!application->GetSimulator().IsPaused()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
@@ -215,6 +260,10 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return NO;
 	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
 	if(item.action==@selector(selectMouseInput:)) item.state=application->GetMouseInputPreset()==Wide(item.representedObject).c_str() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(selectJoystickInput:)) {
+		const auto name=Wide(item.representedObject);
+		item.state=(name.empty() ? application->GetEnabledJoystickInputPresets().empty() : application->IsJoystickInputPresetEnabled(name.c_str())) ? NSControlStateValueOn : NSControlStateValueOff;
+	}
 	if(item.action==@selector(captureMouse:)) return application->GetSimulator().IsRunning() && application->GetSimulator().GetInputManager()->IsMouseMapped() && !application->IsMouseCaptured();
 	if(item.action==@selector(releaseMouse:)) return application->IsMouseCaptured();
 	if(item.action==@selector(toggleMouseAutoCapture:)) item.state=application->IsMouseAutoCapture() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -232,6 +281,7 @@ std::string Screen(ATSimulator& sim) {
 	if(!application || !application->GetWindow().IsValid()) return;
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
+		smokePhase=100; // Menu actions may process native events before phase one.
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
 		if(!mouse || ![NSApp sendAction:mouse.action to:mouse.target from:mouse] || !application->GetSimulator().GetInputManager()->IsMouseMapped()) {
@@ -240,6 +290,25 @@ std::string Screen(ATSimulator& sim) {
 		NSMenuItem *noMouse=[mouseMenu itemWithTitle:@"Disabled"];
 		if(!noMouse || ![NSApp sendAction:noMouse.action to:noMouse.target from:noMouse] || application->GetSimulator().GetInputManager()->IsMouseMapped()) {
 			std::fprintf(stderr,"APP SMOKE FAILED: mouse input menu disable\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		[self menuNeedsUpdate:joystickMenu];
+		NSMenuItem *joystick=[joystickMenu itemWithTitle:@"Gamepad -> Joystick (port 1)"];
+		if(!joystick || ![NSApp sendAction:joystick.action to:joystick.target from:joystick] || application->GetJoystickInputPreset()!=L"Gamepad -> Joystick (port 1)" || !application->GetSimulator().GetJoystickManager()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: controller input menu selection\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		NSMenuItem *noJoystick=[joystickMenu itemWithTitle:@"Disabled"];
+		if(!noJoystick || ![NSApp sendAction:noJoystick.action to:noJoystick.target from:noJoystick] || !application->GetJoystickInputPreset().empty()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: controller input menu disable\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		NSMenuItem *setup=[[NSApp.mainMenu itemWithTitle:@"Input"].submenu itemWithTitle:@"Controller Setup…"];
+		if(!setup || ![NSApp sendAction:setup.action to:setup.target from:setup]) {
+			std::fprintf(stderr,"APP SMOKE FAILED: controller setup menu\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		NSWindow *setupWindow=nil;
+		for(NSWindow *window in NSApp.windows) if([window.identifier isEqualToString:@"altirra.joystick.setup"]) { setupWindow=window; break; }
+		NSButton *cancel=static_cast<NSButton *>(FindControl(setupWindow.contentView,@"altirra.joystick.cancel"));
+		if(!setupWindow.visible || !cancel || ![cancel sendAction:cancel.action to:cancel.target] || setupWindow.visible) {
+			std::fprintf(stderr,"APP SMOKE FAILED: controller setup cancellation\n"); gExitCode=1; [self finishSmoke]; return;
 		}
 		NSMenu *file=[NSApp.mainMenu itemWithTitle:@"File"].submenu;
 		NSMenuItem *quickSave=[file itemWithTitle:@"Quick Save State"];
@@ -297,7 +366,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse input menu\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -325,6 +394,11 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	[file itemWithTitle:@"Quick Load State"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
 	NSMenu *edit=Menu(bar,@"Edit"); Item(edit,@"Copy",@selector(copy:),@"c",nil); Item(edit,@"Paste",@selector(paste:),@"v",nil);
 	NSMenu *input=Menu(bar,@"Input"); delegate->mouseMenu=Menu(input,@"Mouse"); delegate->mouseMenu.delegate=delegate;
+	delegate->joystickMenu=Menu(input,@"Controller"); delegate->joystickMenu.delegate=delegate;
+	Item(input,@"Controller Setup…",@selector(joystickSetup:),@"",delegate);
+	Item(input,@"Rescan Controllers",@selector(rescanJoysticks:),@"",delegate);
+	Item(input,@"Controller Status…",@selector(joystickStatus:),@"",delegate);
+	[input addItem:NSMenuItem.separatorItem];
 	Item(input,@"Capture Mouse (Escape to release)",@selector(captureMouse:),@"m",delegate);
 	[input itemWithTitle:@"Capture Mouse (Escape to release)"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
 	Item(input,@"Release Mouse",@selector(releaseMouse:),@"",delegate);

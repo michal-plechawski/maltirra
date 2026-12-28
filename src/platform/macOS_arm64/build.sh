@@ -207,6 +207,11 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_DeviceOptionsPortable.cpp
 	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
 	src/ATTest/source/TestAltirra_MouseInputPortable.cpp
+	src/ATTest/source/TestAltirra_JoystickTransformsPortable.cpp
+	src/ATTest/source/TestAltirra_JoystickManagerPortable.cpp
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_JoystickMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_JoystickSourceMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_JoystickSetupMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestNativeUI_MouseCaptureMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_MouseInputMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GenericConfigMac.mm
@@ -728,6 +733,10 @@ portable_test_sources=(
 	src/Altirra/source/simulator.cpp
 	src/Altirra/source/quickstate.cpp
 	src/Altirra/source/mouseinput.cpp
+	src/Altirra/source/joysticktransform.cpp
+	src/Altirra/source/joystickmanager.cpp
+	src/platform/macOS_arm64/Altirra/source/joystick_macos.mm
+	src/platform/macOS_arm64/Altirra/source/joysticksetup_macos.mm
 	src/Altirra/source/diskinterfaceadapter.cpp
 	src/ATIO/source/programimage.cpp
 	src/Altirra/source/siomanageradapter.cpp
@@ -1131,6 +1140,7 @@ native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
 	-framework AppKit -framework AudioToolbox -framework AudioUnit -framework AVFAudio
 	-framework CoreFoundation -framework CoreAudio -framework CoreGraphics
 	-framework CoreServices -framework CoreText -framework ImageIO -framework Security -framework UniformTypeIdentifiers)
+native_link_flags+=(-framework IOKit -framework GameController)
 "$compiler" "${portable_test_objects[@]}" "${native_link_flags[@]}" -o "$portable_test_executable"
 
 # The application links production objects only. In particular, its renderer,
