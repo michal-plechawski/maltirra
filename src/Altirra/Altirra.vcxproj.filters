@@ -604,7 +604,7 @@
     <ClCompile Include="source\uiconf850.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp">
+    <ClCompile Include="source\uiconfblackbox.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdev1030.cpp">

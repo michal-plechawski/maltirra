@@ -217,6 +217,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_StringConfigExtensionsPortable.cpp
 	src/ATTest/source/TestAltirra_DongleConfigPortable.cpp
 	src/ATTest/source/TestAltirra_VeronicaConfigPortable.cpp
+	src/ATTest/source/TestAltirra_BlackBoxConfigPortable.cpp
 	src/ATTest/source/TestAltirra_GenericConfigIntMappingPortable.cpp
 	src/ATTest/source/TestAltirra_GenericConfigStringDropDownPortable.cpp
 	src/ATTest/source/TestAltirra_ModemConfigsPortable.cpp
@@ -241,6 +242,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_Happy810ConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DongleConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_VeronicaConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_BlackBoxConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_StringDropDownMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ModemConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_StorageConfigMac.mm
@@ -984,6 +986,7 @@ portable_test_sources=(
 	src/ATDevices/source/devices.cpp
 	src/Altirra/source/deviceconfiguration.cpp
 	src/Altirra/source/uiconfdevblackboxfloppy.cpp
+	src/Altirra/source/uiconfblackbox.cpp
 	src/Altirra/source/uiconfdev1020.cpp
 	src/Altirra/source/uiconfdevmultiplexer.cpp
 	src/Altirra/source/uiconfdevprinter.cpp

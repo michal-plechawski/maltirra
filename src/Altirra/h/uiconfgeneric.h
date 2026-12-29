@@ -334,6 +334,7 @@ bool ATUIShowDialogGenericConfig(VDGUIHandle h, ATPropertySet& pset, const wchar
 // Form builders are exposed so shared, non-windowed tests can verify their
 // property bindings on both platform renderers.
 void ATUIBuildConfigDevBlackBoxFloppy(IATUIConfigView& view);
+void ATUIBuildConfigDevBlackBox(IATUIConfigView& view);
 void ATUIBuildConfigDev1020(IATUIConfigView& view);
 void ATUIBuildConfigDevMultiplexer(IATUIConfigView& view);
 void ATUIBuildConfigDevPrinter(IATUIConfigView& view);

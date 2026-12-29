@@ -3508,3 +3508,27 @@ test passes with all 129 packaged resources. The isolated worktree reused the
 existing object cache: the first runner build reused 928 objects and compiled
 69 in 14 seconds; the correction reused 994 and compiled three in seven seconds.
 The full build reused all 1034 translation units.
+
+That modem/storage checkpoint also passed Windows x64 CI (2835 portable groups
+and the Release build) and macOS CI (2966 groups and the standalone app smoke
+test). The hosted macOS build reused 963 objects and compiled 71; compilation,
+application linking and packaging took 71 seconds, including one second to link
+the test runner. Tests took 143 seconds. The job had first spent 311 seconds
+waiting for a hosted runner, independently of object-cache reuse.
+
+Black Box now uses a shared configuration builder and native AppKit controls for
+all eight DIP switches, 256/512-byte SCSI blocks and 8/32/64K RAM. Factory defaults
+remain DIP 0x0F, 512-byte blocks and 8K RAM. The form retains the original exact
+RAM-size choices and numeric-string import behavior, writes unsigned properties,
+discards DIP bits above bit seven and preserves unrelated settings. Two portable
+groups check all 256 switch combinations, edits, defaults and size normalization.
+The native group drives the actual controls, applies the result to a real Black
+Box device, reads its settings back and checks Cancel after edits.
+
+All 2969 native functional groups pass after this step, and the standalone app
+smoke test passes with all 129 packaged resources. The first full run had a TCP
+connection timeout in the existing Pocket Modem modes group; that group passed
+alone, followed by a successful complete rerun. The runner build reused 940
+objects and compiled 60 after the builder declaration changed, completing in
+13 seconds. Rebuilding the two corrected test files took seven seconds; the
+subsequent full build reused 1036 of 1037 objects and took ten seconds.

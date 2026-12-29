@@ -812,7 +812,9 @@
     <ClCompile Include="source\uiconf850.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp" />
+    <ClCompile Include="source\uiconfblackbox.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdev1020.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

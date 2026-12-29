@@ -864,6 +864,8 @@ bool ATTestAltirraDongleConfigInvalidMappings(ATPortableTestContext& context);
 bool ATTestAltirraDongleConfigPropertyTypes(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaConfigDefaultsAndVersion(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaConfigLegacyValues(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxConfigDefaultsAndSwitches(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxConfigSizesAndNormalization(ATPortableTestContext& context);
 bool ATTestAltirraGenericIntPropertyMapping(ATPortableTestContext& context);
 bool ATTestAltirraGenericIntMappingValidation(ATPortableTestContext& context);
 bool ATTestAltirraGenericStringDropDownChoices(ATPortableTestContext& context);
@@ -2841,6 +2843,7 @@ bool ATTestAltirraHappy810MacInactiveRateAndCancel(ATPortableTestContext& contex
 bool ATTestAltirraDongleMacMappingAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDongleMacValidationAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaMacVersionAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraBlackBoxMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraStringDropDownMacTermsAndCustomValues(ATPortableTestContext& context);
 bool ATTestAltirraStringDropDownMacEditableAndTransactional(ATPortableTestContext& context);
 bool ATTestAltirraModemMacCommonSettingsAndDependencies(ATPortableTestContext& context);
@@ -3835,6 +3838,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DongleConfigPropertyTypes", ATTestAltirraDongleConfigPropertyTypes },
 		{ "Altirra_VeronicaConfigDefaultsAndVersion", ATTestAltirraVeronicaConfigDefaultsAndVersion },
 		{ "Altirra_VeronicaConfigLegacyValues", ATTestAltirraVeronicaConfigLegacyValues },
+		{ "Altirra_BlackBoxConfigDefaultsAndSwitches", ATTestAltirraBlackBoxConfigDefaultsAndSwitches },
+		{ "Altirra_BlackBoxConfigSizesAndNormalization", ATTestAltirraBlackBoxConfigSizesAndNormalization },
 		{ "Altirra_GenericIntPropertyMapping", ATTestAltirraGenericIntPropertyMapping },
 		{ "Altirra_GenericIntMappingValidation", ATTestAltirraGenericIntMappingValidation },
 		{ "Altirra_GenericStringDropDownChoices", ATTestAltirraGenericStringDropDownChoices },
@@ -5812,6 +5817,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DongleMacMappingAndSettings", ATTestAltirraDongleMacMappingAndSettings },
 		{ "Altirra_DongleMacValidationAndCancel", ATTestAltirraDongleMacValidationAndCancel },
 		{ "Altirra_VeronicaMacVersionAndSettings", ATTestAltirraVeronicaMacVersionAndSettings },
+		{ "Altirra_BlackBoxMacOptionsAndSettings", ATTestAltirraBlackBoxMacOptionsAndSettings },
 		{ "Altirra_StringDropDownMacTermsAndCustomValues", ATTestAltirraStringDropDownMacTermsAndCustomValues },
 		{ "Altirra_StringDropDownMacEditableAndTransactional", ATTestAltirraStringDropDownMacEditableAndTransactional },
 		{ "Altirra_ModemMacCommonSettingsAndDependencies", ATTestAltirraModemMacCommonSettingsAndDependencies },

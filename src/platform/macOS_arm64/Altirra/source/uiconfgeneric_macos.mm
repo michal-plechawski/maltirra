@@ -681,6 +681,7 @@ bool ATUIShowDialogGenericConfig(VDGUIHandle h,IATUIConfigController& controller
 bool ATUIShowDialogGenericConfig(VDGUIHandle h,ATPropertySet&pset,const wchar_t*name,vdfunction<void(IATUIConfigView&)>fn){return ShowGeneric(h,pset,name,std::move(fn));}
 
 bool ATUIConfDevBlackBoxFloppy(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevBlackBox(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDev1020(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevMultiplexer(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPrinter(VDGUIHandle,ATPropertySet&);
@@ -721,6 +722,7 @@ bool ATUIConfDevSX212(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevMyIDE2(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevDiskDriveFull(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
+	manager.AddDeviceConfigurer("blackbox", ATUIConfDevBlackBox);
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
 	manager.AddDeviceConfigurer("multiplexer", ATUIConfDevMultiplexer);
