@@ -607,16 +607,16 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfblackbox.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp">
+    <ClCompile Include="source\uiconfdev1030.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevsx212.cpp">
+    <ClCompile Include="source\uiconfdevsx212.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfharddisk.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmodem.cpp">
+    <ClCompile Include="source\uiconfmodem.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfregister.cpp">
@@ -703,7 +703,7 @@
     <ClCompile Include="source\pocketmodem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpocketmodem.cpp">
+    <ClCompile Include="source\uiconfdevpocketmodem.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdevcorvus.cpp">
@@ -712,7 +712,7 @@
     <ClCompile Include="source\cartridgeport.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmyide2.cpp">
+    <ClCompile Include="source\uiconfmyide2.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdevdongle.cpp">
@@ -778,7 +778,7 @@
     <ClCompile Include="source\diskinterface.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdiskdrivefull.cpp">
+    <ClCompile Include="source\uiconfdiskdrivefull.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskdriveatr8000.cpp">
@@ -1093,7 +1093,7 @@
     <ClCompile Include="source\1450xld.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp">
+    <ClCompile Include="source\uiconfdev1400xl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdevnetserial.cpp">
@@ -1779,7 +1779,7 @@
     <ClInclude Include="h\diskdrivefullbase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfmodem.h">
+    <ClInclude Include="h\uiconfmodem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\mediamanager.h">

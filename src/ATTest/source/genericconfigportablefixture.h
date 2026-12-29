@@ -18,7 +18,7 @@
 namespace ATGenericConfigTest {
 class Field : public virtual IATUIConfigPropView {
 public:
-	enum class Kind { Unknown, Bool, BoolDrop, Int, String, Path, Color, IntDrop, EnumDrop, Slider };
+	enum class Kind { Unknown, Bool, BoolDrop, Int, String, StringDrop, Path, Color, IntDrop, EnumDrop, Slider };
 	Kind kind=Kind::Unknown;
 	virtual ~Field() = default;
 	std::string tag;
@@ -73,16 +73,26 @@ public:
 	static constexpr Kind kKind=Kind::Int;
 	sint32 defaultValue=0,value=0,minValue=INT32_MIN,maxValue=INT32_MAX;
 	bool writeDefault=false;
+	vdfunction<sint32(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
 	void SetDefaultImpl(sint32 v,bool write) override { defaultValue=v;writeDefault=write; }
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
 	sint32 GetValue() const override { return value; }
 	void SetValueImpl(sint32 v) override { value=v; }
 	void SetRange(sint32 minValue_,sint32 maxValue_) { minValue=minValue_;maxValue=maxValue_; }
-	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetInt32(tag.c_str(),defaultValue); }
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(writeDefault||value!=defaultValue)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str()); }
+	void Read(const ATPropertySet& p) override { if(readMapping)value=readMapping(p);else if(!tag.empty())value=p.GetInt32(tag.c_str(),defaultValue); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()){if(writeDefault||value!=defaultValue)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str());} }
 };
 class IntEditField final : public IntField, public IATUIConfigIntEditView {
 public:
 	IATUIConfigIntEditView& SetRange(sint32 minValue,sint32 maxValue) override { IntField::SetRange(minValue,maxValue);return *this; }
+	void Write(ATPropertySet& p) const override {
+		const bool mappedAndDisabled=writeMapping&&enabled&&!IsEnabled();
+		if(!mappedAndDisabled&&(value<minValue||value>maxValue))throw std::invalid_argument("Integer value outside configured range");
+		if(writeMapping)writeMapping(p,value);
+		else if(!tag.empty()){if(writeDefault||value!=defaultValue)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str());}
+	}
 };
 
 class SliderField final : public IntField, public IATUIConfigSliderView {
@@ -90,11 +100,7 @@ public:
 	static constexpr Kind kKind=Kind::Slider;
 	sint32 page=0,displayOffset=0;
 	std::wstring displaySuffix;
-	vdfunction<sint32(const ATPropertySet&)> readMapping;
-	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
 	vdfunction<bool()> displayEnable;
-	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
-	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
 	void SetDisplaySuffixImpl(const wchar_t *suffix) override { displaySuffix=suffix?suffix:L""; }
 	void SetDisplayEnableExprImpl(vdfunction<bool()> fn) override { displayEnable=std::move(fn); }
 	void SetValueImpl(sint32 value_) override { value=std::clamp(value_,minValue,maxValue); }
@@ -138,6 +144,13 @@ public:
 	}
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
+class StringDropDownField final : public StringField, public IATUIConfigStringDropDownView {
+public:
+	static constexpr Kind kKind=Kind::StringDrop;
+	std::vector<std::pair<std::wstring,std::wstring>> choices;
+	IATUIConfigStringDropDownView& AddChoice(const wchar_t *value_,const wchar_t *label_) override { choices.emplace_back(value_?value_:L"",label_?label_:L"");return *this; }
+	sint32 GetSelectionIndex() const { for(size_t i=0;i<choices.size();++i)if(choices[i].first==value)return (sint32)i;return -1; }
+};
 class PathField final : public StringField, public IATUIConfigPathView {
 public:
 	static constexpr Kind kKind=Kind::Path;
@@ -215,6 +228,7 @@ public:
 	IATUIConfigBoolDropDownView& AddBoolDropDown() override { return Add<BoolDropField>(); }
 	IATUIConfigPathView& AddPath() override { return Add<PathField>(); }
 	IATUIConfigStringEditView& AddStringEdit() override { return Add<StringEditField>(); }
+	IATUIConfigStringDropDownView& AddStringDropDown() override { return Add<StringDropDownField>(); }
 	IATUIConfigIntEditView& AddIntEdit() override { return Add<IntEditField>(); }
 	IATUIConfigSliderView& AddSlider() override { return Add<SliderField>(); }
 	IATUIConfigColorView& AddColor() override { return Add<ColorField>(); }

@@ -1191,6 +1191,18 @@
     <ClCompile Include="source\TestAltirra_VeronicaConfigPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_GenericConfigIntMappingPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_GenericConfigStringDropDownPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_ModemConfigsPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_StorageConfigPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_QuickStatePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

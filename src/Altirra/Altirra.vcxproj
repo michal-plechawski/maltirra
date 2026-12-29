@@ -816,14 +816,18 @@
     <ClCompile Include="source\uiconfdev1020.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1400xl.cpp" />
+    <ClCompile Include="source\uiconfdev1400xl.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdev815.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\uiconfdevamdc.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp" />
+    <ClCompile Include="source\uiconfdev1030.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevatr8000.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -870,14 +874,18 @@
     <ClCompile Include="source\uiconfdevpipeserial.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevpocketmodem.cpp" />
+    <ClCompile Include="source\uiconfdevpocketmodem.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevprinter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\uiconfdevside3.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevsx212.cpp" />
+    <ClCompile Include="source\uiconfdevsx212.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevvbxe.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -887,13 +895,19 @@
     <ClCompile Include="source\uiconfdevxep80.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdiskdrivefull.cpp" />
+    <ClCompile Include="source\uiconfdiskdrivefull.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfgeneric.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfharddisk.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfiguresystem.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfirm.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmodem.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmyide2.cpp" />
+    <ClCompile Include="source\uiconfmodem.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\uiconfmyide2.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfregister.cpp" />
     <ClCompile Include="source\uiconfsoundboard.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -1132,7 +1146,7 @@
     <ClInclude Include="h\uiconfgeneric.h" />
     <ClInclude Include="h\uiconfvalidation.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfirm.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uiconfmodem.h" />
+    <ClInclude Include="h\uiconfmodem.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidbgbreakpoints.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidbgcallstack.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidbgconsole.h" />

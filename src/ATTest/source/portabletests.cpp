@@ -864,6 +864,18 @@ bool ATTestAltirraDongleConfigInvalidMappings(ATPortableTestContext& context);
 bool ATTestAltirraDongleConfigPropertyTypes(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaConfigDefaultsAndVersion(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaConfigLegacyValues(ATPortableTestContext& context);
+bool ATTestAltirraGenericIntPropertyMapping(ATPortableTestContext& context);
+bool ATTestAltirraGenericIntMappingValidation(ATPortableTestContext& context);
+bool ATTestAltirraGenericStringDropDownChoices(ATPortableTestContext& context);
+bool ATTestAltirraGenericStringDropDownCustomText(ATPortableTestContext& context);
+bool ATTestAltirraModemDefaultsAndBindings(ATPortableTestContext& context);
+bool ATTestAltirraModemCustomAndNetworkModes(ATPortableTestContext& context);
+bool ATTestAltirraModemPortAndRateNormalization(ATPortableTestContext& context);
+bool ATTestAltirra1030VariantsAndTypedEmulation(ATPortableTestContext& context);
+bool ATTestAltirra1400XLAndPocketModemOptions(ATPortableTestContext& context);
+bool ATTestAltirraSX212TypedRatesAndEmulation(ATPortableTestContext& context);
+bool ATTestAltirraMyIDE2ConfigVersions(ATPortableTestContext& context);
+bool ATTestAltirraDiskDriveFullConfigIds(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDEConfig(ATPortableTestContext& context);
 bool ATTestAltirraCovoxConfig(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings(ATPortableTestContext& context);
@@ -2829,6 +2841,14 @@ bool ATTestAltirraHappy810MacInactiveRateAndCancel(ATPortableTestContext& contex
 bool ATTestAltirraDongleMacMappingAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraDongleMacValidationAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraVeronicaMacVersionAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraStringDropDownMacTermsAndCustomValues(ATPortableTestContext& context);
+bool ATTestAltirraStringDropDownMacEditableAndTransactional(ATPortableTestContext& context);
+bool ATTestAltirraModemMacCommonSettingsAndDependencies(ATPortableTestContext& context);
+bool ATTestAltirraModemMacListenerValidationAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraModemMacModelControlsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraSX212MacRatesAndCancellation(ATPortableTestContext& context);
+bool ATTestAltirraMyIDE2MacVersionAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraDiskDriveFullMacIdsAndDevices(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacEmptyLoadAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
@@ -3815,6 +3835,18 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DongleConfigPropertyTypes", ATTestAltirraDongleConfigPropertyTypes },
 		{ "Altirra_VeronicaConfigDefaultsAndVersion", ATTestAltirraVeronicaConfigDefaultsAndVersion },
 		{ "Altirra_VeronicaConfigLegacyValues", ATTestAltirraVeronicaConfigLegacyValues },
+		{ "Altirra_GenericIntPropertyMapping", ATTestAltirraGenericIntPropertyMapping },
+		{ "Altirra_GenericIntMappingValidation", ATTestAltirraGenericIntMappingValidation },
+		{ "Altirra_GenericStringDropDownChoices", ATTestAltirraGenericStringDropDownChoices },
+		{ "Altirra_GenericStringDropDownCustomText", ATTestAltirraGenericStringDropDownCustomText },
+		{ "Altirra_ModemDefaultsAndBindings", ATTestAltirraModemDefaultsAndBindings },
+		{ "Altirra_ModemCustomAndNetworkModes", ATTestAltirraModemCustomAndNetworkModes },
+		{ "Altirra_ModemPortAndRateNormalization", ATTestAltirraModemPortAndRateNormalization },
+		{ "Altirra_1030VariantsAndTypedEmulation", ATTestAltirra1030VariantsAndTypedEmulation },
+		{ "Altirra_1400XLAndPocketModemOptions", ATTestAltirra1400XLAndPocketModemOptions },
+		{ "Altirra_SX212TypedRatesAndEmulation", ATTestAltirraSX212TypedRatesAndEmulation },
+		{ "Altirra_MyIDE2ConfigVersions", ATTestAltirraMyIDE2ConfigVersions },
+		{ "Altirra_DiskDriveFullConfigIds", ATTestAltirraDiskDriveFullConfigIds },
 		{ "Altirra_KMKJZIDEConfig", ATTestAltirraKMKJZIDEConfig },
 		{ "Altirra_CovoxConfig", ATTestAltirraCovoxConfig },
 		{ "Altirra_KMKJZIDE2ConfigDefaultsAndBindings", ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings },
@@ -5780,6 +5812,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DongleMacMappingAndSettings", ATTestAltirraDongleMacMappingAndSettings },
 		{ "Altirra_DongleMacValidationAndCancel", ATTestAltirraDongleMacValidationAndCancel },
 		{ "Altirra_VeronicaMacVersionAndSettings", ATTestAltirraVeronicaMacVersionAndSettings },
+		{ "Altirra_StringDropDownMacTermsAndCustomValues", ATTestAltirraStringDropDownMacTermsAndCustomValues },
+		{ "Altirra_StringDropDownMacEditableAndTransactional", ATTestAltirraStringDropDownMacEditableAndTransactional },
+		{ "Altirra_ModemMacCommonSettingsAndDependencies", ATTestAltirraModemMacCommonSettingsAndDependencies },
+		{ "Altirra_ModemMacListenerValidationAndCancel", ATTestAltirraModemMacListenerValidationAndCancel },
+		{ "Altirra_ModemMacModelControlsAndSettings", ATTestAltirraModemMacModelControlsAndSettings },
+		{ "Altirra_SX212MacRatesAndCancellation", ATTestAltirraSX212MacRatesAndCancellation },
+		{ "Altirra_MyIDE2MacVersionAndSettings", ATTestAltirraMyIDE2MacVersionAndSettings },
+		{ "Altirra_DiskDriveFullMacIdsAndDevices", ATTestAltirraDiskDriveFullMacIdsAndDevices },
 		{ "Altirra_QuickStateMacEmptyLoadAndArguments", ATTestAltirraQuickStateMacEmptyLoadAndArguments },
 		{ "Altirra_QuickStateMacRAMCPUAndExecution", ATTestAltirraQuickStateMacRAMCPUAndExecution },
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },

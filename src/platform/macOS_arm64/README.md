@@ -3480,3 +3480,31 @@ portable configuration contracts and three native form/device groups. The
 standalone app smoke test also passes with all 129 packaged resources. The
 runner-only build reused 935 objects and compiled 48 after the shared interface
 changed, completing in 12 seconds; the full build then reused all 1020 objects.
+
+The generic frontend now has editable string dropdowns. Known values have labels,
+while imported and newly entered custom strings round-trip unchanged. Selecting
+an empty value removes its property; typing text after a selection uses the
+current text. Integer editors also support property mappings, including
+unsigned ports and settings controlled by another checkbox. Disabled mapped
+integer editors pass their last numeric value to the writer without validating
+inactive edit text, so a form can remove a disabled setting.
+
+Shared builders cover the generic modem, 1030/XM301 and 835 variants, the
+1400/1450XL modem, Pocket Modem/MPP1000E and SX-212. They retain editable terminal
+types, Telnet and CR/LF options, inbound/outbound settings, proxy address/service,
+network simulation modes and each model's rate or SIO emulation options. The
+form validates a listener port only while listening is enabled. Both a rejected
+edit and Cancel preserve the supplied settings, including unrelated properties.
+
+MyIDE-II exposes its original and updated CPLD variants, retaining the unsigned
+`cpldver` encoding. The common full-drive form exposes D1–D4 for all 18 models
+registered by the original Windows frontend. Imported drive IDs follow the
+backend's two-bit mask; accepted edits preserve slow/write-protection and other
+settings owned by individual drive variants.
+
+All 2966 native functional groups pass after this step, including 12 new portable
+contracts and eight native widget/form/device groups. The standalone app smoke
+test passes with all 129 packaged resources. The isolated worktree reused the
+existing object cache: the first runner build reused 928 objects and compiled
+69 in 14 seconds; the correction reused 994 and compiled three in seven seconds.
+The full build reused all 1034 translation units.

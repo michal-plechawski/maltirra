@@ -38,6 +38,7 @@ public:
 	IATUIConfigBoolDropDownView& AddBoolDropDown() override;
 	IATUIConfigPathView& AddPath() override;
 	IATUIConfigStringEditView& AddStringEdit() override;
+	IATUIConfigStringDropDownView& AddStringDropDown() override;
 	IATUIConfigIntEditView& AddIntEdit() override;
 	IATUIConfigSliderView& AddSlider() override;
 	IATUIConfigColorView& AddColor() override;
@@ -54,6 +55,7 @@ private:
 	class BoolView;
 	class BoolDropDownView;
 	class StringView;
+	class StringDropDownView;
 	class IntView;
 	class CheckboxView;
 	class PathView;
@@ -184,6 +186,8 @@ public:
 	using BaseView::SetTag;
 
 	void SetDefaultImpl(sint32 val, bool writeDefault) override { mDefault = val; mbWriteDefault = writeDefault; }
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { mReadMapping = std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&, sint32)> mapping) override { mWriteMapping = std::move(mapping); }
 
 	sint32 GetValue() const override {
 		return mValue;
@@ -197,12 +201,16 @@ public:
 	}
 
 	void Read(const ATPropertySet& pset) override {
-		if (!mTag.empty())
+		if (mReadMapping)
+			SetValueImpl(mReadMapping(pset));
+		else if (!mTag.empty())
 			SetValue(pset.GetInt32(mTag.c_str(), mDefault));
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty()) {
+		if (mWriteMapping)
+			mWriteMapping(pset, mValue);
+		else if (!mTag.empty()) {
 			if (mbWriteDefault || mValue != mDefault)
 				pset.SetInt32(mTag.c_str(), mValue);
 			else
@@ -214,6 +222,8 @@ protected:
 	sint32 mDefault = 0;
 	sint32 mValue = 0;
 	bool mbWriteDefault = false;
+	vdfunction<sint32(const ATPropertySet&)> mReadMapping;
+	vdfunction<void(ATPropertySet&, sint32)> mWriteMapping;
 };
 
 class ATUIConfDialogGenericPanel::StringView : public BaseView, public virtual IATUIConfigStringView {
@@ -252,8 +262,8 @@ public:
 			SetValue(pset.GetString(mTag.c_str(), mDefaultValue.c_str()));
 	}
 
-	void Write(ATPropertySet& pset) const override {
-		VDStringW candidate = mValue;
+	void WriteValue(ATPropertySet& pset, const VDStringW& rawValue) const {
+		VDStringW candidate = rawValue;
 		if (mValidation && !mValidation(candidate)) {
 			const VDStringW messageText = mValidationMessage.empty() ? VDStringW(L"Invalid text value.") : mValidationMessage;
 			const VDStringA message = VDTextWToU8(messageText);
@@ -271,6 +281,8 @@ public:
 		}
 	}
 
+	void Write(ATPropertySet& pset) const override { WriteValue(pset, mValue); }
+
 protected:
 	VDStringW mValue;
 	VDStringW mDefaultValue;
@@ -278,6 +290,83 @@ protected:
 	VDStringW mValidationMessage;
 	bool mbWriteDefault = false;
 	bool mbRequired = false;
+};
+
+class ATUIConfDialogGenericPanel::StringDropDownView final : public StringView, public IATUIConfigStringDropDownView {
+public:
+	StringDropDownView() : StringView(IDD_CFGPROP_STRINGCOMBO) {
+		mComboView.SetOnSelectionChanged([this](int index) {
+			if ((unsigned)index < mChoices.size()) {
+				SetValueImpl(mChoices[index].mValue.c_str());
+				mpParent->OnValueChanged();
+			}
+		});
+		mComboView.SetOnEndEdit([this](const wchar_t *) {
+			SetValueImpl(DecodeCurrentText().c_str());
+			mpParent->OnValueChanged();
+			return true;
+		});
+	}
+
+	IATUIConfigStringDropDownView& AddChoice(const wchar_t *value, const wchar_t *label) override {
+		auto& choice = mChoices.emplace_back();
+		choice.mValue = value ? value : L"";
+		choice.mLabel = label ? label : L"";
+		if (IsCreated())
+			mComboView.AddItem(choice.mLabel.c_str());
+		UpdateView();
+		return *this;
+	}
+
+	void Write(ATPropertySet& pset) const override { WriteValue(pset, DecodeCurrentText()); }
+
+protected:
+	void UpdateView() override {
+		if (!IsCreated())
+			return;
+
+		int index = -1;
+		for (size_t i = 0; i < mChoices.size(); ++i) {
+			if (mChoices[i].mValue == mValue) {
+				index = (int)i;
+				break;
+			}
+		}
+
+		mComboView.SetSelection(index);
+		mComboView.SetCaption(index >= 0 ? mChoices[index].mLabel.c_str() : mValue.c_str());
+	}
+
+	void UpdateLabel() override {
+		mLabelView.SetCaption(mLabel.c_str());
+	}
+
+private:
+	struct Choice { VDStringW mValue; VDStringW mLabel; };
+	vdvector<Choice> mChoices;
+	VDUIProxyControl mLabelView;
+	VDUIProxyComboBoxControl mComboView;
+
+	VDStringW DecodeCurrentText() const {
+		const VDStringW caption = mComboView.GetCaption();
+		const int index = mComboView.GetSelection();
+		if ((unsigned)index < mChoices.size() && caption == mChoices[index].mLabel)
+			return mChoices[index].mValue;
+		return caption;
+	}
+
+	bool OnLoaded() override {
+		AddProxy(&mLabelView, IDC_LABEL);
+		AddProxy(&mComboView, IDC_COMBO);
+		mResizer.Add(mComboView.GetWindowHandle(), mResizer.kTC);
+		for (const Choice& choice : mChoices)
+			mComboView.AddItem(choice.mLabel.c_str());
+		UpdateLabel();
+		UpdateView();
+		return false;
+	}
+
+	void OnEnable(bool enable) override { mComboView.SetEnabled(enable); }
 };
 
 class ATUIConfDialogGenericPanel::CheckboxView final : public BoolView, public IATUIConfigCheckboxView {
@@ -581,10 +670,17 @@ public:
 	void Write(ATPropertySet& pset) const override {
 		VDStringW text = mEditView.GetText();
 		sint32 value = 0;
+		const bool mappedAndDisabled = mWriteMapping && mpEnableExpr && !mpEnableExpr();
+		if (mappedAndDisabled) {
+			mWriteMapping(pset, mValue);
+			return;
+		}
 		if (!ATUIConfigTryParseInt(text.c_str(), mMinValue, mMaxValue, value))
 			throw MyError("Enter a whole number between %d and %d.", mMinValue, mMaxValue);
 
-		if (!mTag.empty()) {
+		if (mWriteMapping)
+			mWriteMapping(pset, value);
+		else if (!mTag.empty()) {
 			if (mbWriteDefault || value != mDefault)
 				pset.SetInt32(mTag.c_str(), value);
 			else
@@ -1163,6 +1259,13 @@ IATUIConfigPathView& ATUIConfDialogGenericPanel::AddPath() {
 
 IATUIConfigStringEditView& ATUIConfDialogGenericPanel::AddStringEdit() {
 	StringEditView *view = new StringEditView;
+	AddView(view);
+
+	return *view;
+}
+
+IATUIConfigStringDropDownView& ATUIConfDialogGenericPanel::AddStringDropDown() {
+	StringDropDownView *view = new StringDropDownView;
 	AddView(view);
 
 	return *view;

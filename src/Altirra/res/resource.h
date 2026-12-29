@@ -1202,6 +1202,7 @@
 #define IDC_CUSTOM2                     1397
 #define IDC_TEXTMODE                    1398
 #define IDC_STATIC_VALUE                1399
+#define IDD_CFGPROP_STRINGCOMBO         1400
 #define IDC_STATIC_LAYOUTRECT           1400
 #define IDC_BPS                         1401
 #define IDC_RADIO4                      1402

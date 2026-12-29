@@ -119,12 +119,16 @@ public:
 class IntField : public Field, public virtual IATUIConfigIntView {
 public:
 	sint32 def=0,value=0,min=INT32_MIN,max=INT32_MAX; bool writeDefault=false;
+	vdfunction<sint32(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
 	void SetDefaultImpl(sint32 v,bool wd) override { def=v;writeDefault=wd; }
 	sint32 GetValue() const override { return value; }
 	void SetValueImpl(sint32 v) override { value=std::clamp(v,min,max);SyncToControl(); }
 	void SetRange(sint32 a,sint32 b) { min=a;max=b; value=std::clamp(value,min,max);SyncToControl(); }
-	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetInt32(tag.c_str(),def);SyncToControl(); }
-	void Write(ATPropertySet& p) const override { if(!tag.empty()) { if(writeDefault||value!=def)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str()); } }
+	void Read(const ATPropertySet& p) override { if(readMapping)value=readMapping(p);else if(!tag.empty())value=p.GetInt32(tag.c_str(),def);SyncToControl(); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()) { if(writeDefault||value!=def)p.SetInt32(tag.c_str(),value);else p.Unset(tag.c_str()); } }
 	bool SyncFromControl() override { if(!control)return true; const VDStringW text=ToWide(((NSTextField *)control).stringValue);return ATUIConfigTryParseInt(text.c_str(),min,max,value); }
 	void SyncToControl() override { if(control)((NSTextField *)control).stringValue=[NSString stringWithFormat:@"%d",value]; }
 	void SetTagImpl(const char *s) override { AssignTag(s); }
@@ -133,20 +137,26 @@ public:
 	void SetHelpImpl(const wchar_t *c,const wchar_t *s) override { AssignHelp(c,s); }
 	void SetEnableExprImpl(vdfunction<bool()> f) override { SetEnable(std::move(f)); }
 };
-class IntEditField final : public IntField, public IATUIConfigIntEditView { public: IATUIConfigIntEditView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; } };
+class IntEditField final : public IntField, public IATUIConfigIntEditView {
+public:
+	IATUIConfigIntEditView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; }
+	bool SyncFromControl() override {
+		if(!control)return true;
+		const VDStringW text=ToWide(((NSTextField *)control).stringValue);
+		const bool mappedAndDisabled=writeMapping&&enable&&!enable();
+		if(mappedAndDisabled)return true;
+		return ATUIConfigTryParseInt(text.c_str(),min,max,value);
+	}
+};
 class SliderField final : public IntField, public IATUIConfigSliderView {
 public:
 	sint32 page=1,displayOffset=0;
 	VDStringW displaySuffix;
 	NSTextField *valueLabel=nil;
-	vdfunction<sint32(const ATPropertySet&)> readMapping;
-	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
 	vdfunction<bool()> displayEnable;
 	IATUIConfigSliderView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; }
 	IATUIConfigSliderView& SetPage(sint32 v) override { page=std::max<sint32>(1,v);return *this; }
 	IATUIConfigSliderView& SetDisplayOffset(sint32 v) override { displayOffset=v;SyncToControl();return *this; }
-	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
-	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
 	void SetDisplaySuffixImpl(const wchar_t *suffix) override { displaySuffix=suffix?suffix:L"";SyncDisplayLabel(); }
 	void SetDisplayEnableExprImpl(vdfunction<bool()> fn) override { displayEnable=std::move(fn); }
 	void Read(const ATPropertySet& properties) override {
@@ -212,6 +222,39 @@ public:
 	void SetTagImpl(const char*s)override{AssignTag(s);} void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);} void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);} void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);} void SetEnableExprImpl(vdfunction<bool()> f)override{SetEnable(std::move(f));}
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
+class StringDropDownField final : public StringField, public IATUIConfigStringDropDownView {
+public:
+	struct Choice { VDStringW value; VDStringW label; };
+	std::vector<Choice> choices;
+	IATUIConfigStringDropDownView& AddChoice(const wchar_t *value_,const wchar_t *label_) override {
+		auto& choice=choices.emplace_back();
+		choice.value=value_?value_:L"";
+		choice.label=label_?label_:L"";
+		if(control) [(NSComboBox *)control addItemWithObjectValue:ToNSString(choices.back().label.c_str())];
+		SyncToControl();
+		return *this;
+	}
+	bool SyncFromControl() override {
+		if(!control)return true;
+		NSComboBox *combo=(NSComboBox *)control;
+		const VDStringW caption=ToWide(combo.stringValue);
+		const NSInteger index=combo.indexOfSelectedItem;
+		if(index>=0&&(size_t)index<choices.size()&&[combo.stringValue isEqualToString:ToNSString(choices[index].label.c_str())])
+			value=choices[index].value;
+		else
+			value=caption;
+		return true;
+	}
+	void SyncToControl() override {
+		if(!control)return;
+		NSComboBox *combo=(NSComboBox *)control;
+		NSInteger index=-1;
+		for(size_t i=0;i<choices.size();++i)if(choices[i].value==value){index=(NSInteger)i;break;}
+		if(index>=0) [combo selectItemAtIndex:index];
+		else if(combo.indexOfSelectedItem>=0) [combo deselectItemAtIndex:combo.indexOfSelectedItem];
+		combo.stringValue=ToNSString(index>=0?choices[(size_t)index].label.c_str():value.c_str());
+	}
+};
 class ColorField final : public Field, public IATUIConfigColorView {
 public:
 	sint32 value=-1;std::vector<uint32> palette;std::string paletteKey;NSButton *enableCheck=nil;NSPopUpButton *palettePopup=nil;
@@ -470,6 +513,12 @@ public:
 						x+=150;
 					}
 					control=[[NSColorWell alloc] initWithFrame:NSMakeRect(x,1,70,26)];
+				} else if(auto *combo=dynamic_cast<StringDropDownField *>(f.get())) {
+					NSComboBox *native=[[NSComboBox alloc] initWithFrame:NSMakeRect(x,1,300,26)];
+					native.editable=YES;
+					for(const auto& choice:combo->choices)
+						[native addItemWithObjectValue:ToNSString(choice.label.c_str())];
+					control=native;
 				} else if(auto *path=dynamic_cast<PathField *>(f.get())) {
 					NSTextField *text=[[NSTextField alloc] initWithFrame:NSMakeRect(x,1,245,26)];
 					[row addSubview:text];
@@ -541,6 +590,7 @@ public:
 	IATUIConfigBoolDropDownView& AddBoolDropDown()override{auto p=std::make_unique<BoolDropField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigPathView& AddPath()override{auto p=std::make_unique<PathField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigStringEditView& AddStringEdit()override{auto p=std::make_unique<StringEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
+	IATUIConfigStringDropDownView& AddStringDropDown()override{auto p=std::make_unique<StringDropDownField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigIntEditView& AddIntEdit()override{auto p=std::make_unique<IntEditField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigSliderView& AddSlider()override{auto p=std::make_unique<SliderField>();auto&r=*p;fields.push_back(std::move(p));return r;}
 	IATUIConfigColorView& AddColor()override{auto p=std::make_unique<ColorField>();auto&r=*p;fields.push_back(std::move(p));return r;}
@@ -660,6 +710,16 @@ bool ATUIConfDevHDVirtFAT32(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevHappy810(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevDongle(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevVeronica(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevModem(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev1030(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev1030Full(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev835(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev835Full(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDev1400XL(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevPocketModem(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevSX212(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevMyIDE2(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevDiskDriveFull(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -695,4 +755,31 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("diskdrivehappy810", ATUIConfDevHappy810);
 	manager.AddDeviceConfigurer("dongle", ATUIConfDevDongle);
 	manager.AddDeviceConfigurer("veronica", ATUIConfDevVeronica);
+	manager.AddDeviceConfigurer("modem", ATUIConfDevModem);
+	manager.AddDeviceConfigurer("1030", ATUIConfDev1030);
+	manager.AddDeviceConfigurer("1030full", ATUIConfDev1030Full);
+	manager.AddDeviceConfigurer("835", ATUIConfDev835);
+	manager.AddDeviceConfigurer("835full", ATUIConfDev835Full);
+	manager.AddDeviceConfigurer("1400xl", ATUIConfDev1400XL);
+	manager.AddDeviceConfigurer("pocketmodem", ATUIConfDevPocketModem);
+	manager.AddDeviceConfigurer("sx212", ATUIConfDevSX212);
+	manager.AddDeviceConfigurer("myide2", ATUIConfDevMyIDE2);
+	manager.AddDeviceConfigurer("diskdrive810", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive810archiver", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive1050", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdriveusdoubler", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivespeedy1050", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivehappy1050", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivesuperarchiver", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivesuperarchiverbw", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivetoms1050", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive1050duplicator", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivetygrys1050", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive1050turbo", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive1050turboii", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdriveisplate", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdriveindusgt", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivexf551", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrive810turbo", ATUIConfDevDiskDriveFull);
+	manager.AddDeviceConfigurer("diskdrivespeedyxf", ATUIConfDevDiskDriveFull);
 }
