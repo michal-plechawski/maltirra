@@ -25,6 +25,7 @@
 #include "uiconfgeneric.h"
 
 #include <vd2/system/Error.h>
+#include <vd2/system/text.h>
 #include <algorithm>
 #include <limits>
 
@@ -241,18 +242,30 @@ public:
 		mbRequired = required;
 	}
 
+	void SetValidationImpl(vdfunction<bool(VDStringW&)> validation, const wchar_t *message) override {
+		mValidation = std::move(validation);
+		mValidationMessage = message ? message : L"";
+	}
+
 	void Read(const ATPropertySet& pset) override {
 		if (!mTag.empty())
 			SetValue(pset.GetString(mTag.c_str(), mDefaultValue.c_str()));
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!ATUIConfigIsTextValid(mValue.c_str(), mbRequired))
+		VDStringW candidate = mValue;
+		if (mValidation && !mValidation(candidate)) {
+			const VDStringW messageText = mValidationMessage.empty() ? VDStringW(L"Invalid text value.") : mValidationMessage;
+			const VDStringA message = VDTextWToU8(messageText);
+			throw MyError("%s", message.c_str());
+		}
+
+		if (!ATUIConfigIsTextValid(candidate.c_str(), mbRequired))
 			throw MyError("This text field is required.");
 
 		if (!mTag.empty()) {
-			if (mbWriteDefault || mValue != mDefaultValue)
-				pset.SetString(mTag.c_str(), mValue.c_str());
+			if (mbWriteDefault || candidate != mDefaultValue)
+				pset.SetString(mTag.c_str(), candidate.c_str());
 			else
 				pset.Unset(mTag.c_str());
 		}
@@ -261,6 +274,8 @@ public:
 protected:
 	VDStringW mValue;
 	VDStringW mDefaultValue;
+	vdfunction<bool(VDStringW&)> mValidation;
+	VDStringW mValidationMessage;
 	bool mbWriteDefault = false;
 	bool mbRequired = false;
 };

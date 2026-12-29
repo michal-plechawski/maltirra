@@ -18,6 +18,7 @@
 #define f_AT_UICONFGENERIC_H
 
 #include <type_traits>
+#include <utility>
 #include <vd2/system/function.h>
 #include <vd2/system/vdtypes.h>
 #include <vd2/system/vdstl_span.h>
@@ -138,10 +139,20 @@ public:
 		return self;
 	}
 
+	// Validates and may normalize a copy during Write. Returning false rejects
+	// with message; required validation runs after normalization. The raw field
+	// value is left unchanged, and the renderer commits properties transactionally.
+	template<typename T>
+	T& SetValidation(this T& self, vdfunction<bool(VDStringW&)> validation, const wchar_t *message) {
+		self.SetValidationImpl(std::move(validation), message);
+		return self;
+	}
+
 	virtual const wchar_t *GetValue() const = 0;
 	virtual void SetValueImpl(const wchar_t *s) = 0;
 	virtual void SetDefaultImpl(const wchar_t *s, bool writeDefault) = 0;
 	virtual void SetRequiredImpl(bool required) = 0;
+	virtual void SetValidationImpl(vdfunction<bool(VDStringW&)> validation, const wchar_t *message) = 0;
 };
 
 class IATUIConfigColorView : public virtual IATUIConfigPropView  {
@@ -338,6 +349,8 @@ void ATUIBuildConfigDevKMKJZIDE2(IATUIConfigView& view);
 void ATUIBuildConfigDevAMDC(IATUIConfigView& view);
 void ATUIBuildConfigDevHDVirtFAT32(IATUIConfigView& view);
 void ATUIBuildConfigDevHappy810(IATUIConfigView& view);
+void ATUIBuildConfigDevDongle(IATUIConfigView& view);
+void ATUIBuildConfigDevVeronica(IATUIConfigView& view);
 void ATUIBuildConfigDevATR8000(IATUIConfigView& view);
 void ATUIBuildConfigDevPercomRFD(IATUIConfigView& view);
 void ATUIBuildConfigDevPercomAT(IATUIConfigView& view);

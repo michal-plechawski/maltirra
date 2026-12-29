@@ -857,6 +857,13 @@ bool ATTestAltirraGenericSliderPropertyMapping(ATPortableTestContext& context);
 bool ATTestAltirraGenericSliderDisplayOptions(ATPortableTestContext& context);
 bool ATTestAltirraHappy810ConfigDefaultsAndRate(ATPortableTestContext& context);
 bool ATTestAltirraHappy810ConfigNormalization(ATPortableTestContext& context);
+bool ATTestAltirraGenericStringValidation(ATPortableTestContext& context);
+bool ATTestAltirraGenericStringValidationNormalization(ATPortableTestContext& context);
+bool ATTestAltirraDongleConfigDefaultsAndNormalization(ATPortableTestContext& context);
+bool ATTestAltirraDongleConfigInvalidMappings(ATPortableTestContext& context);
+bool ATTestAltirraDongleConfigPropertyTypes(ATPortableTestContext& context);
+bool ATTestAltirraVeronicaConfigDefaultsAndVersion(ATPortableTestContext& context);
+bool ATTestAltirraVeronicaConfigLegacyValues(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDEConfig(ATPortableTestContext& context);
 bool ATTestAltirraCovoxConfig(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings(ATPortableTestContext& context);
@@ -2819,6 +2826,9 @@ bool ATTestAltirraVirtFATMacRequiredPathAndDevices(ATPortableTestContext& contex
 bool ATTestAltirraGenericDirectoryPickerMac(ATPortableTestContext& context);
 bool ATTestAltirraHappy810MacRateAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraHappy810MacInactiveRateAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraDongleMacMappingAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraDongleMacValidationAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraVeronicaMacVersionAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacEmptyLoadAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
@@ -3798,6 +3808,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericSliderDisplayOptions", ATTestAltirraGenericSliderDisplayOptions },
 		{ "Altirra_Happy810ConfigDefaultsAndRate", ATTestAltirraHappy810ConfigDefaultsAndRate },
 		{ "Altirra_Happy810ConfigNormalization", ATTestAltirraHappy810ConfigNormalization },
+		{ "Altirra_GenericStringValidation", ATTestAltirraGenericStringValidation },
+		{ "Altirra_GenericStringValidationNormalization", ATTestAltirraGenericStringValidationNormalization },
+		{ "Altirra_DongleConfigDefaultsAndNormalization", ATTestAltirraDongleConfigDefaultsAndNormalization },
+		{ "Altirra_DongleConfigInvalidMappings", ATTestAltirraDongleConfigInvalidMappings },
+		{ "Altirra_DongleConfigPropertyTypes", ATTestAltirraDongleConfigPropertyTypes },
+		{ "Altirra_VeronicaConfigDefaultsAndVersion", ATTestAltirraVeronicaConfigDefaultsAndVersion },
+		{ "Altirra_VeronicaConfigLegacyValues", ATTestAltirraVeronicaConfigLegacyValues },
 		{ "Altirra_KMKJZIDEConfig", ATTestAltirraKMKJZIDEConfig },
 		{ "Altirra_CovoxConfig", ATTestAltirraCovoxConfig },
 		{ "Altirra_KMKJZIDE2ConfigDefaultsAndBindings", ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings },
@@ -5760,6 +5777,9 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_GenericDirectoryPickerMac", ATTestAltirraGenericDirectoryPickerMac },
 		{ "Altirra_Happy810MacRateAndSettings", ATTestAltirraHappy810MacRateAndSettings },
 		{ "Altirra_Happy810MacInactiveRateAndCancel", ATTestAltirraHappy810MacInactiveRateAndCancel },
+		{ "Altirra_DongleMacMappingAndSettings", ATTestAltirraDongleMacMappingAndSettings },
+		{ "Altirra_DongleMacValidationAndCancel", ATTestAltirraDongleMacValidationAndCancel },
+		{ "Altirra_VeronicaMacVersionAndSettings", ATTestAltirraVeronicaMacVersionAndSettings },
 		{ "Altirra_QuickStateMacEmptyLoadAndArguments", ATTestAltirraQuickStateMacEmptyLoadAndArguments },
 		{ "Altirra_QuickStateMacRAMCPUAndExecution", ATTestAltirraQuickStateMacRAMCPUAndExecution },
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },

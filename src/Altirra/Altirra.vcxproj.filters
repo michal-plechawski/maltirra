@@ -622,7 +622,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfregister.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfveronica.cpp">
+    <ClCompile Include="source\uiconfveronica.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfsoundboard.cpp">
@@ -715,7 +715,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfmyide2.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevdongle.cpp">
+    <ClCompile Include="source\uiconfdevdongle.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uisetupwizard.cpp">

@@ -184,14 +184,31 @@ public:
 class StringField : public Field, public virtual IATUIConfigStringView {
 public:
 	VDStringW def,value;bool writeDefault=false,required=false;
+	vdfunction<bool(VDStringW&)> validation;
+	VDStringW validationMessage;
 	const wchar_t *GetValue() const override{return value.c_str();}
 	void SetValueImpl(const wchar_t *s) override{value=s?s:L"";SyncToControl();}
 	void SetDefaultImpl(const wchar_t *s,bool wd) override{def=s?s:L"";writeDefault=wd;}
 	void Read(const ATPropertySet&p)override{if(!tag.empty())value=p.GetString(tag.c_str(),def.c_str());SyncToControl();}
-	void Write(ATPropertySet&p)const override{if(!tag.empty()) { if(writeDefault||value!=def)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }}
-	bool SyncFromControl()override{if(control)value=ToWide(((NSTextField *)control).stringValue);return ATUIConfigIsTextValid(value.c_str(),required);}
+	void Write(ATPropertySet&p)const override {
+		VDStringW candidate=value;
+		if(validation&&!validation(candidate)) {
+			const VDStringW messageText=validationMessage.empty()?VDStringW(L"Invalid text value."):validationMessage;
+			const VDStringA message=VDTextWToU8(messageText);
+			throw std::invalid_argument(message.c_str());
+		}
+		if(!ATUIConfigIsTextValid(candidate.c_str(),required)) {
+			const VDStringW fieldLabel=CleanLabel(label.empty()?VDStringW(L"Value"):label);
+			VDStringW message;
+			message.sprintf(L"%ls: enter a value.",fieldLabel.c_str());
+			throw std::invalid_argument(VDTextWToU8(message).c_str());
+		}
+		if(!tag.empty()) { if(writeDefault||candidate!=def)p.SetString(tag.c_str(),candidate.c_str());else p.Unset(tag.c_str()); }
+	}
+	bool SyncFromControl()override{if(control)value=ToWide(((NSTextField *)control).stringValue);return true;}
 	void SyncToControl()override{if(control)((NSTextField *)control).stringValue=ToNSString(value.c_str());}
 	void SetRequiredImpl(bool v) override { required=v; }
+	void SetValidationImpl(vdfunction<bool(VDStringW&)> fn,const wchar_t *message) override { validation=std::move(fn);validationMessage=message?message:L""; }
 	void SetTagImpl(const char*s)override{AssignTag(s);} void SetLabelImpl(const wchar_t*s)override{AssignLabel(s);} void SetHelpImpl(const wchar_t*s)override{AssignHelp(s);} void SetHelpImpl(const wchar_t*c,const wchar_t*s)override{AssignHelp(c,s);} void SetEnableExprImpl(vdfunction<bool()> f)override{SetEnable(std::move(f));}
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
@@ -532,6 +549,7 @@ public:
 	void AddVerticalSpace()override{fields.push_back(std::make_unique<SpaceField>());}
 	void Read(const ATPropertySet&p)override{for(auto&f:fields)f->Read(p);}
 	void Write(ATPropertySet& properties) const override {
+		ATPropertySet draft=properties;
 		for(auto& field:fields) {
 			if(!field->SyncFromControl()) {
 				VDStringW message(L"Check the entered value.");
@@ -544,8 +562,9 @@ public:
 				}
 				throw std::invalid_argument(VDTextWToU8(message).c_str());
 			}
-			field->Write(properties);
+			field->Write(draft);
 		}
+		properties=std::move(draft);
 	}
 };
 
@@ -639,6 +658,8 @@ bool ATUIConfDevPercomATSPD(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevAMDC(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevHDVirtFAT32(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevHappy810(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevDongle(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevVeronica(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -672,4 +693,6 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("hdvirtfat32", ATUIConfDevHDVirtFAT32);
 	manager.AddDeviceConfigurer("hdvirtsdfs", ATUIConfDevHDVirtFAT32);
 	manager.AddDeviceConfigurer("diskdrivehappy810", ATUIConfDevHappy810);
+	manager.AddDeviceConfigurer("dongle", ATUIConfDevDongle);
+	manager.AddDeviceConfigurer("veronica", ATUIConfDevVeronica);
 }

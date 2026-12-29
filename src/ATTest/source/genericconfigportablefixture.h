@@ -5,6 +5,7 @@
 #include <at/atcore/propertyset.h>
 #include <uiconfvalidation.h>
 #include <uiconfgeneric.h>
+#include <vd2/system/text.h>
 #include <algorithm>
 #include <climits>
 #include <cwchar>
@@ -116,12 +117,25 @@ public:
 	static constexpr Kind kKind=Kind::String;
 	std::wstring defaultValue,value;
 	bool writeDefault=false,required=false;
+	vdfunction<bool(VDStringW&)> validation;
+	std::wstring validationMessage;
 	const wchar_t *GetValue() const override { return value.c_str(); }
 	void SetValueImpl(const wchar_t *s) override { value=s?s:L""; }
 	void SetDefaultImpl(const wchar_t *s,bool write) override { defaultValue=s?s:L"";writeDefault=write; }
 	void SetRequiredImpl(bool required_) override { required=required_; }
+	void SetValidationImpl(vdfunction<bool(VDStringW&)> fn,const wchar_t *message) override { validation=std::move(fn);validationMessage=message?message:L""; }
 	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetString(tag.c_str(),defaultValue.c_str()); }
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(!ATUIConfigIsTextValid(value.c_str(),required))throw std::invalid_argument("Invalid required text field");if(writeDefault||value!=defaultValue)p.SetString(tag.c_str(),value.c_str());else p.Unset(tag.c_str()); }
+	void Write(ATPropertySet& p) const override {
+		VDStringW candidate(value.c_str());
+		if(validation&&!validation(candidate)) {
+			const VDStringW messageText=validationMessage.empty()?VDStringW(L"Invalid text value."):VDStringW(validationMessage.c_str());
+			const VDStringA message=VDTextWToU8(messageText);
+			throw std::invalid_argument(message.c_str());
+		}
+		if(!ATUIConfigIsTextValid(candidate.c_str(),required))throw std::invalid_argument("This text field is required.");
+		if(tag.empty())return;
+		if(writeDefault||std::wstring(candidate.c_str())!=defaultValue)p.SetString(tag.c_str(),candidate.c_str());else p.Unset(tag.c_str());
+	}
 };
 class StringEditField final : public StringField, public IATUIConfigStringEditView {};
 class PathField final : public StringField, public IATUIConfigPathView {
@@ -208,7 +222,7 @@ public:
 	IATUIConfigDropDownView& AddDropDown(const ATEnumLookupTable& table) override { auto& field=Add<EnumDropField>();field.table=&table;field.defaultValue=table.mDefaultValue;return field; }
 	void AddVerticalSpace() override {}
 	void Read(const ATPropertySet& p) override { for(auto& field:fields)field->Read(p); }
-	void Write(ATPropertySet& p) const override { for(auto& field:fields)field->Write(p); }
+	void Write(ATPropertySet& p) const override { ATPropertySet draft=p;for(auto& field:fields)field->Write(draft);p=std::move(draft); }
 	template<class T> T& Find(const char *tag) const {
 		for(auto& field:fields) {
 			if(field->tag!=tag)

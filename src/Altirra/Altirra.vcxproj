@@ -840,7 +840,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevdongle.cpp" />
+    <ClCompile Include="source\uiconfdevdongle.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevhappy810.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -896,7 +898,9 @@
     <ClCompile Include="source\uiconfsoundboard.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfveronica.cpp" />
+    <ClCompile Include="source\uiconfveronica.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevvideostillimage.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

@@ -3455,3 +3455,28 @@ development machine, a full build with all 1013 objects cached took 10 seconds:
 seven seconds checking objects, one linking the runner and two for the app and
 packaging. A runner-only rebuild reused 974 of its 976 objects, compiled two
 changed files and completed in eight seconds.
+
+Joystick-port dongles and Veronica now have shared configuration builders and
+native AppKit forms. The dongle form retains all four controller ports and the
+16-digit response map. On commit it trims surrounding whitespace, converts
+ASCII hexadecimal letters to uppercase and rejects invalid maps with the
+original validation message. Invalid input and Cancel preserve the previous
+port, mapping and unrelated settings.
+
+Shared string fields now support `SetValidation`: the callback can normalize a
+copy of the entered text and reject it before any settings are committed. The
+field's raw text remains editable after an error. Required-field validation
+runs after normalization, and complete form writes commit transactionally in
+the Windows, macOS and headless implementations. Existing fields without a
+callback retain their normal default/unset behavior.
+
+Veronica retains the original V1/V2 order and defaults to V2. V1 writes the
+Boolean `version1` flag, while V2 removes it. Native tests drive both forms,
+apply the accepted settings to actual devices and read them back; they also
+exercise validation recovery and Cancel after edits.
+
+All 2946 native functional groups pass after this step, including seven new
+portable configuration contracts and three native form/device groups. The
+standalone app smoke test also passes with all 129 packaged resources. The
+runner-only build reused 935 objects and compiled 48 after the shared interface
+changed, completing in 12 seconds; the full build then reused all 1020 objects.

@@ -214,6 +214,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_VirtFATConfigPortable.cpp
 	src/ATTest/source/TestAltirra_SliderConfigExtensionsPortable.cpp
 	src/ATTest/source/TestAltirra_Happy810ConfigPortable.cpp
+	src/ATTest/source/TestAltirra_StringConfigExtensionsPortable.cpp
+	src/ATTest/source/TestAltirra_DongleConfigPortable.cpp
+	src/ATTest/source/TestAltirra_VeronicaConfigPortable.cpp
 	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
 	src/ATTest/source/TestAltirra_MouseInputPortable.cpp
 	src/ATTest/source/TestAltirra_JoystickTransformsPortable.cpp
@@ -232,6 +235,8 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PercomConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_AMDCVirtFATConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_Happy810ConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DongleConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_VeronicaConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_QuickStateMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
@@ -993,6 +998,8 @@ portable_test_sources=(
 	src/Altirra/source/uiconfdevamdc.cpp
 	src/Altirra/source/uiconfdevhdvirtfat32.cpp
 	src/Altirra/source/uiconfdevhappy810.cpp
+	src/Altirra/source/uiconfdevdongle.cpp
+	src/Altirra/source/uiconfveronica.cpp
 	src/Altirra/source/uiconfvalidation.cpp
 	src/Altirra/source/uiconf850.cpp
 	src/Altirra/source/uiconfsoundboard.cpp
