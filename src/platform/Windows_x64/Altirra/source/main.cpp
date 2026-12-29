@@ -138,6 +138,7 @@
 #include "directorywatcher.h"
 
 #include "firmwaremanager.h"
+#include "firmwarecompatibility.h"
 #include "devicemanager.h"
 #include "startuplogger.h"
 
@@ -1084,63 +1085,17 @@ bool ATUISwitchKernel(VDGUIHandle h, uint64 kernelId) {
 		if (!fwm.GetFirmwareInfo(kernelId, fwinfo))
 			return false;
 
-		const auto hwmode = g_sim.GetHardwareMode();
-		const bool canUseXLOS = kATHardwareModeTraits[hwmode].mbRunsXLOS;
-
-		switch(fwinfo.mType) {
-			case kATFirmwareType_Kernel1200XL:
-				if (!canUseXLOS) {
-					if (!ATUISwitchHardwareMode(h, kATHardwareMode_1200XL, true))
-						return false;
-				}
-				break;
-
-			case kATFirmwareType_KernelXL:
-				if (!canUseXLOS) {
-					if (!ATUISwitchHardwareMode(h, kATHardwareMode_800XL, true))
-						return false;
-				}
-				break;
-
-			case kATFirmwareType_KernelXEGS:
-				if (!canUseXLOS) {
-					if (!ATUISwitchHardwareMode(h, kATHardwareMode_XEGS, true))
-						return false;
-				}
-				break;
-
-			case kATFirmwareType_Kernel800_OSA:
-			case kATFirmwareType_Kernel800_OSB:
-				if (hwmode == kATHardwareMode_5200) {
-					if (!ATUISwitchHardwareMode(h, kATHardwareMode_800, true))
-						return false;
-				}
-				break;
-
-			case kATFirmwareType_Kernel5200:
-				if (!ATUISwitchHardwareMode5200(h))
-					return false;
-				break;
+		const ATHardwareMode targetHardwareMode = ATGetKernelFirmwareHardwareMode(g_sim.GetHardwareMode(), fwinfo.mType);
+		if (targetHardwareMode != g_sim.GetHardwareMode()) {
+			if (!ATUISwitchHardwareMode(h, targetHardwareMode, true))
+				return false;
 		}
 
-		// Check if we need to adjust the memory size. XL and Other kernels can't
-		// run with 48K or 56K. 16K is OK (600XL configuration). We don't need to
-		// check 5200 here as it was already changed in the hardware mode switch.
-		switch(fwinfo.mType) {
-			case kATFirmwareType_KernelXL:
-			case kATFirmwareType_Kernel1200XL:
-				switch(g_sim.GetMemoryMode()) {
-					case kATMemoryMode_8K:
-					case kATMemoryMode_24K:
-					case kATMemoryMode_32K:
-					case kATMemoryMode_40K:
-					case kATMemoryMode_48K:
-					case kATMemoryMode_52K:
-						g_sim.SetMemoryMode(kATMemoryMode_64K);
-						break;
-				}
-				break;
-		}
+		// Compute this after switching hardware because profile selection may
+		// have changed the configured memory mode.
+		const ATMemoryMode targetMemoryMode = ATGetKernelFirmwareMemoryMode(g_sim.GetMemoryMode(), fwinfo.mType);
+		if (targetMemoryMode != g_sim.GetMemoryMode())
+			g_sim.SetMemoryMode(targetMemoryMode);
 	}
 
 	g_sim.SetKernel(kernelId);

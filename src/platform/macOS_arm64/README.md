@@ -3552,3 +3552,23 @@ All 2973 native functional groups pass after this extraction, and the standalone
 app smoke test passes with all 129 packaged resources. The runner build reused
 999 objects and compiled three in seven seconds. The following full build reused
 all 1039 objects and took ten seconds.
+
+That firmware-list extraction passed Windows x64 CI with 2841 portable groups
+and a successful Release build. Its hosted macOS job never acquired a runner
+and was cancelled with zero steps; GitHub reported ARM64 runner capacity
+constraints. The local complete suite and packaged app passed as described
+above.
+
+Kernel hardware and memory compatibility now lives in shared
+`firmwarecompatibility.cpp`. The Windows switch adapter keeps its existing
+profile changes, discard prompts and reset behavior, querying memory only after
+the hardware/profile transition. XL and 1200XL kernels promote 8/24/32/40/48/52K
+configurations to 64K while preserving 16K and extended memory. XEGS has no such
+override. Entering 5200 mode still leaves the adapter responsible for its
+default cartridge, 16K and NTSC changes. Two portable groups cover every hardware
+and memory mode with literal expected compatibility tables.
+
+All 2975 native functional groups pass after this extraction, and the standalone
+app smoke test passes with all 129 packaged resources. The runner build reused
+1001 objects and compiled three in seven seconds. The following full build reused
+all 1041 objects and took nine seconds.

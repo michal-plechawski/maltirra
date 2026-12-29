@@ -460,6 +460,9 @@
     <ClCompile Include="source\firmwaremanager.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\firmwarecompatibility.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\firmwareselection.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1091,6 +1094,7 @@
     <ClInclude Include="h\encode_png.h" />
     <ClInclude Include="h\firmwaredetect.h" />
     <ClInclude Include="h\firmwaremanager.h" />
+    <ClInclude Include="h\firmwarecompatibility.h" />
     <ClInclude Include="h\firmwareselection.h" />
     <ClInclude Include="h\gtia.h" />
     <ClInclude Include="h\gtiarenderer.h" />

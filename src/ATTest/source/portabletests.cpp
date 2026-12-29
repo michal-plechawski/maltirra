@@ -245,6 +245,8 @@ bool ATTestAltirraDiskVirtImageSDFS(ATPortableTestContext& context);
 bool ATTestAltirraDirectoryWatcher(ATPortableTestContext& context);
 bool ATTestAltirraErrorDecode(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareDetect(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCompatibilityHardwareModes(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCompatibilityMemoryModes(ATPortableTestContext& context);
 bool ATTestAltirraInputDefs(ATPortableTestContext& context);
 bool ATTestAltirraInputMap(ATPortableTestContext& context);
 bool ATTestAltirraCPUHookManager(ATPortableTestContext& context);
@@ -3223,6 +3225,8 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DirectoryWatcher", ATTestAltirraDirectoryWatcher },
 		{ "Altirra_ErrorDecode", ATTestAltirraErrorDecode },
 		{ "Altirra_FirmwareDetect", ATTestAltirraFirmwareDetect },
+		{ "Altirra_FirmwareCompatibilityHardwareModes", ATTestAltirraFirmwareCompatibilityHardwareModes },
+		{ "Altirra_FirmwareCompatibilityMemoryModes", ATTestAltirraFirmwareCompatibilityMemoryModes },
 		{ "Altirra_InputDefs", ATTestAltirraInputDefs },
 		{ "Altirra_InputMap", ATTestAltirraInputMap },
 		{ "Altirra_CPUHookManager", ATTestAltirraCPUHookManager },
