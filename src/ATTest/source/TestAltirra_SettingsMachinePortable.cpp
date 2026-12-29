@@ -1,7 +1,7 @@
 // Exercise the real simulator-backed machine settings exchanges on both native platforms.
 #include <settingsmachine.h>
 #include <settings.h>
-#include <simulatorportablefixture.h>
+#include "simulatorportablefixture.h"
 #include <firmwaremanager.h>
 #include <vd2/system/registry.h>
 #include <vd2/system/filesys.h>
