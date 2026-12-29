@@ -813,6 +813,8 @@ bool VDDirectoryIterator::Next() {
 	if (!state) {
 		state = new VDMacDirectoryIteratorState;
 		state->mPattern = VDFileSplitPathRight(mSearchPath);
+		if (state->mPattern == L"*.*")
+			state->mPattern = L"*";
 		const VDStringW directoryPath = mBasePath.empty()
 			? VDStringW(L".")
 			: VDTrimTrailingSeparators(mBasePath.c_str());

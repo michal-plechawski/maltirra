@@ -208,7 +208,19 @@
     <ClCompile Include="source\firmwareselection.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\firmwarecatalogtypes.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\firmwarescan.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClInclude Include="h\firmwareselection.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\firmwarecatalogtypes.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\firmwarescan.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClCompile Include="source\gtia.cpp">

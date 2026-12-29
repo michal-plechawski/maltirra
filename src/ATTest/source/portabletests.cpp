@@ -183,6 +183,14 @@ bool ATTestAltirraFirmwareInternal(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareCatalog(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareFiles(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareVFS(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogCategories(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogNamesAndAliases(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogSpecificLabels(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareScanDiscovery(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareScanFiltering(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareScanApplyAndDuplicates(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareScanSpecificAssignments(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareScanCancellation(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareSelectionAutoselectAndOwnership(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareSelectionKernelCompatibility(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareSelectionBasicAndOrdering(ATPortableTestContext& context);
@@ -3168,6 +3176,14 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_FirmwareCatalog", ATTestAltirraFirmwareCatalog },
 		{ "Altirra_FirmwareFiles", ATTestAltirraFirmwareFiles },
 		{ "Altirra_FirmwareVFS", ATTestAltirraFirmwareVFS },
+		{ "Altirra_FirmwareCatalogCategories", ATTestAltirraFirmwareCatalogCategories },
+		{ "Altirra_FirmwareCatalogNamesAndAliases", ATTestAltirraFirmwareCatalogNamesAndAliases },
+		{ "Altirra_FirmwareCatalogSpecificLabels", ATTestAltirraFirmwareCatalogSpecificLabels },
+		{ "Altirra_FirmwareScanDiscovery", ATTestAltirraFirmwareScanDiscovery },
+		{ "Altirra_FirmwareScanFiltering", ATTestAltirraFirmwareScanFiltering },
+		{ "Altirra_FirmwareScanApplyAndDuplicates", ATTestAltirraFirmwareScanApplyAndDuplicates },
+		{ "Altirra_FirmwareScanSpecificAssignments", ATTestAltirraFirmwareScanSpecificAssignments },
+		{ "Altirra_FirmwareScanCancellation", ATTestAltirraFirmwareScanCancellation },
 		{ "Altirra_FirmwareSelectionAutoselectAndOwnership", ATTestAltirraFirmwareSelectionAutoselectAndOwnership },
 		{ "Altirra_FirmwareSelectionKernelCompatibility", ATTestAltirraFirmwareSelectionKernelCompatibility },
 		{ "Altirra_FirmwareSelectionBasicAndOrdering", ATTestAltirraFirmwareSelectionBasicAndOrdering },

@@ -20,6 +20,7 @@ namespace {
 			: mBasePath(basePath)
 			, mChildPath(VDMakePath(basePath.c_str(), L"child"))
 			, mSourcePath(VDMakePath(basePath.c_str(), L"alpha.txt"))
+			, mExtensionlessPath(VDMakePath(basePath.c_str(), L"firmware"))
 			, mDestinationPath(VDMakePath(basePath.c_str(), L"beta.txt")) {
 		}
 
@@ -35,6 +36,7 @@ namespace {
 			} catch(...) {
 			}
 			VDRemoveFile(mSourcePath.c_str());
+			VDRemoveFile(mExtensionlessPath.c_str());
 			VDRemoveFile(mDestinationPath.c_str());
 			try {
 				VDRemoveDirectory(mChildPath.c_str());
@@ -49,6 +51,7 @@ namespace {
 		VDStringW mBasePath;
 		VDStringW mChildPath;
 		VDStringW mSourcePath;
+		VDStringW mExtensionlessPath;
 		VDStringW mDestinationPath;
 	};
 }
@@ -136,6 +139,14 @@ bool ATTestSystemFileSys(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context,
 		fwrite(contents, 1, sizeof contents - 1, file) == sizeof contents - 1);
 	AT_PORTABLE_TEST_ASSERT(context, fclose(file) == 0);
+	{
+		const VDStringA extensionlessPathUTF8=VDTextWToU8(sandbox.mExtensionlessPath);
+		FILE *extensionlessFile=fopen(extensionlessPathUTF8.c_str(),"wb");
+		AT_PORTABLE_TEST_ASSERT(context,extensionlessFile!=nullptr);
+		AT_PORTABLE_TEST_ASSERT(context,
+			fwrite(contents,1,sizeof contents-1,extensionlessFile)==sizeof contents-1);
+		AT_PORTABLE_TEST_ASSERT(context,fclose(extensionlessFile)==0);
+	}
 
 	const uint32 initialAttributes = VDFileGetAttributes(sandbox.mSourcePath.c_str());
 	AT_PORTABLE_TEST_ASSERT(context, initialAttributes != kVDFileAttr_Invalid);
@@ -185,6 +196,24 @@ bool ATTestSystemFileSys(ATPortableTestContext& context) {
 		AT_PORTABLE_TEST_ASSERT(context, iterator.ResolveLinkSize());
 		AT_PORTABLE_TEST_ASSERT(context, !iterator.Next());
 	}
+	{
+		bool sawAll[2][3] {};
+		uint32 counts[2] {};
+		const wchar_t *patterns[]={L"*",L"*.*"};
+		for(unsigned patternIndex=0;patternIndex<2;++patternIndex) {
+			VDDirectoryIterator iterator(VDMakePath(sandbox.mBasePath.c_str(),patterns[patternIndex]).c_str());
+			while(iterator.Next()) {
+				++counts[patternIndex];
+				if(!wcscmp(iterator.GetName(),L"alpha.txt")) sawAll[patternIndex][0]=!iterator.IsDirectory();
+				else if(!wcscmp(iterator.GetName(),L"firmware")) sawAll[patternIndex][1]=!iterator.IsDirectory();
+				else if(!wcscmp(iterator.GetName(),L"child")) sawAll[patternIndex][2]=iterator.IsDirectory();
+				else AT_PORTABLE_TEST_ASSERT(context,false);
+			}
+		}
+		AT_PORTABLE_TEST_ASSERT(context,counts[0]==3 && counts[1]==3);
+		for(unsigned i=0;i<3;++i)
+			AT_PORTABLE_TEST_ASSERT(context,sawAll[0][i] && sawAll[1][i]);
+	}
 
 	VDMoveFile(sandbox.mSourcePath.c_str(), sandbox.mDestinationPath.c_str());
 	AT_PORTABLE_TEST_ASSERT(context, !VDDoesPathExist(sandbox.mSourcePath.c_str()));
@@ -220,6 +249,8 @@ bool ATTestSystemFileSys(ATPortableTestContext& context) {
 		removeMissingFailed = true;
 	}
 	AT_PORTABLE_TEST_ASSERT(context, removeMissingFailed);
+
+	AT_PORTABLE_TEST_ASSERT(context, VDRemoveFile(sandbox.mExtensionlessPath.c_str()));
 
 	VDStringW childWithSeparator(sandbox.mChildPath);
 	VDFileFixDirPath(childWithSeparator);

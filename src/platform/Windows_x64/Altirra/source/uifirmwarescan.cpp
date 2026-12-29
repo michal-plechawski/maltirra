@@ -25,6 +25,7 @@
 #include <at/atnativeui/dialog.h>
 #include "firmwaremanager.h"
 #include "firmwaredetect.h"
+#include "firmwarescan.h"
 
 void ATUIScanForFirmware(VDGUIHandle hParent, ATFirmwareManager& fwmgr) {
 	const VDStringW& path = VDGetDirectory('FMWR', hParent, L"Select folder to scan for firmware");
@@ -34,81 +35,17 @@ void ATUIScanForFirmware(VDGUIHandle hParent, ATFirmwareManager& fwmgr) {
 
 	ATProgress progress;
 	progress.InitF(100, NULL, L"Scanning for firmware");
-
-	VDDirectoryIterator it(VDMakePath(path.c_str(), L"*.*").c_str());
-	vdvector<VDStringW> pathsToScan;
-
-	ATFirmwareInfo info;
-	while(it.Next()) {
-		progress.Update(0);
-
-		if (it.GetAttributes() & (kVDFileAttr_System | kVDFileAttr_Hidden))
-			continue;
-
-		if (it.IsDirectory())
-			continue;
-
-		sint64 size = it.GetSize();
-
-		if (!ATFirmwareAutodetectCheckSize(size))
-			continue;
-
-		pathsToScan.push_back(it.GetFullPath());
-	}
-
-	progress.Update(10);
-
-	size_t n = pathsToScan.size();
-	vdvector<ATFirmwareInfo> detectedFirmwares;
-
-	for(size_t i=0; i<n; ++i) {
-		progress.Update((uint32)(10 + (i*90)/n));
-		const VDStringW& fullPath = pathsToScan[i];
-		try {
-			VDFile f(fullPath.c_str());
-			sint64 size = f.size();
-
-			if (!ATFirmwareAutodetectCheckSize(size))
-				continue;
-
-			uint32 size32 = (uint32)size;
-
-			vdblock<char> buf(size32);
-			f.read(buf.data(), (long)buf.size());
-
-			ATSpecificFirmwareType specificType;
-			sint32 knownFirmwareIndex = -1;
-			if (ATFirmwareAutodetect(buf.data(), (uint32)buf.size(), info, specificType, knownFirmwareIndex) == ATFirmwareDetection::SpecificImage) {
-				ATFirmwareInfo& info2 = detectedFirmwares.push_back();
-
-				info2 = std::move(info);
-				info2.mId = ATGetFirmwareIdFromPath(fullPath.c_str());
-				info2.mPath = fullPath;
-
-				if (specificType != kATSpecificFirmwareType_None && !fwmgr.GetSpecificFirmware(specificType))
-					fwmgr.SetSpecificFirmware(specificType, info2.mId);
-			}
-		} catch(const MyError&) {
-		}
-	}
+	ATFirmwareScanResult result = ATScanFirmwareDirectory(path.c_str(), [&progress](uint32 value) {
+		progress.Update(value);
+		return true;
+	});
 
 	progress.Shutdown();
-
-	size_t n2 = detectedFirmwares.size();
-	size_t existing = 0;
-	for(size_t i=0; i<n2; ++i) {
-		const ATFirmwareInfo& info = detectedFirmwares[i];
-
-		ATFirmwareInfo info2;
-		if (fwmgr.GetFirmwareInfo(info.mId, info2)) {
-			++existing;
-			continue;
-		}
-
-		fwmgr.AddFirmware(info);
-	}
+	const auto summary = ATApplyFirmwareScan(fwmgr, result);
+	if (!summary.mbApplied)
+		return;
 
 	VDStringW message;
-	message.sprintf(L"Firmware images recognized: %u (%u already present)", (uint32)n2, (uint32)existing);
+	message.sprintf(L"Firmware images recognized: %u (%u already present)", summary.mRecognized, summary.mExisting);
 	VDDialogFrameW32::ShowInfo(hParent, message.c_str(), L"Altirra Info");
 }

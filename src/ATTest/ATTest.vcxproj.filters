@@ -840,6 +840,12 @@
     <ClCompile Include="source\TestAltirra_FirmwareSelectionPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_FirmwareCatalogTypesPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_FirmwareScanPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_CassettePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

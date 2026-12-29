@@ -3614,3 +3614,26 @@ the final normal full run both passed all 2980 groups. Diagnostics showed only
 the deliberately occupied port in the listener-conflict test, so the cause of
 the earlier timeouts remains unconfirmed. Temporary instrumentation was removed;
 this frontend change includes no modem transport or peer-fixture changes.
+
+The firmware catalog category table and specific-ROM labels now live in shared
+`firmwarecatalogtypes.cpp`; the Windows type menus, labels and list placeholders
+use the same 62 entries that the native catalog will use. Three portable groups
+check category order, aliases, intentional omissions and specific labels.
+
+Directory discovery and applying recognized ROMs now live in shared
+`firmwarescan.cpp`. Discovery leaves the manager untouched, and cancellation
+prevents all catalog writes. Applying a completed result preserves existing
+metadata/defaults and fills only empty specific-ROM slots. Five portable groups
+exercise real files, recognized and type-only images, filtering, duplicate paths,
+specific assignments, persistence and cancellation. The Windows scanner now
+forwards through this service.
+
+This work also fixes the native directory iterator: a universal `*.*` search now
+includes files and directories without an extension, matching its Windows
+contract. The existing filesystem group checks `*`, `*.*`, case-insensitive
+extension filtering and directory flags; scanner discovery also checks an
+extensionless ROM. All nine selected groups pass. The runner contains 1010
+objects; rebuilding the final single changed test reused 1009 objects.
+
+The complete native suite passes 2988 groups with no failures. The full
+application build reused all 1047 objects and took 13 seconds.

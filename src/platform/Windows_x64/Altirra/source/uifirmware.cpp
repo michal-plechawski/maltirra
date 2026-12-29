@@ -33,6 +33,7 @@
 #include "oshelper.h"
 #include "firmwaremanager.h"
 #include "firmwaredetect.h"
+#include "firmwarecatalogtypes.h"
 #include "uimenu.h"
 
 void ATUIScanForFirmware(VDGUIHandle hParent, ATFirmwareManager& fwmgr);
@@ -349,20 +350,6 @@ void ATUIDialogKnownFirmwareAudit::ThreadRun() {
 ///////////////////////////////////////////////////////////////////////////
 
 namespace {
-	const wchar_t *GetSpecificFirmwareLabel(ATSpecificFirmwareType ft) {
-		switch(ft) {
-			case kATSpecificFirmwareType_BASICRevA:	return L"BASIC rev. A";
-			case kATSpecificFirmwareType_BASICRevB:	return L"BASIC rev. B";
-			case kATSpecificFirmwareType_BASICRevC:	return L"BASIC rev. C";
-			case kATSpecificFirmwareType_OSA:		return L"OS-A";
-			case kATSpecificFirmwareType_OSB:		return L"OS-B";
-			case kATSpecificFirmwareType_XLOSr2:	return L"XL/XE OS ver. 2";
-			case kATSpecificFirmwareType_XLOSr4:	return L"XL/XE/XEGS OS ver. 4";
-			default:
-				return nullptr;
-		}
-	}
-
 	struct FirmwareItem final : public vdrefcounted<IVDUIListViewVirtualItem> {
 		FirmwareItem(uint64 id, ATFirmwareType type, const wchar_t *text, const wchar_t *path, bool showType)
 			: mId(id)
@@ -421,7 +408,7 @@ namespace {
 						if (!s.empty())
 							s += L", ";
 
-						s += GetSpecificFirmwareLabel((ATSpecificFirmwareType)VDFindLowestSetBitFast(nextMask ^ mask));
+						s += ATGetSpecificFirmwareLabel((ATSpecificFirmwareType)VDFindLowestSetBitFast(nextMask ^ mask));
 
 						mask = nextMask;
 					}
@@ -483,104 +470,8 @@ namespace {
 
 ///////////////////////////////////////////////////////////////////////////
 
-struct ATFirmwareTypeEntry {
-	ATFirmwareType mType;
-	const wchar_t *mpShortName;
-	const wchar_t *mpLongName = nullptr;
-};
-
-struct ATUIFirmwareCategoryEntry {
-	const wchar_t *mpCategoryName;
-	std::initializer_list<ATFirmwareTypeEntry> mEntries;
-};
-
-static const ATUIFirmwareCategoryEntry kATUIFirmwareCategories[] {
-	{
-		L"Computer",
-		{
-			{ kATFirmwareType_Kernel800_OSA,			L"400/800 OS-A" },
-			{ kATFirmwareType_Kernel800_OSB,			L"400/800 OS-B" },
-			{ kATFirmwareType_Kernel1200XL,				L"1200XL OS" },
-			{ kATFirmwareType_KernelXL,					L"XL/XE OS" },
-			{ kATFirmwareType_KernelXEGS,				L"XEGS OS" },
-			{ kATFirmwareType_Game,						L"XEGS Game" },
-			{ kATFirmwareType_1400XLHandler,			L"1400XL Handler", L"1400XL/XLD Handler" },
-			{ kATFirmwareType_1450XLDiskHandler,		L"1450XLD Disk Handler" },
-			{ kATFirmwareType_1450XLDiskController,		L"1450XLD Disk Controller" },
-			{ kATFirmwareType_1450XLTONGDiskController,	L"\"TONG\" Disk Controller", L"1450XLD \"TONG\" Disk Controller" },
-			{ kATFirmwareType_Kernel5200,				L"5200 OS" },
-			{ kATFirmwareType_Basic,					L"BASIC", L"Internal BASIC (XL/XE/XEGS)" },
-		}
-	},
-	{
-		L"Printers",
-		{
-			{ kATFirmwareType_820,		L"820",		L"820 40-Column Printer Firmware" },
-			{ kATFirmwareType_1025,		L"1025",	L"1025 80-Column Printer Firmware" },
-			{ kATFirmwareType_1029,		L"1029",	L"1029 80-Column Printer Firmware" },
-		}
-	},
-	{
-		L"Disk Drives",
-		{
-			{ kATFirmwareType_810,				L"810", L"810 Disk Drive Firmware" },
-			{ kATFirmwareType_Happy810,			L"Happy 810", L"Happy 810 Disk Drive Firmware" },
-			{ kATFirmwareType_810Archiver,		L"810 Archiver", L"810 Archiver Disk Drive Firmware" },
-			{ kATFirmwareType_810Turbo,			L"810 Turbo", L"810 Turbo Disk Drive Firmware" },
-			{ kATFirmwareType_815,				L"815", L"815 Disk Drive Firmware" },
-			{ kATFirmwareType_1050,				L"1050", L"1050 Disk Drive Firmware" },
-			{ kATFirmwareType_1050Duplicator,	L"1050 Duplicator", L"1050 Duplicator Disk Drive Firmware" },
-			{ kATFirmwareType_USDoubler,		L"US Doubler", L"US Doubler Disk Drive Firmware" },
-			{ kATFirmwareType_Speedy1050,		L"Speedy 1050", L"Speedy 1050 Disk Drive Firmware" },
-			{ kATFirmwareType_Happy1050,		L"Happy 1050", L"Happy 1050 Disk Drive Firmware" },
-			{ kATFirmwareType_SuperArchiver,	L"Super Archiver", L"Super Archiver Disk Drive Firmware" },
-			{ kATFirmwareType_TOMS1050,			L"TOMS 1050", L"TOMS 1050 Disk Drive Firmware" },
-			{ kATFirmwareType_Tygrys1050,		L"Tygrys 1050", L"Tygrys 1050 Disk Drive Firmware" },
-			{ kATFirmwareType_IndusGT,			L"Indus GT", L"Indus GT Disk Drive Firmware" },
-			{ kATFirmwareType_1050Turbo,		L"1050 Turbo", L"1050 Turbo Disk Drive Firmware" },
-			{ kATFirmwareType_1050TurboII,		L"1050 Turbo II", L"1050 Turbo II Disk Drive Firmware" },
-			{ kATFirmwareType_ISPlate,			L"I.S. Plate", L"I.S. Plate Disk Drive Firmware" },
-			{ kATFirmwareType_XF551,			L"XF551", L"XF551 Disk Drive Firmware" },
-			{ kATFirmwareType_ATR8000,			L"ATR8000", L"ATR8000 Disk Drive Firmware" },
-			{ kATFirmwareType_Percom,			L"PERCOM RFD", L"PERCOM RFD Disk Drive Firmware" },
-			{ kATFirmwareType_PercomAT,			L"PERCOM AT-88", L"PERCOM AT-88 Disk Drive Firmware" },
-			{ kATFirmwareType_PercomATSPD,		L"PERCOM AT88-SPD", L"PERCOM AT88-SPD Disk Drive Firmware" },
-			{ kATFirmwareType_AMDC,				L"Amdek AMDC", L"Amdek AMDC-I/II Disk Drive Firmware" },
-			{ kATFirmwareType_SpeedyXF,			L"Speedy XF", L"Speedy XF Disk Drive Firmware" },
-		}
-	},
-	{
-		L"Hardware",
-		{
-			{ kATFirmwareType_U1MB,				L"Ultimate1MB" },
-			{ kATFirmwareType_MyIDE2,			L"MyIDE-II" },
-			{ kATFirmwareType_SIDE,				L"SIDE" },
-			{ kATFirmwareType_SIDE2,			L"SIDE 2" },
-			{ kATFirmwareType_SIDE3,			L"SIDE 3" },
-			{ kATFirmwareType_KMKJZIDE,			L"KMK/JZ IDE" },
-			{ kATFirmwareType_KMKJZIDE2,		L"KMK/JZ IDE 2 Main", L"KMK/JZ IDE 2 (IDEPlus) main" },
-			{ kATFirmwareType_KMKJZIDE2_SDX,	L"KMK/JZ IDE 2 SDX", L"KMK/JZ IDE 2 (IDEPlus) SDX" },
-			{ kATFirmwareType_BlackBox,			L"Black Box" },
-			{ kATFirmwareType_BlackBoxFloppy,	L"BB Floppy Board", L"Black Box Floppy Board" },
-			{ kATFirmwareType_MIO,				L"MIO" },
-			{ kATFirmwareType_835,				L"835", L"835 Modem Internal ROM Firmware" },
-			{ kATFirmwareType_850,				L"850", L"850 Interface Module" },
-			{ kATFirmwareType_1030Firmware,		L"1030 Download", L"1030 Modem Download Image" },
-			{ kATFirmwareType_1030InternalROM,	L"1030 Internal", L"1030 Modem Internal ROM Firmware" },
-			{ kATFirmwareType_1030ExternalROM,	L"1030 External", L"1030 Modem External ROM Firmware" },
-			{ kATFirmwareType_RapidusFlash,		L"Rapidus Flash", L"Rapidus Flash Firmware" },
-			{ kATFirmwareType_RapidusCorePBI,	L"Rapidus Core", L"Rapidus Core PBI Firmware" },
-			{ kATFirmwareType_WarpOS,			L"APE Warp+", L"APE Warp+ OS 32-in-1 Firmware" },
-			{ kATFirmwareType_1090Firmware,		L"1090 Firmware", L"1090 80-Column Video Card Firmware" },
-			{ kATFirmwareType_1090Charset,		L"1090 Charset", L"1090 80-Column Video Card Charset" },
-			{ kATFirmwareType_Bit3Firmware,		L"Bit3 Firmware", L"Bit 3 Full-View 80 Firmware" },
-			{ kATFirmwareType_Bit3Charset,		L"Bit3 Charset", L"Bit 3 Full-View 80 Charset" },
-		}
-	},
-};
-
 void ATUIBuildFirmwareTypeMenu(vdfastvector<ATFirmwareType>& firmwareLookup, ATUIPopupMenuBuilder& builder) {
-	for(const ATUIFirmwareCategoryEntry& category : kATUIFirmwareCategories) {
+	for(const ATFirmwareCategoryEntry& category : ATGetFirmwareCategories()) {
 		builder.BeginSubMenu(category.mpCategoryName);
 
 		size_t n = category.mEntries.size();
@@ -608,25 +499,11 @@ void ATUIBuildFirmwareTypeMenu(vdfastvector<ATFirmwareType>& firmwareLookup, ATU
 }
 
 const wchar_t *ATUITryGetFirmwareShortTypeName(ATFirmwareType type) {
-	for(const ATUIFirmwareCategoryEntry& category : kATUIFirmwareCategories) {
-		for(const ATFirmwareTypeEntry& entry : category.mEntries) {
-			if (entry.mType == type)
-				return entry.mpShortName;
-		}
-	}
-
-	return nullptr;
+	return ATTryGetFirmwareShortTypeName(type);
 }
 
 const wchar_t *ATUITryGetFirmwareLongTypeName(ATFirmwareType type) {
-	for(const ATUIFirmwareCategoryEntry& category : kATUIFirmwareCategories) {
-		for(const ATFirmwareTypeEntry& entry : category.mEntries) {
-			if (entry.mType == type)
-				return entry.mpLongName ? entry.mpLongName : entry.mpShortName;
-		}
-	}
-
-	return nullptr;
+	return ATTryGetFirmwareLongTypeName(type);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -902,7 +779,7 @@ void ATUIDialogFirmware::OnDataExchange(bool write) {
 
 		std::fill(mDefaultIds, mDefaultIds + vdcountof(mDefaultIds), 0);
 
-		for(const ATUIFirmwareCategoryEntry& category : kATUIFirmwareCategories) {
+		for(const ATFirmwareCategoryEntry& category : ATGetFirmwareCategories()) {
 			for(const ATFirmwareTypeEntry& entry : category.mEntries) {
 				const ATFirmwareType type = entry.mType;
 
@@ -1165,7 +1042,7 @@ void ATUIDialogFirmware::SetAsSpecific() {
 		const auto ft = (ATSpecificFirmwareType)i;
 
 		if (ATIsSpecificFirmwareTypeCompatible(item->mType, ft)) {
-			label.sprintf(L"Use for software requiring: %ls", GetSpecificFirmwareLabel(ft));
+			label.sprintf(L"Use for software requiring: %ls", ATGetSpecificFirmwareLabel(ft));
 
 			size_t len = sizeof(wchar_t) * (label.size() + 1);
 			wchar_t *buf = (wchar_t *)alloc.Allocate(len);
@@ -1299,7 +1176,7 @@ void ATUIDialogFirmware::UpdateNoFirmwareNodes() {
 	// add any missing placeholders
 	bool added = false;
 
-	for(const ATUIFirmwareCategoryEntry& category : kATUIFirmwareCategories) {
+	for(const ATFirmwareCategoryEntry& category : ATGetFirmwareCategories()) {
 		for(const ATFirmwareTypeEntry& entry : category.mEntries) {
 			const ATFirmwareType type = entry.mType;
 

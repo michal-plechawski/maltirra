@@ -466,6 +466,12 @@
     <ClCompile Include="source\firmwareselection.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\firmwarecatalogtypes.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\firmwarescan.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\gtia.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1096,6 +1102,8 @@
     <ClInclude Include="h\firmwaremanager.h" />
     <ClInclude Include="h\firmwarecompatibility.h" />
     <ClInclude Include="h\firmwareselection.h" />
+    <ClInclude Include="h\firmwarecatalogtypes.h" />
+    <ClInclude Include="h\firmwarescan.h" />
     <ClInclude Include="h\gtia.h" />
     <ClInclude Include="h\gtiarenderer.h" />
     <ClInclude Include="h\gtiatables.h" />
