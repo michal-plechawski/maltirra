@@ -18,6 +18,7 @@
 #include <stdafx.h>
 #include "oshelper.h"
 #include "firmwaremanager.h"
+#include "firmwareselection.h"
 #include "uifirmwaremenu.h"
 #include "uimenu.h"
 #include <at/atui/uimenulist.h>
@@ -26,14 +27,6 @@
 extern ATSimulator g_sim;
 extern void ATUISwitchKernel(uint64 id);
 extern void ATUISwitchBasic(uint64 id);
-
-namespace {
-	struct SortFirmwarePtrsByName {
-		bool operator()(const ATFirmwareInfo *x, const ATFirmwareInfo *y) const {
-			return x->mName.comparei(y->mName) < 0;
-		}
-	};
-}
 
 class ATUIFirmwareMenuProvider final : public IATUIDynamicMenuProvider {
 public:
@@ -59,11 +52,7 @@ bool ATUIFirmwareMenuProvider::IsRebuildNeeded() const {
 }
 
 void ATUIFirmwareMenuProvider::RebuildMenu(ATUIMenu& menu, uint32 pos, uint32 idbase) {
-	ATFirmwareManager *fwmgr = g_sim.GetFirmwareManager();
-
 	vdvector<ATFirmwareInfo> fws;
-
-	fwmgr->GetFirmwareList(fws);
 
 	typedef vdfastvector<const ATFirmwareInfo *> SortedFirmwares;
 	SortedFirmwares sortedFirmwares;
@@ -127,72 +116,9 @@ void ATUIInitFirmwareMenuCallbacks(ATFirmwareManager *fwmgr) {
 ///////////////////////////////////////////////////////////////////////////
 
 void ATUIGetKernelFirmwareList(ATHardwareMode hwmode, vdvector<ATFirmwareInfo>& firmwareList, vdfastvector<const ATFirmwareInfo *>& sortedFirmwareList) {
-	ATFirmwareManager *fwmgr = g_sim.GetFirmwareManager();
-
-	fwmgr->GetFirmwareList(firmwareList);
-
-	// add autoselect entry
-	ATFirmwareInfo& autoselect = *firmwareList.insert_as(firmwareList.begin(), ATFirmwareInfo());
-	autoselect.mId = 0;
-	autoselect.mbVisible = true;
-	autoselect.mbAutoselect = false;
-	autoselect.mName = L"[Autoselect]";
-
-	sortedFirmwareList.push_back(&firmwareList.front());
-
-	for(const ATFirmwareInfo& fwi : vdspan(firmwareList).subspan(1)) {
-		if (!fwi.mbVisible)
-			continue;
-
-		switch(fwi.mType) {
-			case kATFirmwareType_Kernel800_OSA:
-			case kATFirmwareType_Kernel800_OSB:
-				if (hwmode == kATHardwareMode_5200)
-					continue;
-				break;
-
-			case kATFirmwareType_KernelXL:
-			case kATFirmwareType_KernelXEGS:
-			case kATFirmwareType_Kernel1200XL:
-				if (!kATHardwareModeTraits[hwmode].mbRunsXLOS)
-					continue;
-				break;
-
-			case kATFirmwareType_Kernel5200:
-				if (hwmode != kATHardwareMode_5200)
-					continue;
-				break;
-
-			default:
-				continue;
-		}
-
-		sortedFirmwareList.push_back(&fwi);
-	}
-
-	std::sort(sortedFirmwareList.begin() + 1, sortedFirmwareList.end(),
-		[](const ATFirmwareInfo *x, const ATFirmwareInfo *y) { return x->mName.comparei(y->mName) < 0; });
+	ATBuildKernelFirmwareList(*g_sim.GetFirmwareManager(), hwmode, firmwareList, sortedFirmwareList);
 }
 
 void ATUIGetBASICFirmwareList(vdvector<ATFirmwareInfo>& firmwareList, vdfastvector<const ATFirmwareInfo *>& sortedFirmwareList) {
-	ATFirmwareManager *fwmgr = g_sim.GetFirmwareManager();
-
-	fwmgr->GetFirmwareList(firmwareList);
-
-	// add autoselect entry
-	ATFirmwareInfo& autoselect = *firmwareList.insert_as(firmwareList.begin(), ATFirmwareInfo());
-	autoselect.mId = 0;
-	autoselect.mbVisible = true;
-	autoselect.mbAutoselect = false;
-	autoselect.mName = L"[Autoselect]";
-
-	sortedFirmwareList.push_back(&firmwareList.front());
-
-	for(const ATFirmwareInfo& fwi : vdspan(firmwareList).subspan(1)) {
-		if (fwi.mbVisible && fwi.mType == kATFirmwareType_Basic)
-			sortedFirmwareList.push_back(&fwi);
-	}
-
-	std::sort(sortedFirmwareList.begin() + 1, sortedFirmwareList.end(),
-		[](const ATFirmwareInfo *x, const ATFirmwareInfo *y) { return x->mName.comparei(y->mName) < 0; });
+	ATBuildBASICFirmwareList(*g_sim.GetFirmwareManager(), firmwareList, sortedFirmwareList);
 }

@@ -472,6 +472,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_InputManagerDigitalPortable.cpp
 	src/ATTest/source/TestAltirra_InputManagerMapsPortable.cpp
 	src/ATTest/source/TestAltirra_InputManagerAnalogPortable.cpp
+	src/ATTest/source/TestAltirra_FirmwareSelectionPortable.cpp
 	src/ATTest/source/TestAltirra_FirmwareManagerPortable.cpp
 	src/ATTest/source/TestAltirra_CassettePortable.cpp
 	src/ATTest/source/TestAltirra_CassetteDataPortable.cpp
@@ -729,6 +730,7 @@ portable_test_sources=(
 	src/Altirra/source/inputcontroller.cpp
 	src/Altirra/source/inputmanager.cpp
 	src/Altirra/source/firmwaremanager.cpp
+	src/Altirra/source/firmwareselection.cpp
 	src/Altirra/source/cassette.cpp
 	src/Altirra/source/siomanager.cpp
 	src/Altirra/source/diskinterface.cpp

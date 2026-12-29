@@ -183,6 +183,10 @@ bool ATTestAltirraFirmwareInternal(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareCatalog(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareFiles(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareVFS(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareSelectionAutoselectAndOwnership(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareSelectionKernelCompatibility(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareSelectionBasicAndOrdering(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareSelectionRefresh(ATPortableTestContext& context);
 bool ATTestAltirraCassetteTransport(ATPortableTestContext& context);
 bool ATTestAltirraCassetteLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraCassetteBlockRead(ATPortableTestContext& context);
@@ -3157,6 +3161,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_FirmwareCatalog", ATTestAltirraFirmwareCatalog },
 		{ "Altirra_FirmwareFiles", ATTestAltirraFirmwareFiles },
 		{ "Altirra_FirmwareVFS", ATTestAltirraFirmwareVFS },
+		{ "Altirra_FirmwareSelectionAutoselectAndOwnership", ATTestAltirraFirmwareSelectionAutoselectAndOwnership },
+		{ "Altirra_FirmwareSelectionKernelCompatibility", ATTestAltirraFirmwareSelectionKernelCompatibility },
+		{ "Altirra_FirmwareSelectionBasicAndOrdering", ATTestAltirraFirmwareSelectionBasicAndOrdering },
+		{ "Altirra_FirmwareSelectionRefresh", ATTestAltirraFirmwareSelectionRefresh },
 		{ "Altirra_CassetteTransport", ATTestAltirraCassetteTransport },
 		{ "Altirra_CassetteLifecycle", ATTestAltirraCassetteLifecycle },
 		{ "Altirra_CassetteBlockRead", ATTestAltirraCassetteBlockRead },

@@ -3532,3 +3532,23 @@ alone, followed by a successful complete rerun. The runner build reused 940
 objects and compiled 60 after the builder declaration changed, completing in
 13 seconds. Rebuilding the two corrected test files took seven seconds; the
 subsequent full build reused 1036 of 1037 objects and took ten seconds.
+
+The Black Box checkpoint also passed Windows x64 CI (2837 portable groups and
+the Release build) and macOS CI (2969 groups and the standalone app smoke test).
+The hosted macOS build reused 977 objects and compiled 60; linking its test
+runner took one second.
+
+Kernel and BASIC firmware-list construction now lives in shared
+`firmwareselection.cpp`. The Windows menu and system dialog forward to these
+helpers, which take a firmware manager explicitly, retain Autoselect as the first
+entry, filter visible compatible types and sort names without regard to case.
+Each call replaces both output vectors, keeping the sorted pointers in the
+supplied owning vector; invalid hardware modes produce only Autoselect. Four
+portable groups exercise the real catalog with an in-memory registry, covering
+hardware compatibility, hidden entries, sorting, ownership and catalog refresh.
+Native firmware menus and the ROM manager remain subsequent UI work.
+
+All 2973 native functional groups pass after this extraction, and the standalone
+app smoke test passes with all 129 packaged resources. The runner build reused
+999 objects and compiled three in seven seconds. The following full build reused
+all 1039 objects and took ten seconds.
