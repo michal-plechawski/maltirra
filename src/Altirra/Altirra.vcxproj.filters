@@ -715,6 +715,15 @@
     <ClCompile Include="source\settingsmedia.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\settingsacceleration.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\settingsdebugging.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\settingssound.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1729,6 +1738,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingsmedia.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingsacceleration.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingsdebugging.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingssound.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingscolor.h">

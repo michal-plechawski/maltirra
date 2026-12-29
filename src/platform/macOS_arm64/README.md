@@ -3732,3 +3732,29 @@ All 3047 native functional groups pass. The standalone app smoke passes with all
 129 packaged resources outside the source tree. The first full build reused
 1055 objects, compiled seven and completed in eleven seconds. The one-file
 runner rebuild reused 1024 objects and completed in eight seconds.
+
+Acceleration, Debugging and Sound profile storage now also has shared
+implementations in `settingsacceleration.cpp`, `settingsdebugging.cpp` and
+`settingssound.cpp`. Windows forwards its existing profile categories to these
+helpers with an explicit simulator and debugger. Acceleration requires typed
+host callbacks for enhanced-text mode; debugging retains the original load-only
+CPU-history synchronization callback before applying debugger-specific options.
+These callbacks must be bound to the corresponding frontend behavior when the
+macOS profile host is completed.
+
+Seven acceleration groups cover cassette enum encodings and parser defaults,
+SIO/CIO/PBI patches, virtual-screen dimensions, the UI callback order, missing
+host rejection and unchanged machine clocks. Six debugging groups use the real
+debugger session, including history enable/disable, symbol-load defaults,
+nullable-debugger exchanges and synchronization ordering. Six sound groups use
+production audio, POKEY, cassette and disk interfaces to cover registry format,
+round trips, missing defaults, volume validation, numeric settings and drive
+sound broadcast to all fifteen slots.
+
+The nineteen new groups pass individually. A complete native recheck passes all
+3066 groups; the initial run had two mouse-window activation/capture failures,
+while their three selected mouse groups and the complete rerun pass unchanged.
+The standalone app smoke passes with all 129 packaged resources outside the
+source tree. The full build reused 1061 objects, compiled seven and took twelve
+seconds. The build banner now describes cache checks separately from actual
+compilation, whose reused/compiled counts remain in the object-cache summary.

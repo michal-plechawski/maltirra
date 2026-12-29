@@ -51,6 +51,9 @@
 #include "settingsinputmaps.h"
 #include "settingsdevices.h"
 #include "settingsmedia.h"
+#include "settingsacceleration.h"
+#include "settingsdebugging.h"
+#include "settingssound.h"
 #include "settingscolor.h"
 #include "simulator.h"
 #include "uiaccessors.h"
@@ -470,111 +473,10 @@ void ATSettingsExchangeFirmware(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeAcceleration(bool write, VDRegistryKey& key) {
-	auto& cassette = g_sim.GetCassette();
-
-	if (write) {
-		key.setBool("Cassette: SIO patch enabled", g_sim.IsCassetteSIOPatchEnabled());
-		key.setBool("Cassette: Auto-boot enabled", g_sim.IsCassetteAutoBootEnabled());
-		key.setBool("Cassette: Auto BASIC boot enabled", g_sim.IsCassetteAutoBasicBootEnabled());
-		key.setBool("Cassette: Auto-rewind enabled", g_sim.IsCassetteAutoRewindEnabled());
-		key.setBool("Cassette: Randomize start position", g_sim.IsCassetteRandomizedStartEnabled());
-		key.setString("Cassette: Turbo mode", ATEnumToString(cassette.GetTurboMode()));
-		key.setString("Cassette: Polarity mode", ATEnumToString(cassette.GetPolarityMode()));
-		key.setString("Cassette: Direct sense mode", ATEnumToString(cassette.GetDirectSenseMode()));
-		key.setString("Cassette: Turbo decode mode", ATEnumToString(cassette.GetTurboDecodeAlgorithm()));
-		key.setBool("Cassette: FSK speed compensation", cassette.GetFSKSpeedCompensationEnabled());
-		key.setBool("Cassette: Crosstalk reduction", cassette.GetCrosstalkReductionEnabled());
-		key.setBool("Cassette: VBI avoidance enabled", cassette.IsVBIAvoidanceEnabled());
-
-		key.setBool("Kernel: Floating-point patch enabled", g_sim.IsFPPatchEnabled());
-		key.setBool("Kernel: Fast boot enabled", g_sim.IsFastBootEnabled());
-
-		key.setBool("Disk: SIO patch enabled", g_sim.IsDiskSIOPatchEnabled());
-		key.setBool("Disk: SIO override detection enabled", g_sim.IsDiskSIOOverrideDetectEnabled());
-		key.setBool("Disk: Burst transfers enabled", g_sim.GetDiskBurstTransfersEnabled());
-
-		key.setInt("Video: Enhanced text mode", ATUIGetEnhancedTextMode());
-
-		const vdsize32& vssize = g_sim.GetVirtualScreenSize();
-		key.setInt("Video: Virtual screen width", vssize.w);
-		key.setInt("Video: Virtual screen height", vssize.h);
-
-		key.setBool("Devices: CIO burst transfers enabled", g_sim.GetDeviceCIOBurstTransfersEnabled());
-		key.setBool("Devices: SIO burst transfers enabled", g_sim.GetDeviceSIOBurstTransfersEnabled());
-
-		for(char c : { 'H', 'P', 'R', 'T' }) {
-			VDStringA s;
-
-			s.sprintf("Devices: CIO %c: patch enabled", c);
-			key.setBool(s.c_str(), g_sim.GetCIOPatchEnabled(c));
-		}
-
-		key.setBool("Devices: SIO patch enabled", g_sim.GetDeviceSIOPatchEnabled());
-
-		key.setBool("Devices: Accelerate with SIO patch", g_sim.IsSIOPatchEnabled());
-		key.setBool("Devices: Accelerate with PBI patch", g_sim.IsSIOPBIPatchEnabled());
-		key.setBool("Devices: Use CIO PBI patch", g_sim.IsCIOPBIPatchEnabled());
-	} else {
-		g_sim.SetCassetteSIOPatchEnabled(key.getBool("Cassette: SIO patch enabled", g_sim.IsCassetteSIOPatchEnabled()));
-		g_sim.SetCassetteAutoBootEnabled(key.getBool("Cassette: Auto-boot enabled", g_sim.IsCassetteAutoBootEnabled()));
-		g_sim.SetCassetteAutoBasicBootEnabled(key.getBool("Cassette: Auto BASIC boot enabled", g_sim.IsCassetteAutoBasicBootEnabled()));
-		g_sim.SetCassetteAutoRewindEnabled(key.getBool("Cassette: Auto-rewind enabled", g_sim.IsCassetteAutoRewindEnabled()));
-		g_sim.SetCassetteRandomizedStartEnabled(key.getBool("Cassette: Randomize start position", g_sim.IsCassetteRandomizedStartEnabled()));
-
-		VDStringA turboMode;
-		key.getString("Cassette: Turbo mode", turboMode);
-		cassette.SetTurboMode(ATParseEnum<ATCassetteTurboMode>(turboMode).mValue);
-
-		VDStringA polarityMode;
-		key.getString("Cassette: Polarity mode", polarityMode);
-		cassette.SetPolarityMode(ATParseEnum<ATCassettePolarityMode>(polarityMode).mValue);
-		
-		VDStringA turboDecodeMode;
-		key.getString("Cassette: Turbo decode mode", turboDecodeMode);
-		cassette.SetTurboDecodeAlgorithm(ATParseEnum<ATCassetteTurboDecodeAlgorithm>(turboDecodeMode).mValue);
-
-		cassette.SetFSKSpeedCompensationEnabled(key.getBool("Cassette: FSK speed compensation", false));
-		cassette.SetCrosstalkReductionEnabled(key.getBool("Cassette: Crosstalk reduction", false));
-
-		VDStringA directSenseMode;
-		key.getString("Cassette: Direct sense mode", directSenseMode);
-		cassette.SetDirectSenseMode(ATParseEnum<ATCassetteDirectSenseMode>(directSenseMode).mValue);
-
-		cassette.SetVBIAvoidanceEnabled(key.getBool("Cassette: VBI avoidance enabled", false));
-
-		g_sim.SetFPPatchEnabled(key.getBool("Kernel: Floating-point patch enabled", g_sim.IsFPPatchEnabled()));
-		g_sim.SetFastBootEnabled(key.getBool("Kernel: Fast boot enabled", g_sim.IsFastBootEnabled()));
-
-		g_sim.SetDiskSIOPatchEnabled(key.getBool("Disk: SIO patch enabled", g_sim.IsDiskSIOPatchEnabled()));
-		g_sim.SetDiskSIOOverrideDetectEnabled(key.getBool("Disk: SIO override detection enabled", g_sim.IsDiskSIOOverrideDetectEnabled()));
-		g_sim.SetDiskBurstTransfersEnabled(key.getBool("Disk: Burst transfers enabled", g_sim.GetDiskBurstTransfersEnabled()));
-
-		g_sim.SetVirtualScreenSize(
-			vdsize32(
-				key.getInt("Video: Virtual screen width", 40),
-				key.getInt("Video: Virtual screen height", 24)
-			)
-		);
-
-		ATUISetEnhancedTextMode((ATUIEnhancedTextMode)key.getEnumInt("Video: Enhanced text mode", kATUIEnhancedTextModeCount, ATUIGetEnhancedTextMode()));
-
-		g_sim.SetDeviceCIOBurstTransfersEnabled(key.getBool("Devices: CIO burst transfers enabled", g_sim.GetDeviceCIOBurstTransfersEnabled()));
-		g_sim.SetDeviceSIOBurstTransfersEnabled(key.getBool("Devices: SIO burst transfers enabled", g_sim.GetDeviceSIOBurstTransfersEnabled()));
-
-		for(char c : { 'H', 'P', 'R', 'T' }) {
-			VDStringA s;
-
-			s.sprintf("Devices: CIO %c: patch enabled", c);
-			g_sim.SetCIOPatchEnabled(c, key.getBool(s.c_str(), g_sim.GetCIOPatchEnabled(c)));
-		}
-
-		g_sim.SetDeviceSIOPatchEnabled(key.getBool("Devices: SIO patch enabled", g_sim.GetDeviceSIOPatchEnabled()));
-		g_sim.SetDeviceSIOPatchEnabled(key.getBool("Devices: SIO patch enabled", g_sim.GetDeviceSIOPatchEnabled()));
-
-		g_sim.SetSIOPatchEnabled(key.getBool("Devices: Accelerate with SIO patch", true));
-		g_sim.SetSIOPBIPatchEnabled(key.getBool("Devices: Accelerate with PBI patch", false));
-		g_sim.SetCIOPBIPatchEnabled(key.getBool("Devices: Use CIO PBI patch", false));
-	}
+	ATSettingsAccelerationHost host;
+	host.mpGetEnhancedTextMode = ATUIGetEnhancedTextMode;
+	host.mpSetEnhancedTextMode = ATUISetEnhancedTextMode;
+	ATSettingsExchangeAcceleration(g_sim, write, key, host);
 }
 
 void ATSettingsExchangeColor(bool write, VDRegistryKey& key) {
@@ -582,64 +484,7 @@ void ATSettingsExchangeColor(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeSound(bool write, VDRegistryKey& key) {
-	ATDiskInterface& diskIf = g_sim.GetDiskInterface(0);
-	IATAudioOutput *audioOut = g_sim.GetAudioOutput();
-	ATPokeyEmulator& pokey = g_sim.GetPokey();
-
-	if (write) {
-		key.setInt("Audio: Volume", VDGetFloatAsInt(audioOut->GetVolume()));
-		key.setBool("Audio: Mute", audioOut->GetMute());
-		key.setInt("Audio: Latency", audioOut->GetLatency());
-		key.setInt("Audio: Extra buffer", audioOut->GetExtraBuffer());
-		key.setInt("Audio: Api", audioOut->GetApi());
-		key.setBool("Audio: Show debug info", g_sim.IsAudioStatusEnabled());
-
-		key.setBool("Audio: Monitor enabled", g_sim.IsAudioMonitorEnabled());
-		key.setBool("Audio: Scope enabled", g_sim.IsAudioScopeEnabled());
-
-		key.setBool("Audio: Downmix stereo to mono", pokey.IsStereoAsMonoEnabled());
-		key.setBool("Audio: Non-linear mixing", pokey.IsNonlinearMixingEnabled());
-		key.setBool("Audio: Speaker filter enabled", pokey.IsSpeakerFilterEnabled());
-		key.setBool("Audio: Serial noise enabled", pokey.IsSerialNoiseEnabled());
-
-		key.setBool("Cassette: Load data as audio", g_sim.GetCassette().IsLoadDataAsAudioEnabled());
-
-		key.setBool("Disk: Drive sounds", diskIf.AreDriveSoundsEnabled());
-
-		key.setInt("Audio: Drive sounds volume", VDGetFloatAsInt(g_sim.GetAudioOutput()->GetMixLevel(kATAudioMix_Drive)));
-		key.setInt("Audio: Covox volume", VDGetFloatAsInt(g_sim.GetAudioOutput()->GetMixLevel(kATAudioMix_Covox)));
-	} else {
-		float volume = VDGetIntAsFloat(key.getInt("Audio: Volume", VDGetFloatAsInt(0.5f)));
-		if (!(volume >= 0.0f && volume <= 1.0f))
-			volume = 0.5f;
-		audioOut->SetVolume(volume);
-		audioOut->SetMute(key.getBool("Audio: Mute", false));
-
-		audioOut->SetLatency(key.getInt("Audio: Latency", 80));
-		audioOut->SetExtraBuffer(key.getInt("Audio: Extra buffer", 100));
-		audioOut->SetApi((ATAudioApi)key.getEnumInt("Audio: Api", kATAudioApiCount, kATAudioApi_WaveOut));
-
-		g_sim.SetAudioStatusEnabled(key.getBool("Audio: Show debug info", false));
-
-		g_sim.SetAudioMonitorEnabled(key.getBool("Audio: Monitor enabled", false));
-		g_sim.SetAudioScopeEnabled(key.getBool("Audio: Scope enabled", false));
-
-		pokey.SetStereoAsMonoEnabled(key.getBool("Audio: Downmix stereo to mono", false));
-		pokey.SetNonlinearMixingEnabled(key.getBool("Audio: Non-linear mixing", pokey.IsNonlinearMixingEnabled()));
-		pokey.SetSpeakerFilterEnabled(key.getBool("Audio: Speaker filter enabled", false));
-		pokey.SetSerialNoiseEnabled(key.getBool("Audio: Serial noise enabled", true));
-
-		g_sim.GetCassette().SetLoadDataAsAudioEnable(key.getBool("Cassette: Load data as audio", g_sim.GetCassette().IsLoadDataAsAudioEnabled()));
-
-		bool enableDriveSounds = key.getBool("Disk: Drive sounds", diskIf.AreDriveSoundsEnabled());
-
-		for(int i=0; i<15; ++i) {
-			g_sim.GetDiskInterface(i).SetDriveSoundsEnabled(enableDriveSounds);
-		}
-
-		audioOut->SetMixLevel(kATAudioMix_Drive, VDGetIntAsFloat(key.getInt("Audio: Drive sounds volume", VDGetFloatAsInt(0.8f))));
-		audioOut->SetMixLevel(kATAudioMix_Covox, VDGetIntAsFloat(key.getInt("Audio: Covox volume", VDGetFloatAsInt(1.0f))));
-	}
+	ATSettingsExchangeAudio(g_sim, write, key);
 }
 
 void ATSettingsExchangeEnvironment(bool write, VDRegistryKey& key) {
@@ -689,56 +534,7 @@ void ATSettingsExchangeBoot(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeDebugging(bool write, VDRegistryKey& key) {
-	ATCPUEmulator& cpu = g_sim.GetCPU();
-
-	if (write) {
-		key.setBool("Memory: Randomize on EXE load", g_sim.IsRandomFillEXEEnabled());
-		key.setBool("CPU: History enabled", cpu.IsHistoryEnabled());
-		key.setBool("CPU: Pathfinding enabled", cpu.IsPathfindingEnabled());
-		key.setBool("CPU: Stop on BRK", cpu.GetStopOnBRK());
-		key.setBool("Debugger: Auto-reload firmware", g_sim.IsROMAutoReloadEnabled());
-		key.setBool("Debugger: Auto-load OS ROM symbols", g_sim.IsAutoLoadKernelSymbolsEnabled());
-
-		IATDebugger *dbg = ATGetDebugger();
-		if (dbg) {
-			key.setBool("Debugger: Break on EXE run address", dbg->IsBreakOnEXERunAddrEnabled());
-			key.setString("Debugger: Pre-start symbol load mode", ATEnumToString(dbg->GetSymbolLoadMode(false)));
-			key.setString("Debugger: Post-start symbol load mode", ATEnumToString(dbg->GetSymbolLoadMode(true)));
-			key.setString("Debugger: Script auto-load mode", ATEnumToString(dbg->GetScriptAutoLoadMode()));
-			key.setBool("Debugger: Auto-load system symbols", dbg->IsAutoLoadSystemSymbolsEnabled());
-			key.setBool("Debugger: Debug link enabled", dbg->GetDebugLinkEnabled());
-		}
-	} else {
-		g_sim.SetRandomFillEXEEnabled(key.getBool("Memory: Randomize on EXE load", g_sim.IsRandomFillEXEEnabled()));
-		cpu.SetHistoryEnabled(key.getBool("CPU: History enabled", cpu.IsHistoryEnabled()));
-		cpu.SetPathfindingEnabled(key.getBool("CPU: Pathfinding enabled", cpu.IsPathfindingEnabled()));
-		cpu.SetStopOnBRK(key.getBool("CPU: Stop on BRK", cpu.GetStopOnBRK()));
-		g_sim.SetROMAutoReloadEnabled(key.getBool("Debugger: Auto-reload firmware", g_sim.IsROMAutoReloadEnabled()));
-		g_sim.SetAutoLoadKernelSymbolsEnabled(key.getBool("Debugger: Auto-load OS ROM symbols", g_sim.IsAutoLoadKernelSymbolsEnabled()));
-
-		ATSyncCPUHistoryState();
-
-		IATDebugger *dbg = ATGetDebugger();
-		if (dbg) {
-			dbg->SetBreakOnEXERunAddrEnabled(key.getBool("Debugger: Break on EXE run address", dbg->IsBreakOnEXERunAddrEnabled()));
-
-			VDStringA s;
-			key.getString("Debugger: Pre-start symbol load mode", s);
-			dbg->SetSymbolLoadMode(false, ATParseEnum<ATDebuggerSymbolLoadMode>(s).mValue);
-
-			s.clear();
-			key.getString("Debugger: Post-start symbol load mode", s);
-			dbg->SetSymbolLoadMode(true, ATParseEnum<ATDebuggerSymbolLoadMode>(s).mValue);
-
-			s.clear();
-			key.getString("Debugger: Script auto-load mode", s);
-			dbg->SetScriptAutoLoadMode(ATParseEnum<ATDebuggerScriptAutoLoadMode>(s).mValue);
-
-
-			dbg->SetAutoLoadSystemSymbols(key.getBool("Debugger: Auto-load system symbols", dbg->IsAutoLoadSystemSymbolsEnabled()));
-			dbg->SetDebugLinkEnabled(key.getBool("Debugger: Debug link enabled", false));
-		}
-	}
+	ATSettingsExchangeDebugging(g_sim, ATGetDebugger(), write, key, [] { ATSyncCPUHistoryState(); });
 }
 
 void ATSettingsExchangeDevices(bool write, VDRegistryKey& key) {

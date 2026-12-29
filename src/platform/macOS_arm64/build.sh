@@ -359,6 +359,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_SettingsInputMapsPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsDevicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsMediaPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsAccelerationPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsDebuggingPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsSoundPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -772,6 +775,9 @@ portable_test_sources=(
 	src/Altirra/source/settingsinputmaps.cpp
 	src/Altirra/source/settingsdevices.cpp
 	src/Altirra/source/settingsmedia.cpp
+	src/Altirra/source/settingsacceleration.cpp
+	src/Altirra/source/settingsdebugging.cpp
+	src/Altirra/source/settingssound.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp
 	src/Altirra/source/uistatus.cpp
@@ -1213,7 +1219,7 @@ else
 fi
 
 source_count=$(wc -l < "$source_list" | tr -d ' ')
-printf 'Compiling %s C++ translation units with %s parallel jobs.\n' "$source_count" "$jobs"
+printf 'Checking object cache for %s source files with %s parallel jobs.\n' "$source_count" "$jobs"
 
 compile_status="$build_root/compile-status.txt"
 tr '\n' '\0' < "$source_list" |
@@ -1295,4 +1301,4 @@ report_phase 'firmware and application packaging'
 	done < "$source_list"
 } > "$manifest"
 
-printf 'macOS ARM64 compile completed: %s objects in %ss.\n' "$source_count" "$((SECONDS - build_started))"
+printf 'macOS ARM64 build completed: %s objects in %ss.\n' "$source_count" "$((SECONDS - build_started))"

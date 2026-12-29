@@ -1177,6 +1177,25 @@ bool ATTestAltirraSettingsMediaSpecialCartridges(ATPortableTestContext& context)
 bool ATTestAltirraSettingsMedia5200DefaultFallback(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMediaCassettePersistence(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMediaReadFailureAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationWriteFormat(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationCassetteRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationMissingKeyDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationInvalidEnumFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationVirtualScreenAndUIOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationDevicePatchRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsAccelerationRequiresUIHostAndDoesNotReset(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingSavedFields(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingRoundTripAndSyncOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingMissingAndInvalidDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingNoDebuggerReadAndWrite(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingNoImplicitReset(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDebuggingHistorySyncBothDirections(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundWriteUsesRegistryContract(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundRoundTripRealState(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundMissingValueDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundVolumeFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundEnumAndNumericSettings(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSoundDriveBroadcast(ATPortableTestContext& context);
 bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
 bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
@@ -4229,6 +4248,25 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SettingsMedia5200DefaultFallback", ATTestAltirraSettingsMedia5200DefaultFallback },
 		{ "Altirra_SettingsMediaCassettePersistence", ATTestAltirraSettingsMediaCassettePersistence },
 		{ "Altirra_SettingsMediaReadFailureAndNoReset", ATTestAltirraSettingsMediaReadFailureAndNoReset },
+		{ "Altirra_SettingsAccelerationWriteFormat", ATTestAltirraSettingsAccelerationWriteFormat },
+		{ "Altirra_SettingsAccelerationCassetteRoundTrip", ATTestAltirraSettingsAccelerationCassetteRoundTrip },
+		{ "Altirra_SettingsAccelerationMissingKeyDefaults", ATTestAltirraSettingsAccelerationMissingKeyDefaults },
+		{ "Altirra_SettingsAccelerationInvalidEnumFallback", ATTestAltirraSettingsAccelerationInvalidEnumFallback },
+		{ "Altirra_SettingsAccelerationVirtualScreenAndUIOrder", ATTestAltirraSettingsAccelerationVirtualScreenAndUIOrder },
+		{ "Altirra_SettingsAccelerationDevicePatchRoundTrip", ATTestAltirraSettingsAccelerationDevicePatchRoundTrip },
+		{ "Altirra_SettingsAccelerationRequiresUIHostAndDoesNotReset", ATTestAltirraSettingsAccelerationRequiresUIHostAndDoesNotReset },
+		{ "Altirra_SettingsDebuggingSavedFields", ATTestAltirraSettingsDebuggingSavedFields },
+		{ "Altirra_SettingsDebuggingRoundTripAndSyncOrder", ATTestAltirraSettingsDebuggingRoundTripAndSyncOrder },
+		{ "Altirra_SettingsDebuggingMissingAndInvalidDefaults", ATTestAltirraSettingsDebuggingMissingAndInvalidDefaults },
+		{ "Altirra_SettingsDebuggingNoDebuggerReadAndWrite", ATTestAltirraSettingsDebuggingNoDebuggerReadAndWrite },
+		{ "Altirra_SettingsDebuggingNoImplicitReset", ATTestAltirraSettingsDebuggingNoImplicitReset },
+		{ "Altirra_SettingsDebuggingHistorySyncBothDirections", ATTestAltirraSettingsDebuggingHistorySyncBothDirections },
+		{ "Altirra_SettingsSoundWriteUsesRegistryContract", ATTestAltirraSettingsSoundWriteUsesRegistryContract },
+		{ "Altirra_SettingsSoundRoundTripRealState", ATTestAltirraSettingsSoundRoundTripRealState },
+		{ "Altirra_SettingsSoundMissingValueDefaults", ATTestAltirraSettingsSoundMissingValueDefaults },
+		{ "Altirra_SettingsSoundVolumeFallback", ATTestAltirraSettingsSoundVolumeFallback },
+		{ "Altirra_SettingsSoundEnumAndNumericSettings", ATTestAltirraSettingsSoundEnumAndNumericSettings },
+		{ "Altirra_SettingsSoundDriveBroadcast", ATTestAltirraSettingsSoundDriveBroadcast },
 		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
 		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
 		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },
