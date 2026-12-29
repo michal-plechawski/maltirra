@@ -15,6 +15,7 @@
 #include <joystick_macos.h>
 #include <joysticksetup_macos.h>
 #include <firmwaremanager.h>
+#include <firmwarecompatibility.h>
 #include <disk.h>
 #include <mediamanager.h>
 #include <devicemanager.h>
@@ -148,9 +149,10 @@ public:
 			mSim->SetMemoryMode(kATMemoryMode_64K); mSim->SetMemoryClearMode(kATMemoryClearMode_Zero);
 			mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetPowerOnDelay(0); mSim->SetFrameSkipEnabled(false);
 			mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); mSim->SetBasic(kATFirmwareId_Basic_ATBasic);
+			RestoreFirmwarePreferences();
 			const bool basic=!options.persistPreferences || ![NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.Basic"] || [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Basic"];
 			mSim->SetBASICEnabled(basic);
-			mSim->SetVideoStandard(options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
+			mSim->SetVideoStandard(mSim->GetHardwareMode()!=kATHardwareMode_5200 && options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
 			mSim->LoadROMs(); mSim->ColdReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
 			InitializeMouseInput();
 			InitializeJoystickInput();
@@ -290,6 +292,53 @@ public:
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mSim->SetBASICEnabled(enabled); Reset(true);
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.Basic"];
+	}
+	bool SelectKernelFirmware(uint64 id) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+
+		if(id==kATFirmwareId_Kernel_HLE) id=kATFirmwareId_Kernel_LLE;
+		if(mSim->GetKernelId()==id) return true;
+
+		ATFirmwareType firmwareType=kATFirmwareType_Unknown;
+		if(id) {
+			ATFirmwareInfo info {};
+			if(!mSim->GetFirmwareManager()->GetFirmwareInfo(id,info) || !ATIsKernelFirmwareType(info.mType))
+				throw MyError("The selected firmware is not a valid kernel image.");
+			firmwareType=info.mType;
+		}
+
+		const ATHardwareMode currentMode=mSim->GetHardwareMode();
+		const ATHardwareMode targetMode=ATGetKernelFirmwareHardwareMode(currentMode,firmwareType);
+		if(targetMode!=currentMode && !ConfirmFirmwareHardwareChange())
+			return false;
+		if(mDestroyRequested) return false;
+
+		if(targetMode!=currentMode)
+			ApplyHardwareModeForFirmware(targetMode);
+
+		const ATMemoryMode targetMemory=ATGetKernelFirmwareMemoryMode(mSim->GetMemoryMode(),firmwareType);
+		if(targetMemory!=mSim->GetMemoryMode()) mSim->SetMemoryMode(targetMemory);
+		mSim->SetKernel(id);
+		Reset(true);
+		if(!mDestroyRequested && mOptions.persistPreferences) SaveFirmwarePreference(id,"Altirra.Mac.KernelFirmware");
+		return !mDestroyRequested;
+	}
+	bool SelectBASICFirmware(uint64 id) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(mSim->GetBasicId()==id) return true;
+
+		if(id) {
+			ATFirmwareInfo info {};
+			if(!mSim->GetFirmwareManager()->GetFirmwareInfo(id,info) || info.mType!=kATFirmwareType_Basic)
+				throw MyError("The selected firmware is not a valid BASIC image.");
+		}
+
+		mSim->SetBasic(id);
+		Reset(true);
+		if(!mDestroyRequested && mOptions.persistPreferences) SaveFirmwarePreference(id,"Altirra.Mac.BasicFirmware");
+		return !mDestroyRequested;
 	}
 	void AddCustomDevice(const wchar_t *path,bool hotReload,bool allowUICommands) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -776,6 +825,94 @@ private:
 		explicit QuickStateOperation(ATMacApplicationImpl& p):owner(p) { owner.mQuickStateBusy=true; }
 		~QuickStateOperation() { owner.mQuickStateBusy=false; }
 	};
+	bool ConfirmFirmwareHardwareChange() {
+		if(!mOptions.allowFilePanels || mDestroyRequested) return false;
+		NSAlert *question=[[[NSAlert alloc] init] autorelease];
+		question.messageText=@"Change machine configuration?";
+		question.informativeText=@"Changing the computer model restarts the emulator. Switching to or from Atari 5200 also unloads the current media and programs.";
+		[question addButtonWithTitle:@"Change and restart"];
+		[question addButtonWithTitle:@"Cancel"];
+		const bool accepted=[question runModal]==NSAlertFirstButtonReturn;
+		return accepted && !mDestroyRequested;
+	}
+	void ApplyHardwareModeForFirmware(ATHardwareMode mode) {
+		const ATHardwareMode previousMode=mSim->GetHardwareMode();
+		if(previousMode==mode) return;
+
+		const bool switching5200=mode==kATHardwareMode_5200 || previousMode==kATHardwareMode_5200;
+		if(switching5200) {
+			mSim->UnloadAll();
+			if(mode==kATHardwareMode_5200) {
+				mSim->LoadCartridge5200Default();
+				mSim->SetMemoryMode(kATMemoryMode_16K);
+			}
+		}
+
+		mSim->SetHardwareMode(mode);
+		// UnloadAll restores the console placeholder while the old mode is 5200.
+		if(previousMode==kATHardwareMode_5200 && mode!=kATHardwareMode_5200)
+			mSim->UnloadCartridge(0);
+		switch(mSim->GetKernelMode()) {
+			case kATKernelMode_Default:
+				break;
+			case kATKernelMode_XL:
+				if(!kATHardwareModeTraits[mode].mbRunsXLOS) mSim->SetKernel(0);
+				break;
+			case kATKernelMode_5200:
+				if(mode!=kATHardwareMode_5200) mSim->SetKernel(0);
+				break;
+			default:
+				if(mode==kATHardwareMode_5200) mSim->SetKernel(0);
+				break;
+		}
+
+		if(mode==kATHardwareMode_5200 && mSim->GetVideoStandard()!=kATVideoStandard_NTSC)
+			mSim->SetVideoStandard(kATVideoStandard_NTSC);
+	}
+	void SaveFirmwarePreference(uint64 id,const char *key) {
+		const VDStringW ref=mSim->GetFirmwareManager()->GetFirmwareRefString(id);
+		const auto text=VDTextWToU8(ref);
+		NSString *value=[NSString stringWithUTF8String:text.c_str()];
+		if(value) [NSUserDefaults.standardUserDefaults setObject:value forKey:[NSString stringWithUTF8String:key]];
+	}
+	void RestoreFirmwarePreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		ATFirmwareManager& manager=*mSim->GetFirmwareManager();
+
+		id kernelValue=[preferences objectForKey:@"Altirra.Mac.KernelFirmware"];
+		if([kernelValue isKindOfClass:NSString.class]) {
+			NSString *reference=(NSString *)kernelValue;
+			uint64 kernelId=0;
+			if(reference.length) {
+				const VDStringW wide=VDTextU8ToW(reference.UTF8String,-1);
+				kernelId=manager.GetFirmwareByRefString(wide.c_str(),[](ATFirmwareType type) { return ATIsKernelFirmwareType(type); });
+			}
+			if(!reference.length || kernelId) {
+				ATFirmwareType type=kATFirmwareType_Unknown;
+				if(kernelId) {
+					ATFirmwareInfo info {};
+					if(manager.GetFirmwareInfo(kernelId,info)) type=info.mType;
+				}
+				const ATHardwareMode targetMode=ATGetKernelFirmwareHardwareMode(mSim->GetHardwareMode(),type);
+				if(targetMode!=mSim->GetHardwareMode()) ApplyHardwareModeForFirmware(targetMode);
+				const ATMemoryMode targetMemory=ATGetKernelFirmwareMemoryMode(mSim->GetMemoryMode(),type);
+				if(targetMemory!=mSim->GetMemoryMode()) mSim->SetMemoryMode(targetMemory);
+				mSim->SetKernel(kernelId);
+			}
+		}
+
+		id basicValue=[preferences objectForKey:@"Altirra.Mac.BasicFirmware"];
+		if([basicValue isKindOfClass:NSString.class]) {
+			NSString *reference=(NSString *)basicValue;
+			uint64 basicId=0;
+			if(reference.length) {
+				const VDStringW wide=VDTextU8ToW(reference.UTF8String,-1);
+				basicId=manager.GetFirmwareByRefString(wide.c_str(),[](ATFirmwareType type) { return type==kATFirmwareType_Basic; });
+			}
+			if(!reference.length || basicId) mSim->SetBasic(basicId);
+		}
+	}
 	bool ConfirmQuickSnapshot() {
 		if(!mSim->GetSnapshotStatus().mbPartialAccuracy) return true;
 		if(!mOptions.allowFilePanels || mDestroyRequested) return false;

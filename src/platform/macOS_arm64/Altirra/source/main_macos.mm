@@ -1,6 +1,8 @@
 // Native macOS application entry point. GPL v2 or later.
 #import <AppKit/AppKit.h>
 #include <application_macos.h>
+#include <firmwaremenus_macos.h>
+#include <firmwaremanager.h>
 #include <oshelper.h>
 #include <consoletext.h>
 #include <console_macos.h>
@@ -8,7 +10,7 @@
 #include <pipeserial.h>
 #include <inputmanager.h>
 #include <vd2/system/cpuaccel.h>
-#include <vd2/system/error.h>
+#include <vd2/system/Error.h>
 #include <vd2/system/strutil.h>
 #include <vd2/system/registrymemory.h>
 #include <memory>
@@ -38,6 +40,7 @@ std::string Screen(ATSimulator& sim) {
 @interface ATApplicationDelegate : NSObject<NSApplicationDelegate,NSMenuItemValidation,NSMenuDelegate> {
 @public
 	vdrefptr<ATMacApplication> application;
+	vdrefptr<ATMacFirmwareMenus> firmwareMenus;
 	BOOL smoke;
 	NSString *initialPath;
 	NSTimer *smokeTimer;
@@ -83,6 +86,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)quitAfterClose;
 -(void)checkSmoke:(NSTimer *)timer;
 -(void)finishSmoke;
+-(BOOL)verifyFirmwareMenusForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -91,6 +95,10 @@ std::string Screen(ATSimulator& sim) {
 	try {
 		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke; options.allowFilePanels=!smoke;
 		application->Create(options);
+		firmwareMenus=ATCreateMacFirmwareMenus();
+		NSMenu *emulation=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
+		firmwareMenus->Attach(*application,(void *)emulation);
+		if(smoke && ![self verifyFirmwareMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(initialPath) application->OpenFile(Wide(initialPath).c_str(),true);
 		if(smoke) {
 			smokeStart=std::chrono::steady_clock::now(); smokePhase=0;
@@ -101,7 +109,7 @@ std::string Screen(ATSimulator& sim) {
 		else { ShowError(error); [NSApp terminate:nil]; }
 	}
 }
--(void)applicationWillTerminate:(NSNotification *)notification { [smokeTimer invalidate]; application->Destroy(); }
+-(void)applicationWillTerminate:(NSNotification *)notification { [smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); }
 // Closing the emulator window schedules quit through SetOnClosed. Auxiliary
 // windows may close while the emulator window is hidden or minimized.
 -(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return NO; }
@@ -366,16 +374,63 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
 }
 -(void)finishSmoke {
-	[smokeTimer invalidate]; if(application) application->Destroy(); [NSApp stop:nil];
+	[smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); [NSApp stop:nil];
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
 }
--(void)dealloc { [smokeTimer invalidate]; [smokeTimer release]; [initialPath release]; application=nullptr; [super dealloc]; }
+-(BOOL)verifyFirmwareMenusForSmoke {
+	NSMenu *emulation=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
+	NSMenu *kernel=[[emulation itemWithTitle:@"Operating System Firmware"] submenu];
+	NSMenu *basic=[[emulation itemWithTitle:@"BASIC Firmware"] submenu];
+	if(!firmwareMenus || !kernel || !basic || ![kernel.title isEqualToString:@"Operating System Firmware"] || ![basic.title isEqualToString:@"BASIC Firmware"]) {
+		std::fprintf(stderr,"APP SMOKE FAILED: native firmware menus are missing\n"); return NO;
+	}
+	auto findFirmware=[](NSMenu *menu,uint64 id) -> NSMenuItem * {
+		for(NSMenuItem *item in menu.itemArray)
+			if([item.representedObject isKindOfClass:NSNumber.class] && [item.representedObject unsignedLongLongValue]==id) return item;
+		return nil;
+	};
+	auto send=[](NSMenuItem *item) -> bool { return item && item.target && [NSApp sendAction:item.action to:item.target from:item]; };
+	firmwareMenus->Refresh();
+	NSMenuItem *autoselectKernel=findFirmware(kernel,0);
+	NSMenuItem *standardKernel=findFirmware(kernel,kATFirmwareId_Kernel_LLE);
+	NSMenuItem *autoselectBasic=findFirmware(basic,0);
+	if(!autoselectKernel || !standardKernel || !autoselectBasic || autoselectKernel!=kernel.itemArray.firstObject) {
+		std::fprintf(stderr,"APP SMOKE FAILED: firmware menus lack Autoselect or built-in entries\n"); return NO;
+	}
+	auto& sim=application->GetSimulator();
+	const uint64 originalKernel=sim.GetKernelId();
+	const uint64 originalBasic=sim.GetBasicId();
+	if(!send(standardKernel) || sim.GetKernelId()!=kATFirmwareId_Kernel_LLE) {
+		std::fprintf(stderr,"APP SMOKE FAILED: selecting built-in kernel menu item\n"); return NO;
+	}
+	firmwareMenus->Refresh();
+	autoselectKernel=findFirmware(kernel,0);
+	if(!send(autoselectKernel) || sim.GetKernelId()!=0) {
+		std::fprintf(stderr,"APP SMOKE FAILED: selecting kernel Autoselect\n"); return NO;
+	}
+	if(!application->SelectKernelFirmware(originalKernel)) {
+		std::fprintf(stderr,"APP SMOKE FAILED: restoring kernel after menu exercise\n"); return NO;
+	}
+	firmwareMenus->Refresh();
+	autoselectBasic=findFirmware(basic,0);
+	if(!send(autoselectBasic) || sim.GetBasicId()!=0 || !application->SelectBASICFirmware(originalBasic)) {
+		std::fprintf(stderr,"APP SMOKE FAILED: BASIC firmware menu or Autoselect\n"); return NO;
+	}
+	firmwareMenus->Refresh();
+	NSMenuItem *selectedKernel=findFirmware(kernel,originalKernel);
+	NSMenuItem *selectedBasic=findFirmware(basic,originalBasic);
+	if(!selectedKernel || selectedKernel.state!=NSControlStateValueOn || !selectedBasic || selectedBasic.state!=NSControlStateValueOn) {
+		std::fprintf(stderr,"APP SMOKE FAILED: firmware menu checkmarks did not follow restored selections\n"); return NO;
+	}
+	return YES;
+}
+-(void)dealloc { [smokeTimer invalidate]; [smokeTimer release]; [initialPath release]; if(firmwareMenus) firmwareMenus->Detach(); firmwareMenus=nullptr; application=nullptr; [super dealloc]; }
 @end
 
 namespace {
@@ -423,7 +478,7 @@ int main(int argc,char **argv) {
 		if(delegate->smoke) { smokeRegistry=std::make_unique<VDRegistryProviderMemory>(); VDSetRegistryProvider(smokeRegistry.get()); }
 		[NSApp setActivationPolicy:delegate->smoke ? NSApplicationActivationPolicyProhibited : NSApplicationActivationPolicyRegular];
 		NSApp.delegate=delegate; CreateMenu(delegate); [NSApp run];
-		if(delegate->application) delegate->application->Destroy(); NSApp.delegate=nil; [delegate release]; VDSetRegistryProvider(previousRegistry); VDCPUCleanupExtensions();
+		if(delegate->firmwareMenus) delegate->firmwareMenus->Detach(); if(delegate->application) delegate->application->Destroy(); NSApp.delegate=nil; [delegate release]; VDSetRegistryProvider(previousRegistry); VDCPUCleanupExtensions();
 	}
 	return gExitCode;
 }

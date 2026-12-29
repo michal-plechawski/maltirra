@@ -3572,3 +3572,45 @@ All 2975 native functional groups pass after this extraction, and the standalone
 app smoke test passes with all 129 packaged resources. The runner build reused
 1001 objects and compiled three in seven seconds. The following full build reused
 all 1041 objects and took nine seconds.
+
+The compatibility checkpoint passed Windows x64 CI with 2843 portable groups
+and a successful Release build. Its hosted macOS job also exhausted runner
+acquisition attempts without executing any steps; GitHub again reported ARM64
+capacity constraints.
+
+The native Emulation menu now contains Operating System Firmware and BASIC
+Firmware submenus. Both use the shared catalog filtering and sorting, retain
+Autoselect as ID zero and update their checkmarks from the selected IDs. Opening
+the menu refreshes the catalog; entries copy their labels and IDs instead of
+retaining pointers into temporary firmware lists. Refresh and detach invalidate
+stale item actions, and the controller tolerates application teardown.
+
+Application selection validates the firmware kind before changing the machine.
+Choosing the current ID is a no-op; accepted changes reset through the native
+application controller. Hardware transitions ask for confirmation, preserve
+settings on Cancel, and apply the shared compatibility policy. Entering 5200
+loads its default cartridge, selects 16K and forces NTSC; returning to a computer
+also removes the console placeholder restored by the generic unload operation.
+Canonical firmware references are saved in preferences and restored before boot;
+an empty reference preserves explicit Autoselect. Unknown or mistyped preferences
+fall back to the built-in defaults, and restored 5200 cannot inherit saved PAL.
+
+Five native groups drive the actual production menus and application APIs,
+including catalog refresh, reset sequencing, no-op selection, memory changes,
+preferences, confirmation acceptance/cancellation and controller lifetime. The
+standalone smoke path now exercises both real menus and Autoselect before the
+normal guest BASIC, debugger, storage and input checks. The firmware catalog
+editor and saved machine profiles remain separate frontend work.
+
+All 2980 native functional groups pass after this step. The standalone app smoke
+test passes with all 129 packaged resources and the new menu actions. The runner
+build reused 975 objects and compiled 31 after the application interface changed,
+taking 13 seconds. The following full build reused 1042 objects, compiled the
+application entry point and took ten seconds.
+
+Two earlier full attempts each had one timeout connecting to a legacy modem
+test (1030 and SX-212). The 1030 group passed alone; a diagnostic full run and
+the final normal full run both passed all 2980 groups. Diagnostics showed only
+the deliberately occupied port in the listener-conflict test, so the cause of
+the earlier timeouts remains unconfirmed. Temporary instrumentation was removed;
+this frontend change includes no modem transport or peer-fixture changes.

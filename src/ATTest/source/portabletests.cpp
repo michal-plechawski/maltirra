@@ -2903,6 +2903,11 @@ bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacCloseDuringAdvance(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacTimer(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacSocketLifetime(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareMenuMacChoicesAndRefresh(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareMenuMacSelectionAndReset(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareMenuMacPreferencesAndValidation(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareMenuMacHardwareSwitchAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareMenuMacLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBindingAndCommands(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacAssemblerAndHistory(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBreakpointAndStep(ATPortableTestContext& context);
@@ -5883,6 +5888,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ApplicationMacCloseDuringAdvance", ATTestAltirraApplicationMacCloseDuringAdvance },
 		{ "Altirra_ApplicationMacTimer", ATTestAltirraApplicationMacTimer },
 		{ "Altirra_ApplicationMacSocketLifetime", ATTestAltirraApplicationMacSocketLifetime },
+		{ "Altirra_FirmwareMenuMacChoicesAndRefresh", ATTestAltirraFirmwareMenuMacChoicesAndRefresh },
+		{ "Altirra_FirmwareMenuMacSelectionAndReset", ATTestAltirraFirmwareMenuMacSelectionAndReset },
+		{ "Altirra_FirmwareMenuMacPreferencesAndValidation", ATTestAltirraFirmwareMenuMacPreferencesAndValidation },
+		{ "Altirra_FirmwareMenuMacHardwareSwitchAndCancel", ATTestAltirraFirmwareMenuMacHardwareSwitchAndCancel },
+		{ "Altirra_FirmwareMenuMacLifecycle", ATTestAltirraFirmwareMenuMacLifecycle },
 		{ "Altirra_DebuggerMacBindingAndCommands", ATTestAltirraDebuggerMacBindingAndCommands },
 		{ "Altirra_DebuggerMacAssemblerAndHistory", ATTestAltirraDebuggerMacAssemblerAndHistory },
 		{ "Altirra_DebuggerMacBreakpointAndStep", ATTestAltirraDebuggerMacBreakpointAndStep },

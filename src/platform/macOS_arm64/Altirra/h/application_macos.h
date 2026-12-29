@@ -36,6 +36,8 @@ public:
 	virtual void Reset(bool cold)=0;
 	virtual void SetVideoStandard(ATVideoStandard standard)=0;
 	virtual void SetBASIC(bool enabled)=0;
+	virtual bool SelectKernelFirmware(uint64 id)=0;
+	virtual bool SelectBASICFirmware(uint64 id)=0;
 	virtual void SetBrowserEnabled(bool enabled)=0;
 	virtual bool IsBrowserEnabled() const=0;
 	virtual void AddCustomDevice(const wchar_t *path,bool hotReload=false,bool allowUICommands=false)=0;
