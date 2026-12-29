@@ -3637,3 +3637,43 @@ objects; rebuilding the final single changed test reused 1009 objects.
 
 The complete native suite passes 2988 groups with no failures. The full
 application build reused all 1047 objects and took 13 seconds.
+
+The native System menu now opens a modeless ROM Images window implemented in
+`firmwarecatalog_macos.mm`. It uses the shared firmware manager and type catalog
+for filtering, built-in/read-only entries, missing-type placeholders, default
+selections and specific software compatibility assignments. Custom entries can
+be imported, renamed, edited or removed; the settings editor shows a read-only
+path and CRC32, requires a type, and enables the OPTION flag for XL/XEGS ROMs.
+File selection and dropping the first ROM file share the same import action.
+
+Directory scans and known-firmware audits run on workers that own their input
+paths and results. The main thread applies completed scans and updates the actual
+AppKit controls. Canceling, hiding or detaching abandons pending catalog writes;
+the audit is read-only and includes known-ROM index zero. Catalog mutations take
+effect immediately in this modeless macOS interface.
+
+The application validates its explicit kernel and BASIC selections after catalog
+changes. Removing or reclassifying an active selection restores Autoselect before
+ROM reload; the kernel reference is repaired first. Repaired references or changed
+ROM data trigger a cold reset, while metadata-only renaming preserves machine
+state. Default references now resolve only firmware of the requested type, so
+retagging a file cannot keep it as the old type's default.
+
+Nine native groups exercise the real catalog table, hierarchical type menus,
+ROM import/settings dialogs, validation and cancellation, inline renaming,
+default/specific selections, clearing, directory scans and known-firmware audits.
+Four application groups check window lifecycle, active-ROM removal and reset,
+retagging with typed defaults, and renaming without resetting machine state.
+Modal automation uses active-window lookup and bounded timers; each native
+catalog group owns an autorelease pool. The standalone app smoke opens the real
+System menu command and closes the catalog before continuing the guest checks.
+
+The complete native suite passes 3001 groups with no failures. The initial
+runner build reused 977 objects and compiled 36 in 14 seconds; subsequent
+single-test rebuilds reused 1012 objects and took eight seconds. The full
+application build reused 1049 objects, compiled the entry point and took ten
+seconds.
+
+The standalone app smoke passes with the native ROM catalog command, guest
+BASIC/debugger/input checks and all 129 packaged resources outside the source
+tree.

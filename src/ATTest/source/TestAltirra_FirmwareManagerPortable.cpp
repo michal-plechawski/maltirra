@@ -151,6 +151,15 @@ bool ATTestAltirraFirmwareCatalog(ATPortableTestContext& context) {
 		ATFirmwareManager reloaded;
 		AT_PORTABLE_TEST_ASSERT(context, reloaded.GetDefaultFirmware(kATFirmwareType_Basic) == id && reloaded.GetSpecificFirmware(kATSpecificFirmwareType_BASICRevC) == id);
 	}
+	// Retagging a registered file must not make it the default for its old type.
+	info.mType = kATFirmwareType_KernelXL;
+	manager.AddFirmware(info);
+	AT_PORTABLE_TEST_ASSERT(context, manager.GetDefaultFirmware(kATFirmwareType_Basic) == 0);
+	AT_PORTABLE_TEST_ASSERT(context, manager.GetFirmwareOfType(kATFirmwareType_Basic, false) == 0);
+	AT_PORTABLE_TEST_ASSERT(context, manager.GetCompatibleFirmware(kATFirmwareType_Basic) == kATFirmwareId_Basic_ATBasic);
+	info.mType = kATFirmwareType_Basic;
+	manager.AddFirmware(info);
+	AT_PORTABLE_TEST_ASSERT(context, manager.GetDefaultFirmware(kATFirmwareType_Basic) == id);
 	for (const wchar_t *bad : {L"internal:", L"internal:xyz", L"internal:00000003junk", L"internal:4", L"internal:10000"})
 		AT_PORTABLE_TEST_ASSERT(context, manager.GetFirmwareByRefString(bad) == 0);
 	AT_PORTABLE_TEST_ASSERT(context, manager.GetFirmwareByRefString(L"internal:3", [](ATFirmwareType t) { return t == kATFirmwareType_Basic; }) == 0);

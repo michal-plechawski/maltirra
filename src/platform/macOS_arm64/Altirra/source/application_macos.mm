@@ -8,6 +8,7 @@
 #include <devicecatalog.h>
 #include <pipeserial.h>
 #include <quickstate.h>
+#include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
 #include <inputmanager.h>
 #include <inputmap.h>
@@ -79,6 +80,11 @@ public:
 	ATUIRendererMac& GetRenderer() override { return *mRenderer; }
 	ATMacDebugger& GetDebuggerUI() override { return *mDebugger; }
 	ATMacDevicesUI& GetDevicesUI() override { return *mDevices; }
+	ATMacFirmwareCatalog& GetFirmwareCatalogUI() override { return *mFirmwareCatalog; }
+	void ShowFirmwareCatalog() override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mFirmwareCatalog) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mFirmwareCatalog->Show();
+	}
 	void ShowDevices() override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDevices->Show();
@@ -143,6 +149,17 @@ public:
 				if(reboot) Reset(true);
 			};
 			mDevices->Attach(*mSim->GetDeviceManager(),devicesHost);
+			mFirmwareCatalog=ATCreateMacFirmwareCatalog();
+			ATMacFirmwareCatalogHostServices firmwareHost;
+			firmwareHost.mbAllowFilePanels=options.allowFilePanels;
+			firmwareHost.mbPersistPreferences=options.persistPreferences;
+			firmwareHost.mpRunMachineAction=debuggerHost.mpRunMachineAction;
+			firmwareHost.mpCanChange=[this] { return mInitialized && !mDestroying && !mDestroyRequested; };
+			firmwareHost.mpConfigurationChanged=[this] {
+				if(!mInitialized || mDestroying || mDestroyRequested) return;
+				vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); OnFirmwareCatalogChanged();
+			};
+			mFirmwareCatalog->Attach(*mSim->GetFirmwareManager(),firmwareHost);
 			mSim->GetAudioOutput()->SetMute(options.muted); mSim->GetAudioOutput()->InitNativeAudio();
 			mSim->GetGTIA().SetColorSettings(mSim->GetGTIA().GetDefaultColorSettings()); mSim->GetGTIA().SetVideoOutput(mDisplay);
 			mSim->GetGTIA().SetArtifactingMode(ATArtifactMode::None);
@@ -913,6 +930,30 @@ private:
 			if(!reference.length || basicId) mSim->SetBasic(basicId);
 		}
 	}
+	void OnFirmwareCatalogChanged() {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		ATFirmwareManager& manager=*mSim->GetFirmwareManager();
+		bool badKernel=false,badBasic=false;
+		const uint64 kernelId=mSim->GetKernelId();
+		const uint64 basicId=mSim->GetBasicId();
+		if(kernelId) {
+			ATFirmwareInfo info {};
+			badKernel=!manager.GetFirmwareInfo(kernelId,info) || !ATIsKernelFirmwareType(info.mType);
+		}
+		if(basicId) {
+			ATFirmwareInfo info {};
+			badBasic=!manager.GetFirmwareInfo(basicId,info) || info.mType!=kATFirmwareType_Basic;
+		}
+
+		if(badKernel) mSim->SetKernel(0);
+		if(badBasic) mSim->SetBasic(0);
+		if(mOptions.persistPreferences) {
+			SaveFirmwarePreference(mSim->GetKernelId(),"Altirra.Mac.KernelFirmware");
+			SaveFirmwarePreference(mSim->GetBasicId(),"Altirra.Mac.BasicFirmware");
+		}
+		const bool romsChanged=mSim->LoadROMs();
+		if(badKernel || badBasic || romsChanged) Reset(true);
+	}
 	bool ConfirmQuickSnapshot() {
 		if(!mSim->GetSnapshotStatus().mbPartialAccuracy) return true;
 		if(!mOptions.allowFilePanels || mDestroyRequested) return false;
@@ -964,6 +1005,7 @@ private:
 		ReleaseMouse(); mMouseInput.Detach(); mMousePreset=nullptr; mMousePresets.clear();
 		mQuickState.Clear();
 		if(mDevices) { mDevices->Detach(); mDevices=nullptr; }
+		if(mFirmwareCatalog) { mFirmwareCatalog->Detach(); mFirmwareCatalog=nullptr; }
 		RemovePipeSerialBindings();
 		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
 		if(mRenderer) mRenderer->RemoveIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
@@ -982,6 +1024,7 @@ private:
 	vdrefptr<ATUIRendererMac> mRenderer;
 	vdrefptr<ATMacDebugger> mDebugger;
 	vdrefptr<ATMacDevicesUI> mDevices;
+	vdrefptr<ATMacFirmwareCatalog> mFirmwareCatalog;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	ATQuickState mQuickState;

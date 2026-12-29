@@ -618,7 +618,7 @@ uint64 ATFirmwareManager::GetDefaultFirmware(ATFirmwareType type) const {
 	VDStringW refStr;
 	key.getString(ATGetFirmwareTypeName(type), refStr);
 
-	return GetFirmwareByRefString(refStr.c_str());
+	return GetFirmwareByRefString(refStr.c_str(), [type](ATFirmwareType actualType) { return actualType == type; });
 }
 
 void ATFirmwareManager::SetDefaultFirmware(ATFirmwareType type, uint64 id) {

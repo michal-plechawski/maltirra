@@ -2916,6 +2916,19 @@ bool ATTestAltirraFirmwareMenuMacSelectionAndReset(ATPortableTestContext& contex
 bool ATTestAltirraFirmwareMenuMacPreferencesAndValidation(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareMenuMacHardwareSwitchAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraFirmwareMenuMacLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacRowsAndFilters(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacImportAndEditor(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacManualCancelAndValidation(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacBlankConfirmation(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacHostInvalidationDuringEditor(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacRenameDefaultsAndSpecific(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacClearAndBuiltins(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacScanAndDetach(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogMacAuditAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogApplicationLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogActiveRemovalAndReset(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogRetagRepairAndTypedDefault(ATPortableTestContext& context);
+bool ATTestAltirraFirmwareCatalogRenameKeepsMachineState(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBindingAndCommands(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacAssemblerAndHistory(ATPortableTestContext& context);
 bool ATTestAltirraDebuggerMacBreakpointAndStep(ATPortableTestContext& context);
@@ -5909,6 +5922,19 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_FirmwareMenuMacPreferencesAndValidation", ATTestAltirraFirmwareMenuMacPreferencesAndValidation },
 		{ "Altirra_FirmwareMenuMacHardwareSwitchAndCancel", ATTestAltirraFirmwareMenuMacHardwareSwitchAndCancel },
 		{ "Altirra_FirmwareMenuMacLifecycle", ATTestAltirraFirmwareMenuMacLifecycle },
+		{ "Altirra_FirmwareCatalogMacRowsAndFilters", ATTestAltirraFirmwareCatalogMacRowsAndFilters },
+		{ "Altirra_FirmwareCatalogMacImportAndEditor", ATTestAltirraFirmwareCatalogMacImportAndEditor },
+		{ "Altirra_FirmwareCatalogMacManualCancelAndValidation", ATTestAltirraFirmwareCatalogMacManualCancelAndValidation },
+		{ "Altirra_FirmwareCatalogMacBlankConfirmation", ATTestAltirraFirmwareCatalogMacBlankConfirmation },
+		{ "Altirra_FirmwareCatalogMacHostInvalidationDuringEditor", ATTestAltirraFirmwareCatalogMacHostInvalidationDuringEditor },
+		{ "Altirra_FirmwareCatalogMacRenameDefaultsAndSpecific", ATTestAltirraFirmwareCatalogMacRenameDefaultsAndSpecific },
+		{ "Altirra_FirmwareCatalogMacClearAndBuiltins", ATTestAltirraFirmwareCatalogMacClearAndBuiltins },
+		{ "Altirra_FirmwareCatalogMacScanAndDetach", ATTestAltirraFirmwareCatalogMacScanAndDetach },
+		{ "Altirra_FirmwareCatalogMacAuditAndLifecycle", ATTestAltirraFirmwareCatalogMacAuditAndLifecycle },
+		{ "Altirra_FirmwareCatalogApplicationLifecycle", ATTestAltirraFirmwareCatalogApplicationLifecycle },
+		{ "Altirra_FirmwareCatalogActiveRemovalAndReset", ATTestAltirraFirmwareCatalogActiveRemovalAndReset },
+		{ "Altirra_FirmwareCatalogRetagRepairAndTypedDefault", ATTestAltirraFirmwareCatalogRetagRepairAndTypedDefault },
+		{ "Altirra_FirmwareCatalogRenameKeepsMachineState", ATTestAltirraFirmwareCatalogRenameKeepsMachineState },
 		{ "Altirra_DebuggerMacBindingAndCommands", ATTestAltirraDebuggerMacBindingAndCommands },
 		{ "Altirra_DebuggerMacAssemblerAndHistory", ATTestAltirraDebuggerMacAssemblerAndHistory },
 		{ "Altirra_DebuggerMacBreakpointAndStep", ATTestAltirraDebuggerMacBreakpointAndStep },

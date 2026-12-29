@@ -73,6 +73,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)addPipeSerial:(id)sender;
 -(void)removePipeSerial:(id)sender;
 -(void)configureDevices:(id)sender;
+-(void)firmwareCatalog:(id)sender;
 -(void)updatePipeSerialPath:(id)sender;
 -(void)pipeSerialNameChanged:(NSNotification *)notification;
 -(void)setNTSC:(id)sender;
@@ -252,6 +253,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)pipeSerialNameChanged:(NSNotification *)notification { [self updatePipeSerialPath:notification.object]; }
 -(void)removePipeSerial:(id)sender { application->RemovePipeSerialDevices(); }
 -(void)configureDevices:(id)sender { application->ShowDevices(); }
+-(void)firmwareCatalog:(id)sender { application->ShowFirmwareCatalog(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
@@ -344,6 +346,14 @@ std::string Screen(ATSimulator& sim) {
 			std::fprintf(stderr,"APP SMOKE FAILED: B: menu did not disable the browser device\n"); gExitCode=1; [self finishSmoke]; return;
 		}
 		[NSApp sendAction:browserItem.action to:browserItem.target from:browserItem];
+		NSMenuItem *catalogItem=[[NSApp.mainMenu itemWithTitle:@"System"].submenu itemWithTitle:@"ROM Images…"];
+		if(!catalogItem || ![NSApp sendAction:catalogItem.action to:catalogItem.target from:catalogItem] || !application->GetFirmwareCatalogUI().IsVisible()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: ROM catalog menu open\n"); gExitCode=1; [self finishSmoke]; return;
+		}
+		application->GetFirmwareCatalogUI().Hide();
+		if(application->GetFirmwareCatalogUI().IsVisible()) {
+			std::fprintf(stderr,"APP SMOKE FAILED: ROM catalog menu close\n"); gExitCode=1; [self finishSmoke]; return;
+		}
 		NSWindow *window=reinterpret_cast<NSWindow *>(application->GetWindow().GetWindowHandle());
 		[window makeFirstResponder:reinterpret_cast<NSView *>(application->GetWindow().GetClientViewHandle())];
 		id responder=window.firstResponder;
@@ -374,7 +384,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -460,6 +470,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	Item(input,@"Automatic Mouse Capture",@selector(toggleMouseAutoCapture:),@"",delegate);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *system=Menu(bar,@"System"); Item(system,@"ROM Images…",@selector(firmwareCatalog:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
 	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate);
 	Item(devices,@"Add Custom Device…",@selector(addCustom:),@"",delegate); Item(devices,@"Remove Custom Devices",@selector(removeCustom:),@"",delegate);
