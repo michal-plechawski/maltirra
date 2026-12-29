@@ -17,9 +17,10 @@ struct RegistryScope {
 	~RegistryScope() { VDSetRegistryProvider(mpPrevious); }
 };
 struct InputFixture {
-	PortManagerPortableFixture mHardware;
+	// Keep the full hardware fixture off the smaller default Windows stack.
+	std::unique_ptr<PortManagerPortableFixture> mHardware=std::make_unique<PortManagerPortableFixture>();
 	ATInputManager mInput;
-	InputFixture() { mHardware.mPIA.WriteByte(2,4); mInput.Init(&mHardware.mVideo.mScheduler,&mHardware.mVideo.mScheduler,mHardware.mPOKEY,mHardware.mPorts,&mHardware.mLightPen); }
+	InputFixture() { mHardware->mPIA.WriteByte(2,4); mInput.Init(&mHardware->mVideo.mScheduler,&mHardware->mVideo.mScheduler,mHardware->mPOKEY,mHardware->mPorts,&mHardware->mLightPen); }
 	~InputFixture() { mInput.Shutdown(); }
 };
 vdrefptr<ATInputMap> MakeMap(const wchar_t *name,uint32 port,uint32 inputCode,uint32 target,bool quick=false) {
@@ -127,10 +128,10 @@ bool ATTestAltirraSettingsInputMapsReloadReleasesOldActivity(ATPortableTestConte
 	auto active=MakeMap(L"Held key",0,kATInputCode_KeyA,kATInputTrigger_Up);
 	f.mInput.AddInputMap(active); f.mInput.ActivateInputMap(active,true);
 	f.mInput.OnButtonDown(0,kATInputCode_KeyA);
-	AT_PORTABLE_TEST_ASSERT(context,(f.mHardware.mPIA.ReadByte(0)&1)==0 && f.mInput.IsInputMapped(0,kATInputCode_KeyA));
+	AT_PORTABLE_TEST_ASSERT(context,(f.mHardware->mPIA.ReadByte(0)&1)==0 && f.mInput.IsInputMapped(0,kATInputCode_KeyA));
 	VDRegistryKey profile("SettingsInputMapsReloadRelease",false,true);
 	ATSettingsExchangeInputMapDefinitions(f.mInput,false,profile);
-	AT_PORTABLE_TEST_ASSERT(context,!f.mInput.IsInputMapped(0,kATInputCode_KeyA) && (f.mHardware.mPIA.ReadByte(0)&1)!=0);
+	AT_PORTABLE_TEST_ASSERT(context,!f.mInput.IsInputMapped(0,kATInputCode_KeyA) && (f.mHardware->mPIA.ReadByte(0)&1)!=0);
 	return true;
 }
 
