@@ -48,6 +48,9 @@
 #include "joystick.h"
 #include "settings.h"
 #include "settingsmachine.h"
+#include "settingsinputmaps.h"
+#include "settingsdevices.h"
+#include "settingsmedia.h"
 #include "settingscolor.h"
 #include "simulator.h"
 #include "uiaccessors.h"
@@ -455,13 +458,7 @@ void ATSettingsExchangeInput(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeInputMaps(bool write, VDRegistryKey& key) {
-	if (write) { 
-		VDRegistryKey imapKey(key, "Input maps", true);
-		g_sim.GetInputManager()->SaveMaps(imapKey);
-	} else {
-		VDRegistryKey imapKey(key, "Input maps", false);
-		g_sim.GetInputManager()->LoadMaps(imapKey);
-	}
+	ATSettingsExchangeInputMapDefinitions(*g_sim.GetInputManager(), write, key);
 }
 
 void ATSettingsExchangeHardware(bool write, VDRegistryKey& key) {
@@ -745,30 +742,7 @@ void ATSettingsExchangeDebugging(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeDevices(bool write, VDRegistryKey& key) {
-	auto *dm = g_sim.GetDeviceManager();
-	if (write) {
-		VDStringW devStr;
-		dm->SerializeDevice(nullptr, devStr, true, true);
-		key.setString("Devices", devStr.c_str());
-
-		ATDiskEmulator& disk = g_sim.GetDiskDrive(0);
-		key.setInt("Disk: Emulation mode", disk.GetEmulationMode());
-		key.setBool("Disk: Accurate sector timing", g_sim.GetDiskInterface(0).IsAccurateSectorTimingEnabled());
-	} else {
-		VDStringW devStr;
-		key.getString("Devices", devStr);
-		dm->RemoveAllDevices(false);
-		dm->DeserializeDevices(nullptr, nullptr, devStr.c_str());
-
-		bool accurateSectorTiming = key.getBool("Disk: Accurate sector timing", g_sim.GetDiskInterface(0).IsAccurateSectorTimingEnabled());
-		for(int i=0; i<15; ++i) {
-			ATDiskEmulator& disk = g_sim.GetDiskDrive(i);
-			disk.SetEmulationMode((ATDiskEmulationMode)key.getEnumInt("Disk: Emulation mode", kATDiskEmulationModeCount, disk.GetEmulationMode()));
-
-			ATDiskInterface& diskIf = g_sim.GetDiskInterface(i);
-			diskIf.SetAccurateSectorTimingEnabled(accurateSectorTiming);
-		}
-	}
+	ATSettingsExchangeDeviceTree(g_sim, write, key);
 }
 
 void ATSettingsExchangeStartupConfig(bool write, VDRegistryKey& key) {
@@ -777,195 +751,8 @@ void ATSettingsExchangeStartupConfig(bool write, VDRegistryKey& key) {
 
 ///////////////////////////////////////////////////////////////////////////
 
-void SaveMountedImages(VDRegistryKey& rootKey) {
-	VDRegistryKey key(rootKey, "Mounted Images", true);
-	VDStringA name;
-	VDStringW imagestr;
-
-	for(int i=0; i<15; ++i) {
-		ATDiskEmulator& disk = g_sim.GetDiskDrive(i);
-		ATDiskInterface& diskIf = g_sim.GetDiskInterface(i);
-		name.sprintf("Disk %d", i);
-
-
-		if (disk.IsEnabled() || diskIf.GetClientCount() > 1) {
-			const wchar_t *path = diskIf.GetPath();
-			const auto writeMode = diskIf.GetWriteMode();
-			
-			wchar_t c = 'R';
-
-			if (writeMode & kATMediaWriteMode_AllowWrite) {
-				if (writeMode & kATMediaWriteMode_AutoFlush)
-					c = 'W';
-				else
-					c = 'V';
-			}
-
-			if (path && diskIf.IsDiskBacked())
-				imagestr.sprintf(L"%c%ls", c, path);
-			else
-				imagestr.sprintf(L"%c", c);
-
-			key.setString(name.c_str(), imagestr.c_str());
-		} else {
-			key.removeValue(name.c_str());
-		}
-	}
-
-	for(uint32 cartUnit = 0; cartUnit < 2; ++cartUnit) {
-		ATCartridgeEmulator *cart = g_sim.GetCartridge(cartUnit);
-		const wchar_t *cartPath = NULL;
-		int cartMode = 0;
-		if (cart) {
-			cartPath = cart->GetPath();
-			cartMode = cart->GetMode();
-		}
-
-		VDStringA keyName;
-		VDStringA keyNameMode;
-		keyName.sprintf("Cartridge %u", cartUnit);
-		keyNameMode.sprintf("Cartridge %u Mode", cartUnit);
-
-		if (cartPath && *cartPath) {
-			key.setString(keyName.c_str(), cartPath);
-			key.setInt(keyNameMode.c_str(), cartMode);
-		} else if (cartMode == kATCartridgeMode_SuperCharger3D) {
-			key.setString(keyName.c_str(), "special:sc3d");
-			key.removeValue(keyNameMode.c_str());
-		} else {
-			key.removeValue(keyName.c_str());
-			key.removeValue(keyNameMode.c_str());
-		}
-	}
-
-	auto& cas = g_sim.GetCassette();
-	if (cas.IsImagePersistent() && *cas.GetPath()) {
-		key.setString("Cassette", cas.GetPath());
-	} else {
-		key.removeValue("Cassette");
-	}
-
-	key.removeValue("IDE: Hardware mode");
-	key.removeValue("IDE: Hardware mode 2");
-	key.removeValue("IDE: Image path");
-	key.removeValue("IDE: Write enabled");
-	key.removeValue("IDE: Image cylinders");
-	key.removeValue("IDE: Image heads");
-	key.removeValue("IDE: Image sectors per track");
-}
-
-void LoadMountedImages(VDRegistryKey& rootKey) {
-	VDRegistryKey key(rootKey, "Mounted Images", false);
-	VDStringA name;
-	VDStringW imagestr;
-
-	for(int i=0; i<15; ++i) {
-		name.sprintf("Disk %d", i);
-
-		ATDiskEmulator& disk = g_sim.GetDiskDrive(i);
-		ATDiskInterface& diskIf = g_sim.GetDiskInterface(i);
-		if (key.getString(name.c_str(), imagestr) && !imagestr.empty()) {
-
-			wchar_t mode = imagestr[0];
-			ATMediaWriteMode writeMode;
-
-			if (mode == L'V') {
-				writeMode = kATMediaWriteMode_VRW;
-			} else if (mode == L'R') {
-				writeMode = kATMediaWriteMode_RO;
-			} else if (mode == L'W') {
-				writeMode = kATMediaWriteMode_RW;
-			} else if (mode == L'S') {
-				writeMode = kATMediaWriteMode_VRWSafe;
-			} else
-				continue;
-
-			if (imagestr.size() > 1) {
-				try {
-					const wchar_t *star = wcschr(imagestr.c_str(), L'*');
-					if (star) {
-						diskIf.LoadDisk(imagestr.c_str() + 1);
-
-						if (diskIf.GetClientCount() < 2)
-							disk.SetEnabled(true);
-					} else {
-						ATImageLoadContext ctx;
-						ctx.mLoadType = kATImageType_Disk;
-						ctx.mLoadIndex = i;
-
-						g_sim.Load(imagestr.c_str() + 1, writeMode, &ctx);
-					}
-				} catch(const MyError&) {
-				}
-			} else {
-				diskIf.SetWriteMode(writeMode);
-
-				if (diskIf.GetClientCount() < 2)
-					disk.SetEnabled(true);
-			}
-		} else {
-			diskIf.UnloadDisk();
-			disk.SetEnabled(false);
-		}
-	}
-
-	const bool is5200 = g_sim.GetHardwareMode() == kATHardwareMode_5200;
-
-	for(uint32 cartUnit = 0; cartUnit < 2; ++cartUnit) {
-		VDStringA keyName;
-		VDStringA keyNameMode;
-		keyName.sprintf("Cartridge %u", cartUnit);
-		keyNameMode.sprintf("Cartridge %u Mode", cartUnit);
-
-		const bool need5200Default = is5200 && !cartUnit;
-
-		if (key.getString(keyName.c_str(), imagestr)) {
-			int cartMode = key.getInt(keyNameMode.c_str(), 0);
-
-			try {
-				ATCartLoadContext cartLoadCtx = {};
-				cartLoadCtx.mbReturnOnUnknownMapper = false;
-				cartLoadCtx.mCartMapper = cartMode;
-
-				if (imagestr == L"special:sc3d")
-					g_sim.LoadNewCartridge(kATCartridgeMode_SuperCharger3D);
-				else if (imagestr == L"special:basic")
-					g_sim.LoadCartridgeBASIC();
-				else
-					g_sim.LoadCartridge(cartUnit, imagestr.c_str(), &cartLoadCtx);
-			} catch(const MyError&) {
-				if (need5200Default)
-					g_sim.LoadCartridge5200Default();
-			}
-		} else {
-			if (need5200Default)
-				g_sim.LoadCartridge5200Default();
-			else
-				g_sim.UnloadCartridge(cartUnit);
-		}
-	}
-
-	try {
-		auto& cas = g_sim.GetCassette();
-		VDStringW casPath;
-		key.getString("Cassette", casPath);
-
-		if (!casPath.empty()) {
-			ATImageLoadContext ctx {};
-			ctx.mLoadType = kATImageType_Tape;
-			g_sim.Load(casPath.c_str(), kATMediaWriteMode_VRW, &ctx);
-		} else
-			cas.Unload();
-	} catch(const MyError&) {
-	}
-}
-
 void ATSettingsExchangeMountedImages(bool write, VDRegistryKey& key) {
-	if (write) {
-		SaveMountedImages(key);
-	} else {
-		LoadMountedImages(key);
-	}
+	ATSettingsExchangeMountedMedia(g_sim, write, key);
 }
 
 ///////////////////////////////////////////////////////////////////////////

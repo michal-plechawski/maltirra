@@ -1155,6 +1155,28 @@ bool ATTestAltirraSettingsProfileChoicesVisibleDefault(ATPortableTestContext& co
 bool ATTestAltirraSettingsProfileChoicesFilteringAndOrder(ATPortableTestContext& context);
 bool ATTestAltirraSettingsProfileChoicesOwnedSnapshotAndRefresh(ATPortableTestContext& context);
 bool ATTestAltirraSettingsProfileChoicesReuseAndNoMutation(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsNestedSortedAndTail(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsStopsAtFirstGap(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsEmptyAndMalformedDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsReloadReleasesOldActivity(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputMapsDefinitionsBeforeSelections(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDevicesRealTreeReplacement(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDevicesMissingAndMalformedJSON(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDevicesDiskBroadcast(ATPortableTestContext& context);
+bool ATTestAltirraSettingsDevicesDiskMissingAndInvalidDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaDiskWriteFormatAndSlots(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaDiskModeLoadAndDisable(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaDiskInvalidModePreservesMounted(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaDiskATRRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaWildcardAndClientGate(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaClientOnlySave(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaSDFSWildcard(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaCartridgePathsAndModes(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaSpecialCartridges(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMedia5200DefaultFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaCassettePersistence(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMediaReadFailureAndNoReset(ATPortableTestContext& context);
 bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
 bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
@@ -4185,6 +4207,28 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SettingsProfileChoicesFilteringAndOrder", ATTestAltirraSettingsProfileChoicesFilteringAndOrder },
 		{ "Altirra_SettingsProfileChoicesOwnedSnapshotAndRefresh", ATTestAltirraSettingsProfileChoicesOwnedSnapshotAndRefresh },
 		{ "Altirra_SettingsProfileChoicesReuseAndNoMutation", ATTestAltirraSettingsProfileChoicesReuseAndNoMutation },
+		{ "Altirra_SettingsInputMapsNestedSortedAndTail", ATTestAltirraSettingsInputMapsNestedSortedAndTail },
+		{ "Altirra_SettingsInputMapsRoundTrip", ATTestAltirraSettingsInputMapsRoundTrip },
+		{ "Altirra_SettingsInputMapsStopsAtFirstGap", ATTestAltirraSettingsInputMapsStopsAtFirstGap },
+		{ "Altirra_SettingsInputMapsEmptyAndMalformedDefaults", ATTestAltirraSettingsInputMapsEmptyAndMalformedDefaults },
+		{ "Altirra_SettingsInputMapsReloadReleasesOldActivity", ATTestAltirraSettingsInputMapsReloadReleasesOldActivity },
+		{ "Altirra_SettingsInputMapsDefinitionsBeforeSelections", ATTestAltirraSettingsInputMapsDefinitionsBeforeSelections },
+		{ "Altirra_SettingsDevicesRealTreeReplacement", ATTestAltirraSettingsDevicesRealTreeReplacement },
+		{ "Altirra_SettingsDevicesMissingAndMalformedJSON", ATTestAltirraSettingsDevicesMissingAndMalformedJSON },
+		{ "Altirra_SettingsDevicesDiskBroadcast", ATTestAltirraSettingsDevicesDiskBroadcast },
+		{ "Altirra_SettingsDevicesDiskMissingAndInvalidDefaults", ATTestAltirraSettingsDevicesDiskMissingAndInvalidDefaults },
+		{ "Altirra_SettingsMediaDiskWriteFormatAndSlots", ATTestAltirraSettingsMediaDiskWriteFormatAndSlots },
+		{ "Altirra_SettingsMediaDiskModeLoadAndDisable", ATTestAltirraSettingsMediaDiskModeLoadAndDisable },
+		{ "Altirra_SettingsMediaDiskInvalidModePreservesMounted", ATTestAltirraSettingsMediaDiskInvalidModePreservesMounted },
+		{ "Altirra_SettingsMediaDiskATRRoundTrip", ATTestAltirraSettingsMediaDiskATRRoundTrip },
+		{ "Altirra_SettingsMediaWildcardAndClientGate", ATTestAltirraSettingsMediaWildcardAndClientGate },
+		{ "Altirra_SettingsMediaClientOnlySave", ATTestAltirraSettingsMediaClientOnlySave },
+		{ "Altirra_SettingsMediaSDFSWildcard", ATTestAltirraSettingsMediaSDFSWildcard },
+		{ "Altirra_SettingsMediaCartridgePathsAndModes", ATTestAltirraSettingsMediaCartridgePathsAndModes },
+		{ "Altirra_SettingsMediaSpecialCartridges", ATTestAltirraSettingsMediaSpecialCartridges },
+		{ "Altirra_SettingsMedia5200DefaultFallback", ATTestAltirraSettingsMedia5200DefaultFallback },
+		{ "Altirra_SettingsMediaCassettePersistence", ATTestAltirraSettingsMediaCassettePersistence },
+		{ "Altirra_SettingsMediaReadFailureAndNoReset", ATTestAltirraSettingsMediaReadFailureAndNoReset },
 		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
 		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
 		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },

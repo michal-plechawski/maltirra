@@ -128,6 +128,9 @@
     <ClInclude Include="h\savestatetypes.h" />
     <ClInclude Include="h\settings.h" />
     <ClInclude Include="h\settingsmachine.h" />
+    <ClInclude Include="h\settingsinputmaps.h" />
+    <ClInclude Include="h\settingsdevices.h" />
+    <ClInclude Include="h\settingsmedia.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
     <ClInclude Include="h\side3.h" />
@@ -720,6 +723,15 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\settingsmachine.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsinputmaps.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsdevices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsmedia.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">

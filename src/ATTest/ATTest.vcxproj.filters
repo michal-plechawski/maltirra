@@ -1287,6 +1287,15 @@
     <ClCompile Include="source\TestAltirra_SettingsMachinePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_SettingsInputMapsPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SettingsDevicesPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_SettingsMediaPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SettingsColorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

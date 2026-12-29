@@ -356,6 +356,9 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIStatusMac.mm
 	src/ATTest/source/TestAltirra_SettingsProfilesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsMachinePortable.cpp
+	src/ATTest/source/TestAltirra_SettingsInputMapsPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsDevicesPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsMediaPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -766,6 +769,9 @@ portable_test_sources=(
 	src/Altirra/source/autosavemanager.cpp
 	src/Altirra/source/settingsprofiles.cpp
 	src/Altirra/source/settingsmachine.cpp
+	src/Altirra/source/settingsinputmaps.cpp
+	src/Altirra/source/settingsdevices.cpp
+	src/Altirra/source/settingsmedia.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp
 	src/Altirra/source/uistatus.cpp

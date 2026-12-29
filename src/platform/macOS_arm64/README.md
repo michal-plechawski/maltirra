@@ -3708,3 +3708,27 @@ All 3025 native functional groups pass. The standalone app smoke passes
 with all 129 packaged resources outside the source tree. The full build reused
 1049 objects and compiled seven in eleven seconds; the final single-test rebuild
 reused 1018 objects and took eight seconds.
+
+The Input Maps, Devices and Mounted Images profile categories now use shared
+`settingsinputmaps.cpp`, `settingsdevices.cpp` and `settingsmedia.cpp`. Windows
+forwards to these helpers with its live input manager and simulator. The same
+helpers build on macOS and preserve the original profile registry format.
+
+Six portable groups cover sorted input-map definitions, stale entries,
+round trips, malformed/gapped data, 5200 defaults, release of active inputs and
+loading definitions before selections. Four groups use a real device manager
+to replace an R-Verter tree and exercise all fifteen disk slots, including
+missing and invalid settings. Twelve mounted-media groups use generated local
+ATR, cartridge and CAS files. They cover disk write modes, external drive
+clients, virtual-folder mounts, both cartridge slots, special cartridges,
+5200 fallback, persistent versus temporary cassette images, obsolete IDE values
+and media-load failures without an implicit reset.
+
+These exchanges are further dependencies for the native profile frontend.
+The remaining category exchanges and macOS settings-host binding still need
+implementation before profile selection and editing can be exposed in AppKit.
+
+All 3047 native functional groups pass. The standalone app smoke passes with all
+129 packaged resources outside the source tree. The first full build reused
+1055 objects, compiled seven and completed in eleven seconds. The one-file
+runner rebuild reused 1024 objects and completed in eight seconds.
