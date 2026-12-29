@@ -107,7 +107,7 @@ public:
 		mpEnableExpr = std::move(fn);
 	}
 
-	void UpdateEnable() {
+	virtual void UpdateEnable() {
 		if (mpEnableExpr)
 			SetEnabled(mpEnableExpr());
 	}
