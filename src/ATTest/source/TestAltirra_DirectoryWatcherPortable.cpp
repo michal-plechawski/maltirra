@@ -39,10 +39,17 @@ namespace {
 		VDStringW mNestedFile;
 	};
 
-	void WriteWatcherTestFile(const wchar_t *path) {
+	void WriteWatcherTestFile(const wchar_t *path, const char *contents = "directory watcher test") {
 		VDFileStream stream(path, nsVDFile::kWrite | nsVDFile::kCreateAlways);
-		static const char kContents[] = "directory watcher test";
-		stream.Write(kContents, static_cast<sint32>(strlen(kContents)));
+		stream.Write(contents, static_cast<sint32>(strlen(contents)));
+	}
+
+	bool HasNoChanges(ATDirectoryWatcher& watcher) {
+		const bool anyChange = watcher.CheckForChanges();
+		vdfastvector<wchar_t> changedDirs;
+		changedDirs.push_back(L'x');
+		const bool allChanged = watcher.CheckForChanges(changedDirs);
+		return !anyChange && !allChanged && changedDirs.empty();
 	}
 
 	bool WaitForAnyChange(ATDirectoryWatcher& watcher) {
@@ -83,13 +90,23 @@ bool ATTestAltirraDirectoryWatcher(ATPortableTestContext& context) {
 	VDThreadSleep(100);
 	WriteWatcherTestFile(sandbox.mDirectFile.c_str());
 	AT_PORTABLE_TEST_ASSERT(context, WaitForAnyChange(watcher));
+	// Leave a second write for Shutdown to discard instead of consuming it here.
+	WriteWatcherTestFile(sandbox.mDirectFile.c_str(), "pending direct change");
+	VDThreadSleep(100);
 	watcher.Shutdown();
-	AT_PORTABLE_TEST_ASSERT(context, !watcher.CheckForChanges());
+	AT_PORTABLE_TEST_ASSERT(context, HasNoChanges(watcher));
+	watcher.Shutdown();
+	AT_PORTABLE_TEST_ASSERT(context, HasNoChanges(watcher));
 
 	watcher.Init(sandbox.mPath.c_str(), true);
 	VDThreadSleep(100);
 	WriteWatcherTestFile(sandbox.mNestedFile.c_str());
 	AT_PORTABLE_TEST_ASSERT(context, WaitForRecursiveChange(watcher));
+	WriteWatcherTestFile(sandbox.mNestedFile.c_str(), "pending recursive change");
+	VDThreadSleep(100);
 	watcher.Shutdown();
+	AT_PORTABLE_TEST_ASSERT(context, HasNoChanges(watcher));
+	watcher.Shutdown();
+	AT_PORTABLE_TEST_ASSERT(context, HasNoChanges(watcher));
 	return true;
 }

@@ -65,6 +65,17 @@ void ATDirectoryWatcher::Shutdown() {
 		ThreadWait();
 	}
 
+	// The worker can report one last batch while Shutdown is joining it.
+	vdsynchronized(mMutex) {
+		mbAllChanged = false;
+		mChangedDirs.clear();
+	}
+
+	if (mhDir != INVALID_HANDLE_VALUE) {
+		CloseHandle((HANDLE)mhDir);
+		mhDir = INVALID_HANDLE_VALUE;
+	}
+
 	if (mhExitEvent) {
 		CloseHandle((HANDLE)mhExitEvent);
 		mhExitEvent = NULL;
@@ -198,6 +209,7 @@ void ATDirectoryWatcher::PollDirectory(uint32 *orderIndependentChecksum, const V
 
 void ATDirectoryWatcher::RunNotifyThread() {
 	OVERLAPPED ov;
+	bool readIssued = false;
 	HANDLE h[2] = { (HANDLE)mhExitEvent, (HANDLE)mhDirChangeEvent };
 	const DWORD dwNotifyFilter
 		= FILE_NOTIFY_CHANGE_ATTRIBUTES
@@ -218,6 +230,7 @@ void ATDirectoryWatcher::RunNotifyThread() {
 		ResetEvent(ov.hEvent);
 
 		BOOL rdcResult = ReadDirectoryChangesW((HANDLE)mhDir, mpChangeBuffer, mChangeBufferSize, mbRecursive ? TRUE : FALSE, dwNotifyFilter, &dummyActual, &ov, NULL);
+		readIssued = rdcResult != 0;
 		DWORD waitResult = WaitForMultipleObjects(rdcResult != 0 ? 2 : 1, h, FALSE, INFINITE);
 
 		if (waitResult != WAIT_OBJECT_0 + 1) {
@@ -270,8 +283,13 @@ void ATDirectoryWatcher::RunNotifyThread() {
 		}
 	}
 
-	// Cancel any outstanding watch on the handle (must be done in this thread).
-	CancelIo((HANDLE)mhDir);
+	// Keep the OVERLAPPED and change buffer alive until cancellation completes.
+	// CancelIo must run on the thread that issued the directory read.
+	if (readIssued) {
+		CancelIo((HANDLE)mhDir);
+		DWORD actual;
+		GetOverlappedResult((HANDLE)mhDir, &ov, &actual, TRUE);
+	}
 }
 
 void ATDirectoryWatcher::NotifyAllChanged() {
