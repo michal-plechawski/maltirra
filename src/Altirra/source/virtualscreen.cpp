@@ -50,6 +50,8 @@ public:
 
 	bool IsPassThroughEnabled() const override { return mbPassThrough; }
 	bool IsRawInputActive() const override { return !mbWaitingForInput || !mbLineInputEnabled; }
+	bool IsLineInputEnabled() const override { return mbLineInputEnabled; }
+	void SetLineInputEnabled(bool enabled) override;
 	void SetShiftControlLockState(bool shift, bool ctrl) override;
 	bool GetShiftLockState() const override;
 	bool GetControlLockState() const override;
@@ -309,6 +311,13 @@ void ATVirtualScreenHandler::PushLine(const char *line) {
 	PutChar(0x9B, true);
 
 	WriteParams(mCPUMemory);
+}
+
+void ATVirtualScreenHandler::SetLineInputEnabled(bool enabled) {
+	if (mbLineInputEnabled == enabled)
+		return;
+	mbLineInputEnabled = enabled;
+	ShowCursor(enabled ? mbWaitingForInput : mCPUMemory.DebugReadByte(ATKernelSymbols::CRSINH) == 0);
 }
 
 void ATVirtualScreenHandler::SetShiftControlLockState(bool shift, bool ctrl) {

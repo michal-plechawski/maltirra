@@ -5,6 +5,7 @@
 #include <debugger_macos.h>
 #include <devices_macos.h>
 #include <firmwarecatalog_macos.h>
+#include <enhancedtext_macos.h>
 #include <joysticksource.h>
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
@@ -31,6 +32,9 @@ public:
 	virtual ATMacDevicesUI& GetDevicesUI()=0;
 	virtual void ShowDevices()=0;
 	virtual ATMacFirmwareCatalog& GetFirmwareCatalogUI()=0;
+	virtual ATMacEnhancedText& GetEnhancedTextUI()=0;
+	virtual ATUIEnhancedTextMode GetEnhancedTextMode() const=0;
+	virtual void SetEnhancedTextMode(ATUIEnhancedTextMode mode)=0;
 	virtual void ShowFirmwareCatalog()=0;
 	virtual void Advance(double seconds)=0;
 	virtual bool HandleInput(const ATNativeInputEvent& event)=0;

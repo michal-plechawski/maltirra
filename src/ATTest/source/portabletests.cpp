@@ -42,6 +42,7 @@ bool ATTestAltirraVirtualScreenKeyboard(ATPortableTestContext& context);
 bool ATTestAltirraVirtualScreenModes(ATPortableTestContext& context);
 bool ATTestAltirraVirtualScreenReset(ATPortableTestContext& context);
 bool ATTestAltirraVirtualScreenCPU(ATPortableTestContext& context);
+bool ATTestAltirraVirtualScreenLineInputMode(ATPortableTestContext& context);
 bool ATTestAltirraBasicLoaderCommand(ATPortableTestContext& context);
 bool ATTestAltirraBasicLoaderIO(ATPortableTestContext& context);
 bool ATTestAltirraBasicLoaderTape(ATPortableTestContext& context);
@@ -1196,6 +1197,13 @@ bool ATTestAltirraSettingsSoundMissingValueDefaults(ATPortableTestContext& conte
 bool ATTestAltirraSettingsSoundVolumeFallback(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSoundEnumAndNumericSettings(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSoundDriveBroadcast(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextDefaultFontClassification(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextHardwareModeHistoryAndScales(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextHardwareATASCIIAndInverse(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextSnapshotSurvivesModeAndScreenChanges(ATPortableTestContext& context);
 bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
 bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
@@ -2970,6 +2978,12 @@ bool ATTestAltirraConsoleMac(ATPortableTestContext& context);
 bool ATTestAltirraUIRenderMacControls(ATPortableTestContext& context);
 bool ATTestAltirraUIRenderMacLayout(ATPortableTestContext& context);
 bool ATTestAltirraUIRenderMacCloseDuringUpdate(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacHardwarePresentation(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacSoftwareCIO(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacModeTransitions(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacSoftwareRoutingAndPaste(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacNativeInputEvents(ATPortableTestContext& context);
+bool ATTestAltirraEnhancedTextMacResizeAndLifecycle(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -3113,6 +3127,7 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_VirtualScreenModes", ATTestAltirraVirtualScreenModes },
 		{ "Altirra_VirtualScreenReset", ATTestAltirraVirtualScreenReset },
 		{ "Altirra_VirtualScreenCPU", ATTestAltirraVirtualScreenCPU },
+		{ "Altirra_VirtualScreenLineInputMode", ATTestAltirraVirtualScreenLineInputMode },
 		{ "Altirra_BasicLoaderCommand", ATTestAltirraBasicLoaderCommand },
 		{ "Altirra_BasicLoaderIO", ATTestAltirraBasicLoaderIO },
 		{ "Altirra_BasicLoaderTape", ATTestAltirraBasicLoaderTape },
@@ -4267,6 +4282,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SettingsSoundVolumeFallback", ATTestAltirraSettingsSoundVolumeFallback },
 		{ "Altirra_SettingsSoundEnumAndNumericSettings", ATTestAltirraSettingsSoundEnumAndNumericSettings },
 		{ "Altirra_SettingsSoundDriveBroadcast", ATTestAltirraSettingsSoundDriveBroadcast },
+		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
+		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
+		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
+		{ "Altirra_EnhancedTextDefaultFontClassification", ATTestAltirraEnhancedTextDefaultFontClassification },
+		{ "Altirra_EnhancedTextHardwareModeHistoryAndScales", ATTestAltirraEnhancedTextHardwareModeHistoryAndScales },
+		{ "Altirra_EnhancedTextHardwareATASCIIAndInverse", ATTestAltirraEnhancedTextHardwareATASCIIAndInverse },
+		{ "Altirra_EnhancedTextSnapshotSurvivesModeAndScreenChanges", ATTestAltirraEnhancedTextSnapshotSurvivesModeAndScreenChanges },
 		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
 		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
 		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },
@@ -6041,6 +6063,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UIRenderMacControls", ATTestAltirraUIRenderMacControls },
 		{ "Altirra_UIRenderMacLayout", ATTestAltirraUIRenderMacLayout },
 		{ "Altirra_UIRenderMacCloseDuringUpdate", ATTestAltirraUIRenderMacCloseDuringUpdate },
+		{ "Altirra_EnhancedTextMacHardwarePresentation", ATTestAltirraEnhancedTextMacHardwarePresentation },
+		{ "Altirra_EnhancedTextMacSoftwareCIO", ATTestAltirraEnhancedTextMacSoftwareCIO },
+		{ "Altirra_EnhancedTextMacModeTransitions", ATTestAltirraEnhancedTextMacModeTransitions },
+		{ "Altirra_EnhancedTextMacSoftwareRoutingAndPaste", ATTestAltirraEnhancedTextMacSoftwareRoutingAndPaste },
+		{ "Altirra_EnhancedTextMacNativeInputEvents", ATTestAltirraEnhancedTextMacNativeInputEvents },
+		{ "Altirra_EnhancedTextMacResizeAndLifecycle", ATTestAltirraEnhancedTextMacResizeAndLifecycle },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

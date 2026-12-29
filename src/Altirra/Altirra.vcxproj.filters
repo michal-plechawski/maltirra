@@ -724,6 +724,9 @@
     <ClCompile Include="source\settingssound.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\enhancedtextframe.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1747,6 +1750,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingssound.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\enhancedtextframe.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingscolor.h">

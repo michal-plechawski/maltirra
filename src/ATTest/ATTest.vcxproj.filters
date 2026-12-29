@@ -1305,6 +1305,9 @@
     <ClCompile Include="source\TestAltirra_SettingsSoundPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_EnhancedTextFramePortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SettingsColorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

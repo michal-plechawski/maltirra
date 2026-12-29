@@ -3758,3 +3758,39 @@ The standalone app smoke passes with all 129 packaged resources outside the
 source tree. The full build reused 1061 objects, compiled seven and took twelve
 seconds. The build banner now describes cache checks separately from actual
 compilation, whose reused/compiled counts remain in the object-cache summary.
+
+The native View menu now offers Enhanced Text > Off, Hardware Text and Software
+Terminal. An app-owned AppKit surface renders hardware ANTIC text or the real
+virtual terminal with native fonts, inverse colors, modes 6/7 width/height
+scales, four playfield colors and bitmap fallback for software custom glyphs.
+The ordinary GTIA view returns for pass-through graphics. The text surface stays
+below the existing HUD and follows the main video area when the window resizes.
+
+Software terminal input uses the production virtual-screen CIO path. The shared
+handler now exposes an explicit line-input option; its default retains the
+existing raw-keyboard behavior. The native terminal enables line input, edits
+and recalls command lines, and paces pasted commands through real input-ready
+callbacks. CRLF and LFCR pairs each count as one newline. Switching back to video
+restores a saved physical editor cursor only while the same screen, memory and
+reset generation remain valid. View callbacks are detached before the simulator
+or native surface is destroyed.
+
+Seven portable frame groups cover owned snapshots, software cursor/inverse and
+custom glyphs, and real ANTIC text display lists. A further portable editor group
+checks line input and the original POKEY path. Six AppKit groups exercise native
+pixels and BASIC output, actual text/Return events, editing/history, multiline
+paste, pass-through, mode commands, resizing and recreation. Their owned-view
+render evidence is saved as `out/macOS_arm64/enhanced-text-hardware.png` and
+`out/macOS_arm64/enhanced-text-software.png`. The standalone app smoke also invokes
+the actual Hardware Text and Off menu items and checks the BASIC presentation.
+
+These native mode accessors can now serve the acceleration profile category.
+The remaining profile categories and settings-host lifecycle binding are still
+needed for native profile selection and editing.
+
+All 24 selected enhanced-text/editor groups and all 3080 native functional groups
+pass. The standalone app smoke passes the enhanced-text menu checks and verifies
+all 129 packaged resources outside the source tree. The first full build reused
+1035 objects and compiled 37 in seventeen seconds; the final one-file build
+reused 1071 objects and completed in eleven seconds. Changing the shared editor
+interface correctly rebuilt 106 dependent units while reusing the other 929.

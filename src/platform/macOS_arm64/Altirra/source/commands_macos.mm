@@ -84,6 +84,9 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name == "System.ColdReset") { RequireNoArgument(command); app.Reset(true); return; }
 	if (command.name == "System.ColdResetComputerOnly") { RequireNoArgument(command); app.GetSimulator().ColdResetComputerOnly(); app.Pause(false); return; }
 	if (command.name == "System.ToggleBASIC") { RequireNoArgument(command); app.SetBASIC(!app.GetSimulator().IsBASICEnabled()); return; }
+	if (command.name == "Video.EnhancedTextOff") { RequireNoArgument(command); app.SetEnhancedTextMode(kATUIEnhancedTextMode_None); return; }
+	if (command.name == "Video.EnhancedTextHardware") { RequireNoArgument(command); app.SetEnhancedTextMode(kATUIEnhancedTextMode_Hardware); return; }
+	if (command.name == "Video.EnhancedTextSoftware") { RequireNoArgument(command); app.SetEnhancedTextMode(kATUIEnhancedTextMode_Software); return; }
 	if (command.name == "Video.StandardNTSC") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_NTSC); return; }
 	if (command.name == "Video.StandardPAL") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_PAL); return; }
 	if (command.name == "Video.StandardNTSC50") { RequireNoArgument(command); app.SetVideoStandard(kATVideoStandard_NTSC50); return; }

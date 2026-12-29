@@ -8,6 +8,7 @@
 #include <devicecatalog.h>
 #include <pipeserial.h>
 #include <quickstate.h>
+#include <virtualscreen.h>
 #include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
 #include <inputmanager.h>
@@ -81,6 +82,18 @@ public:
 	ATMacDebugger& GetDebuggerUI() override { return *mDebugger; }
 	ATMacDevicesUI& GetDevicesUI() override { return *mDevices; }
 	ATMacFirmwareCatalog& GetFirmwareCatalogUI() override { return *mFirmwareCatalog; }
+	ATMacEnhancedText& GetEnhancedTextUI() override { return *mEnhancedText; }
+	ATUIEnhancedTextMode GetEnhancedTextMode() const override { return mEnhancedText ? mEnhancedText->GetMode() : kATUIEnhancedTextMode_None; }
+	void SetEnhancedTextMode(ATUIEnhancedTextMode mode) override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mEnhancedText) return;
+		if(mode<kATUIEnhancedTextMode_None || mode>=kATUIEnhancedTextModeCount) throw MyError("Invalid enhanced-text mode.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ReleaseMouse(); if(mDestroyRequested) return;
+		mEnhancedText->SetMode(mode);
+		if(mDestroyRequested) return;
+		Layout(); mEnhancedText->Refresh();
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mode forKey:@"Altirra.Mac.EnhancedText"];
+	}
 	void ShowFirmwareCatalog() override {
 		if(!mInitialized || mDestroying || mDestroyRequested || !mFirmwareCatalog) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mFirmwareCatalog->Show();
@@ -163,6 +176,13 @@ public:
 			mSim->GetAudioOutput()->SetMute(options.muted); mSim->GetAudioOutput()->InitNativeAudio();
 			mSim->GetGTIA().SetColorSettings(mSim->GetGTIA().GetDefaultColorSettings()); mSim->GetGTIA().SetVideoOutput(mDisplay);
 			mSim->GetGTIA().SetArtifactingMode(ATArtifactMode::None);
+			mEnhancedText=ATCreateMacEnhancedText();
+			ATMacEnhancedTextHost textHost;
+			textHost.mpSetVideoEnabled=[this](bool enabled) {
+				if(mView) [reinterpret_cast<NSView *>(mView) setHidden:!enabled];
+				if(mSim) mSim->GetGTIA().SetVideoOutput(enabled ? mDisplay : nullptr);
+			};
+			mEnhancedText->Attach(*mSim,mWindow->GetClientViewHandle(),textHost);
 			mSim->SetMemoryMode(kATMemoryMode_64K); mSim->SetMemoryClearMode(kATMemoryClearMode_Zero);
 			mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetPowerOnDelay(0); mSim->SetFrameSkipEnabled(false);
 			mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); mSim->SetBasic(kATFirmwareId_Basic_ATBasic);
@@ -173,6 +193,10 @@ public:
 			mSim->LoadROMs(); mSim->ColdReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
 			InitializeMouseInput();
 			InitializeJoystickInput();
+			if(options.persistPreferences) {
+				const NSInteger savedMode=[NSUserDefaults.standardUserDefaults integerForKey:@"Altirra.Mac.EnhancedText"];
+				if(savedMode>kATUIEnhancedTextMode_None && savedMode<kATUIEnhancedTextModeCount) SetEnhancedTextMode((ATUIEnhancedTextMode)savedMode);
+			}
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
 			if(options.runTimer) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
@@ -204,6 +228,7 @@ public:
 		} else mTargetTick=double(mSim->GetScheduler()->GetTick64());
 		if(!mDestroyRequested) mDebugger->Tick();
 		if(!mDestroyRequested && !mSim->IsRunning()) ReleaseMouse();
+		if(!mDestroyRequested && mEnhancedText) mEnhancedText->Refresh();
 		if(!mDestroyRequested) { mDisplay->Update(0); mRenderer->Refresh(); }
 	}
 	bool HandleInput(const ATNativeInputEvent& e) override {
@@ -212,6 +237,7 @@ public:
 		if(e.mType==ATNativeInputType::KeyDown && IsMouseCaptured() && (e.mNativeKeyCode==kVK_Escape || e.mNativeKeyCode==kVK_RightOption)) { ReleaseMouse(); return true; }
 		if(e.mType>=ATNativeInputType::PointerDown && e.mType<=ATNativeInputType::Scroll) return HandleMouseInput(e);
 		if(e.mModifiers&kATNativeInputCommand) return false;
+		if(mEnhancedText && mEnhancedText->HandleInput(e)) return true;
 		if(e.mType==ATNativeInputType::Text) { QueueCharacter(e.mCodePoint,(e.mModifiers&kATNativeInputControl)!=0,(e.mModifiers&kATNativeInputShift)!=0); return true; }
 		if(e.mType!=ATNativeInputType::KeyDown && e.mType!=ATNativeInputType::KeyUp) return false;
 		const bool down=e.mType==ATNativeInputType::KeyDown;
@@ -278,6 +304,10 @@ public:
 	void TypeText(const std::u32string& text) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(mEnhancedText && mEnhancedText->GetMode()==kATUIEnhancedTextMode_Software) {
+			auto *terminal=mSim->GetVirtualScreenHandler();
+			if(terminal && !terminal->IsPassThroughEnabled() && !terminal->IsRawInputActive()) { mEnhancedText->Paste(text); return; }
+		}
 		for(char32_t c:text) QueueCharacter(c,false,false);
 	}
 	void Pause(bool pause) override {
@@ -641,6 +671,10 @@ public:
 		const auto size=mWindow->GetClientSize(); mRenderer->Relayout(size.w,size.h);
 		const int safe=mRenderer->GetIndicatorSafeHeight(); NSView *parent=reinterpret_cast<NSView *>(mWindow->GetClientViewHandle());
 		[reinterpret_cast<NSView *>(mView) setFrame:NSMakeRect(0,parent.isFlipped ? 0 : safe,std::max(0,size.w),std::max(0,size.h-safe))];
+		if(mEnhancedText) {
+			const int top=parent.isFlipped ? 0 : safe;
+			mEnhancedText->SetFrame(vdrect32(0,top,std::max(0,size.w),top+std::max(0,size.h-safe)));
+		}
 		mLayingOut=false;
 	}
 	void WindowGone() {
@@ -1009,6 +1043,7 @@ private:
 		RemovePipeSerialBindings();
 		if(mDebugger) { mDebugger->Detach(); mDebugger=nullptr; }
 		if(mRenderer) mRenderer->RemoveIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
+		if(mEnhancedText) { mEnhancedText->Detach(); mEnhancedText=nullptr; }
 		if(mSim) mSim->GetGTIA().SetVideoOutput(nullptr);
 		if(mDisplay) { mDisplay->Destroy(); mDisplay=nullptr; }
 		if(mView) { VDDestroyDisplayViewMac(mView); mView=nullptr; }
@@ -1025,6 +1060,7 @@ private:
 	vdrefptr<ATMacDebugger> mDebugger;
 	vdrefptr<ATMacDevicesUI> mDevices;
 	vdrefptr<ATMacFirmwareCatalog> mFirmwareCatalog;
+	vdrefptr<ATMacEnhancedText> mEnhancedText;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	ATQuickState mQuickState;

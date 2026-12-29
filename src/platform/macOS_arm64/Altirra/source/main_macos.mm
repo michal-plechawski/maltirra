@@ -78,6 +78,8 @@ std::string Screen(ATSimulator& sim) {
 -(void)pipeSerialNameChanged:(NSNotification *)notification;
 -(void)setNTSC:(id)sender;
 -(void)setPAL:(id)sender;
+-(void)selectEnhancedText:(id)sender;
+-(void)copy:(id)sender;
 -(void)audio:(id)sender;
 -(void)customize:(id)sender;
 -(void)diagnostics:(id)sender;
@@ -88,6 +90,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)checkSmoke:(NSTimer *)timer;
 -(void)finishSmoke;
 -(BOOL)verifyFirmwareMenusForSmoke;
+-(BOOL)verifyEnhancedTextMenusForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -256,6 +259,16 @@ std::string Screen(ATSimulator& sim) {
 -(void)firmwareCatalog:(id)sender { application->ShowFirmwareCatalog(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
+-(void)selectEnhancedText:(NSMenuItem *)sender {
+	try { application->SetEnhancedTextMode((ATUIEnhancedTextMode)sender.tag); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)copy:(id)sender {
+	if(!application || application->GetEnhancedTextMode()==kATUIEnhancedTextMode_None) return;
+	const auto text=application->GetEnhancedTextUI().GetText();
+	NSString *value=[[[NSString alloc] initWithBytes:text.data() length:text.size()*sizeof(char32_t) encoding:NSUTF32LittleEndianStringEncoding] autorelease];
+	if(value) { NSPasteboard *pasteboard=NSPasteboard.generalPasteboard; [pasteboard clearContents]; [pasteboard writeObjects:@[value]]; }
+}
 -(void)audio:(id)sender { application->ShowAudio(!application->GetRenderer().GetAudioWindow().IsVisible()); }
 -(void)customize:(id)sender { application->GetRenderer().BeginCustomization(); }
 -(void)diagnostics:(id)sender { ATOpenConsole(); }
@@ -269,6 +282,8 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)validateMenuItem:(NSMenuItem *)item {
 	if(!application || !application->GetWindow().IsValid()) return NO;
 	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
+	if(item.action==@selector(copy:)) return application->GetEnhancedTextMode()!=kATUIEnhancedTextMode_None && !application->GetEnhancedTextUI().GetText().empty();
+	if(item.action==@selector(selectEnhancedText:)) item.state=application->GetEnhancedTextMode()==item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(selectMouseInput:)) item.state=application->GetMouseInputPreset()==Wide(item.representedObject).c_str() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(selectJoystickInput:)) {
 		const auto name=Wide(item.representedObject);
@@ -292,6 +307,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
+		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
 		if(!mouse || ![NSApp sendAction:mouse.action to:mouse.target from:mouse] || !application->GetSimulator().GetInputManager()->IsMouseMapped()) {
@@ -384,7 +400,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text menu\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -392,6 +408,22 @@ std::string Screen(ATSimulator& sim) {
 -(void)finishSmoke {
 	[smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); [NSApp stop:nil];
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
+-(BOOL)verifyEnhancedTextMenusForSmoke {
+	NSMenu *view=[NSApp.mainMenu itemWithTitle:@"View"].submenu;
+	NSMenu *text=[view itemWithTitle:@"Enhanced Text"].submenu;
+	NSMenuItem *hardware=[text itemWithTitle:@"Hardware Text"],*off=[text itemWithTitle:@"Off"],*software=[text itemWithTitle:@"Software Terminal"];
+	if(!hardware || !off || !software || hardware.tag!=kATUIEnhancedTextMode_Hardware || off.tag!=kATUIEnhancedTextMode_None || software.tag!=kATUIEnhancedTextMode_Software
+		|| ![NSApp sendAction:hardware.action to:hardware.target from:hardware]
+		|| application->GetEnhancedTextMode()!=kATUIEnhancedTextMode_Hardware
+		|| application->GetEnhancedTextUI().GetText().find(U"Ready")==std::u32string::npos) {
+		std::fprintf(stderr,"APP SMOKE FAILED: enhanced-text hardware menu or BASIC presentation\n"); return NO;
+	}
+	if(![self validateMenuItem:hardware] || hardware.state!=NSControlStateValueOn
+		|| ![NSApp sendAction:off.action to:off.target from:off] || application->GetEnhancedTextMode()!=kATUIEnhancedTextMode_None) {
+		std::fprintf(stderr,"APP SMOKE FAILED: enhanced-text menu selection or return to video\n"); return NO;
+	}
+	return YES;
 }
 -(BOOL)verifyFirmwareMenusForSmoke {
 	NSMenu *emulation=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
@@ -470,6 +502,12 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	Item(input,@"Automatic Mouse Capture",@selector(toggleMouseAutoCapture:),@"",delegate);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *enhancedText=Menu(view,@"Enhanced Text");
+	for(NSInteger mode=0;mode<kATUIEnhancedTextModeCount;++mode) {
+		NSString *title=mode==kATUIEnhancedTextMode_None ? @"Off" : mode==kATUIEnhancedTextMode_Hardware ? @"Hardware Text" : @"Software Terminal";
+		Item(enhancedText,title,@selector(selectEnhancedText:),@"",delegate);
+		[enhancedText itemWithTitle:title].tag=mode;
+	}
 	NSMenu *system=Menu(bar,@"System"); Item(system,@"ROM Images…",@selector(firmwareCatalog:),@"",delegate);
 	NSMenu *devices=Menu(bar,@"Devices"); Item(devices,@"Browser (B:)",@selector(browser:),@"",delegate);
 	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate);

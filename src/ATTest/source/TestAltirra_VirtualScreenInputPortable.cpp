@@ -96,3 +96,25 @@ bool ATTestAltirraVirtualScreenCPU(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, h.mCPU.GetPC() >= 0x200C && h.mCPU.GetPC() <= 0x200F && s.IsReadyForInput());
 	return true;
 }
+
+bool ATTestAltirraVirtualScreenLineInputMode(ATPortableTestContext& context) {
+	auto f = std::make_unique<Machine>(); auto& s = *f->screen;
+	AT_PORTABLE_TEST_ASSERT(context, !s.IsLineInputEnabled() && s.IsRawInputActive());
+	s.SetLineInputEnabled(true);
+	f->Mem(ATKernelSymbols::CH, 0x3F);
+	const uint8 stack = f->h.mCPU.GetS();
+	f->Editor(4);
+	f->h.mCPU.SetS(stack);
+	uint32 x=0,y=0;
+	AT_PORTABLE_TEST_ASSERT(context, s.IsLineInputEnabled() && !s.IsRawInputActive() && s.GetCursorInfo(x,y));
+	AT_PORTABLE_TEST_ASSERT(context, f->Mem(ATKernelSymbols::CH)==0x3F);
+	s.SetReadyCallback([&] { s.PushLine("HOST LINE"); });
+	AT_PORTABLE_TEST_ASSERT(context, f->Input()==std::string("HOST LINE\x9B") && s.IsReadyForInput());
+	s.SetReadyCallback({});
+	s.SetLineInputEnabled(false);
+	AT_PORTABLE_TEST_ASSERT(context, !s.IsLineInputEnabled() && s.IsRawInputActive());
+	uint32 next=0;
+	s.SetReadyCallback([&] { f->Mem(ATKernelSymbols::CH,next++ ? 0x0C : 0x3F); });
+	AT_PORTABLE_TEST_ASSERT(context, f->Input()==std::string("A\x9B") && f->Mem(ATKernelSymbols::CH)==0xFF);
+	return true;
+}

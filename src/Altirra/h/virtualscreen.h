@@ -45,6 +45,8 @@ public:
 
 	virtual bool IsPassThroughEnabled() const = 0;
 	virtual bool IsRawInputActive() const = 0;
+	virtual bool IsLineInputEnabled() const = 0;
+	virtual void SetLineInputEnabled(bool enabled) = 0;
 	virtual void SetShiftControlLockState(bool shift, bool ctrl) = 0;
 	virtual bool GetShiftLockState() const = 0;
 	virtual bool GetControlLockState() const = 0;

@@ -270,6 +270,7 @@ portable_test_sources=(
 	src/ATTest/source/TestDevices_XEP80Portable.cpp
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIRenderMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_EnhancedTextMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareMenusMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareCatalogMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareCatalogApplicationMac.mm
@@ -362,6 +363,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_SettingsAccelerationPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsDebuggingPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsSoundPortable.cpp
+	src/ATTest/source/TestAltirra_EnhancedTextFramePortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -778,6 +780,7 @@ portable_test_sources=(
 	src/Altirra/source/settingsacceleration.cpp
 	src/Altirra/source/settingsdebugging.cpp
 	src/Altirra/source/settingssound.cpp
+	src/Altirra/source/enhancedtextframe.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp
 	src/Altirra/source/uistatus.cpp
@@ -786,6 +789,7 @@ portable_test_sources=(
 	src/Altirra/source/uipresentation.cpp
 	src/platform/macOS_arm64/Altirra/source/uirender_macos.mm
 	src/platform/macOS_arm64/Altirra/source/application_macos.mm
+	src/platform/macOS_arm64/Altirra/source/enhancedtext_macos.mm
 	src/platform/macOS_arm64/Altirra/source/firmwaremenus_macos.mm
 	src/platform/macOS_arm64/Altirra/source/firmwarecatalog_macos.mm
 	src/platform/macOS_arm64/Altirra/source/debugger_macos.mm
