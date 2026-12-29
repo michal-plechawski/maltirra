@@ -355,6 +355,9 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIAudioMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_UIStatusMac.mm
 	src/ATTest/source/TestAltirra_SettingsProfilesPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsMachinePortable.cpp
+	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
+	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
 	src/ATTest/source/TestAltirra_AutoSaveLifetimePortable.cpp
 	src/ATTest/source/TestAltirra_AutoSavePortable.cpp
@@ -762,6 +765,9 @@ portable_test_sources=(
 	src/Altirra/source/debugtarget.cpp
 	src/Altirra/source/autosavemanager.cpp
 	src/Altirra/source/settingsprofiles.cpp
+	src/Altirra/source/settingsmachine.cpp
+	src/Altirra/source/settingscolor.cpp
+	src/Altirra/source/settingsprofilechoices.cpp
 	src/Altirra/source/uistatus.cpp
 	src/Altirra/source/uiaudio.cpp
 	src/Altirra/source/keyboardmap.cpp

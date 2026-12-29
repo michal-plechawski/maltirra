@@ -47,6 +47,8 @@
 #include "inputmanager.h"
 #include "joystick.h"
 #include "settings.h"
+#include "settingsmachine.h"
+#include "settingscolor.h"
 #include "simulator.h"
 #include "uiaccessors.h"
 #include "uiconfirm.h"
@@ -463,152 +465,11 @@ void ATSettingsExchangeInputMaps(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeHardware(bool write, VDRegistryKey& key) {
-	ATGTIAEmulator& gtia = g_sim.GetGTIA();
-	ATCPUEmulator& cpu = g_sim.GetCPU();
-
-	if (write) {
-		key.setInt("Hardware mode", g_sim.GetHardwareMode());
-
-		struct {
-			bool mbPAL;
-			bool mbSECAM;
-			bool mbMixed;
-		} kVSModes[]={
-			{ false, false, false },	// NTSC
-			{ true,  false, false },	// PAL
-			{ true,  true,  false },	// SECAM
-			{ false, false, true },		// PAL60
-			{ true,  false, true },		// NTSC50
-		};
-
-		VDASSERTCT(vdcountof(kVSModes) == kATVideoStandardCount);
-
-		const auto& vsmode = kVSModes[g_sim.GetVideoStandard()];
-		key.setBool("PAL mode", vsmode.mbPAL);
-		key.setBool("SECAM mode", vsmode.mbSECAM);
-		key.setBool("Mixed video mode", vsmode.mbMixed);
-
-		key.setInt("Memory mode", g_sim.GetMemoryMode());
-		key.setInt("Memory: Axlon size", g_sim.GetAxlonMemoryMode());
-		key.setBool("Memory: Axlon aliasing", g_sim.GetAxlonAliasingEnabled());
-		key.setInt("Memory: High banks", g_sim.GetHighMemoryBanks());
-		key.setBool("Memory: MapRAM", g_sim.IsMapRAMEnabled());
-		key.setBool("Memory: Ultimate1MB", g_sim.IsUltimate1MBEnabled());
-		key.setBool("Memory: Floating IO bus", g_sim.IsFloatingIoBusEnabled());
-		key.setBool("Memory: Preserve extRAM", g_sim.IsPreserveExtRAMEnabled());
-		key.setInt("Memory: Cold start pattern", g_sim.GetMemoryClearMode());
-
-		key.setBool("CPU: Allow NMI blocking", cpu.IsNMIBlockingEnabled());
-		key.setBool("CPU: Allow illegal instructions", cpu.AreIllegalInsnsEnabled());
-		key.setInt("CPU: Chip type", g_sim.GetCPUMode());
-		key.setInt("CPU: Clock multiplier", g_sim.GetCPUSubCycles());
-
-		key.setBool("CPU: Shadow ROMs", g_sim.GetShadowROMEnabled());
-		key.setBool("CPU: Shadow cartridges", g_sim.GetShadowCartridgeEnabled());
-
-		key.setBool("GTIA: CTIA mode", gtia.IsCTIAMode());
-
-		key.setBool("Audio: Dual POKEYs enabled", g_sim.IsDualPokeysEnabled());
-	} else {
-		const ATHardwareMode hwmode = (ATHardwareMode)key.getEnumInt("Hardware mode", kATHardwareModeCount, g_sim.GetHardwareMode());
-		g_sim.SetHardwareMode(hwmode);
-
-		const bool isPAL = key.getBool("PAL mode", false);
-		const bool isSECAM = key.getBool("SECAM mode", false);
-		const bool isMixed = key.getBool("Mixed video mode", false);
-
-		if (isSECAM)
-			g_sim.SetVideoStandard(kATVideoStandard_SECAM);
-		else if (isPAL) {
-			if (isMixed)
-				g_sim.SetVideoStandard(kATVideoStandard_NTSC50);
-			else
-				g_sim.SetVideoStandard(kATVideoStandard_PAL);
-		} else {
-			if (isMixed)
-				g_sim.SetVideoStandard(kATVideoStandard_PAL60);
-			else
-				g_sim.SetVideoStandard(kATVideoStandard_NTSC);
-		}
-
-		ATMemoryMode defaultMemoryMode = kATMemoryMode_320K;
-		switch(hwmode) {
-			case kATHardwareMode_800:
-				defaultMemoryMode = kATMemoryMode_48K;
-				break;
-
-			case kATHardwareMode_5200:
-				defaultMemoryMode = kATMemoryMode_16K;
-				break;
-		}
-
-		g_sim.SetMemoryMode((ATMemoryMode)key.getEnumInt("Memory mode", kATMemoryModeCount, defaultMemoryMode));
-		g_sim.SetAxlonMemoryMode(key.getInt("Memory: Axlon size", 0));
-		g_sim.SetAxlonAliasingEnabled(key.getBool("Memory: Axlon aliasing", false));
-		g_sim.SetHighMemoryBanks(key.getInt("Memory: High banks", 0));
-		g_sim.SetMapRAMEnabled(key.getBool("Memory: MapRAM", false));
-		g_sim.SetUltimate1MBEnabled(key.getBool("Memory: Ultimate1MB", false));
-		g_sim.SetFloatingIoBusEnabled(key.getBool("Memory: Floating IO bus", false));
-		g_sim.SetPreserveExtRAMEnabled(key.getBool("Memory: Preserve extRAM", false));
-		g_sim.SetMemoryClearMode((ATMemoryClearMode)key.getEnumInt("Memory: Cold start pattern", kATMemoryClearModeCount, kATMemoryClearMode_DRAM1));
-
-		cpu.SetNMIBlockingEnabled(key.getBool("CPU: Allow NMI blocking", false));
-		cpu.SetIllegalInsnsEnabled(key.getBool("CPU: Allow illegal instructions", true));
-
-		g_sim.SetShadowROMEnabled(key.getBool("CPU: Shadow ROMs", true));
-		g_sim.SetShadowCartridgeEnabled(key.getBool("CPU: Shadow cartridges", false));
-
-		ATCPUMode cpuMode = (ATCPUMode)key.getEnumInt("CPU: Chip type", kATCPUModeCount, kATCPUMode_6502);
-		uint32 cpuMultiplier = key.getInt("CPU: Clock multiplier", 1);
-		g_sim.SetCPUMode(cpuMode, cpuMultiplier);
-
-		gtia.SetCTIAMode(key.getBool("GTIA: CTIA mode", false));
-
-		g_sim.SetDualPokeysEnabled(key.getBool("Audio: Dual POKEYs enabled", false));
-	}
+	ATSettingsExchangeMachineHardware(g_sim, write, key);
 }
 
 void ATSettingsExchangeFirmware(bool write, VDRegistryKey& key) {
-	ATFirmwareManager& fwmgr = *g_sim.GetFirmwareManager();
-
-	if (write) {
-		const uint64 kernelId = g_sim.GetKernelId();
-
-		key.setString("Kernel path", fwmgr.GetFirmwareRefString(kernelId).c_str());
-
-		ATFirmwareInfo kernelFwInfo;
-		kernelFwInfo.mType = kATFirmwareType_Unknown;
-		g_sim.GetFirmwareManager()->GetFirmwareInfo(kernelId, kernelFwInfo);
-		key.setString("Kernel type", ATGetFirmwareTypeName(kernelFwInfo.mType));
-
-		key.setString("Basic path", fwmgr.GetFirmwareRefString(g_sim.GetBasicId()).c_str());
-	} else {
-		VDStringW kernelPath;
-		key.getString("Kernel path", kernelPath);
-
-		ATFirmwareManager& fwmgr = *g_sim.GetFirmwareManager();
-		uint64 kernelId = 0;
-		if (!kernelPath.empty()) {
-			kernelId = fwmgr.GetFirmwareByRefString(kernelPath.c_str());
-
-			ATFirmwareInfo info;
-			if (!kernelId) {
-				VDStringA kernelTypeName;
-				key.getString("Kernel type", kernelTypeName);
-
-				ATFirmwareType type = ATGetFirmwareTypeFromName(kernelTypeName.c_str());
-				kernelId = g_sim.GetFirmwareManager()->GetFirmwareOfType(type, false);
-				if (!kernelId)
-					kernelId = kATFirmwareId_NoKernel;
-			}
-		}
-
-		g_sim.SetKernel(kernelId);
-
-		VDStringW basicPath;
-		key.getString("Basic path", basicPath);
-		g_sim.SetBasic(fwmgr.GetFirmwareByRefString(basicPath.c_str()));
-	}
+	ATSettingsExchangeMachineFirmware(g_sim, write, key);
 }
 
 void ATSettingsExchangeAcceleration(bool write, VDRegistryKey& key) {
@@ -719,128 +580,8 @@ void ATSettingsExchangeAcceleration(bool write, VDRegistryKey& key) {
 	}
 }
 
-void LoadColorParams(VDRegistryKey& key, ATNamedColorParams& colpa) {
-	colpa.mPresetTag.clear();
-	const bool presetNameValid = key.getString("Preset Tag", colpa.mPresetTag);
-
-	sint32 presetIndex = colpa.mPresetTag.empty() ? -1 : ATGetColorPresetIndexByTag(colpa.mPresetTag.c_str());
-
-	if (presetIndex >= 0) {
-		static_cast<ATColorParams&>(colpa) = ATGetColorPresetByIndex(presetIndex);
-	} else {
-		const float kUnsetFloat = -1e+10;
-
-		const float hueStart = ATSettingsGetFloat(key, "Hue Start", kUnsetFloat);
-
-		if (hueStart > kUnsetFloat) {
-			colpa.mHueStart = hueStart;
-			colpa.mHueRange = ATSettingsGetFloat(key, "Hue Range", colpa.mHueRange);
-			colpa.mBrightness = ATSettingsGetFloat(key, "Brightness", colpa.mBrightness);
-			colpa.mContrast = ATSettingsGetFloat(key, "Contrast", colpa.mContrast);
-			colpa.mSaturation = ATSettingsGetFloat(key, "Saturation", colpa.mSaturation);
-			colpa.mGammaCorrect = ATSettingsGetFloat(key, "Gamma Correction2", colpa.mGammaCorrect);
-
-			// Artifact hue is stored negated for compatibility reasons.
-			colpa.mArtifactHue = -ATSettingsGetFloat(key, "Artifact Hue", -colpa.mArtifactHue);
-
-			colpa.mArtifactSat = ATSettingsGetFloat(key, "Artifact Saturation", colpa.mArtifactSat);
-			colpa.mArtifactSharpness = ATSettingsGetFloat(key, "Artifact Sharpness", colpa.mArtifactSharpness);
-
-			colpa.mIntensityScale = ATSettingsGetFloat(key, "Intensity Scale", colpa.mIntensityScale);
-			colpa.mRedShift = ATSettingsGetFloat(key, "Red Shift", colpa.mRedShift);
-			colpa.mRedScale = ATSettingsGetFloat(key, "Red Scale", colpa.mRedScale);
-			colpa.mGrnShift = ATSettingsGetFloat(key, "Green Shift", colpa.mGrnShift);
-			colpa.mGrnScale = ATSettingsGetFloat(key, "Green Scale", colpa.mGrnScale);
-			colpa.mBluShift = ATSettingsGetFloat(key, "Blue Shift", colpa.mBluShift);
-			colpa.mBluScale = ATSettingsGetFloat(key, "Blue Scale", colpa.mBluScale);
-
-			colpa.mbUsePALQuirks = key.getBool("PAL quirks", colpa.mbUsePALQuirks);
-			colpa.mLumaRampMode = (ATLumaRampMode)key.getEnumInt("Luma ramp mode", (int)kATLumaRampModeCount, (int)colpa.mLumaRampMode);
-
-			VDStringA s;
-			key.getString("Color matching mode", s);
-			colpa.mColorMatchingMode = ATParseEnum<ATColorMatchingMode>(s).mValue;
-
-			// Convert from old PAL quirks hue start values to new encoding
-			if (colpa.mbUsePALQuirks) {
-				colpa.mHueStart += colpa.mHueRange * (2.0f / 15.0f) - 33.0f;
-				colpa.mHueStart = roundf(colpa.mHueStart * 1000.0f) / 1000.0f;
-			}
-		}
-
-		if (!presetNameValid) {
-			for(uint32 i=0, n = ATGetColorPresetCount(); i<n; ++i) {
-				if (ATGetColorPresetByIndex(i).IsSimilar(colpa)) {
-					colpa.mPresetTag = ATGetColorPresetTagByIndex(i);
-					break;
-				}
-			}
-		}
-	}
-}
-
-void SaveColorParams(VDRegistryKey& key, const ATNamedColorParams& colpa) {
-	key.setString("Preset Tag", colpa.mPresetTag.c_str());
-
-	// Convert from new PAL quirks hue start values to old encoding
-	float encodedHueStart = colpa.mHueStart;
-	if (colpa.mbUsePALQuirks) {
-		encodedHueStart += 33.0f - colpa.mHueRange * (2.0f / 15.0f);
-		encodedHueStart = roundf(encodedHueStart * 1000.0f) / 1000.0f;
-	}
-
-	key.setInt("Hue Start", VDGetFloatAsInt(encodedHueStart));
-	key.setInt("Hue Range", VDGetFloatAsInt(colpa.mHueRange));
-	key.setInt("Brightness", VDGetFloatAsInt(colpa.mBrightness));
-	key.setInt("Contrast", VDGetFloatAsInt(colpa.mContrast));
-	key.setInt("Saturation", VDGetFloatAsInt(colpa.mSaturation));
-	key.setInt("Gamma Correction2", VDGetFloatAsInt(colpa.mGammaCorrect));
-
-	// Artifact hue is stored negated for compatibility reasons.
-	key.setInt("Artifact Hue", VDGetFloatAsInt(-colpa.mArtifactHue));
-
-	key.setInt("Artifact Saturation", VDGetFloatAsInt(colpa.mArtifactSat));
-	key.setInt("Artifact Sharpness", VDGetFloatAsInt(colpa.mArtifactSharpness));
-
-	key.setInt("Intensity Scale", VDGetFloatAsInt(colpa.mIntensityScale));
-	key.setInt("Red Shift", VDGetFloatAsInt(colpa.mRedShift));
-	key.setInt("Red Scale", VDGetFloatAsInt(colpa.mRedScale));
-	key.setInt("Green Shift", VDGetFloatAsInt(colpa.mGrnShift));
-	key.setInt("Green Scale", VDGetFloatAsInt(colpa.mGrnScale));
-	key.setInt("Blue Shift", VDGetFloatAsInt(colpa.mBluShift));
-	key.setInt("Blue Scale", VDGetFloatAsInt(colpa.mBluScale));
-
-	key.setBool("PAL quirks", colpa.mbUsePALQuirks);
-	key.setInt("Luma ramp mode", colpa.mLumaRampMode);
-
-	key.setString("Color matching mode", ATEnumToString(colpa.mColorMatchingMode));
-}
-
 void ATSettingsExchangeColor(bool write, VDRegistryKey& key) {
-	ATGTIAEmulator& gtia = g_sim.GetGTIA();
-
-	if (write) {
-		ATColorSettings cols(gtia.GetColorSettings());
-
-		VDRegistryKey colKey(key, "Colors", true);
-		VDRegistryKey ntscColKey(colKey, "NTSC");
-		SaveColorParams(ntscColKey, cols.mNTSCParams);
-
-		VDRegistryKey palColKey(colKey, "PAL");
-		SaveColorParams(palColKey, cols.mPALParams);
-		colKey.setBool("Use separate color profiles", cols.mbUsePALParams);
-	} else {
-		VDRegistryKey colKey(key, "Colors", false);
-		ATColorSettings cols(gtia.GetDefaultColorSettings());
-
-		VDRegistryKey ntscRegKey(colKey, "NTSC", false);
-		LoadColorParams(ntscRegKey, cols.mNTSCParams);
-
-		VDRegistryKey palRegKey(colKey, "PAL", false);
-		LoadColorParams(palRegKey, cols.mPALParams);
-		cols.mbUsePALParams = colKey.getBool("Use separate color profiles", cols.mbUsePALParams);
-		gtia.SetColorSettings(cols);
-	}
+	ATSettingsExchangeGTIAColors(g_sim.GetGTIA(), write, key);
 }
 
 void ATSettingsExchangeSound(bool write, VDRegistryKey& key) {
@@ -1031,19 +772,7 @@ void ATSettingsExchangeDevices(bool write, VDRegistryKey& key) {
 }
 
 void ATSettingsExchangeStartupConfig(bool write, VDRegistryKey& key) {
-	if (write) {
-		key.setBool("BASIC enabled", g_sim.IsBASICEnabled());
-		key.setBool("Console: Keyboard present", g_sim.IsKeyboardPresent());
-		key.setBool("Console: Force self test", g_sim.IsForcedSelfTest());
-		key.setBool("Console: Cartridge switch", g_sim.GetCartridgeSwitch());
-		key.setInt("System: Power-On Delay", g_sim.GetPowerOnDelay());
-	} else {
-		g_sim.SetBASICEnabled(key.getBool("BASIC enabled", g_sim.IsBASICEnabled()));
-		g_sim.SetKeyboardPresent(key.getBool("Console: Keyboard present", g_sim.IsKeyboardPresent()));
-		g_sim.SetForcedSelfTest(key.getBool("Console: Force self test", g_sim.IsForcedSelfTest()));
-		g_sim.SetCartridgeSwitch(key.getBool("Console: Cartridge switch", g_sim.GetCartridgeSwitch()));
-		g_sim.SetPowerOnDelay(key.getInt("System: Power-On Delay", g_sim.GetPowerOnDelay()));
-	}
+	ATSettingsExchangeMachineStartupConfig(g_sim, write, key);
 }
 
 ///////////////////////////////////////////////////////////////////////////

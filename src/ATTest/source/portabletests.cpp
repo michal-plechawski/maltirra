@@ -1131,6 +1131,30 @@ bool ATTestAltirraUIStatusErrorCapacity(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusClockWrap(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusPollDoesNotAdvance(ATPortableTestContext& context);
 bool ATTestAltirraUIStatusDiskInterface(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineHardwareWriteFormat(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineHardwareRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineVideoEncodings(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineDefaultsAndInvalidEnums(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineCPUAndMemoryOptions(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineFirmwareInternalReferences(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineFirmwareCustomAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineFirmwareEmptyAndWrongKind(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineStartupWriteAndRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineStartupMissingPreservesCurrent(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineNoImplicitReset(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineLoadedROMProfileRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsMachineProfileInheritance(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorDefaultColorSettings(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorRawRegistryFormat(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorCustomRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorPresetAndInvalidTag(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorMissingAndEmptyPresetTags(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorMissingHueAndNonFiniteFallback(ATPortableTestContext& context);
+bool ATTestAltirraSettingsColorSeparatePALSetting(ATPortableTestContext& context);
+bool ATTestAltirraSettingsProfileChoicesVisibleDefault(ATPortableTestContext& context);
+bool ATTestAltirraSettingsProfileChoicesFilteringAndOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsProfileChoicesOwnedSnapshotAndRefresh(ATPortableTestContext& context);
+bool ATTestAltirraSettingsProfileChoicesReuseAndNoMutation(ATPortableTestContext& context);
 bool ATTestAltirraSettingsTags(ATPortableTestContext& context);
 bool ATTestAltirraSettingsMetadata(ATPortableTestContext& context);
 bool ATTestAltirraSettingsEnumeration(ATPortableTestContext& context);
@@ -4137,6 +4161,30 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UIStatusClockWrap", ATTestAltirraUIStatusClockWrap },
 		{ "Altirra_UIStatusPollDoesNotAdvance", ATTestAltirraUIStatusPollDoesNotAdvance },
 		{ "Altirra_UIStatusDiskInterface", ATTestAltirraUIStatusDiskInterface },
+		{ "Altirra_SettingsMachineHardwareWriteFormat", ATTestAltirraSettingsMachineHardwareWriteFormat },
+		{ "Altirra_SettingsMachineHardwareRoundTrip", ATTestAltirraSettingsMachineHardwareRoundTrip },
+		{ "Altirra_SettingsMachineVideoEncodings", ATTestAltirraSettingsMachineVideoEncodings },
+		{ "Altirra_SettingsMachineDefaultsAndInvalidEnums", ATTestAltirraSettingsMachineDefaultsAndInvalidEnums },
+		{ "Altirra_SettingsMachineCPUAndMemoryOptions", ATTestAltirraSettingsMachineCPUAndMemoryOptions },
+		{ "Altirra_SettingsMachineFirmwareInternalReferences", ATTestAltirraSettingsMachineFirmwareInternalReferences },
+		{ "Altirra_SettingsMachineFirmwareCustomAndFallback", ATTestAltirraSettingsMachineFirmwareCustomAndFallback },
+		{ "Altirra_SettingsMachineFirmwareEmptyAndWrongKind", ATTestAltirraSettingsMachineFirmwareEmptyAndWrongKind },
+		{ "Altirra_SettingsMachineStartupWriteAndRoundTrip", ATTestAltirraSettingsMachineStartupWriteAndRoundTrip },
+		{ "Altirra_SettingsMachineStartupMissingPreservesCurrent", ATTestAltirraSettingsMachineStartupMissingPreservesCurrent },
+		{ "Altirra_SettingsMachineNoImplicitReset", ATTestAltirraSettingsMachineNoImplicitReset },
+		{ "Altirra_SettingsMachineLoadedROMProfileRoundTrip", ATTestAltirraSettingsMachineLoadedROMProfileRoundTrip },
+		{ "Altirra_SettingsMachineProfileInheritance", ATTestAltirraSettingsMachineProfileInheritance },
+		{ "Altirra_SettingsColorDefaultColorSettings", ATTestAltirraSettingsColorDefaultColorSettings },
+		{ "Altirra_SettingsColorRawRegistryFormat", ATTestAltirraSettingsColorRawRegistryFormat },
+		{ "Altirra_SettingsColorCustomRoundTrip", ATTestAltirraSettingsColorCustomRoundTrip },
+		{ "Altirra_SettingsColorPresetAndInvalidTag", ATTestAltirraSettingsColorPresetAndInvalidTag },
+		{ "Altirra_SettingsColorMissingAndEmptyPresetTags", ATTestAltirraSettingsColorMissingAndEmptyPresetTags },
+		{ "Altirra_SettingsColorMissingHueAndNonFiniteFallback", ATTestAltirraSettingsColorMissingHueAndNonFiniteFallback },
+		{ "Altirra_SettingsColorSeparatePALSetting", ATTestAltirraSettingsColorSeparatePALSetting },
+		{ "Altirra_SettingsProfileChoicesVisibleDefault", ATTestAltirraSettingsProfileChoicesVisibleDefault },
+		{ "Altirra_SettingsProfileChoicesFilteringAndOrder", ATTestAltirraSettingsProfileChoicesFilteringAndOrder },
+		{ "Altirra_SettingsProfileChoicesOwnedSnapshotAndRefresh", ATTestAltirraSettingsProfileChoicesOwnedSnapshotAndRefresh },
+		{ "Altirra_SettingsProfileChoicesReuseAndNoMutation", ATTestAltirraSettingsProfileChoicesReuseAndNoMutation },
 		{ "Altirra_SettingsTags", ATTestAltirraSettingsTags },
 		{ "Altirra_SettingsMetadata", ATTestAltirraSettingsMetadata },
 		{ "Altirra_SettingsEnumeration", ATTestAltirraSettingsEnumeration },

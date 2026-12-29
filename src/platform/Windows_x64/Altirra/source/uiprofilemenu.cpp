@@ -17,6 +17,7 @@
 
 #include <stdafx.h>
 #include <at/atui/uimenulist.h>
+#include <settingsprofilechoices.h>
 #include "settings.h"
 #include "uimenu.h"
 
@@ -33,41 +34,16 @@ protected:
 
 void ATUIProfileMenuProvider::RebuildMenu(ATUIMenu& menu, uint32 pos, uint32 idbase) {
 	mProfileIds.clear();
+	vdvector<ATSettingsProfileChoice> choices;
+	ATBuildSettingsProfileChoices(choices);
 
-	ATSettingsProfileEnum(mProfileIds);
-	mProfileIds.insert(mProfileIds.begin(), 0);
-
-	mProfileIds.erase(
-		std::remove_if(mProfileIds.begin(), mProfileIds.end(), [](uint32 id) { return !ATSettingsProfileGetVisible(id); }),
-		mProfileIds.end());
-
-	const size_t n = mProfileIds.size();
-	vdvector<VDStringW> profileNames(n);
-
-	if (n) {	// needed to work around bogus VS2013 null pointer assert on empty ranges
-		std::transform(mProfileIds.begin(), mProfileIds.end(), profileNames.begin(),
-			[](uint32 id) { return ATSettingsProfileGetName(id); });
-	}
-
-	vdfastvector<uint32> profileSort(n);
-
-	for(size_t i=0; i<n; ++i)
-		profileSort[i] = (uint32)i;
-
-	std::sort(profileSort.begin(), profileSort.end(),
-		[&](uint32 i, uint32 j) { return profileNames[i].comparei(profileNames[j]) < 0; });
-
-	for(uint32 index : profileSort) {
+	for(const auto& choice : choices) {
 		ATUIMenuItem item;
 		item.mId = idbase++;
-		item.mText = profileNames[index];
+		item.mText = choice.mName;
 		menu.InsertItem(pos++, item);
+		mProfileIds.push_back(choice.mId);
 	}
-
-	std::transform(profileSort.begin(), profileSort.end(), profileSort.begin(),
-		[this](uint32 i) { return mProfileIds[i]; });
-
-	mProfileIds.swap(profileSort);
 }
 
 void ATUIProfileMenuProvider::UpdateMenu(ATUIMenu& menu, uint32 firstIndex, uint32 n) {

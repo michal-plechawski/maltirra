@@ -127,6 +127,9 @@
     <ClInclude Include="h\savestateio.h" />
     <ClInclude Include="h\savestatetypes.h" />
     <ClInclude Include="h\settings.h" />
+    <ClInclude Include="h\settingsmachine.h" />
+    <ClInclude Include="h\settingscolor.h" />
+    <ClInclude Include="h\settingsprofilechoices.h" />
     <ClInclude Include="h\side3.h" />
     <ClInclude Include="h\sio2sd.h" />
     <ClCompile Include="source\1025full.cpp">
@@ -714,6 +717,15 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\settings.cpp" />
     <ClCompile Include="source\settingsprofiles.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsmachine.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingscolor.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsprofilechoices.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\uistatus.cpp">

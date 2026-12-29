@@ -3677,3 +3677,34 @@ seconds.
 The standalone app smoke passes with the native ROM catalog command, guest
 BASIC/debugger/input checks and all 129 packaged resources outside the source
 tree.
+
+Machine profile categories now have shared implementations in
+`settingsmachine.cpp` and `settingscolor.cpp`. The Windows settings host forwards
+Hardware, Firmware, Startup Config and Color through these explicit simulator or
+GTIA exchanges. The registry names, video-standard encoding, hardware-dependent
+memory defaults and setter ordering remain compatible with the original code.
+Firmware paths resolve to the requested ROM kind; an unavailable explicit kernel
+uses a same-type replacement or the built-in NoKernel image, while empty paths
+retain Autoselect.
+
+GTIA profile storage retains separate NTSC/PAL color settings, preset tags and
+legacy preset inference, integer-encoded floats, finite-value defaults, negated
+artifact hue and the legacy PAL hue conversion. Thirteen machine groups use the
+production simulator, including real ROM loading and a child hardware/startup
+profile inheriting firmware from its parent. Seven color groups exercise the
+production GTIA and registry format.
+
+The profile menu choices now come from shared `settingsprofilechoices.cpp`.
+Choices own their names and IDs, retain the original visibility rule for profile
+zero, and sort names case-insensitively with a stable ID tie-break. The Windows
+menu keeps its existing live current-profile checkmarks and command routing.
+Four portable groups cover visibility, ordering, name ownership, refresh and
+building choices without loading profiles or resetting the machine.
+
+The remaining profile category exchangers and the macOS settings-host binding
+are the next dependencies for native profile selection and editing.
+
+All 3025 native functional groups pass. The standalone app smoke passes
+with all 129 packaged resources outside the source tree. The full build reused
+1049 objects and compiled seven in eleven seconds; the final single-test rebuild
+reused 1018 objects and took eight seconds.
