@@ -16,6 +16,20 @@ test runner is written to `out/macOS_arm64/AltirraPortableTests`. Object reuse
 is content-based, so a restored GitHub Actions cache remains useful after a
 fresh checkout with different file timestamps.
 
+For local test development, build just the runner:
+
+```sh
+bash src/platform/macOS_arm64/build.sh --tests-only
+out/macOS_arm64/AltirraPortableTests Altirra_Happy810ConfigDefaultsAndRate
+```
+
+This mode compiles the runner's sources and links its executable, sharing the
+same content-based object cache as a full build. It skips application and
+firmware linking, help generation, signing and ZIP packaging. The app bundle
+and the full-build manifest are updated by the default command only. Both modes
+report the time spent checking/compiling objects and linking the runner; the
+full build also reports application and packaging times.
+
 The full shared `ATSimulator` now boots the bundled Altirra OS and ATBasic on
 macOS through the real CPU, memory bus and peripheral services. Integration
 tests type a BASIC calculation through POKEY, execute XEX code, restore complete
@@ -3412,3 +3426,32 @@ portable form contracts and five native form/device groups. The standalone app
 smoke test also passes with all 129 packaged resources. The initial incremental
 build reused 968 objects and compiled 35 of 1003 translation units; correcting
 and extending the caption tests reused 1001 and compiled two.
+
+AMDC, virtual FAT16/FAT32/SDFS disks and Happy 810 now have shared configuration
+builders and native AppKit forms. AMDC preserves the nine packed switch/jumper
+bits, the four starting drive IDs, the second internal drive option and both
+external drive types. Each switch updates its own bit without losing other
+choices, and invalid imported bits/drive types are normalized.
+
+Virtual disk configuration requires a directory path and opens a native
+folder-only panel. Unicode paths and unrelated settings survive a read/write
+round trip, and cancelling the form preserves the original settings. Tests
+check the real system panel's configuration and cancellation, then exercise
+our URL-selection callback and the parent form's OK/Cancel transactions
+separately. They do not simulate system-panel acceptance: Apple documents that
+[`ok:` cannot be invoked programmatically on macOS 10.15 and later](https://developer.apple.com/documentation/appkit/nssavepanel/ok(_:)).
+
+Happy 810 retains its four drive IDs, autospeed switch and 200–400 RPM slider.
+The selected rate remains a Float property even when autospeed is disabled;
+only its RPM display is disabled, while the slider remains editable. Shared
+slider mappings now support this Float binding, display suffixes and independent
+value-label enable expressions on Windows and macOS. Existing unmapped sliders
+retain their unsigned-integer bindings.
+
+All 2936 native functional groups pass after this step, including nine new
+portable configuration contracts and five native form/device groups. The
+standalone app smoke test passes with all 129 packaged resources. On the
+development machine, a full build with all 1013 objects cached took 10 seconds:
+seven seconds checking objects, one linking the runner and two for the app and
+packaging. A runner-only rebuild reused 974 of its 976 objects, compiled two
+changed files and completed in eight seconds.

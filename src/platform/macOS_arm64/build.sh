@@ -118,6 +118,28 @@ if [[ ${1:-} == --compile-one ]]; then
 	exit 0
 fi
 
+build_mode=full
+case ${1:-} in
+	"") ;;
+	--tests-only) build_mode=tests ;;
+	--help|-h)
+		printf 'Usage: %s [--tests-only]\n' "$0"
+		printf '  --tests-only  Build the test runner without packaging the application.\n'
+		exit 0 ;;
+	*) printf 'Unknown build option: %s\n' "$1" >&2; exit 1 ;;
+esac
+if [[ $# -gt 1 ]]; then
+	printf 'Only one build option is supported.\n' >&2
+	exit 1
+fi
+
+build_started=$SECONDS
+phase_started=$SECONDS
+report_phase() {
+	printf 'TIMING %s: %ss\n' "$1" "$((SECONDS - phase_started))"
+	phase_started=$SECONDS
+}
+
 if [[ $(uname -s) != Darwin || $(uname -m) != arm64 ]]; then
 	printf 'This build requires macOS on ARM64; detected %s/%s.\n' "$(uname -s)" "$(uname -m)" >&2
 	exit 1
@@ -152,28 +174,6 @@ export BUILD_ROOT="$build_root"
 export OUTPUT_ROOT="$output_root"
 export MACOS_ARM64_BUILD_SIGNATURE
 
-source_list="$build_root/sources.txt"
-find src \
-	-path src/platform/Windows_x64 -prune -o \
-	-type f \( -name '*.cpp' -o -name '*.mm' \) -print |
-	LC_ALL=C sort > "$source_list"
-
-source_count=$(wc -l < "$source_list" | tr -d ' ')
-printf 'Compiling %s C++ translation units with %s parallel jobs.\n' "$source_count" "$jobs"
-
-compile_status="$build_root/compile-status.txt"
-tr '\n' '\0' < "$source_list" |
-	xargs -0 -P "$jobs" -n 1 "$BASH_SOURCE" --compile-one |
-	tee "$compile_status"
-
-compiled_count=$(grep -c '^COMPILED ' "$compile_status" || true)
-cached_count=$(grep -c '^CACHED  ' "$compile_status" || true)
-printf 'Object cache summary: %s reused, %s compiled.\n' "$cached_count" "$compiled_count"
-
-mkdir -p "$output_root"
-portable_test_executable="$output_root/AltirraPortableTests"
-help_output="$output_root/Help"
-bash src/platform/macOS_arm64/build-help.sh "$help_output"
 portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/main.cpp
 	src/ATTest/source/portabletests.cpp
@@ -209,6 +209,11 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_KMK2ConfigPortable.cpp
 	src/ATTest/source/TestAltirra_ATR8000ConfigPortable.cpp
 	src/ATTest/source/TestAltirra_PercomConfigPortable.cpp
+	src/ATTest/source/TestAltirra_GenericConfigExtensionsPortable.cpp
+	src/ATTest/source/TestAltirra_AMDCConfigPortable.cpp
+	src/ATTest/source/TestAltirra_VirtFATConfigPortable.cpp
+	src/ATTest/source/TestAltirra_SliderConfigExtensionsPortable.cpp
+	src/ATTest/source/TestAltirra_Happy810ConfigPortable.cpp
 	src/ATTest/source/TestAltirra_QuickStatePortable.cpp
 	src/ATTest/source/TestAltirra_MouseInputPortable.cpp
 	src/ATTest/source/TestAltirra_JoystickTransformsPortable.cpp
@@ -225,6 +230,8 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CovoxKMKConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_KMK2ATRConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PercomConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_AMDCVirtFATConfigMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_Happy810ConfigMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_QuickStateMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_DevicesApplicationMac.mm
@@ -983,6 +990,9 @@ portable_test_sources=(
 	src/Altirra/source/uiconfdevkmkjzide2.cpp
 	src/Altirra/source/uiconfdevatr8000.cpp
 	src/Altirra/source/uiconfdevpercom.cpp
+	src/Altirra/source/uiconfdevamdc.cpp
+	src/Altirra/source/uiconfdevhdvirtfat32.cpp
+	src/Altirra/source/uiconfdevhappy810.cpp
 	src/Altirra/source/uiconfvalidation.cpp
 	src/Altirra/source/uiconf850.cpp
 	src/Altirra/source/uiconfsoundboard.cpp
@@ -1142,6 +1152,33 @@ portable_test_sources=(
 	src/platform/macOS_arm64/system/source/vectors.cpp
 	src/platform/macOS_arm64/system/source/zip.cpp
 )
+
+source_list="$build_root/sources.txt"
+if [[ $build_mode == tests ]]; then
+	printf '%s\n' "${portable_test_sources[@]}" | LC_ALL=C sort -u > "$source_list"
+else
+	find src \
+		-path src/platform/Windows_x64 -prune -o \
+		-type f \( -name '*.cpp' -o -name '*.mm' \) -print |
+		LC_ALL=C sort > "$source_list"
+fi
+
+source_count=$(wc -l < "$source_list" | tr -d ' ')
+printf 'Compiling %s C++ translation units with %s parallel jobs.\n' "$source_count" "$jobs"
+
+compile_status="$build_root/compile-status.txt"
+tr '\n' '\0' < "$source_list" |
+	xargs -0 -P "$jobs" -n 1 "$BASH_SOURCE" --compile-one |
+	tee "$compile_status"
+
+compiled_count=$(grep -c '^COMPILED ' "$compile_status" || true)
+cached_count=$(grep -c '^CACHED  ' "$compile_status" || true)
+printf 'Object cache summary: %s reused, %s compiled.\n' "$cached_count" "$compiled_count"
+report_phase 'object cache and compilation'
+
+mkdir -p "$output_root"
+portable_test_executable="$output_root/AltirraPortableTests"
+
 portable_test_objects=()
 
 for test_source in "${portable_test_sources[@]}"; do
@@ -1154,6 +1191,15 @@ native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
 	-framework CoreServices -framework CoreText -framework ImageIO -framework Security -framework UniformTypeIdentifiers)
 native_link_flags+=(-framework IOKit -framework GameController)
 "$compiler" "${portable_test_objects[@]}" "${native_link_flags[@]}" -o "$portable_test_executable"
+report_phase 'link test runner'
+
+if [[ $build_mode == tests ]]; then
+	printf 'macOS ARM64 test runner build completed: %s objects in %ss.\n' "$source_count" "$((SECONDS - build_started))"
+	exit 0
+fi
+
+help_output="$output_root/Help"
+bash src/platform/macOS_arm64/build-help.sh "$help_output"
 
 # The application links production objects only. In particular, its renderer,
 # firmware loading and keyboard input never depend on test fixtures.
@@ -1165,6 +1211,7 @@ for source_file in "${portable_test_sources[@]}"; do
 	application_objects+=("$build_root/$source_file.o")
 done
 "$compiler" "${application_objects[@]}" "${native_link_flags[@]}" -o "$application_bundle/Contents/MacOS/Altirra"
+report_phase 'help and application link'
 
 manifest="$build_root/build-manifest.txt"
 compiler_objects=("$build_root"/src/ATCompiler/source/*.cpp.o)
@@ -1176,6 +1223,7 @@ python3 src/platform/macOS_arm64/package-app.py --bundle "$application_bundle" \
 	--firmware "$output_root/firmware" --help-directory "$help_output"
 codesign --force --sign - "$application_bundle"
 ditto -c -k --sequesterRsrc --keepParent "$application_bundle" "$output_root/Altirra-macOS-arm64.zip"
+report_phase 'firmware and application packaging'
 
 {
 	printf 'platform=macOS_arm64\n'
@@ -1198,4 +1246,4 @@ ditto -c -k --sequesterRsrc --keepParent "$application_bundle" "$output_root/Alt
 	done < "$source_list"
 } > "$manifest"
 
-printf 'macOS ARM64 compile completed: %s objects.\n' "$source_count"
+printf 'macOS ARM64 compile completed: %s objects in %ss.\n' "$source_count" "$((SECONDS - build_started))"

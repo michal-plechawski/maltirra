@@ -898,7 +898,7 @@
     <ClCompile Include="source\diskvirtimagebase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp">
+    <ClCompile Include="source\uiconfdevamdc.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\customdevice.cpp">
@@ -931,7 +931,7 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiadvancedconfiguration.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhappy810.cpp">
+    <ClCompile Include="source\uiconfdevhappy810.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\diskdrive815.cpp">
@@ -946,7 +946,7 @@
     <ClCompile Include="source\blockdevvirtfat32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhdvirtfat32.cpp">
+    <ClCompile Include="source\uiconfdevhdvirtfat32.cpp">
       <Filter>Source Files - Device Configuration UI</Filter>
     </ClCompile>
     <ClCompile Include="source\uiconfdevside3.cpp">

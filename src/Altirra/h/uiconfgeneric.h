@@ -68,6 +68,18 @@ public:
 class IATUIConfigBoolView : public virtual IATUIConfigPropView {
 public:
 	template<typename T>
+	T& SetReadMapping(this T& self, vdfunction<bool(const ATPropertySet&)> mapping) {
+		self.SetReadMappingImpl(mapping);
+		return self;
+	}
+
+	template<typename T>
+	T& SetWriteMapping(this T& self, vdfunction<void(ATPropertySet&, bool)> mapping) {
+		self.SetWriteMappingImpl(mapping);
+		return self;
+	}
+
+	template<typename T>
 	T& SetDefault(this T& self, bool val) {
 		self.SetDefaultImpl(val);
 		return self;
@@ -80,6 +92,8 @@ public:
 	}
 
 	virtual void SetDefaultImpl(bool val) = 0;
+	virtual void SetReadMappingImpl(vdfunction<bool(const ATPropertySet&)> mapping) = 0;
+	virtual void SetWriteMappingImpl(vdfunction<void(ATPropertySet&, bool)> mapping) = 0;
 	virtual bool GetValue() const = 0;
 	virtual void SetValueImpl(bool v) = 0;
 };
@@ -170,15 +184,44 @@ public:
 
 class IATUIConfigSliderView : public virtual IATUIConfigIntView {
 public:
+	template<typename T>
+	T& SetReadMapping(this T& self, vdfunction<sint32(const ATPropertySet&)> mapping) {
+		self.SetReadMappingImpl(mapping);
+		return self;
+	}
+
+	template<typename T>
+	T& SetWriteMapping(this T& self, vdfunction<void(ATPropertySet&, sint32)> mapping) {
+		self.SetWriteMappingImpl(mapping);
+		return self;
+	}
+
+	template<typename T>
+	T& SetDisplaySuffix(this T& self, const wchar_t *suffix) {
+		self.SetDisplaySuffixImpl(suffix);
+		return self;
+	}
+
+	template<typename T>
+	T& SetDisplayEnableExpr(this T& self, vdfunction<bool()> fn) {
+		self.SetDisplayEnableExprImpl(fn);
+		return self;
+	}
+
 	virtual IATUIConfigSliderView& SetRange(sint32 minVal, sint32 maxVal) = 0;
 	virtual IATUIConfigSliderView& SetPage(sint32 pageSize) = 0;
 	virtual IATUIConfigSliderView& SetDisplayOffset(sint32 offset) = 0;
+	virtual void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) = 0;
+	virtual void SetWriteMappingImpl(vdfunction<void(ATPropertySet&, sint32)> mapping) = 0;
+	virtual void SetDisplaySuffixImpl(const wchar_t *suffix) = 0;
+	virtual void SetDisplayEnableExprImpl(vdfunction<bool()> fn) = 0;
 };
 
 class IATUIConfigPathView : public virtual IATUIConfigStringView {
 public:
 	virtual IATUIConfigPathView& SetBrowseCaption(const wchar_t *caption) = 0;
 	virtual IATUIConfigPathView& SetBrowseKey(uint32 key) = 0;
+	virtual IATUIConfigPathView& SetDirectory() = 0;
 	virtual IATUIConfigPathView& SetSave() = 0;
 	virtual IATUIConfigPathView& SetType(const wchar_t *filter, const wchar_t *ext) = 0;
 	virtual IATUIConfigPathView& SetTypeImage() = 0;
@@ -292,6 +335,9 @@ void ATUIBuildConfigDevSoundBoard(IATUIConfigView& view);
 void ATUIBuildConfigDevKMKJZIDE(IATUIConfigView& view);
 void ATUIBuildConfigDevCovox(IATUIConfigView& view);
 void ATUIBuildConfigDevKMKJZIDE2(IATUIConfigView& view);
+void ATUIBuildConfigDevAMDC(IATUIConfigView& view);
+void ATUIBuildConfigDevHDVirtFAT32(IATUIConfigView& view);
+void ATUIBuildConfigDevHappy810(IATUIConfigView& view);
 void ATUIBuildConfigDevATR8000(IATUIConfigView& view);
 void ATUIBuildConfigDevPercomRFD(IATUIConfigView& view);
 void ATUIBuildConfigDevPercomAT(IATUIConfigView& view);

@@ -72,10 +72,12 @@ class BoolField : public Field, public virtual IATUIConfigBoolView {
 public:
 	bool def=false, value=false;
 	void SetDefaultImpl(bool v) override { def=v; }
+	void SetReadMappingImpl(vdfunction<bool(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,bool)> mapping) override { writeMapping=std::move(mapping); }
 	bool GetValue() const override { return value; }
 	void SetValueImpl(bool v) override { value=v; SyncToControl(); }
-	void Read(const ATPropertySet& p) override { if(!tag.empty()) value=p.GetBool(tag.c_str(),def); SyncToControl(); }
-	void Write(ATPropertySet& p) const override { if(!tag.empty()) { if(value!=def) p.SetBool(tag.c_str(),value); else p.Unset(tag.c_str()); } }
+	void Read(const ATPropertySet& p) override { if(readMapping)value=readMapping(p);else if(!tag.empty())value=p.GetBool(tag.c_str(),def);SyncToControl(); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()) { if(value!=def) p.SetBool(tag.c_str(),value); else p.Unset(tag.c_str()); } }
 	bool SyncFromControl() override { if(auto *b=(NSButton *)control) value=b.state==NSControlStateValueOn; return true; }
 	void SyncToControl() override { if(control) ((NSButton *)control).state=value?NSControlStateValueOn:NSControlStateValueOff; }
 	void SetTagImpl(const char *s) override { AssignTag(s); }
@@ -83,6 +85,9 @@ public:
 	void SetHelpImpl(const wchar_t *s) override { AssignHelp(s); }
 	void SetHelpImpl(const wchar_t *c,const wchar_t *s) override { AssignHelp(c,s); }
 	void SetEnableExprImpl(vdfunction<bool()> f) override { SetEnable(std::move(f)); }
+private:
+	vdfunction<bool(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,bool)> writeMapping;
 };
 class CheckboxField final : public BoolField, public IATUIConfigCheckboxView {
 public:
@@ -132,14 +137,34 @@ class IntEditField final : public IntField, public IATUIConfigIntEditView { publ
 class SliderField final : public IntField, public IATUIConfigSliderView {
 public:
 	sint32 page=1,displayOffset=0;
+	VDStringW displaySuffix;
 	NSTextField *valueLabel=nil;
+	vdfunction<sint32(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
+	vdfunction<bool()> displayEnable;
 	IATUIConfigSliderView& SetRange(sint32 a,sint32 b) override { IntField::SetRange(a,b);return *this; }
 	IATUIConfigSliderView& SetPage(sint32 v) override { page=std::max<sint32>(1,v);return *this; }
 	IATUIConfigSliderView& SetDisplayOffset(sint32 v) override { displayOffset=v;SyncToControl();return *this; }
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
+	void SetDisplaySuffixImpl(const wchar_t *suffix) override { displaySuffix=suffix?suffix:L"";SyncDisplayLabel(); }
+	void SetDisplayEnableExprImpl(vdfunction<bool()> fn) override { displayEnable=std::move(fn); }
 	void Read(const ATPropertySet& properties) override {
-		const uint32 rawValue=tag.empty() ? (uint32)std::max<sint32>(0,def) : properties.GetUint32(tag.c_str(),(uint32)std::max<sint32>(0,def));
-		value=(sint32)std::clamp<uint64>(rawValue,(uint64)std::max<sint32>(0,min),(uint64)std::max<sint32>(0,max));
+		if(readMapping)
+			value=std::clamp(readMapping(properties),min,max);
+		else {
+			const uint32 rawValue=tag.empty() ? (uint32)std::max<sint32>(0,def) : properties.GetUint32(tag.c_str(),(uint32)std::max<sint32>(0,def));
+			value=(sint32)std::clamp<uint64>(rawValue,(uint64)std::max<sint32>(0,min),(uint64)std::max<sint32>(0,max));
+		}
 		SyncToControl();
+	}
+	void Write(ATPropertySet& properties) const override {
+		if(writeMapping)
+			writeMapping(properties,value);
+		else if(!tag.empty()) {
+			if(writeDefault||value!=def)properties.SetUint32(tag.c_str(),(uint32)value);
+			else properties.Unset(tag.c_str());
+		}
 	}
 	bool SyncFromControl() override {
 		if(control) value=(sint32)std::clamp<sint64>((sint64)llround(((NSSlider *)control).doubleValue),min,max);
@@ -152,9 +177,9 @@ public:
 	}
 	void UpdateEnable() override {
 		IntField::UpdateEnable();
-		if(valueLabel) valueLabel.enabled=!enable||enable();
+		if(valueLabel) valueLabel.enabled=(!enable||enable())&&(!displayEnable||displayEnable());
 	}
-	void SyncDisplayLabel() { if(valueLabel)valueLabel.stringValue=[NSString stringWithFormat:@"%d",value+displayOffset]; }
+	void SyncDisplayLabel() { if(valueLabel)valueLabel.stringValue=[NSString stringWithFormat:@"%d%@",value+displayOffset,ToNSString(displaySuffix.c_str())]; }
 };
 class StringField : public Field, public virtual IATUIConfigStringView {
 public:
@@ -265,9 +290,10 @@ public:
 };
 class PathField final : public StringField, public IATUIConfigPathView {
 public:
-	VDStringW caption,ext;bool save=false,image=false;std::vector<NSString *> types;uint32 key=0;
+	VDStringW caption,ext;bool save=false,image=false,directory=false;std::vector<NSString *> types;uint32 key=0;
 	PathField() { caption=L"Browse…"; }
 	IATUIConfigPathView& SetBrowseCaption(const wchar_t*s)override{caption=s?s:L"Browse…";return *this;}IATUIConfigPathView& SetBrowseKey(uint32 k)override{key=k;return *this;}IATUIConfigPathView& SetSave()override{save=true;return *this;}
+	IATUIConfigPathView& SetDirectory()override{directory=true;return *this;}
 	IATUIConfigPathView& SetType(const wchar_t *filter,const wchar_t *extension) override {
 		ext=extension?extension:L"";
 		if(filter) {
@@ -290,6 +316,7 @@ public:
 }
 @interface ATGenericBrowseTarget : NSObject { @public void *fieldPtr; }
 -(void)browse:(id)sender;
+-(void)applySelection:(NSURL *)url;
 @end
 @implementation ATGenericBrowseTarget
 -(void)browse:(id)sender {
@@ -297,9 +324,13 @@ public:
 	if(!field) return;
 
 	NSOpenPanel *open=[NSOpenPanel openPanel];
-	NSSavePanel *panel=field->save ? [NSSavePanel savePanel] : open;
+	NSSavePanel *panel=(!field->directory&&field->save) ? [NSSavePanel savePanel] : open;
 	panel.title=ToNSString(field->caption.c_str());
-	if(field->save) {
+	if(field->directory) {
+		[open setCanChooseFiles:NO];
+		[open setCanChooseDirectories:YES];
+		[open setAllowsMultipleSelection:NO];
+	} else if(field->save) {
 		NSString *currentPath=ToNSString(field->value.c_str());
 		if(currentPath.length) {
 			NSURL *currentURL=[NSURL fileURLWithPath:currentPath];
@@ -316,14 +347,19 @@ public:
 		NSString *path=[[NSUserDefaults standardUserDefaults] stringForKey:key];
 		if(path.length)panel.directoryURL=[NSURL fileURLWithPath:path isDirectory:YES];
 	}
+	if(field->directory) {
+		NSString *currentPath=ToNSString(field->value.c_str());
+		if(currentPath.length)
+			panel.directoryURL=[NSURL fileURLWithPath:currentPath isDirectory:YES];
+	}
 
-	if(field->image) {
+	if(!field->directory&&field->image) {
 		[panel setAllowedContentTypes:@[
 			[UTType typeWithFilenameExtension:@"png"],
 			[UTType typeWithFilenameExtension:@"jpg"],
 			[UTType typeWithFilenameExtension:@"jpeg"]
 		]];
-	} else if(!field->types.empty()) {
+	} else if(!field->directory&&!field->types.empty()) {
 		NSMutableArray *allowed=[NSMutableArray array];
 		for(NSString *extension : field->types) {
 			if(UTType *type=[UTType typeWithFilenameExtension:extension])
@@ -333,13 +369,18 @@ public:
 			[panel setAllowedContentTypes:allowed];
 	}
 
-	if([panel runModal]==NSModalResponseOK) {
-		field->value=ToWide(panel.URL.path);
-		field->SyncToControl();
-		if(field->key) {
-			NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Directory.%u",field->key];
-			[[NSUserDefaults standardUserDefaults] setObject:panel.URL.URLByDeletingLastPathComponent.path forKey:key];
-		}
+	if([panel runModal]==NSModalResponseOK)
+		[self applySelection:panel.URL];
+}
+-(void)applySelection:(NSURL *)url {
+	PathField *field=(PathField *)fieldPtr;
+	if(!field || !url.isFileURL || !url.path.length) return;
+	field->value=ToWide(url.path);
+	field->SyncToControl();
+	if(field->key) {
+		NSString *key=[NSString stringWithFormat:@"Altirra.GenericConfig.Directory.%u",field->key];
+		NSString *directoryPath=field->directory?url.path:url.URLByDeletingLastPathComponent.path;
+		[[NSUserDefaults standardUserDefaults] setObject:directoryPath forKey:key];
 	}
 }
 @end
@@ -437,7 +478,7 @@ public:
 							((NSSliderCell *)native.cell).altIncrementValue=slider->page;
 						}
 						NSTextField *valueLabel=[NSTextField labelWithString:@""];
-						valueLabel.frame=NSMakeRect(x+230,4,70,22);
+						valueLabel.frame=NSMakeRect(x+230,4,80,22);
 						valueLabel.alignment=NSTextAlignmentRight;
 						if(!slider->tag.empty()) valueLabel.identifier=[NSString stringWithFormat:@"%s.value",slider->tag.c_str()];
 						slider->valueLabel=valueLabel;
@@ -595,6 +636,9 @@ bool ATUIConfDevATR8000(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPercomRFD(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPercomAT(VDGUIHandle,ATPropertySet&);
 bool ATUIConfDevPercomATSPD(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevAMDC(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevHDVirtFAT32(VDGUIHandle,ATPropertySet&);
+bool ATUIConfDevHappy810(VDGUIHandle,ATPropertySet&);
 void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("blackboxfloppy", ATUIConfDevBlackBoxFloppy);
 	manager.AddDeviceConfigurer("1020", ATUIConfDev1020);
@@ -623,4 +667,9 @@ void ATRegisterMacDeviceConfigurers(ATDeviceManager& manager) {
 	manager.AddDeviceConfigurer("diskdrivepercom", ATUIConfDevPercomRFD);
 	manager.AddDeviceConfigurer("diskdrivepercomat", ATUIConfDevPercomAT);
 	manager.AddDeviceConfigurer("diskdrivepercomatspd", ATUIConfDevPercomATSPD);
+	manager.AddDeviceConfigurer("diskdriveamdc", ATUIConfDevAMDC);
+	manager.AddDeviceConfigurer("hdvirtfat16", ATUIConfDevHDVirtFAT32);
+	manager.AddDeviceConfigurer("hdvirtfat32", ATUIConfDevHDVirtFAT32);
+	manager.AddDeviceConfigurer("hdvirtsdfs", ATUIConfDevHDVirtFAT32);
+	manager.AddDeviceConfigurer("diskdrivehappy810", ATUIConfDevHappy810);
 }

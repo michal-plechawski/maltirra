@@ -853,6 +853,10 @@ bool ATTestAltirraDeviceOptions815(ATPortableTestContext& context);
 bool ATTestAltirraDeviceOptionsSIDE3(ATPortableTestContext& context);
 bool ATTestAltirraDeviceOptionsVBXE(ATPortableTestContext& context);
 bool ATTestAltirraGenericIntDropWriteMapping(ATPortableTestContext& context);
+bool ATTestAltirraGenericSliderPropertyMapping(ATPortableTestContext& context);
+bool ATTestAltirraGenericSliderDisplayOptions(ATPortableTestContext& context);
+bool ATTestAltirraHappy810ConfigDefaultsAndRate(ATPortableTestContext& context);
+bool ATTestAltirraHappy810ConfigNormalization(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDEConfig(ATPortableTestContext& context);
 bool ATTestAltirraCovoxConfig(ATPortableTestContext& context);
 bool ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings(ATPortableTestContext& context);
@@ -862,6 +866,11 @@ bool ATTestAltirraATR8000ConfigSignalBindings(ATPortableTestContext& context);
 bool ATTestAltirraPercomRFDConfig(ATPortableTestContext& context);
 bool ATTestAltirraPercomATConfig(ATPortableTestContext& context);
 bool ATTestAltirraPercomATSPDConfig(ATPortableTestContext& context);
+bool ATTestAltirraGenericBoolPropertyMapping(ATPortableTestContext& context);
+bool ATTestAltirraGenericDirectoryPathBinding(ATPortableTestContext& context);
+bool ATTestAltirraAMDCConfigDefaultsAndSwitches(ATPortableTestContext& context);
+bool ATTestAltirraAMDCConfigBindingsAndNormalization(ATPortableTestContext& context);
+bool ATTestAltirraVirtFATConfigDirectoryAndRequiredPath(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateEmptyAndClear(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateRestoreAndBasic(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateReplaceRepeatAndIsolation(ATPortableTestContext& context);
@@ -2805,6 +2814,11 @@ bool ATTestAltirraATR8000MacDrivesAndSignals(ATPortableTestContext& context);
 bool ATTestAltirraPercomRFDMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraPercomATMacOptionsAndSettings(ATPortableTestContext& context);
 bool ATTestAltirraPercomATSPDMacOptionsAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraAMDCMacSwitchesAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraVirtFATMacRequiredPathAndDevices(ATPortableTestContext& context);
+bool ATTestAltirraGenericDirectoryPickerMac(ATPortableTestContext& context);
+bool ATTestAltirraHappy810MacRateAndSettings(ATPortableTestContext& context);
+bool ATTestAltirraHappy810MacInactiveRateAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacEmptyLoadAndArguments(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacRAMCPUAndExecution(ATPortableTestContext& context);
 bool ATTestAltirraQuickStateMacReplaceAndRepeatLoad(ATPortableTestContext& context);
@@ -3780,6 +3794,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_DeviceOptionsSIDE3", ATTestAltirraDeviceOptionsSIDE3 },
 		{ "Altirra_DeviceOptionsVBXE", ATTestAltirraDeviceOptionsVBXE },
 		{ "Altirra_GenericIntDropWriteMapping", ATTestAltirraGenericIntDropWriteMapping },
+		{ "Altirra_GenericSliderPropertyMapping", ATTestAltirraGenericSliderPropertyMapping },
+		{ "Altirra_GenericSliderDisplayOptions", ATTestAltirraGenericSliderDisplayOptions },
+		{ "Altirra_Happy810ConfigDefaultsAndRate", ATTestAltirraHappy810ConfigDefaultsAndRate },
+		{ "Altirra_Happy810ConfigNormalization", ATTestAltirraHappy810ConfigNormalization },
 		{ "Altirra_KMKJZIDEConfig", ATTestAltirraKMKJZIDEConfig },
 		{ "Altirra_CovoxConfig", ATTestAltirraCovoxConfig },
 		{ "Altirra_KMKJZIDE2ConfigDefaultsAndBindings", ATTestAltirraKMKJZIDE2ConfigDefaultsAndBindings },
@@ -3789,6 +3807,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_PercomRFDConfig", ATTestAltirraPercomRFDConfig },
 		{ "Altirra_PercomATConfig", ATTestAltirraPercomATConfig },
 		{ "Altirra_PercomATSPDConfig", ATTestAltirraPercomATSPDConfig },
+		{ "Altirra_GenericBoolPropertyMapping", ATTestAltirraGenericBoolPropertyMapping },
+		{ "Altirra_GenericDirectoryPathBinding", ATTestAltirraGenericDirectoryPathBinding },
+		{ "Altirra_AMDCConfigDefaultsAndSwitches", ATTestAltirraAMDCConfigDefaultsAndSwitches },
+		{ "Altirra_AMDCConfigBindingsAndNormalization", ATTestAltirraAMDCConfigBindingsAndNormalization },
+		{ "Altirra_VirtFATConfigDirectoryAndRequiredPath", ATTestAltirraVirtFATConfigDirectoryAndRequiredPath },
 		{ "Altirra_QuickStateEmptyAndClear", ATTestAltirraQuickStateEmptyAndClear },
 		{ "Altirra_QuickStateRestoreAndBasic", ATTestAltirraQuickStateRestoreAndBasic },
 		{ "Altirra_QuickStateReplaceRepeatAndIsolation", ATTestAltirraQuickStateReplaceRepeatAndIsolation },
@@ -5732,6 +5755,11 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_PercomRFDMacOptionsAndSettings", ATTestAltirraPercomRFDMacOptionsAndSettings },
 		{ "Altirra_PercomATMacOptionsAndSettings", ATTestAltirraPercomATMacOptionsAndSettings },
 		{ "Altirra_PercomATSPDMacOptionsAndSettings", ATTestAltirraPercomATSPDMacOptionsAndSettings },
+		{ "Altirra_AMDCMacSwitchesAndSettings", ATTestAltirraAMDCMacSwitchesAndSettings },
+		{ "Altirra_VirtFATMacRequiredPathAndDevices", ATTestAltirraVirtFATMacRequiredPathAndDevices },
+		{ "Altirra_GenericDirectoryPickerMac", ATTestAltirraGenericDirectoryPickerMac },
+		{ "Altirra_Happy810MacRateAndSettings", ATTestAltirraHappy810MacRateAndSettings },
+		{ "Altirra_Happy810MacInactiveRateAndCancel", ATTestAltirraHappy810MacInactiveRateAndCancel },
 		{ "Altirra_QuickStateMacEmptyLoadAndArguments", ATTestAltirraQuickStateMacEmptyLoadAndArguments },
 		{ "Altirra_QuickStateMacRAMCPUAndExecution", ATTestAltirraQuickStateMacRAMCPUAndExecution },
 		{ "Altirra_QuickStateMacReplaceAndRepeatLoad", ATTestAltirraQuickStateMacReplaceAndRepeatLoad },

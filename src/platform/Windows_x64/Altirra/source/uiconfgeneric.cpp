@@ -133,6 +133,14 @@ public:
 
 	void SetDefaultImpl(bool val) override { mbDefault = val; }
 
+	void SetReadMappingImpl(vdfunction<bool(const ATPropertySet&)> mapping) override {
+		mReadMapping = std::move(mapping);
+	}
+
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&, bool)> mapping) override {
+		mWriteMapping = std::move(mapping);
+	}
+
 	bool GetValue() const override {
 		return mbValue;
 	}
@@ -145,12 +153,16 @@ public:
 	}
 
 	void Read(const ATPropertySet& pset) override {
-		if (!mTag.empty())
+		if (mReadMapping)
+			SetValue(mReadMapping(pset));
+		else if (!mTag.empty())
 			SetValue(pset.GetBool(mTag.c_str(), mbDefault));
 	}
 
 	void Write(ATPropertySet& pset) const override {
-		if (!mTag.empty()) {
+		if (mWriteMapping)
+			mWriteMapping(pset, mbValue);
+		else if (!mTag.empty()) {
 			if (mbValue != mbDefault)
 				pset.SetBool(mTag.c_str(), mbValue);
 			else
@@ -161,6 +173,8 @@ public:
 protected:
 	bool mbDefault = false;
 	bool mbValue = false;
+	vdfunction<bool(const ATPropertySet&)> mReadMapping;
+	vdfunction<void(ATPropertySet&, bool)> mWriteMapping;
 };
 
 class ATUIConfDialogGenericPanel::IntView : public BaseView, public virtual IATUIConfigIntView {
@@ -401,6 +415,11 @@ public:
 		return *this;
 	}
 
+	IATUIConfigPathView& SetDirectory() override {
+		mbDirectory = true;
+		return *this;
+	}
+
 	IATUIConfigPathView& SetSave() override {
 		mbSave = true;
 		return *this;
@@ -427,6 +446,7 @@ private:
 	VDUIProxyEditControl mPathView;
 	VDUIProxyButtonControl mBrowseView;
 	bool mbSave = false;
+	bool mbDirectory = false;
 	VDStringW mBrowseFilter;
 	VDStringW mBrowseExt;
 	VDStringW mBrowseCaption;
@@ -457,13 +477,17 @@ private:
 	}
 
 	void OnBrowse() {
-		const wchar_t *filter = mBrowseFilter.empty() ? L"All files\0*.*\0" : mBrowseFilter.c_str();
-		const wchar_t *ext = mBrowseExt.empty() ? nullptr : mBrowseExt.c_str();
-		const wchar_t *caption = mBrowseCaption.empty() ? (mbSave ? L"Save file" : L"Select file") : mBrowseCaption.c_str();
-
-		VDStringW path = mbSave
-			? VDGetSaveFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext)
-			: VDGetLoadFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext);
+		const wchar_t *caption = mBrowseCaption.empty() ? (mbDirectory ? L"Select folder" : mbSave ? L"Save file" : L"Select file") : mBrowseCaption.c_str();
+		VDStringW path;
+		if (mbDirectory)
+			path = VDGetDirectory(mBrowseKey, (VDGUIHandle)mhdlg, caption);
+		else {
+			const wchar_t *filter = mBrowseFilter.empty() ? L"All files\0*.*\0" : mBrowseFilter.c_str();
+			const wchar_t *ext = mBrowseExt.empty() ? nullptr : mBrowseExt.c_str();
+			path = mbSave
+				? VDGetSaveFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext)
+				: VDGetLoadFileName(mBrowseKey, (VDGUIHandle)mhdlg, caption, filter, ext);
+		}
 
 		if (!path.empty()) {
 			mValue = std::move(path);
@@ -618,16 +642,53 @@ public:
 		return *this;
 	}
 
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override {
+		mReadMapping = std::move(mapping);
+	}
+
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&, sint32)> mapping) override {
+		mWriteMapping = std::move(mapping);
+	}
+
+	void SetDisplaySuffixImpl(const wchar_t *suffix) override {
+		mDisplaySuffix = suffix ? suffix : L"";
+		UpdateValueLabel();
+	}
+
+	void SetDisplayEnableExprImpl(vdfunction<bool()> fn) override {
+		mDisplayEnableExpr = std::move(fn);
+	}
+
 	void SetValueImpl(sint32 value) override {
 		IntView::SetValueImpl(std::clamp(value, mMinValue, mMaxValue));
 	}
 
 	void Read(const ATPropertySet& pset) override {
-		if (!mTag.empty()) {
+		if (mReadMapping) {
+			SetValueImpl(mReadMapping(pset));
+		} else if (!mTag.empty()) {
 			const sint64 rawValue = (sint64)(uint64)pset.GetUint32(mTag.c_str(), (uint32)mDefault);
 			const sint64 clampedValue = std::clamp<sint64>(rawValue, mMinValue, mMaxValue);
 			SetValueImpl((sint32)clampedValue);
 		}
+	}
+
+	void Write(ATPropertySet& pset) const override {
+		if (mWriteMapping)
+			mWriteMapping(pset, mValue);
+		else if (!mTag.empty()) {
+			if (mbWriteDefault || mValue != mDefault)
+				pset.SetUint32(mTag.c_str(), (uint32)mValue);
+			else
+				pset.Unset(mTag.c_str());
+		}
+	}
+
+	void UpdateEnable() override {
+		BaseView::UpdateEnable();
+		const bool fieldEnabled = !mpEnableExpr || mpEnableExpr();
+		const bool displayEnabled = !mDisplayEnableExpr || mDisplayEnableExpr();
+		mValueLabel.SetEnabled(fieldEnabled && displayEnabled);
 	}
 
 private:
@@ -638,6 +699,10 @@ private:
 	sint32 mMaxValue = std::numeric_limits<sint32>::max();
 	sint32 mPageSize = 1;
 	sint32 mDisplayOffset = 0;
+	VDStringW mDisplaySuffix;
+	vdfunction<sint32(const ATPropertySet&)> mReadMapping;
+	vdfunction<void(ATPropertySet&, sint32)> mWriteMapping;
+	vdfunction<bool()> mDisplayEnableExpr;
 
 	bool OnLoaded() override {
 		AddProxy(&mLabelView, IDC_LABEL);
@@ -649,6 +714,7 @@ private:
 		mSlider.SetPageSize(mPageSize);
 		UpdateLabel();
 		UpdateView();
+		UpdateEnable();
 		return false;
 	}
 
@@ -667,7 +733,7 @@ private:
 
 	void UpdateValueLabel() {
 		VDStringW text;
-		text.sprintf(L"%lld", (long long)mValue + (long long)mDisplayOffset);
+		text.sprintf(L"%lld%ls", (long long)mValue + (long long)mDisplayOffset, mDisplaySuffix.c_str());
 		mValueLabel.SetCaption(text.c_str());
 	}
 };

@@ -820,7 +820,9 @@
     <ClCompile Include="source\uiconfdev815.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevamdc.cpp" />
+    <ClCompile Include="source\uiconfdevamdc.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdev1030.cpp" />
     <ClCompile Include="source\uiconfdevatr8000.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -839,7 +841,9 @@
     </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevcustom.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevdongle.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhappy810.cpp" />
+    <ClCompile Include="source\uiconfdevhappy810.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevkmkjzide.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -875,7 +879,9 @@
     <ClCompile Include="source\uiconfdevvbxe.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiconfdevhdvirtfat32.cpp" />
+    <ClCompile Include="source\uiconfdevhdvirtfat32.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\uiconfdevxep80.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

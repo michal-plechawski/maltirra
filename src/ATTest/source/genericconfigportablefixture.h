@@ -38,12 +38,16 @@ public:
 	static constexpr Kind kKind=Kind::Bool;
 	bool defaultValue=false, value=false;
 	std::wstring text;
+	vdfunction<bool(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,bool)> writeMapping;
 	void SetDefaultImpl(bool v) override { defaultValue=v; }
+	void SetReadMappingImpl(vdfunction<bool(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,bool)> mapping) override { writeMapping=std::move(mapping); }
 	bool GetValue() const override { return value; }
 	void SetValueImpl(bool v) override { value=v; }
 	IATUIConfigCheckboxView& SetText(const wchar_t *s) override { text=s?s:L"";return *this; }
-	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value); }
+	void Read(const ATPropertySet& p) override { if(readMapping)value=readMapping(p);else if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()){if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value);} }
 };
 
 class BoolDropField final : public Field, public IATUIConfigBoolDropDownView {
@@ -51,12 +55,16 @@ public:
 	static constexpr Kind kKind=Kind::BoolDrop;
 	bool defaultValue=false,value=false;
 	std::wstring falseText,trueText;
+	vdfunction<bool(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,bool)> writeMapping;
 	void SetDefaultImpl(bool v) override { defaultValue=v; }
+	void SetReadMappingImpl(vdfunction<bool(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,bool)> mapping) override { writeMapping=std::move(mapping); }
 	bool GetValue() const override { return value; }
 	void SetValueImpl(bool v) override { value=v; }
 	IATUIConfigBoolDropDownView& SetChoices(const wchar_t *whenFalse,const wchar_t *whenTrue) override { falseText=whenFalse?whenFalse:L"";trueText=whenTrue?whenTrue:L"";return *this; }
-	void Read(const ATPropertySet& p) override { if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value); }
+	void Read(const ATPropertySet& p) override { if(readMapping)value=readMapping(p);else if(!tag.empty())value=p.GetBool(tag.c_str(),defaultValue); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()){if(value==defaultValue)p.Unset(tag.c_str());else p.SetBool(tag.c_str(),value);} }
 };
 
 class IntField : public Field, public virtual IATUIConfigIntView {
@@ -80,13 +88,24 @@ class SliderField final : public IntField, public IATUIConfigSliderView {
 public:
 	static constexpr Kind kKind=Kind::Slider;
 	sint32 page=0,displayOffset=0;
+	std::wstring displaySuffix;
+	vdfunction<sint32(const ATPropertySet&)> readMapping;
+	vdfunction<void(ATPropertySet&,sint32)> writeMapping;
+	vdfunction<bool()> displayEnable;
+	void SetReadMappingImpl(vdfunction<sint32(const ATPropertySet&)> mapping) override { readMapping=std::move(mapping); }
+	void SetWriteMappingImpl(vdfunction<void(ATPropertySet&,sint32)> mapping) override { writeMapping=std::move(mapping); }
+	void SetDisplaySuffixImpl(const wchar_t *suffix) override { displaySuffix=suffix?suffix:L""; }
+	void SetDisplayEnableExprImpl(vdfunction<bool()> fn) override { displayEnable=std::move(fn); }
 	void SetValueImpl(sint32 value_) override { value=std::clamp(value_,minValue,maxValue); }
 	void Read(const ATPropertySet& p) override {
-		if(tag.empty())return;
-		const uint32 raw=p.GetUint32(tag.c_str(),(uint32)defaultValue);
-		value=(sint32)std::clamp<sint64>((sint64)raw,minValue,maxValue);
+		if(readMapping)
+			value=std::clamp(readMapping(p),minValue,maxValue);
+		else if(!tag.empty()) {
+			const uint32 raw=p.GetUint32(tag.c_str(),(uint32)defaultValue);
+			value=(sint32)std::clamp<sint64>((sint64)raw,minValue,maxValue);
+		}
 	}
-	void Write(ATPropertySet& p) const override { if(tag.empty())return;if(writeDefault||value!=defaultValue)p.SetUint32(tag.c_str(),(uint32)value);else p.Unset(tag.c_str()); }
+	void Write(ATPropertySet& p) const override { if(writeMapping)writeMapping(p,value);else if(!tag.empty()){if(writeDefault||value!=defaultValue)p.SetUint32(tag.c_str(),(uint32)value);else p.Unset(tag.c_str());} }
 	IATUIConfigSliderView& SetRange(sint32 minValue_,sint32 maxValue_) override { IntField::SetRange(minValue_,maxValue_);value=std::clamp(value,minValue,maxValue);return *this; }
 	IATUIConfigSliderView& SetPage(sint32 page_) override { page=page_;return *this; }
 	IATUIConfigSliderView& SetDisplayOffset(sint32 offset) override { displayOffset=offset;return *this; }
@@ -108,12 +127,13 @@ class StringEditField final : public StringField, public IATUIConfigStringEditVi
 class PathField final : public StringField, public IATUIConfigPathView {
 public:
 	static constexpr Kind kKind=Kind::Path;
-	bool image=false,save=false;
+	bool image=false,save=false,directory=false;
 	uint32 browseKey=0;
 	std::wstring browseCaption,defaultExtension;
 	std::vector<std::wstring> filterEntries;
 	IATUIConfigPathView& SetBrowseCaption(const wchar_t *s) override { browseCaption=s?s:L"";return *this; }
 	IATUIConfigPathView& SetBrowseKey(uint32 key) override { browseKey=key;return *this; }
+	IATUIConfigPathView& SetDirectory() override { directory=true;return *this; }
 	IATUIConfigPathView& SetSave() override { save=true;return *this; }
 	IATUIConfigPathView& SetType(const wchar_t *filter,const wchar_t *extension) override {
 		defaultExtension=extension?extension:L"";
