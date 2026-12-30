@@ -3794,3 +3794,32 @@ all 129 packaged resources outside the source tree. The first full build reused
 1035 objects and compiled 37 in seventeen seconds; the final one-file build
 reused 1071 objects and completed in eleven seconds. Changing the shared editor
 interface correctly rebuilt 106 dependent units while reusing the other 929.
+
+
+View, Input, Speed, Environment, Boot and Full Screen profile exchanges now
+also use shared implementations in `settingsview.cpp`, `settingsinput.cpp` and
+`settingssession.cpp`. Together with the earlier machine, media, runtime and
+NVRAM exchanges, all category serialization can now build on macOS. Windows
+binds the shared code to its existing UI accessors. Display enums, keyboard
+options and reset flags have moved to shared headers without changing their
+values or layout.
+
+Twenty-three portable functional groups check the original storage formats,
+actual GTIA/artifact/screen-mask state, POKEY and light-pen controls, production
+joystick transforms, active input maps, rewind, boot-loader settings, Unicode
+captions, mask merging and callback order. Numeric enums preserve live values
+when invalid; string enums retain their declared fallback. Missing callbacks
+are rejected before settings are changed. Pan updates still occur on save and
+load, while display resize occurs on load after the disk-sector-counter update.
+The exchanges do not reset or advance the emulated machine.
+
+The first full build reused 1071 objects and compiled seven, including the test
+registry, in twelve seconds. Rebuilding the final two changed test files reused
+1039 of 1041 runner objects and completed in eight seconds. Native settings-host
+lifecycle binding, applying the remaining presentation/input/session options,
+and the native profile selection/editor frontend remain to be implemented.
+
+All 23 selected groups and the complete 3103-group macOS suite pass. The
+standalone AppKit smoke passes the native menus, booted BASIC, debugger,
+snapshot, input and enhanced-text checks and verifies all 129 bundled resources
+outside the source tree. The Windows platform-boundary check also passes.

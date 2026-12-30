@@ -18,6 +18,8 @@
 #ifndef f_AT_UITYPES_H
 #define f_AT_UITYPES_H
 
+#include <vd2/system/vdtypes.h>
+
 enum ATDisplayFilterMode : uint32 {
 	kATDisplayFilterMode_Point,
 	kATDisplayFilterMode_Bilinear,

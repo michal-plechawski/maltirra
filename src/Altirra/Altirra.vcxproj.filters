@@ -727,6 +727,15 @@
     <ClCompile Include="source\enhancedtextframe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\settingsinput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\settingsview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\settingssession.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1647,7 +1656,7 @@
     <ClInclude Include="h\uipresentation.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h">
+    <ClInclude Include="h\uitypes.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h">
@@ -1753,6 +1762,24 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\enhancedtextframe.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingsinput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingsview.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingssession.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardoptions.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uiresetflags.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\settingsvalueexchange.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingscolor.h">

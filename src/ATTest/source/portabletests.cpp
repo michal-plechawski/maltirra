@@ -1197,6 +1197,29 @@ bool ATTestAltirraSettingsSoundMissingValueDefaults(ATPortableTestContext& conte
 bool ATTestAltirraSettingsSoundVolumeFallback(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSoundEnumAndNumericSettings(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSoundDriveBroadcast(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputDefaultsPreserveLiveValues(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputWriteRegistryFormat(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputReadValuesAndRebuildOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputInvalidKeyboardMapIsIgnored(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputInvalidEnumsUseOriginalFallbacks(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputNonfiniteTransformPowersUseManagerNormalization(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputSelectionsUseHardwareDefault(ATPortableTestContext& context);
+bool ATTestAltirraSettingsInputHostPreflightIsTransactional(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewWriteFormat(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewReadRoundTripAndOrder(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewMissingAndInvalidDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewFloatFallbackAndClamps(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewRequiresCompleteHost(ATPortableTestContext& context);
+bool ATTestAltirraSettingsViewResizeOrderingAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionSpeedStorageAndRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionSpeedDefaultsAndInvalidEnum(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionEnvironmentStorage(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionEnvironmentLoadAndMasks(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionBootStorageAndRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionBootMergeAndFallbacks(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionFullscreenDirectionAndDefault(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionCallbackValidation(ATPortableTestContext& context);
+bool ATTestAltirraSettingsSessionNoImplicitReset(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -4282,6 +4305,29 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SettingsSoundVolumeFallback", ATTestAltirraSettingsSoundVolumeFallback },
 		{ "Altirra_SettingsSoundEnumAndNumericSettings", ATTestAltirraSettingsSoundEnumAndNumericSettings },
 		{ "Altirra_SettingsSoundDriveBroadcast", ATTestAltirraSettingsSoundDriveBroadcast },
+		{ "Altirra_SettingsInputDefaultsPreserveLiveValues", ATTestAltirraSettingsInputDefaultsPreserveLiveValues },
+		{ "Altirra_SettingsInputWriteRegistryFormat", ATTestAltirraSettingsInputWriteRegistryFormat },
+		{ "Altirra_SettingsInputReadValuesAndRebuildOrder", ATTestAltirraSettingsInputReadValuesAndRebuildOrder },
+		{ "Altirra_SettingsInputInvalidKeyboardMapIsIgnored", ATTestAltirraSettingsInputInvalidKeyboardMapIsIgnored },
+		{ "Altirra_SettingsInputInvalidEnumsUseOriginalFallbacks", ATTestAltirraSettingsInputInvalidEnumsUseOriginalFallbacks },
+		{ "Altirra_SettingsInputNonfiniteTransformPowersUseManagerNormalization", ATTestAltirraSettingsInputNonfiniteTransformPowersUseManagerNormalization },
+		{ "Altirra_SettingsInputSelectionsUseHardwareDefault", ATTestAltirraSettingsInputSelectionsUseHardwareDefault },
+		{ "Altirra_SettingsInputHostPreflightIsTransactional", ATTestAltirraSettingsInputHostPreflightIsTransactional },
+		{ "Altirra_SettingsViewWriteFormat", ATTestAltirraSettingsViewWriteFormat },
+		{ "Altirra_SettingsViewReadRoundTripAndOrder", ATTestAltirraSettingsViewReadRoundTripAndOrder },
+		{ "Altirra_SettingsViewMissingAndInvalidDefaults", ATTestAltirraSettingsViewMissingAndInvalidDefaults },
+		{ "Altirra_SettingsViewFloatFallbackAndClamps", ATTestAltirraSettingsViewFloatFallbackAndClamps },
+		{ "Altirra_SettingsViewRequiresCompleteHost", ATTestAltirraSettingsViewRequiresCompleteHost },
+		{ "Altirra_SettingsViewResizeOrderingAndNoReset", ATTestAltirraSettingsViewResizeOrderingAndNoReset },
+		{ "Altirra_SettingsSessionSpeedStorageAndRoundTrip", ATTestAltirraSettingsSessionSpeedStorageAndRoundTrip },
+		{ "Altirra_SettingsSessionSpeedDefaultsAndInvalidEnum", ATTestAltirraSettingsSessionSpeedDefaultsAndInvalidEnum },
+		{ "Altirra_SettingsSessionEnvironmentStorage", ATTestAltirraSettingsSessionEnvironmentStorage },
+		{ "Altirra_SettingsSessionEnvironmentLoadAndMasks", ATTestAltirraSettingsSessionEnvironmentLoadAndMasks },
+		{ "Altirra_SettingsSessionBootStorageAndRoundTrip", ATTestAltirraSettingsSessionBootStorageAndRoundTrip },
+		{ "Altirra_SettingsSessionBootMergeAndFallbacks", ATTestAltirraSettingsSessionBootMergeAndFallbacks },
+		{ "Altirra_SettingsSessionFullscreenDirectionAndDefault", ATTestAltirraSettingsSessionFullscreenDirectionAndDefault },
+		{ "Altirra_SettingsSessionCallbackValidation", ATTestAltirraSettingsSessionCallbackValidation },
+		{ "Altirra_SettingsSessionNoImplicitReset", ATTestAltirraSettingsSessionNoImplicitReset },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },

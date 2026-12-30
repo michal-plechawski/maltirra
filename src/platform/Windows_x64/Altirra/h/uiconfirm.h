@@ -19,14 +19,8 @@
 
 #include <vd2/system/vdtypes.h>
 
-enum ATUIResetFlag : uint32 {
-	kATUIResetFlag_None					= 0x00000000,
-	kATUIResetFlag_CartridgeChange		= 0x00000001,
-	kATUIResetFlag_BasicChange			= 0x00000002,
-	kATUIResetFlag_VideoStandardChange	= 0x00000004,
-	kATUIResetFlag_All					= 0x00000007,
-	kATUIResetFlag_Default				= kATUIResetFlag_CartridgeChange,
-};
+#include <uiresetflags.h>
+
 
 uint32 ATUIGetResetFlags();
 void ATUISetResetFlags(uint32 flags);

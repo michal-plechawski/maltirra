@@ -22,30 +22,8 @@
 struct VDAccelTableEntry;
 class VDAccelTableDefinition;
 
-struct ATUIKeyboardOptions {
-	enum ArrowKeyMode {
-		kAKM_InvertCtrl,	// Ctrl state is inverted between host and emulation
-		kAKM_AutoCtrl,		// Ctrl state is injected only for unmodded case
-		kAKM_DefaultCtrl,	// Shift/Ctrl states are passed through
-		kAKMCount
-	};
+#include <keyboardoptions.h>
 
-	enum LayoutMode {
-		kLM_Natural,
-		kLM_Raw,
-		kLM_Custom,
-		kLMCount
-	};
-
-	bool mbRawKeys;
-	bool mbFullRawKeys;
-	bool mbEnableFunctionKeys;
-	bool mbAllowShiftOnColdReset;
-	bool mbAllowInputMapOverlap;
-	bool mbAllowInputMapModifierOverlap;
-	ArrowKeyMode mArrowKeyMode;
-	LayoutMode mLayoutMode;
-};
 
 bool ATUIGetDefaultScanCodeForCharacter(uint32 c32, uint8& ch);
 bool ATUIGetScanCodeForCharacter32(uint32 c32, uint32& ch);

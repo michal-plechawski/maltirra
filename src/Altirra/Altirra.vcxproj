@@ -135,6 +135,12 @@
     <ClInclude Include="h\settingsdebugging.h" />
     <ClInclude Include="h\settingssound.h" />
     <ClInclude Include="h\enhancedtextframe.h" />
+    <ClInclude Include="h\settingsinput.h" />
+    <ClInclude Include="h\settingsview.h" />
+    <ClInclude Include="h\settingssession.h" />
+    <ClInclude Include="h\keyboardoptions.h" />
+    <ClInclude Include="h\uiresetflags.h" />
+    <ClInclude Include="h\settingsvalueexchange.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
     <ClInclude Include="h\side3.h" />
@@ -750,6 +756,15 @@
     <ClCompile Include="source\enhancedtextframe.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="source\settingsinput.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingsview.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\settingssession.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -1280,7 +1295,7 @@
     <ClInclude Include="h\uiaudio.h" />
     <ClInclude Include="h\keyboardmap.h" />
     <ClInclude Include="h\uipresentation.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uitypes.h" />
+    <ClInclude Include="h\uitypes.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uivideodisplaywindow.h" />
     <ClInclude Include="h\ultimate1mb.h" />
     <ClInclude Include="h\vbxe.h" />
