@@ -3823,3 +3823,8 @@ All 23 selected groups and the complete 3103-group macOS suite pass. The
 standalone AppKit smoke passes the native menus, booted BASIC, debugger,
 snapshot, input and enhanced-text checks and verifies all 129 bundled resources
 outside the source tree. The Windows platform-boundary check also passes.
+
+The first Windows validation compiled both Release and ProfileTest but found one
+new test incorrectly expecting UTF-8 from the registry's narrow-string API,
+which uses the Windows ANSI code page. The Unicode effect-path check now reads
+the stored wide string directly; the application exchange remains unchanged.

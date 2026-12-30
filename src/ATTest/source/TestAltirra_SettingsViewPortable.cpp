@@ -143,7 +143,9 @@ bool ATTestAltirraSettingsViewWriteFormat(ATPortableTestContext& context) {
 	AT_PORTABLE_TEST_ASSERT(context, key.getInt("Display: Filter mode", -1) == kATDisplayFilterMode_SharpBilinear);
 	AT_PORTABLE_TEST_ASSERT(context, key.getInt("Display: Filter sharpness", -1) == 17
 		&& key.getInt("Display: Stretch mode", -1) == kATDisplayStretchMode_IntegralPreserveAspectRatio);
-	AT_PORTABLE_TEST_ASSERT(context, ReadString(key, "Display: Custom effect path") == "/owned/effect \xC3\xBC.metallib"
+	VDStringW savedEffectPath;
+	AT_PORTABLE_TEST_ASSERT(context, key.getString("Display: Custom effect path", savedEffectPath)
+		&& savedEffectPath == L"/owned/effect \u00FC.metallib"
 		&& key.getInt("Display: Zoom", 0) == VDGetFloatAsInt(1.375f));
 	AT_PORTABLE_TEST_ASSERT(context, key.getInt("Display: Pan X Offset", 0) == VDGetFloatAsInt(2.25f)
 		&& key.getInt("Display: Pan Y Offset", 0) == VDGetFloatAsInt(-3.5f));
