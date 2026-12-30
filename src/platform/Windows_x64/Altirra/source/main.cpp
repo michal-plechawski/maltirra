@@ -82,6 +82,7 @@
 #include "console.h"
 #include "simulator.h"
 #include <quickstate.h>
+#include <speedtiming.h>
 #include "cassette.h"
 #include "debugger.h"
 #include "debuggerlog.h"
@@ -507,26 +508,10 @@ float	g_frameRefreshPeriod;
 float	g_frameCorrectionFactor;
 
 void ATUIUpdateSpeedTiming() {
-	// NTSC: 1.7897725MHz master clock, 262 scanlines of 114 clocks each
-	// PAL: 1.773447MHz master clock, 312 scanlines of 114 clocks each
-	// SECAM: 1.7815MHz master clock, 312 scanlines of 114 clocks each
-	static constexpr double kMasterClocks[3]={
-		kATMasterClock_NTSC,
-		kATMasterClock_PAL,
-		kATMasterClock_SECAM,
-	};
-
-	static constexpr double kPeriods[3][3]={
-		{ 1.0 / kATFrameRate_NTSC, 1.0f / kATFrameRate_PAL, 1.0f / kATFrameRate_SECAM },
-		{ 1.0 / 59.9400, 1.0 / 50.0000, 1.0 / 50.0 },
-		{ 1.0 / 60.0000, 1.0 / 50.0000, 1.0 / 50.0 },
-	};
-
-	const auto vstd = g_sim.GetVideoStandard();
-	const bool hz50 = vstd != kATVideoStandard_NTSC && vstd != kATVideoStandard_PAL60;
-	const bool isSECAM = vstd == kATVideoStandard_SECAM;
-	const int tableIndex = isSECAM ? 2 : hz50 ? 1 : 0;
-	double rawSecondsPerFrame = kPeriods[g_frameRateMode][tableIndex];
+	const ATSpeedTiming timing = ATComputeSpeedTiming(g_sim.GetVideoStandard(), g_frameRateMode,
+		g_speedModifier, g_sim.IsTurboModeEnabled(),
+		(g_speedFlags & (kATUISpeedFlags_Slow | kATUISpeedFlags_SlowPulse)) != 0, g_ATCVEngineSlowmoScale);
+	const double rawSecondsPerFrame = timing.mRawSecondsPerFrame;
 
 	float customRefreshRate = g_ATOptions.mbDisplayCustomRefresh ? (float)(1.0 / rawSecondsPerFrame) : 0.0f;
 
@@ -538,23 +523,11 @@ void ATUIUpdateSpeedTiming() {
 			pane->UpdateCustomRefreshRate();
 	}
 
-	const double cyclesPerSecond = kMasterClocks[tableIndex] * kPeriods[0][tableIndex] / rawSecondsPerFrame;
-
-	double rate = 1.0;
-	
-	if (!g_sim.IsTurboModeEnabled()) {
-		rate = std::max<double>(0, g_speedModifier + 1.0);
-		if (g_speedFlags & (kATUISpeedFlags_Slow | kATUISpeedFlags_SlowPulse))
-			rate *= g_ATCVEngineSlowmoScale;
-	}
-
-	rate = std::clamp<double>(rate, 0.01, 100.0);
-
 	IATAudioOutput *audioOutput = g_sim.GetAudioOutput();
 	if (audioOutput)
-		audioOutput->SetCyclesPerSecond(cyclesPerSecond, 1.0 / rate);
+		audioOutput->SetCyclesPerSecond(timing.mCyclesPerSecond, 1.0 / timing.mRate);
 
-	double secondsPerFrame = rawSecondsPerFrame / rate;
+	double secondsPerFrame = timing.mSecondsPerFrame;
 
 	double secondTime = VDGetPreciseTicksPerSecond();
 	double frameTimeF;

@@ -1220,6 +1220,13 @@ bool ATTestAltirraSettingsSessionBootMergeAndFallbacks(ATPortableTestContext& co
 bool ATTestAltirraSettingsSessionFullscreenDirectionAndDefault(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSessionCallbackValidation(ATPortableTestContext& context);
 bool ATTestAltirraSettingsSessionNoImplicitReset(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingAllStandardModeCombinations(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingModifierSlowAndTurboOrder(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingModifierRateClamps(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingFloatTablePrecision(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingNonfiniteModifierBehavior(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingNonfiniteSlowScaleAndDeterminism(ATPortableTestContext& context);
+bool ATTestAltirraSpeedTimingUnknownStandardFallback(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3007,6 +3014,12 @@ bool ATTestAltirraEnhancedTextMacModeTransitions(ATPortableTestContext& context)
 bool ATTestAltirraEnhancedTextMacSoftwareRoutingAndPaste(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextMacNativeInputEvents(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextMacResizeAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacRateBudgetAndAudio(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacFrameModesAndVideoStandards(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacWarpSourcesAndSlowMotion(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacPersistenceAndRecreateDefaults(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacValidationAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraSpeedMacInvalidPreferencesUseDefaults(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4328,6 +4341,13 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SettingsSessionFullscreenDirectionAndDefault", ATTestAltirraSettingsSessionFullscreenDirectionAndDefault },
 		{ "Altirra_SettingsSessionCallbackValidation", ATTestAltirraSettingsSessionCallbackValidation },
 		{ "Altirra_SettingsSessionNoImplicitReset", ATTestAltirraSettingsSessionNoImplicitReset },
+		{ "Altirra_SpeedTimingAllStandardModeCombinations", ATTestAltirraSpeedTimingAllStandardModeCombinations },
+		{ "Altirra_SpeedTimingModifierSlowAndTurboOrder", ATTestAltirraSpeedTimingModifierSlowAndTurboOrder },
+		{ "Altirra_SpeedTimingModifierRateClamps", ATTestAltirraSpeedTimingModifierRateClamps },
+		{ "Altirra_SpeedTimingFloatTablePrecision", ATTestAltirraSpeedTimingFloatTablePrecision },
+		{ "Altirra_SpeedTimingNonfiniteModifierBehavior", ATTestAltirraSpeedTimingNonfiniteModifierBehavior },
+		{ "Altirra_SpeedTimingNonfiniteSlowScaleAndDeterminism", ATTestAltirraSpeedTimingNonfiniteSlowScaleAndDeterminism },
+		{ "Altirra_SpeedTimingUnknownStandardFallback", ATTestAltirraSpeedTimingUnknownStandardFallback },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6115,6 +6135,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_EnhancedTextMacSoftwareRoutingAndPaste", ATTestAltirraEnhancedTextMacSoftwareRoutingAndPaste },
 		{ "Altirra_EnhancedTextMacNativeInputEvents", ATTestAltirraEnhancedTextMacNativeInputEvents },
 		{ "Altirra_EnhancedTextMacResizeAndLifecycle", ATTestAltirraEnhancedTextMacResizeAndLifecycle },
+		{ "Altirra_SpeedMacRateBudgetAndAudio", ATTestAltirraSpeedMacRateBudgetAndAudio },
+		{ "Altirra_SpeedMacFrameModesAndVideoStandards", ATTestAltirraSpeedMacFrameModesAndVideoStandards },
+		{ "Altirra_SpeedMacWarpSourcesAndSlowMotion", ATTestAltirraSpeedMacWarpSourcesAndSlowMotion },
+		{ "Altirra_SpeedMacPersistenceAndRecreateDefaults", ATTestAltirraSpeedMacPersistenceAndRecreateDefaults },
+		{ "Altirra_SpeedMacValidationAndNoReset", ATTestAltirraSpeedMacValidationAndNoReset },
+		{ "Altirra_SpeedMacInvalidPreferencesUseDefaults", ATTestAltirraSpeedMacInvalidPreferencesUseDefaults },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

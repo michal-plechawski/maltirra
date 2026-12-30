@@ -238,6 +238,23 @@ bool ATTestAltirraJoystickMacXboxConsoleControls(ATPortableTestContext& context)
 	const uint64 releasedTick = f.app->GetSimulator().GetScheduler()->GetTick64();
 	f.app->Advance(0);
 	AT_PORTABLE_TEST_ASSERT(context, f.app->GetSimulator().GetScheduler()->GetTick64() == releasedTick);
+	// Releasing the controller must retain independent menu and command sources.
+	f.source->mDevices[0].mButtons = turbo;
+	f.app->Advance(0);
+	f.app->SetTurboEnabled(true);
+	f.source->mDevices[0].mButtons = 0;
+	f.app->Advance(0);
+	AT_PORTABLE_TEST_ASSERT(context, f.app->IsTurboEnabled() && f.app->GetSimulator().IsTurboModeEnabled());
+	f.app->SetTurboEnabled(false);
+	AT_PORTABLE_TEST_ASSERT(context, !f.app->GetSimulator().IsTurboModeEnabled());
+	f.source->mDevices[0].mButtons = turbo;
+	f.app->Advance(0);
+	f.app->SetTurboPulse(true);
+	f.source->mDevices[0].mButtons = 0;
+	f.app->Advance(0);
+	AT_PORTABLE_TEST_ASSERT(context, !f.app->IsTurboEnabled() && f.app->GetSimulator().IsTurboModeEnabled());
+	f.app->SetTurboPulse(false);
+	AT_PORTABLE_TEST_ASSERT(context, !f.app->GetSimulator().IsTurboModeEnabled());
 	return true;
 }
 

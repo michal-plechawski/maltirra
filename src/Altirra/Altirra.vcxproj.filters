@@ -736,6 +736,9 @@
     <ClCompile Include="source\settingssession.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\speedtiming.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1780,6 +1783,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingsvalueexchange.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\speedtiming.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingscolor.h">

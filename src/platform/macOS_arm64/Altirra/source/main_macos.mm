@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <cmath>
 
 namespace {
 int gExitCode=0;
@@ -78,6 +79,10 @@ std::string Screen(ATSimulator& sim) {
 -(void)pipeSerialNameChanged:(NSNotification *)notification;
 -(void)setNTSC:(id)sender;
 -(void)setPAL:(id)sender;
+-(void)setSpeedPreset:(NSMenuItem *)sender;
+-(void)toggleTurbo:(id)sender;
+-(void)toggleSlowMotion:(id)sender;
+-(void)setFrameRateMode:(NSMenuItem *)sender;
 -(void)selectEnhancedText:(id)sender;
 -(void)copy:(id)sender;
 -(void)audio:(id)sender;
@@ -91,6 +96,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)finishSmoke;
 -(BOOL)verifyFirmwareMenusForSmoke;
 -(BOOL)verifyEnhancedTextMenusForSmoke;
+-(BOOL)verifySpeedMenuForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -259,6 +265,26 @@ std::string Screen(ATSimulator& sim) {
 -(void)firmwareCatalog:(id)sender { application->ShowFirmwareCatalog(); }
 -(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
 -(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
+-(void)setSpeedPreset:(NSMenuItem *)sender {
+	const NSInteger percent=sender.tag;
+	if(percent!=25 && percent!=50 && percent!=100 && percent!=200) { ShowError(MyError("Invalid speed preset.")); return; }
+	try { application->SetSpeedModifier((float)percent/100.0f-1.0f); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)toggleTurbo:(id)sender {
+	try { application->SetTurboEnabled(!application->IsTurboEnabled()); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)toggleSlowMotion:(id)sender {
+	try { application->SetSlowMotionEnabled(!application->IsSlowMotionEnabled()); }
+	catch(const MyError& error) { ShowError(error); }
+}
+-(void)setFrameRateMode:(NSMenuItem *)sender {
+	const auto mode=(ATFrameRateMode)sender.tag;
+	if(mode<kATFrameRateMode_Hardware || mode>=kATFrameRateModeCount) { ShowError(MyError("Invalid frame-rate mode.")); return; }
+	try { application->SetFrameRateMode(mode); }
+	catch(const MyError& error) { ShowError(error); }
+}
 -(void)selectEnhancedText:(NSMenuItem *)sender {
 	try { application->SetEnhancedTextMode((ATUIEnhancedTextMode)sender.tag); }
 	catch(const MyError& error) { ShowError(error); }
@@ -292,6 +318,10 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(captureMouse:)) return application->GetSimulator().IsRunning() && application->GetSimulator().GetInputManager()->IsMouseMapped() && !application->IsMouseCaptured();
 	if(item.action==@selector(releaseMouse:)) return application->IsMouseCaptured();
 	if(item.action==@selector(toggleMouseAutoCapture:)) item.state=application->IsMouseAutoCapture() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(setSpeedPreset:)) item.state=std::fabs(application->GetSpeedModifier()-((float)item.tag/100.0f-1.0f))<0.0001f ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleTurbo:)) item.state=application->IsTurboEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleSlowMotion:)) item.state=application->IsSlowMotionEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(setFrameRateMode:)) item.state=application->GetFrameRateMode()==(ATFrameRateMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -307,6 +337,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
+		if(![self verifySpeedMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -400,7 +431,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text menu\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text menu, speed menu\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -408,6 +439,50 @@ std::string Screen(ATSimulator& sim) {
 -(void)finishSmoke {
 	[smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); [NSApp stop:nil];
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
+-(BOOL)verifySpeedMenuForSmoke {
+	NSMenu *machine=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
+	NSMenu *speed=[[machine itemWithTitle:@"Speed"] submenu];
+	NSMenu *frame=[[speed itemWithTitle:@"Frame Rate"] submenu];
+	NSMenuItem *turbo=[speed itemWithTitle:@"Turbo"];
+	NSMenuItem *slow=[speed itemWithTitle:@"Slow Motion"];
+	if(!speed || !frame || !turbo || !slow) { std::fprintf(stderr,"APP SMOKE FAILED: speed menu is missing\n"); return NO; }
+	auto send=[&](NSMenuItem *item) -> bool { return item && item.target && [NSApp sendAction:item.action to:item.target from:item]; };
+	auto *sim=&application->GetSimulator();
+	const uint64 initialTick=sim->GetScheduler()->GetTick64();
+	const uint16 initialPC=sim->GetCPU().GetPC();
+	const uint64 initialResetTicks=sim->TicksSinceColdReset();
+	for(NSInteger percent : {25,50,100,200}) {
+		NSString *title=[NSString stringWithFormat:@"%ld%%",(long)percent];
+		NSMenuItem *item=[speed itemWithTitle:title];
+		if(!send(item) || std::fabs(application->GetSpeedModifier()-((float)percent/100.0f-1.0f))>=0.0001f || ![self validateMenuItem:item] || item.state!=NSControlStateValueOn) {
+			std::fprintf(stderr,"APP SMOKE FAILED: speed preset %ld%%\n",(long)percent); return NO;
+		}
+	}
+	if(!send(turbo) || !application->IsTurboEnabled() || ![self validateMenuItem:turbo] || turbo.state!=NSControlStateValueOn
+		|| !send(turbo) || application->IsTurboEnabled() || ![self validateMenuItem:turbo] || turbo.state!=NSControlStateValueOff) {
+		std::fprintf(stderr,"APP SMOKE FAILED: turbo speed toggle\n"); return NO;
+	}
+	if(!send(slow) || !application->IsSlowMotionEnabled() || ![self validateMenuItem:slow] || slow.state!=NSControlStateValueOn
+		|| !send(slow) || application->IsSlowMotionEnabled() || ![self validateMenuItem:slow] || slow.state!=NSControlStateValueOff) {
+		std::fprintf(stderr,"APP SMOKE FAILED: slow-motion toggle\n"); return NO;
+	}
+	for(ATFrameRateMode mode : {kATFrameRateMode_Broadcast,kATFrameRateMode_Integral,kATFrameRateMode_Hardware}) {
+		NSString *title=mode==kATFrameRateMode_Hardware ? @"Match Hardware" : mode==kATFrameRateMode_Broadcast ? @"Broadcast (59.94/50)" : @"Integral (60/50)";
+		NSMenuItem *item=[frame itemWithTitle:title];
+		if(!send(item) || application->GetFrameRateMode()!=mode || ![self validateMenuItem:item] || item.state!=NSControlStateValueOn) {
+			std::fprintf(stderr,"APP SMOKE FAILED: frame-rate menu mode %u\n",(unsigned)mode); return NO;
+		}
+	}
+	application->SetTurboPulse(false);
+	application->SetSpeedModifier(0.0f);
+	application->SetFrameRateMode(kATFrameRateMode_Hardware);
+	application->SetTurboEnabled(false);
+	application->SetSlowMotionEnabled(false);
+	if(sim->GetScheduler()->GetTick64()!=initialTick || sim->GetCPU().GetPC()!=initialPC || sim->TicksSinceColdReset()!=initialResetTicks) {
+		std::fprintf(stderr,"APP SMOKE FAILED: speed changes advanced or reset the machine\n"); return NO;
+	}
+	return YES;
 }
 -(BOOL)verifyEnhancedTextMenusForSmoke {
 	NSMenu *view=[NSApp.mainMenu itemWithTitle:@"View"].submenu;
@@ -501,6 +576,13 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	Item(input,@"Release Mouse",@selector(releaseMouse:),@"",delegate);
 	Item(input,@"Automatic Mouse Capture",@selector(toggleMouseAutoCapture:),@"",delegate);
 	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
+	NSMenu *speed=Menu(machine,@"Speed");
+	for(NSInteger percent : {25,50,100,200}) { NSString *title=[NSString stringWithFormat:@"%ld%%",(long)percent]; Item(speed,title,@selector(setSpeedPreset:),@"",delegate); [speed itemWithTitle:title].tag=percent; }
+	[speed addItem:NSMenuItem.separatorItem]; Item(speed,@"Turbo",@selector(toggleTurbo:),@"",delegate); Item(speed,@"Slow Motion",@selector(toggleSlowMotion:),@"",delegate);
+	[speed addItem:NSMenuItem.separatorItem]; NSMenu *frame=Menu(speed,@"Frame Rate");
+	Item(frame,@"Match Hardware",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Match Hardware"].tag=kATFrameRateMode_Hardware;
+	Item(frame,@"Broadcast (59.94/50)",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Broadcast (59.94/50)"].tag=kATFrameRateMode_Broadcast;
+	Item(frame,@"Integral (60/50)",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Integral (60/50)"].tag=kATFrameRateMode_Integral;
 	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *enhancedText=Menu(view,@"Enhanced Text");
 	for(NSInteger mode=0;mode<kATUIEnhancedTextModeCount;++mode) {

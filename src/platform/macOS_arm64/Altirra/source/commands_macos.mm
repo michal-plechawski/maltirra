@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #include <commands_macos.h>
 #include <application_macos.h>
+#include <uitypes.h>
 #include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
 #include <vd2/system/file.h>
@@ -80,6 +81,13 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name.empty()) throw MyError("UI command is empty");
 
 	if (command.name == "System.TogglePause") { RequireNoArgument(command); app.Pause(app.GetSimulator().IsRunning()); return; }
+	if (command.name == "System.ToggleWarpSpeed") { RequireNoArgument(command); app.SetTurboEnabled(!app.IsTurboEnabled()); return; }
+	if (command.name == "System.PulseWarpOn") { RequireNoArgument(command); app.SetTurboPulse(true); return; }
+	if (command.name == "System.PulseWarpOff") { RequireNoArgument(command); app.SetTurboPulse(false); return; }
+	if (command.name == "System.ToggleSlowMotion") { RequireNoArgument(command); app.SetSlowMotionEnabled(!app.IsSlowMotionEnabled()); return; }
+	if (command.name == "System.FrameRateModeHardware") { RequireNoArgument(command); app.SetFrameRateMode(kATFrameRateMode_Hardware); return; }
+	if (command.name == "System.FrameRateModeBroadcast") { RequireNoArgument(command); app.SetFrameRateMode(kATFrameRateMode_Broadcast); return; }
+	if (command.name == "System.FrameRateModeIntegral") { RequireNoArgument(command); app.SetFrameRateMode(kATFrameRateMode_Integral); return; }
 	if (command.name == "System.WarmReset") { RequireNoArgument(command); app.Reset(false); return; }
 	if (command.name == "System.ColdReset") { RequireNoArgument(command); app.Reset(true); return; }
 	if (command.name == "System.ColdResetComputerOnly") { RequireNoArgument(command); app.GetSimulator().ColdResetComputerOnly(); app.Pause(false); return; }

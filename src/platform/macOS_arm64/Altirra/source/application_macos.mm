@@ -9,6 +9,7 @@
 #include <pipeserial.h>
 #include <quickstate.h>
 #include <virtualscreen.h>
+#include <speedtiming.h>
 #include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
 #include <inputmanager.h>
@@ -94,6 +95,39 @@ public:
 		Layout(); mEnhancedText->Refresh();
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mode forKey:@"Altirra.Mac.EnhancedText"];
 	}
+	float GetSpeedModifier() const override { return mSpeedModifier; }
+	void SetSpeedModifier(float modifier) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		if(!std::isfinite(modifier)) throw MyError("Speed modifier must be finite.");
+		if(mSpeedModifier==modifier) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mSpeedModifier=modifier; UpdateSpeedTiming(true); SaveSpeedPreferences();
+	}
+	ATFrameRateMode GetFrameRateMode() const override { return mFrameRateMode; }
+	void SetFrameRateMode(ATFrameRateMode mode) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		if(mode>=kATFrameRateModeCount) throw MyError("Invalid frame-rate mode.");
+		if(mFrameRateMode==mode) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mFrameRateMode=mode; UpdateSpeedTiming(true); SaveSpeedPreferences();
+	}
+	bool IsTurboEnabled() const override { return (mSpeedFlags&kATUISpeedFlags_Turbo)!=0; }
+	void SetTurboEnabled(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ChangeSpeedFlags(kATUISpeedFlags_Turbo,enabled ? kATUISpeedFlags_Turbo : 0); SaveSpeedPreferences();
+	}
+	void SetTurboPulse(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ChangeSpeedFlags(kATUISpeedFlags_TurboPulse,enabled ? kATUISpeedFlags_TurboPulse : 0);
+	}
+	bool IsSlowMotionEnabled() const override { return (mSpeedFlags&kATUISpeedFlags_Slow)!=0; }
+	void SetSlowMotionEnabled(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		ChangeSpeedFlags(kATUISpeedFlags_Slow,enabled ? kATUISpeedFlags_Slow : 0); SaveSpeedPreferences();
+	}
 	void ShowFirmwareCatalog() override {
 		if(!mInitialized || mDestroying || mDestroyRequested || !mFirmwareCatalog) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mFirmwareCatalog->Show();
@@ -110,7 +144,8 @@ public:
 	void Create(const ATMacApplicationOptions& options) override {
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
-		mKeyboardConsoleButtons=0; mJoystickConsoleButtons=0; mbJoystickTurbo=false; mbTurboBeforeJoystick=false;
+		mKeyboardConsoleButtons=0; mJoystickConsoleButtons=0; mbJoystickTurbo=false;
+		mSpeedModifier=0; mFrameRateMode=kATFrameRateMode_Hardware; mSpeedFlags=0; mSpeedTiming={};
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -191,6 +226,8 @@ public:
 			mSim->SetBASICEnabled(basic);
 			mSim->SetVideoStandard(mSim->GetHardwareMode()!=kATHardwareMode_5200 && options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
 			mSim->LoadROMs(); mSim->ColdReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
+			RestoreSpeedPreferences();
+			ApplySpeedFlags();
 			InitializeMouseInput();
 			InitializeJoystickInput();
 			if(options.persistPreferences) {
@@ -215,7 +252,8 @@ public:
 		if(auto *joysticks=mSim->GetJoystickManager()) joysticks->Poll();
 		if(mDestroyRequested) return;
 		if(mSim->IsRunning()) {
-			mTargetTick+=std::min(seconds,0.2)*mSim->GetScheduler()->GetRate().asDouble();
+			UpdateSpeedTiming(false);
+			mTargetTick+=std::min(seconds,0.2)*mSpeedTiming.mCyclesPerSecond*mSpeedTiming.mRate;
 			const bool turbo=mSim->IsTurboModeEnabled() && seconds>0;
 			const auto sliceStart=std::chrono::steady_clock::now();
 			for(unsigned steps=0;steps<256 && (turbo || double(mSim->GetScheduler()->GetTick64())<mTargetTick) && !mDestroyRequested;++steps) {
@@ -290,9 +328,7 @@ public:
 		}
 		if(trigger==kATInputTrigger_Turbo && mbJoystickTurbo!=state) {
 			mbJoystickTurbo=state;
-			if(state) { mbTurboBeforeJoystick=mSim->IsTurboModeEnabled(); mSim->SetTurboModeEnabled(true); }
-			else mSim->SetTurboModeEnabled(mbTurboBeforeJoystick);
-			mTargetTick=double(mSim->GetScheduler()->GetTick64());
+			ApplySpeedFlags();
 		} else if(trigger==kATInputTrigger_KeySpace) {
 			if(state) mSim->GetPokey().PushRawKey(0x21,true);
 			else mSim->GetPokey().ReleaseRawKey(0x21,true);
@@ -316,7 +352,7 @@ public:
 	}
 	void Reset(bool cold) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
-		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64());
+		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); UpdateSpeedTiming(true);
 	}
 	void SetBrowserEnabled(bool enabled) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -696,6 +732,45 @@ public:
 		}
 	}
 private:
+	void UpdateSpeedTiming(bool rebase) {
+		const ATSpeedTiming timing=ATComputeSpeedTiming(mSim->GetVideoStandard(),mFrameRateMode,mSpeedModifier,
+			mSim->IsTurboModeEnabled(),IsSlowMotionEnabled(),0.5f);
+		if(timing.mCyclesPerSecond!=mSpeedTiming.mCyclesPerSecond || timing.mRate!=mSpeedTiming.mRate)
+			mSim->GetAudioOutput()->SetCyclesPerSecond(timing.mCyclesPerSecond,1.0/timing.mRate);
+		mSpeedTiming=timing;
+		if(rebase) {
+			mTargetTick=double(mSim->GetScheduler()->GetTick64());
+			mLastTime=std::chrono::steady_clock::now();
+		}
+	}
+	void ApplySpeedFlags() {
+		mSim->SetTurboModeEnabled(mbJoystickTurbo || (mSpeedFlags&(kATUISpeedFlags_Turbo|kATUISpeedFlags_TurboPulse))!=0);
+		UpdateSpeedTiming(true);
+	}
+	void ChangeSpeedFlags(uint8 mask,uint8 value) {
+		const uint8 flags=(mSpeedFlags&~mask)|(value&mask);
+		if(flags==mSpeedFlags) return;
+		mSpeedFlags=flags; ApplySpeedFlags();
+	}
+	void SaveSpeedPreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		[preferences setFloat:mSpeedModifier forKey:@"Altirra.Mac.SpeedModifier"];
+		[preferences setInteger:mFrameRateMode forKey:@"Altirra.Mac.FrameRateMode"];
+		[preferences setBool:IsTurboEnabled() forKey:@"Altirra.Mac.Turbo"];
+		[preferences setBool:IsSlowMotionEnabled() forKey:@"Altirra.Mac.SlowMotion"];
+	}
+	void RestoreSpeedPreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		id modifier=[preferences objectForKey:@"Altirra.Mac.SpeedModifier"];
+		if([modifier isKindOfClass:NSNumber.class] && std::isfinite([modifier floatValue])) mSpeedModifier=[modifier floatValue];
+		id mode=[preferences objectForKey:@"Altirra.Mac.FrameRateMode"];
+		if([mode isKindOfClass:NSNumber.class] && [mode integerValue]>=0 && [mode integerValue]<kATFrameRateModeCount)
+			mFrameRateMode=(ATFrameRateMode)[mode integerValue];
+		if([preferences boolForKey:@"Altirra.Mac.Turbo"]) mSpeedFlags|=kATUISpeedFlags_Turbo;
+		if([preferences boolForKey:@"Altirra.Mac.SlowMotion"]) mSpeedFlags|=kATUISpeedFlags_Slow;
+	}
 	void UpdateConsoleButtons(uint8 changed) {
 		const uint8 buttons=mKeyboardConsoleButtons|mJoystickConsoleButtons;
 		for(uint8 mask:{1,2,4}) if(changed&mask) mSim->GetGTIA().SetConsoleSwitch(mask,(buttons&mask)!=0);
@@ -1071,7 +1146,11 @@ private:
 	vdrefptr<ATMacJoystickSetupUI> mJoystickSetup;
 	IATJoystickSource *mpNativeJoystickSource=nullptr;
 	uint8 mKeyboardConsoleButtons=0,mJoystickConsoleButtons=0;
-	bool mbJoystickTurbo=false,mbTurboBeforeJoystick=false;
+	bool mbJoystickTurbo=false;
+	float mSpeedModifier=0;
+	ATFrameRateMode mFrameRateMode=kATFrameRateMode_Hardware;
+	uint8 mSpeedFlags=0;
+	ATSpeedTiming mSpeedTiming {};
 	std::vector<PipeSerialBinding> mPipeSerialBindings;
 	vdfunction<void()> mSafeHeightChanged,mClosed;
 	unsigned mDepth=0; bool mInitialized=false,mDestroyRequested=false,mDestroying=false,mLayingOut=false,mbLastCR=false,mQuickStateBusy=false;

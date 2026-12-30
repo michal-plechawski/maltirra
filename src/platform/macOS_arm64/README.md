@@ -3828,3 +3828,38 @@ The first Windows validation compiled both Release and ProfileTest but found one
 new test incorrectly expecting UTF-8 from the registry's narrow-string API,
 which uses the Windows ANSI code page. The Unicode effect-path check now reads
 the stored wide string directly; the application exchange remains unchanged.
+
+
+Frame-rate and speed calculations from Windows `main.cpp` are now shared in
+`speedtiming.cpp`. The Windows host uses the same helper while retaining its
+native refresh adaptation and wait loop. The original hardware, broadcast and
+integral timing tables, NTSC/PAL/SECAM and mixed standards, modifier/slow-motion
+order, turbo override and effective 1%-10000% range are retained.
+
+The native Emulation > Speed menu now offers 25%, 50%, 100% and 200%, Turbo,
+Slow Motion, and Hardware/Broadcast/Integral frame rates. These choices drive
+the actual simulator scheduler budget and audio timing. The original speed
+command names are supported as well. Turbo from the menu, a held controller
+button and a command pulse are independent; releasing one preserves the
+others. Changes rebase the pacing target without advancing or resetting the
+Atari. Preferences persist the normal modifier/mode and menu toggles; a
+momentary turbo pulse is not persisted. Non-persistent app lifetimes start at
+default settings, and invalid stored modifiers/modes fall back to defaults.
+
+Seven portable timing groups and six native application groups cover timing
+combinations, boundary behavior, real booted CPU tick budgets, audio rates,
+pause, command routing, independent turbo sources, settings validation and
+preferences. The real controller regression now also checks that release
+preserves manual and command turbo. All 25 initially selected speed, controller
+and application groups pass. The first full build reused 1044 objects and
+compiled 37 in seventeen seconds; the final controller-test-only change reused
+1043 of 1044 runner objects and completed in eight seconds.
+
+Adaptive VSync speed requires native display timing feedback and remains
+unfinished. The remaining presentation/input/session options, native settings
+host lifecycle binding and profile selection/editor frontend also remain.
+
+The complete 3116-group native suite passes with no failures. The standalone
+AppKit smoke also passes the new speed-menu actions/checkmarks and verifies
+all 129 packaged resources outside the checkout. The platform-boundary and
+MSBuild project/filter checks pass.

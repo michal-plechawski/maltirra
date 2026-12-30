@@ -1,6 +1,7 @@
 #ifndef f_AT_APPLICATION_MACOS_H
 #define f_AT_APPLICATION_MACOS_H
 #include <simulator.h>
+#include <uitypes.h>
 #include <uirender_macos.h>
 #include <debugger_macos.h>
 #include <devices_macos.h>
@@ -36,6 +37,15 @@ public:
 	virtual ATUIEnhancedTextMode GetEnhancedTextMode() const=0;
 	virtual void SetEnhancedTextMode(ATUIEnhancedTextMode mode)=0;
 	virtual void ShowFirmwareCatalog()=0;
+	virtual float GetSpeedModifier() const=0;
+	virtual void SetSpeedModifier(float modifier)=0;
+	virtual ATFrameRateMode GetFrameRateMode() const=0;
+	virtual void SetFrameRateMode(ATFrameRateMode mode)=0;
+	virtual bool IsTurboEnabled() const=0;
+	virtual void SetTurboEnabled(bool enabled)=0;
+	virtual void SetTurboPulse(bool enabled)=0;
+	virtual bool IsSlowMotionEnabled() const=0;
+	virtual void SetSlowMotionEnabled(bool enabled)=0;
 	virtual void Advance(double seconds)=0;
 	virtual bool HandleInput(const ATNativeInputEvent& event)=0;
 	virtual void TypeText(const std::u32string& text)=0;
