@@ -768,6 +768,8 @@
     </ClCompile>
     <ClCompile Include="source\speedtiming.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <!-- Timing contracts depend on source float rounding and NaN comparisons. -->
+      <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="source\settingscolor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

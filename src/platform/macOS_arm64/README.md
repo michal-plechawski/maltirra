@@ -3863,3 +3863,11 @@ The complete 3116-group native suite passes with no failures. The standalone
 AppKit smoke also passes the new speed-menu actions/checkmarks and verifies
 all 129 packaged resources outside the checkout. The platform-boundary and
 MSBuild project/filter checks pass.
+
+Windows CI exposed two timing tests affected by the inherited `/fp:fast` model:
+the compiler can change intermediate rounding and comparisons involving NaN.
+The shared timing implementation and its portable test translation unit now use
+`/fp:precise` in MSBuild. This preserves the helper's numeric contract across
+macOS and Windows while keeping the other translation units' existing model.
+The previous macOS CI attempt never acquired a hosted runner and ran no steps;
+its cancellation did not provide a build or test result.
