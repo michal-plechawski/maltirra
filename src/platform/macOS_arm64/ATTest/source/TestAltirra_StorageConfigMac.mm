@@ -10,7 +10,7 @@ struct StorageConfigFixture {
 	vdrefptr<ATMacApplication> app=ATCreateMacApplication();
 	StorageConfigFixture() {
 		[NSApplication sharedApplication];
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false;
 		options.runTimer=false;
 		options.persistPreferences=false;

@@ -21,7 +21,7 @@ public:
 	VDStringW path;
 };
 ATMacApplicationOptions Options() {
-	ATMacApplicationOptions options; options.visible=false; options.runTimer=false;
+	ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false;
 	options.persistPreferences=false; options.muted=true; options.allowFilePanels=false; return options;
 }
 }

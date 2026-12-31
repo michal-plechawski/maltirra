@@ -3912,3 +3912,43 @@ The final complete suite passes all 3135 native groups with no failures. The
 standalone AppKit smoke passes the actual title/FPS menu checks, the existing
 boot/input/debugger/state checks and all 129 bundled resources outside the
 source tree. The Windows platform-boundary and project/filter checks pass.
+
+
+The Windows run-loop activity predicate is now shared in `uiactivity.h` and
+used by both the Windows loop and the native application. Emulation advances
+only while the simulator is running and the app is active, unless Pause When
+Inactive is disabled. Like Windows, deactivation does not call simulator Pause
+or Resume; a manual pause or debugger stop survives later activation.
+
+macOS now observes application-level become/resign-active notifications. The
+Emulation > Pause When Inactive menu and original
+`System.TogglePauseWhenInactive` command control the setting, which defaults to
+true and is saved in normal app preferences. Moving focus to an owned Devices
+or debugger window keeps the app active. Deactivation releases held inputs;
+activity changes rebase the pacing clock so a suspended interval is not added
+to the next slice. Captions use the effective running state. Observer lifetime
+is detached before teardown, including destruction requested during delivery.
+
+Embedding hosts can explicitly own activity instead of subscribing to NSApp
+through `ATMacApplicationOptions::observeApplicationActivity=false`. Existing
+deterministic application fixtures and the hidden standalone smoke declare
+this boundary; their other inputs and assertions remain unchanged. The new
+activity integration groups enable observation and run the real NSTimer.
+
+Four portable groups exercise the real simulator's clock, PC, presented frames,
+reset generation and debugger state through the common gate. Six native groups
+exercise timer-backed freeze/resume, disabled background execution, child-window
+focus, manual/debug stops, commands, preferences, embedding behavior and teardown
+inside an activity callback. All ten selected groups pass. The first full build
+reused 1048 objects, compiled forty and packaged the app in eighteen seconds;
+the final one-file runner update reused 1050 objects and completed in seven.
+
+The remaining environment/reset and boot policies, display/input configuration,
+adaptive VSync timing feedback, native settings-host lifecycle binding and
+profile selection/editing are still unfinished.
+
+The complete 3145-group native suite passes with no failures. The standalone
+AppKit smoke verifies the inactive-pause command and checkmark while preserving
+the machine state, alongside all existing boot/input/debugger/state checks and
+all 129 packaged resources outside the checkout. The Windows platform-boundary
+and MSBuild project/filter checks pass.

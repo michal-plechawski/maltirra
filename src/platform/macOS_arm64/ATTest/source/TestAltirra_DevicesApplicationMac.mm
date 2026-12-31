@@ -13,7 +13,7 @@ bool ATTestAltirraDevicesApplicationMacCatalogAndLifecycle(ATPortableTestContext
 			Registry() { VDSetRegistryProvider(&provider); }
 			~Registry() { VDSetRegistryProvider(previous); }
 		} registry;
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false; options.runTimer=false; options.persistPreferences=false;
 		options.muted=true; options.allowFilePanels=false;
 		auto app=ATCreateMacApplication(); app->Create(options);

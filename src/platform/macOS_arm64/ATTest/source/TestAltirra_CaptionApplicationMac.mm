@@ -38,7 +38,7 @@ struct CaptionFixture {
 	CaptionFixture() { VDSetRegistryProvider(&mRegistry); VDRegistryAppKey::setDefaultKey("NativeCaptionApplicationTests"); }
 	~CaptionFixture() { if(mApp) mApp->Destroy(); VDRegistryAppKey::setDefaultKey(mPreviousKey.c_str()); VDSetRegistryProvider(mPreviousProvider); }
 	void Create(bool persist=false) {
-		ATMacApplicationOptions options; options.visible=false; options.runTimer=false; options.persistPreferences=persist; options.muted=true; options.allowFilePanels=false; mApp->Create(options);
+		ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false; options.persistPreferences=persist; options.muted=true; options.allowFilePanels=false; mApp->Create(options);
 	}
 	NSWindow *Window() const { return reinterpret_cast<NSWindow *>(mApp->GetWindow().GetWindowHandle()); }
 	std::string Title() const { NSString *title=Window().title; return title ? std::string(title.UTF8String ?: "") : std::string(); }

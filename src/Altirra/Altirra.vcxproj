@@ -1284,6 +1284,7 @@
     <ClInclude Include="h\textdom.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\texteditor.h" />
     <ClInclude Include="h\uicaptionupdater.h" />
+    <ClInclude Include="h\uiactivity.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicommondialogs.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidisplay.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uienhancedtext.h" />

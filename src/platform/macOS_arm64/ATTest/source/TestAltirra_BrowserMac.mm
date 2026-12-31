@@ -35,7 +35,7 @@ bool ATTestAltirraBrowserMacDeny(ATPortableTestContext& context) {
 
 bool ATTestAltirraBrowserMacApplicationToggle(ATPortableTestContext& context) {
 	@autoreleasepool {
-		ATMacApplicationOptions options; options.visible=false; options.runTimer=false;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false;
 		options.persistPreferences=false; options.muted=true; options.allowFilePanels=false;
 		auto app=ATCreateMacApplication(); app->Create(options);
 		AT_PORTABLE_TEST_ASSERT(context, !app->IsBrowserEnabled());
@@ -57,7 +57,7 @@ bool ATTestAltirraBrowserMacApplicationToggle(ATPortableTestContext& context) {
 
 bool ATTestAltirraBrowserMacApplicationRequest(ATPortableTestContext& context) {
 	@autoreleasepool {
-		ATMacApplicationOptions options; options.visible=false; options.runTimer=false;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false;
 		options.persistPreferences=false; options.muted=true; options.allowFilePanels=false;
 		auto app=ATCreateMacApplication(); app->Create(options); app->SetBrowserEnabled(true);
 		auto *device=app->GetSimulator().GetDeviceManager()->GetDeviceByTag("browser");

@@ -65,7 +65,7 @@ struct AppFixture {
 	vdrefptr<ATMacApplication> mpApp = ATCreateMacApplication();
 	~AppFixture() { if (mpApp) mpApp->Destroy(); }
 	void Create(bool persistPreferences = false, bool allowFilePanels = false) {
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible = false;
 		options.runTimer = false;
 		options.persistPreferences = persistPreferences;

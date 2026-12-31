@@ -13,7 +13,7 @@ struct Fixture {
 	vdrefptr<ATMacApplication> app=ATCreateMacApplication();
 	Fixture() {
 		[NSApplication sharedApplication];
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false;
 		options.runTimer=false;
 		options.persistPreferences=false;

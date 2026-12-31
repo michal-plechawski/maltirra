@@ -22,7 +22,7 @@ struct Fixture {
 	vdrefptr<ATMacApplication> app=ATCreateMacApplication();
 	Fixture() { VDSetRegistryProvider(&registry); VDRegistryAppKey::setDefaultKey("NativeApplicationTests"); }
 	~Fixture() { app->Destroy(); VDRegistryAppKey::setDefaultKey(previousKey.c_str()); VDSetRegistryProvider(previous); }
-	void Create(bool timer=false) { ATMacApplicationOptions o; o.visible=false; o.runTimer=timer; o.persistPreferences=false; o.muted=true; app->Create(o); }
+	void Create(bool timer=false) { ATMacApplicationOptions o; o.observeApplicationActivity=false; o.visible=false; o.runTimer=timer; o.persistPreferences=false; o.muted=true; app->Create(o); }
 	std::string Screen() {
 		auto& sim=app->GetSimulator(); const uint16 base=sim.DebugReadWord(0x58); std::string text;
 		for(unsigned i=0;i<960;++i) { const uint8 c=sim.DebugReadByte(uint16(base+i))&127; text.push_back(char(c<64 ? c+32 : c<96 ? c-64 : c)); } return text;

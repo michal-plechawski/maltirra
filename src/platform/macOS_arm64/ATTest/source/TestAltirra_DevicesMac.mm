@@ -23,7 +23,7 @@ struct Fixture {
 	vdrefptr<ATMacApplication> app=ATCreateMacApplication();
 	Fixture() { VDSetRegistryProvider(&registry); VDRegistryAppKey::setDefaultKey("NativeDeviceTreeTests"); }
 	~Fixture() { if(app) app->Destroy(); VDRegistryAppKey::setDefaultKey(previousKey.c_str()); VDSetRegistryProvider(previous); }
-	void Create() { ATMacApplicationOptions options; options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false; app->Create(options); }
+	void Create() { ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false; app->Create(options); }
 };
 struct Files {
 	NSString *directory=nil;

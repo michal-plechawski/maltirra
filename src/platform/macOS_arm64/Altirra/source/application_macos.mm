@@ -11,6 +11,7 @@
 #include <virtualscreen.h>
 #include <speedtiming.h>
 #include <uicaptionupdater.h>
+#include <uiactivity.h>
 #include <antic.h>
 #include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
@@ -67,6 +68,10 @@ class ATMacApplicationImpl;
 @interface ATApplicationTimer : NSObject { @public ATMacApplicationImpl *owner; }
 -(void)fire:(NSTimer *)timer;
 @end
+@interface ATApplicationActivityObserver : NSObject { @public ATMacApplicationImpl *owner; }
+-(void)becameActive:(NSNotification *)notification;
+-(void)resignedActive:(NSNotification *)notification;
+@end
 class ATApplicationWindow final : public ATUINativeWindow {
 public:
 	ATMacApplicationImpl *owner=nullptr;
@@ -109,6 +114,14 @@ public:
 		if(!mCaption->SetTemplate(source.c_str(),errorPos)) return false;
 		mCaptionSource=source; SaveCaptionPreferences(); RefreshWindowCaption(true);
 		return true;
+	}
+	bool IsPauseWhenInactiveEnabled() const override { return mbPauseWhenInactive; }
+	void SetPauseWhenInactiveEnabled(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested || mbPauseWhenInactive==enabled) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mbPauseWhenInactive=enabled;
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.PauseWhenInactive"];
+		RebaseActivityClock(); RefreshWindowCaption(true);
 	}
 	bool IsWindowCaptionFPSShown() const override { return mbCaptionShowFPS; }
 	void SetWindowCaptionFPSShown(bool enabled) override {
@@ -170,6 +183,7 @@ public:
 		mKeyboardConsoleButtons=0; mJoystickConsoleButtons=0; mbJoystickTurbo=false;
 		mSpeedModifier=0; mFrameRateMode=kATFrameRateMode_Hardware; mSpeedFlags=0; mSpeedTiming={};
 		mCaptionSource.clear(); mbCaptionShowFPS=false; mCaptionFps=0; mCaptionCpu=0;
+		mbApplicationActive=true; mbPauseWhenInactive=true; mActivityEpoch=0;
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -260,6 +274,8 @@ public:
 			}
 			InitializeWindowCaption();
 			if(mDestroyRequested) return;
+			StartObservingApplicationActivity();
+			if(mDestroyRequested) return;
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
 			if(options.runTimer) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
@@ -274,15 +290,18 @@ public:
 		if(!mInitialized || mDepth || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(!std::isfinite(seconds) || seconds<0) return;
+		const uint64 activityEpoch=mActivityEpoch;
 		mDebugger->Tick(); if(mDestroyRequested) return;
 		if(auto *joysticks=mSim->GetJoystickManager()) joysticks->Poll();
 		if(mDestroyRequested) return;
-		if(mSim->IsRunning()) {
+		if(ATUIShouldAdvanceEmulation(mSim->IsRunning(),mbApplicationActive,mbPauseWhenInactive)) {
 			UpdateSpeedTiming(false);
-			mTargetTick+=std::min(seconds,0.2)*mSpeedTiming.mCyclesPerSecond*mSpeedTiming.mRate;
-			const bool turbo=mSim->IsTurboModeEnabled() && seconds>0;
+			const double elapsed=activityEpoch==mActivityEpoch ? seconds : 0.0;
+			mTargetTick+=std::min(elapsed,0.2)*mSpeedTiming.mCyclesPerSecond*mSpeedTiming.mRate;
+			const bool turbo=mSim->IsTurboModeEnabled() && elapsed>0;
 			const auto sliceStart=std::chrono::steady_clock::now();
-			for(unsigned steps=0;steps<256 && (turbo || double(mSim->GetScheduler()->GetTick64())<mTargetTick) && !mDestroyRequested;++steps) {
+			for(unsigned steps=0;steps<256 && (turbo || double(mSim->GetScheduler()->GetTick64())<mTargetTick) && !mDestroyRequested
+				&& ATUIShouldAdvanceEmulation(mSim->IsRunning(),mbApplicationActive,mbPauseWhenInactive);++steps) {
 				const auto result=mSim->Advance(false);
 				if(result==ATSimulator::kAdvanceResult_WaitingForFrame) { mDisplay->Update(0); if(!turbo) break; }
 				if(result==ATSimulator::kAdvanceResult_Stopped) break;
@@ -755,6 +774,13 @@ public:
 		mSim->GetPokey().SetShiftKeyState(false,true); mSim->GetPokey().SetControlKeyState(false); mSim->GetPokey().SetBreakKeyState(false,true);
 		const uint8 released=mKeyboardConsoleButtons; mKeyboardConsoleButtons=0; UpdateConsoleButtons(released);
 	}
+	void ApplicationActivityChanged(bool active) {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mOptions.observeApplicationActivity || mbApplicationActive==active) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mbApplicationActive=active;
+		if(!active) { ReleaseKeys(); if(mDestroyRequested) return; }
+		RebaseActivityClock(); RefreshWindowCaption(true);
+	}
 	void TimerFired() {
 		const auto now=std::chrono::steady_clock::now(); const double delta=std::chrono::duration<double>(now-mLastTime).count(); mLastTime=now;
 		try { Advance(delta); }
@@ -763,6 +789,31 @@ public:
 		}
 	}
 private:
+	void RebaseActivityClock() {
+		++mActivityEpoch;
+		mTargetTick=double(mSim->GetScheduler()->GetTick64()); mLastTime=std::chrono::steady_clock::now();
+		ResetCaptionStatistics();
+	}
+	void StartObservingApplicationActivity() {
+		if(mOptions.persistPreferences) {
+			id value=[NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.PauseWhenInactive"];
+			if([value isKindOfClass:NSNumber.class]) mbPauseWhenInactive=[value boolValue];
+		}
+		mbApplicationActive=!mOptions.observeApplicationActivity || NSApp.isActive;
+		if(mOptions.observeApplicationActivity) {
+			mpActivityObserver=[[ATApplicationActivityObserver alloc] init]; mpActivityObserver->owner=this;
+			NSNotificationCenter *center=NSNotificationCenter.defaultCenter;
+			[center addObserver:mpActivityObserver selector:@selector(becameActive:) name:NSApplicationDidBecomeActiveNotification object:NSApp];
+			[center addObserver:mpActivityObserver selector:@selector(resignedActive:) name:NSApplicationDidResignActiveNotification object:NSApp];
+		}
+		RebaseActivityClock(); RefreshWindowCaption(true);
+	}
+	void StopObservingApplicationActivity() {
+		if(!mpActivityObserver) return;
+		mpActivityObserver->owner=nullptr;
+		[NSNotificationCenter.defaultCenter removeObserver:mpActivityObserver];
+		[mpActivityObserver release]; mpActivityObserver=nil;
+	}
 	void SaveCaptionPreferences() {
 		if(!mOptions.persistPreferences) return;
 		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
@@ -815,7 +866,7 @@ private:
 		caption->SetMouseCaptured(IsMouseCaptured(),false);
 		caption->SetFullScreen((reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).styleMask&NSWindowStyleMaskFullScreen)!=0);
 		if(force) caption->CheckForStateChange(true);
-		const bool running=mSim->IsRunning();
+		const bool running=ATUIShouldAdvanceEmulation(mSim->IsRunning(),mbApplicationActive,mbPauseWhenInactive);
 		caption->Update(running,(int)frame,running ? mCaptionFps : 0.0f,running ? mCaptionCpu : 0.0f);
 	}
 	void UpdateSpeedTiming(bool rebase) {
@@ -1192,7 +1243,7 @@ private:
 	}
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
-		StopTimer(); mWindow->owner=nullptr;
+		StopTimer(); StopObservingApplicationActivity(); mWindow->owner=nullptr;
 		mCaption=nullptr;
 		if(mJoystickSetup) { mJoystickSetup->Detach(); mJoystickSetup=nullptr; }
 		if(mInitialized) mSim->GetInputManager()->SetConsoleCallback(nullptr);
@@ -1252,12 +1303,27 @@ private:
 	double mTargetTick=0;
 	std::chrono::steady_clock::time_point mLastTime;
 	ATApplicationTimer *mpTarget=nil; NSTimer *mpTimer=nil;
+	ATApplicationActivityObserver *mpActivityObserver=nil;
+	bool mbApplicationActive=true,mbPauseWhenInactive=true;
+	uint64 mActivityEpoch=0;
 };
 void ATApplicationWindow::OnSize() { if(owner) owner->Layout(); }
 void ATApplicationWindow::OnDestroy() { if(owner) owner->WindowGone(); }
 bool ATApplicationWindow::OnInput(const ATNativeInputEvent& event) { return owner && owner->HandleInput(event); }
 void ATApplicationWindow::OnKillFocus() { if(owner) owner->ReleaseKeys(); }
 void ATApplicationWindow::OnMouseCaptureLost() { if(owner) owner->ReleaseMouse(); }
+@implementation ATApplicationActivityObserver
+-(void)becameActive:(NSNotification *)notification {
+	[self retain];
+	if(owner) { vdrefptr<ATMacApplicationImpl> pin(owner); pin->ApplicationActivityChanged(true); }
+	[self release];
+}
+-(void)resignedActive:(NSNotification *)notification {
+	[self retain];
+	if(owner) { vdrefptr<ATMacApplicationImpl> pin(owner); pin->ApplicationActivityChanged(false); }
+	[self release];
+}
+@end
 @implementation ATApplicationTimer
 -(void)fire:(NSTimer *)timer { if(owner) { vdrefptr<ATMacApplicationImpl> pin(owner); pin->TimerFired(); } }
 @end

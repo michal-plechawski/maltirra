@@ -30,7 +30,7 @@ struct AppFixture {
 	AppFixture() { [NSApplication sharedApplication]; }
 	~AppFixture() { if(mpApp) mpApp->Destroy(); }
 	void Create() {
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false;
 		mpApp->Create(options);
 	}

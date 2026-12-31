@@ -66,6 +66,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)joystickSetup:(id)sender;
 -(void)joystickStatus:(id)sender;
 -(void)pause:(id)sender;
+-(void)togglePauseWhenInactive:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
 -(void)toggleBasic:(id)sender;
@@ -101,13 +102,14 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyEnhancedTextMenusForSmoke;
 -(BOOL)verifySpeedMenuForSmoke;
 -(BOOL)verifyCaptionMenuForSmoke;
+-(BOOL)verifyPauseWhenInactiveMenuForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
 	application=ATCreateMacApplication();
 	application->SetOnClosed([self] { if(!smoke) [self performSelector:@selector(quitAfterClose) withObject:nil afterDelay:0]; });
 	try {
-		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke; options.allowFilePanels=!smoke;
+		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke; options.allowFilePanels=!smoke; options.observeApplicationActivity=!smoke;
 		application->Create(options);
 		firmwareMenus=ATCreateMacFirmwareMenus();
 		NSMenu *emulation=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
@@ -209,6 +211,7 @@ std::string Screen(ATSimulator& sim) {
 	[alert runModal];
 }
 -(void)pause:(id)sender { application->Pause(!application->GetSimulator().IsPaused()); }
+-(void)togglePauseWhenInactive:(id)sender { if(application) application->SetPauseWhenInactiveEnabled(!application->IsPauseWhenInactiveEnabled()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
 -(void)toggleBasic:(id)sender { application->SetBASIC(!application->GetSimulator().IsBASICEnabled()); }
@@ -330,6 +333,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(toggleSlowMotion:)) item.state=application->IsSlowMotionEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setFrameRateMode:)) item.state=application->GetFrameRateMode()==(ATFrameRateMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(togglePauseWhenInactive:)) item.state=application->IsPauseWhenInactiveEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(removeCustom:)) return application->GetCustomDeviceCount()!=0;
@@ -344,7 +348,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -438,7 +442,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text, speed and caption menus\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text, speed, caption, and inactive-pause menus\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -446,6 +450,24 @@ std::string Screen(ATSimulator& sim) {
 -(void)finishSmoke {
 	[smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); [NSApp stop:nil];
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
+-(BOOL)verifyPauseWhenInactiveMenuForSmoke {
+	NSMenu *emulation=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
+	NSMenuItem *item=[emulation itemWithTitle:@"Pause When Inactive"];
+	if(!item) { std::fprintf(stderr,"APP SMOKE FAILED: inactive-pause menu missing\n"); return NO; }
+	auto& sim=application->GetSimulator(); const bool original=application->IsPauseWhenInactiveEnabled();
+	const bool running=sim.IsRunning(),paused=sim.IsPaused(); const uint64 ticks=sim.GetScheduler()->GetTick64(),resetTicks=sim.TicksSinceColdReset();
+	if(![self validateMenuItem:item] || (item.state==NSControlStateValueOn)!=original) { std::fprintf(stderr,"APP SMOKE FAILED: inactive-pause initial menu checkmark\n"); return NO; }
+	auto unchanged=[&] { return sim.IsRunning()==running && sim.IsPaused()==paused && sim.GetScheduler()->GetTick64()==ticks && sim.TicksSinceColdReset()==resetTicks; };
+	if(![NSApp sendAction:item.action to:item.target from:item] || application->IsPauseWhenInactiveEnabled()==original || ![self validateMenuItem:item] || (item.state==NSControlStateValueOn)==original || !unchanged()) {
+		application->SetPauseWhenInactiveEnabled(original);
+		std::fprintf(stderr,"APP SMOKE FAILED: inactive-pause menu toggle\n"); return NO;
+	}
+	if(![NSApp sendAction:item.action to:item.target from:item] || application->IsPauseWhenInactiveEnabled()!=original || ![self validateMenuItem:item] || (item.state==NSControlStateValueOn)!=original || !unchanged()) {
+		application->SetPauseWhenInactiveEnabled(original);
+		std::fprintf(stderr,"APP SMOKE FAILED: inactive-pause menu restore\n"); return NO;
+	}
+	return YES;
 }
 -(BOOL)verifyCaptionMenuForSmoke {
 	NSMenu *view=[[NSApp.mainMenu itemWithTitle:@"View"] submenu];
@@ -595,7 +617,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	[input itemWithTitle:@"Capture Mouse (Escape to release)"].keyEquivalentModifierMask=NSEventModifierFlagCommand|NSEventModifierFlagShift;
 	Item(input,@"Release Mouse",@selector(releaseMouse:),@"",delegate);
 	Item(input,@"Automatic Mouse Capture",@selector(toggleMouseAutoCapture:),@"",delegate);
-	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
+	NSMenu *machine=Menu(bar,@"Emulation"); Item(machine,@"Pause",@selector(pause:),@"p",delegate); Item(machine,@"Pause When Inactive",@selector(togglePauseWhenInactive:),@"",delegate); Item(machine,@"Reset",@selector(warmReset:),@"r",delegate); Item(machine,@"Cold Reset",@selector(coldReset:),@"R",delegate); [machine addItem:NSMenuItem.separatorItem]; Item(machine,@"BASIC",@selector(toggleBasic:),@"",delegate); Item(machine,@"NTSC",@selector(setNTSC:),@"",delegate); Item(machine,@"PAL",@selector(setPAL:),@"",delegate);
 	NSMenu *speed=Menu(machine,@"Speed");
 	for(NSInteger percent : {25,50,100,200}) { NSString *title=[NSString stringWithFormat:@"%ld%%",(long)percent]; Item(speed,title,@selector(setSpeedPreset:),@"",delegate); [speed itemWithTitle:title].tag=percent; }
 	[speed addItem:NSMenuItem.separatorItem]; Item(speed,@"Turbo",@selector(toggleTurbo:),@"",delegate); Item(speed,@"Slow Motion",@selector(toggleSlowMotion:),@"",delegate);

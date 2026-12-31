@@ -1237,6 +1237,10 @@ bool ATTestAltirraWindowCaptionHostServices(ATPortableTestContext& context);
 bool ATTestAltirraWindowCaptionRealSimulatorMetadata(ATPortableTestContext& context);
 bool ATTestAltirraWindowCaptionPeriodicAndSuppression(ATPortableTestContext& context);
 bool ATTestAltirraWindowCaptionNoSimulationMutation(ATPortableTestContext& context);
+bool ATTestAltirraUIActivityInactivePausesRealMachine(ATPortableTestContext& context);
+bool ATTestAltirraUIActivityDisabledAllowsInactiveProgress(ATPortableTestContext& context);
+bool ATTestAltirraUIActivityTransitionsResumeWithoutReset(ATPortableTestContext& context);
+bool ATTestAltirraUIActivityPreservesManualAndDebuggerStops(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3039,6 +3043,12 @@ bool ATTestAltirraCaptionMacDestroyDuringTitleChange(ATPortableTestContext& cont
 bool ATTestAltirraCaptionSettingsMacTemplateValidation(ATPortableTestContext& context);
 bool ATTestAltirraCaptionSettingsMacDialogValidationAndUnicode(ATPortableTestContext& context);
 bool ATTestAltirraCaptionSettingsMacDialogRestoreAndCancel(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacInactiveFreezeAndResume(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacDisabledContinuesAndChildWindow(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacManualPauseAndDebuggerStop(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacToggleWhileInactive(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacPersistenceAndEmbeddingOptOut(ATPortableTestContext& context);
+bool ATTestAltirraApplicationActivityMacDestroyDetachesNotifications(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4377,6 +4387,10 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_WindowCaptionRealSimulatorMetadata", ATTestAltirraWindowCaptionRealSimulatorMetadata },
 		{ "Altirra_WindowCaptionPeriodicAndSuppression", ATTestAltirraWindowCaptionPeriodicAndSuppression },
 		{ "Altirra_WindowCaptionNoSimulationMutation", ATTestAltirraWindowCaptionNoSimulationMutation },
+		{ "Altirra_UIActivityInactivePausesRealMachine", ATTestAltirraUIActivityInactivePausesRealMachine },
+		{ "Altirra_UIActivityDisabledAllowsInactiveProgress", ATTestAltirraUIActivityDisabledAllowsInactiveProgress },
+		{ "Altirra_UIActivityTransitionsResumeWithoutReset", ATTestAltirraUIActivityTransitionsResumeWithoutReset },
+		{ "Altirra_UIActivityPreservesManualAndDebuggerStops", ATTestAltirraUIActivityPreservesManualAndDebuggerStops },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6179,6 +6193,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_CaptionSettingsMacTemplateValidation", ATTestAltirraCaptionSettingsMacTemplateValidation },
 		{ "Altirra_CaptionSettingsMacDialogValidationAndUnicode", ATTestAltirraCaptionSettingsMacDialogValidationAndUnicode },
 		{ "Altirra_CaptionSettingsMacDialogRestoreAndCancel", ATTestAltirraCaptionSettingsMacDialogRestoreAndCancel },
+		{ "Altirra_ApplicationActivityMacInactiveFreezeAndResume", ATTestAltirraApplicationActivityMacInactiveFreezeAndResume },
+		{ "Altirra_ApplicationActivityMacDisabledContinuesAndChildWindow", ATTestAltirraApplicationActivityMacDisabledContinuesAndChildWindow },
+		{ "Altirra_ApplicationActivityMacManualPauseAndDebuggerStop", ATTestAltirraApplicationActivityMacManualPauseAndDebuggerStop },
+		{ "Altirra_ApplicationActivityMacToggleWhileInactive", ATTestAltirraApplicationActivityMacToggleWhileInactive },
+		{ "Altirra_ApplicationActivityMacPersistenceAndEmbeddingOptOut", ATTestAltirraApplicationActivityMacPersistenceAndEmbeddingOptOut },
+		{ "Altirra_ApplicationActivityMacDestroyDetachesNotifications", ATTestAltirraApplicationActivityMacDestroyDetachesNotifications },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

@@ -46,7 +46,7 @@ struct Fixture {
 	Fixture() { VDSetRegistryProvider(&registry); VDRegistryAppKey::setDefaultKey("NativeSpeedApplicationTests"); }
 	~Fixture() { if(app) app->Destroy(); VDRegistryAppKey::setDefaultKey(previousKey.c_str()); VDSetRegistryProvider(previous); }
 	void Create(bool persist=false) {
-		ATMacApplicationOptions options; options.visible=false; options.runTimer=false; options.persistPreferences=persist; options.muted=true; options.allowFilePanels=false;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false; options.persistPreferences=persist; options.muted=true; options.allowFilePanels=false;
 		app->Create(options);
 	}
 	std::string Screen() const {

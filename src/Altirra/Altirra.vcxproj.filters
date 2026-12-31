@@ -1602,6 +1602,9 @@
     <ClInclude Include="h\uicaptionupdater.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="h\uiactivity.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicommondialogs.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -16,6 +16,8 @@
 enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
 struct ATMacApplicationOptions {
 	bool visible=true,runTimer=true,persistPreferences=true,muted=false,allowFilePanels=true;
+	// Embedding hosts can own activity/suspension instead of observing NSApplication.
+	bool observeApplicationActivity=true;
 	vdfunction<std::unique_ptr<IATJoystickSource>()> createJoystickSource;
 };
 // Real native application controller. The NSTimer and deterministic Advance
@@ -39,6 +41,8 @@ public:
 	virtual void ShowFirmwareCatalog()=0;
 	virtual std::string GetWindowCaptionTemplate() const=0;
 	virtual bool SetWindowCaptionTemplate(const char *text,uint32 *errorPos=nullptr)=0;
+	virtual bool IsPauseWhenInactiveEnabled() const=0;
+	virtual void SetPauseWhenInactiveEnabled(bool enabled)=0;
 	virtual bool IsWindowCaptionFPSShown() const=0;
 	virtual void SetWindowCaptionFPSShown(bool enabled)=0;
 	virtual float GetSpeedModifier() const=0;

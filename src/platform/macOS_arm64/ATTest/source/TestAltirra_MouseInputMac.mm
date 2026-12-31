@@ -28,7 +28,7 @@ struct Fixture {
 	vdrefptr<ATMacApplication> app=ATCreateMacApplication();
 	explicit Fixture(bool visible=false) {
 		[NSApplication sharedApplication];
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=visible;
 		options.runTimer=false;
 		options.persistPreferences=false;
@@ -110,7 +110,7 @@ bool ATTestAltirraMouseInputMacPresetsAndLifecycle(ATPortableTestContext& contex
 		first.app->SetMouseInputPreset(L"Mouse -> ST Mouse (port 2)");
 		first.app->Destroy();
 		AT_PORTABLE_TEST_ASSERT(context,first.app->GetMouseInputPreset().empty());
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false;
 		first.app->Create(options);
 		AT_PORTABLE_TEST_ASSERT(context,first.app->GetMouseInputPreset().empty()&&second.app->GetMouseInputPreset().empty());

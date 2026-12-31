@@ -19,7 +19,7 @@ struct CaptionAppFixture {
 	vdrefptr<ATMacApplication> mpApp=ATCreateMacApplication();
 	CaptionAppFixture() { [NSApplication sharedApplication]; }
 	~CaptionAppFixture() { if(mpApp) mpApp->Destroy(); }
-	bool Create() { ATMacApplicationOptions o; o.visible=false; o.runTimer=false; o.persistPreferences=false; o.muted=true; o.allowFilePanels=false; mpApp->Create(o); return mpApp->GetWindow().IsValid(); }
+	bool Create() { ATMacApplicationOptions o; o.observeApplicationActivity=false; o.visible=false; o.runTimer=false; o.persistPreferences=false; o.muted=true; o.allowFilePanels=false; mpApp->Create(o); return mpApp->GetWindow().IsValid(); }
 	ATMacApplication& App() { return *mpApp; }
 };
 NSView *FindCaptionView(NSView *view,NSString *identifier) {

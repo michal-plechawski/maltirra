@@ -83,6 +83,7 @@
 #include "simulator.h"
 #include <quickstate.h>
 #include <speedtiming.h>
+#include <uiactivity.h>
 #if defined(ATNRELEASE)
 #include <intrin.h>
 #endif
@@ -4239,7 +4240,7 @@ int RunMainLoop2(HWND hwnd) {
 		}
 
 		const bool turbo = g_sim.IsTurboModeEnabled();
-		if (isRunning && (g_winActive || !g_pauseInactive)) {
+		if (ATUIShouldAdvanceEmulation(isRunning, g_winActive, g_pauseInactive)) {
 			uint64 curTime;
 			bool curTimeValid = false;
 

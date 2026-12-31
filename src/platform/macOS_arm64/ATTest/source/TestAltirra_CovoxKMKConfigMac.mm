@@ -10,7 +10,7 @@ struct ConfigFixture {
 	vdrefptr<ATMacApplication> app = ATCreateMacApplication();
 	ConfigFixture() {
 		[NSApplication sharedApplication];
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible = false;
 		options.runTimer = false;
 		options.persistPreferences = false;

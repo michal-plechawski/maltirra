@@ -27,7 +27,7 @@ struct Fixture {
 	Fixture() { VDSetRegistryProvider(&registry); VDRegistryAppKey::setDefaultKey("NativeDebuggerTests"); }
 	~Fixture() { if(app) app->Destroy(); VDRegistryAppKey::setDefaultKey(previousKey.c_str()); VDSetRegistryProvider(previous); }
 	bool Boot() {
-		ATMacApplicationOptions options; options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false; app->Create(options);
+		ATMacApplicationOptions options; options.observeApplicationActivity=false; options.visible=false; options.runTimer=false; options.persistPreferences=false; options.muted=true; options.allowFilePanels=false; app->Create(options);
 		for(unsigned i=0;i<900;++i) {
 			auto& sim=app->GetSimulator(); const uint16 base=sim.DebugReadWord(0x58); std::string text;
 			for(unsigned j=0;j<960;++j) { const uint8 c=sim.DebugReadByte(uint16(base+j))&127; text+=char(c<64 ? c+32 : c<96 ? c-64 : c); }

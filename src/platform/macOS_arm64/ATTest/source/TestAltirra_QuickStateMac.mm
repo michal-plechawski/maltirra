@@ -11,7 +11,7 @@ struct Fixture {
 	explicit Fixture(bool allowFilePanels=false) { Create(allowFilePanels); }
 	~Fixture() { if(app) app->Destroy(); }
 	void Create(bool allowFilePanels=false) {
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible=false;
 		options.runTimer=false;
 		options.persistPreferences=false;

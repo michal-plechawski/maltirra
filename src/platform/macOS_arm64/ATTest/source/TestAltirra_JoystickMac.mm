@@ -55,7 +55,7 @@ struct Fixture {
 		auto owned = std::make_shared<std::unique_ptr<FakeJoystickSource>>(std::make_unique<FakeJoystickSource>());
 		(*owned)->mDevices = std::move(devices);
 		source = owned->get();
-		ATMacApplicationOptions options;
+		ATMacApplicationOptions options; options.observeApplicationActivity=false;
 		options.visible = false;
 		options.runTimer = false;
 		options.persistPreferences = false;
