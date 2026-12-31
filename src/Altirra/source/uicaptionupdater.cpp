@@ -15,17 +15,16 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <algorithm>
+#include <cctype>
+#include <utility>
+#include <vd2/system/VDString.h>
+#include <vd2/system/text.h>
 #include "simulator.h"
 #include "uicaptionupdater.h"
 #include "versioninfo.h"
-#include "console.h"
 #include "firmwaremanager.h"
 #include "settings.h"
-
-#if defined(WIN32) && defined(ATNRELEASE)
-#include <intrin.h>
-#endif
 
 ///////////////////////////////////////////////////////////////////////////
 
@@ -306,7 +305,7 @@ bool ATUIWindowCaptionTemplateParser::ParseTerm(bool *readToken) {
 				str[spanEnd++] = 0;
 
 				VDStringW interpStr(str.begin() + spanStart, str.begin() + spanEnd);
-				VDStringA interpStr2 = VDTextWToA(interpStr);
+				VDStringA interpStr2 = VDTextWToU8(interpStr);
 				const char *prevSrc = mpSrc;
 				bool base = false;
 
@@ -317,8 +316,10 @@ bool ATUIWindowCaptionTemplateParser::ParseTerm(bool *readToken) {
 
 				mpSrc = interpStr2.c_str();
 
-				if (!ParseBlock())
-					break;
+				if (!ParseBlock()) {
+					mpSrc = prevSrc;
+					return false;
+				}
 
 				mpSrc = prevSrc;
 
@@ -540,7 +541,7 @@ showFps ? " - ${frame} (${fps} fps) (${hostCpu} CPU)"
 
 class ATUIWindowCaptionUpdater final : public vdrefcounted<IATUIWindowCaptionUpdater> {
 public:
-	ATUIWindowCaptionUpdater();
+	explicit ATUIWindowCaptionUpdater(const ATUIWindowCaptionHostServices& host);
 	~ATUIWindowCaptionUpdater();
 
 	void Init(const vdfunction<void(const wchar_t *)>& fn) override;
@@ -608,38 +609,14 @@ protected:
 	ATUIWindowCaptionTemplate mTemplateCode;
 
 	vdfunction<void(const wchar_t *)> mpUpdateFn;
+	vdfunction<bool()> mpIsDebugging;
+	vdfunction<VDStringW(bool)> mpGetMouseCaptureText;
 };
 
-ATUIWindowCaptionUpdater::ATUIWindowCaptionUpdater() {
-	mMainTitle = AT_FULL_VERSION_STR;
-
-	// Check the Win32 page heap is enabled. There is no documented way to do this, so
-	// we must crawl TEB -> PEB.NtGlobalFlags and then check for FLG_HEAP_PAGE_ALLOCS.
-	// This isn't useful in Release and it might trip scanners, so it's only enabled
-	// in Debug and Profile builds.
-#if defined(WIN32) && defined(ATNRELEASE)
-	bool pageHeap = false;
-
-	const uint32 FLG_HEAP_PAGE_ALLOCS = 0x02000000;
-	uint32 flags = 0;
-
-	#if defined(VD_CPU_AMD64)
-		uint64 peb = __readgsqword(0x60);
-		flags = *(const uint32 *)(peb + 0xBC);
-	#elif defined(VD_CPU_X86)
-		uint32 peb = __readfsdword(0x30);
-		flags = *(const uint32 *)(peb + 0x68);
-	#elif defined(VD_CPU_ARM64)
-		// Indirect through TEB in x18 to PEB
-		uint64 peb = *(const uint64 *)(__getReg(18) + 0x60);
-		flags = *(const uint32 *)(peb + 0xBC);
-	#endif
-
-	pageHeap = (flags & FLG_HEAP_PAGE_ALLOCS) != 0;
-
-	if (pageHeap)
-		mMainTitle += L" [page heap enabled]";
-#endif
+ATUIWindowCaptionUpdater::ATUIWindowCaptionUpdater(const ATUIWindowCaptionHostServices& host)
+	: mpIsDebugging(host.mpIsDebugging)
+	, mpGetMouseCaptureText(host.mpGetMouseCaptureText) {
+	mMainTitle = host.mMainTitle.empty() ? VDStringW(AT_FULL_VERSION_STR) : host.mMainTitle;
 
 	SetTemplate(nullptr, nullptr);
 }
@@ -780,7 +757,7 @@ void ATUIWindowCaptionUpdater::CheckForStateChange(bool force) {
 
 	DetectChange(change, mbTemporaryProfile, ATSettingsGetTemporaryProfileMode());
 	DetectChange(change, mbDefaultProfile, ATSettingsIsCurrentProfileADefault());
-	DetectChange(change, mbLastDebugging, ATIsDebugConsoleActive());
+	DetectChange(change, mbLastDebugging, mpIsDebugging ? mpIsDebugging() : false);
 
 	if (!force && !change)
 		return;
@@ -852,7 +829,7 @@ void ATUIWindowCaptionUpdater::ExecuteTemplateCode() {
 						break;
 
 					case ATUIWindowCaptionVariable::IsDebugging:
-						if (ATIsDebugConsoleActive())
+						if (mpIsDebugging && mpIsDebugging())
 							mTemplate.push_back(L'1');
 						break;
 
@@ -1055,7 +1032,9 @@ void ATUIWindowCaptionUpdater::ExecuteTemplateCode() {
 
 					case ATUIWindowCaptionVariable::MouseCapture:
 						if (mbCaptured) {
-							if (mbCaptureMMBRelease)
+							if (mpGetMouseCaptureText)
+								mTemplate += mpGetMouseCaptureText(mbCaptureMMBRelease);
+							else if (mbCaptureMMBRelease)
 								mTemplate += L"mouse captured - right Alt or MMB to release";
 							else
 								mTemplate += L"mouse captured - right Alt to release";
@@ -1170,7 +1149,7 @@ bool ATUIWindowCaptionUpdater::DetectChange(bool& changed, T& cachedValue, const
 
 ///////////////////////////////////////////////////////////////////////////
 
-void ATUICreateWindowCaptionUpdater(IATUIWindowCaptionUpdater **ptr) {
-	*ptr = new ATUIWindowCaptionUpdater;
+void ATUICreateWindowCaptionUpdater(IATUIWindowCaptionUpdater **ptr, const ATUIWindowCaptionHostServices& host) {
+	*ptr = new ATUIWindowCaptionUpdater(host);
 	(*ptr)->AddRef();
 }

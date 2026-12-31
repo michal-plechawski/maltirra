@@ -3871,3 +3871,44 @@ The shared timing implementation and its portable test translation unit now use
 macOS and Windows while keeping the other translation units' existing model.
 The previous macOS CI attempt never acquired a hosted runner and ran no steps;
 its cancellation did not provide a build or test result.
+
+
+The window-caption parser and evaluator from Windows `uicaptionupdater.cpp`
+are now shared. Windows still supplies its original debugger state and title
+annotation through typed host callbacks; macOS supplies its own debugger and
+mouse-release text. Quoted UTF-8 strings, interpolation, conditionals, optional
+fragments, state-change detection and fullscreen/periodic suppression retain
+the original format. Interpolated expressions now consistently use UTF-8 rather
+than an ANSI conversion, including non-ASCII literals inside a conditional.
+Invalid expressions inside an interpolated string now propagate their parse
+error, so the native editor rejects them while retaining the current title.
+
+The native NSWindow title follows the real Atari hardware, firmware, video,
+RAM and BASIC state. Frame values come from ANTIC; FPS and CPU values are measured
+from actual frame progress, wall time and process CPU time. The View menu now
+contains Window Title and Show FPS in Title. The AppKit multiline editor validates
+before applying, reports a line/column for invalid input, and keeps edits local
+until Apply. Restore Default followed by Cancel preserves the previous template.
+The editor keeps literal quotation marks unchanged, and paused captions report
+zero FPS. Custom templates and the FPS preference persist only for normal app lifetimes;
+invalid saved templates fall back to the default. Mouse release retains the
+selected template. Caption callbacks are released before simulator teardown,
+including destruction requested synchronously by a title observer.
+
+Ten portable groups cover grammar, limits, optional/interpolated fragments,
+Unicode, real simulator/profile metadata and periodic updates without advancing
+or resetting the machine. Six native application groups exercise actual title
+changes, preferences and callback teardown; three AppKit editor groups drive
+validation, Unicode, restore and cancellation. All nineteen selected groups
+pass. The first full build reused 1046 objects and compiled forty in fifteen
+seconds. The final three-file rebuild reused 1083 objects, compiled three and
+packaged the application in ten seconds.
+
+Remaining environment/boot/display/input options, adaptive VSync speed feedback,
+native settings-host lifecycle binding and profile selection/editing are still
+unfinished.
+
+The final complete suite passes all 3135 native groups with no failures. The
+standalone AppKit smoke passes the actual title/FPS menu checks, the existing
+boot/input/debugger/state checks and all 129 bundled resources outside the
+source tree. The Windows platform-boundary and project/filter checks pass.

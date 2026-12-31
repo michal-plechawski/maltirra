@@ -37,6 +37,10 @@ public:
 	virtual ATUIEnhancedTextMode GetEnhancedTextMode() const=0;
 	virtual void SetEnhancedTextMode(ATUIEnhancedTextMode mode)=0;
 	virtual void ShowFirmwareCatalog()=0;
+	virtual std::string GetWindowCaptionTemplate() const=0;
+	virtual bool SetWindowCaptionTemplate(const char *text,uint32 *errorPos=nullptr)=0;
+	virtual bool IsWindowCaptionFPSShown() const=0;
+	virtual void SetWindowCaptionFPSShown(bool enabled)=0;
 	virtual float GetSpeedModifier() const=0;
 	virtual void SetSpeedModifier(float modifier)=0;
 	virtual ATFrameRateMode GetFrameRateMode() const=0;

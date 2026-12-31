@@ -83,6 +83,9 @@
 #include "simulator.h"
 #include <quickstate.h>
 #include <speedtiming.h>
+#if defined(ATNRELEASE)
+#include <intrin.h>
+#endif
 #include "cassette.h"
 #include "debugger.h"
 #include "debuggerlog.h"
@@ -423,6 +426,42 @@ vdfloat2 g_displayPan {};
 
 IATUIWindowCaptionUpdater *g_winCaptionUpdater;
 VDStringA g_winCaptionTemplate;
+
+static ATUIWindowCaptionHostServices ATGetWindowCaptionHostServices() {
+	ATUIWindowCaptionHostServices host;
+	host.mMainTitle = AT_FULL_VERSION_STR;
+	host.mpIsDebugging = ATIsDebugConsoleActive;
+	// Check the Win32 page heap is enabled. There is no documented way to do this, so
+	// we must crawl TEB -> PEB.NtGlobalFlags and then check for FLG_HEAP_PAGE_ALLOCS.
+	// This isn't useful in Release and it might trip scanners, so it's only enabled
+	// in Debug and Profile builds.
+#if defined(WIN32) && defined(ATNRELEASE)
+	bool pageHeap = false;
+
+	const uint32 FLG_HEAP_PAGE_ALLOCS = 0x02000000;
+	uint32 flags = 0;
+
+	#if defined(VD_CPU_AMD64)
+		uint64 peb = __readgsqword(0x60);
+		flags = *(const uint32 *)(peb + 0xBC);
+	#elif defined(VD_CPU_X86)
+		uint32 peb = __readfsdword(0x30);
+		flags = *(const uint32 *)(peb + 0x68);
+	#elif defined(VD_CPU_ARM64)
+		// Indirect through TEB in x18 to PEB
+		uint64 peb = *(const uint64 *)(__getReg(18) + 0x60);
+		flags = *(const uint32 *)(peb + 0xBC);
+	#endif
+
+	pageHeap = (flags & FLG_HEAP_PAGE_ALLOCS) != 0;
+
+	if (pageHeap)
+		host.mMainTitle += L" [page heap enabled]";
+#endif
+
+	return host;
+}
+
 
 ATUICommandManager g_ATUICommandMgr;
 
@@ -4974,7 +5013,7 @@ int RunInstance(int nCmdShow, ATSettingsCategory categoriesToIgnore) {
 	if (!(GetWindowLong(hwnd, GWL_STYLE) & WS_VISIBLE))
 		ShowWindow(hwnd, nCmdShow);
 
-	ATUICreateWindowCaptionUpdater(&g_winCaptionUpdater);
+	ATUICreateWindowCaptionUpdater(&g_winCaptionUpdater, ATGetWindowCaptionHostServices());
 	g_winCaptionUpdater->Init([hwnd](const wchar_t *s) { SetWindowTextW(hwnd, s); } );
 
 	// Init Winsock. We want to delay this as much as possible, but it must be done before we

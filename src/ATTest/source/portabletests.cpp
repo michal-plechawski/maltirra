@@ -1227,6 +1227,16 @@ bool ATTestAltirraSpeedTimingFloatTablePrecision(ATPortableTestContext& context)
 bool ATTestAltirraSpeedTimingNonfiniteModifierBehavior(ATPortableTestContext& context);
 bool ATTestAltirraSpeedTimingNonfiniteSlowScaleAndDeterminism(ATPortableTestContext& context);
 bool ATTestAltirraSpeedTimingUnknownStandardFallback(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionGrammar(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionConditionalRopes(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionInterpolation(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionInvalidAndErrorPositions(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionLiteralAndBranchLimits(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionDefaultsAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionHostServices(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionRealSimulatorMetadata(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionPeriodicAndSuppression(ATPortableTestContext& context);
+bool ATTestAltirraWindowCaptionNoSimulationMutation(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3020,6 +3030,15 @@ bool ATTestAltirraSpeedMacWarpSourcesAndSlowMotion(ATPortableTestContext& contex
 bool ATTestAltirraSpeedMacPersistenceAndRecreateDefaults(ATPortableTestContext& context);
 bool ATTestAltirraSpeedMacValidationAndNoReset(ATPortableTestContext& context);
 bool ATTestAltirraSpeedMacInvalidPreferencesUseDefaults(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacDefaultAndLiveMachineState(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacCustomUnicodeAndDebuggerState(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacFPSAndLiveFrameCounter(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacInvalidTemplateRollsBack(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacPreferencePersistenceAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraCaptionMacDestroyDuringTitleChange(ATPortableTestContext& context);
+bool ATTestAltirraCaptionSettingsMacTemplateValidation(ATPortableTestContext& context);
+bool ATTestAltirraCaptionSettingsMacDialogValidationAndUnicode(ATPortableTestContext& context);
+bool ATTestAltirraCaptionSettingsMacDialogRestoreAndCancel(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4348,6 +4367,16 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SpeedTimingNonfiniteModifierBehavior", ATTestAltirraSpeedTimingNonfiniteModifierBehavior },
 		{ "Altirra_SpeedTimingNonfiniteSlowScaleAndDeterminism", ATTestAltirraSpeedTimingNonfiniteSlowScaleAndDeterminism },
 		{ "Altirra_SpeedTimingUnknownStandardFallback", ATTestAltirraSpeedTimingUnknownStandardFallback },
+		{ "Altirra_WindowCaptionGrammar", ATTestAltirraWindowCaptionGrammar },
+		{ "Altirra_WindowCaptionConditionalRopes", ATTestAltirraWindowCaptionConditionalRopes },
+		{ "Altirra_WindowCaptionInterpolation", ATTestAltirraWindowCaptionInterpolation },
+		{ "Altirra_WindowCaptionInvalidAndErrorPositions", ATTestAltirraWindowCaptionInvalidAndErrorPositions },
+		{ "Altirra_WindowCaptionLiteralAndBranchLimits", ATTestAltirraWindowCaptionLiteralAndBranchLimits },
+		{ "Altirra_WindowCaptionDefaultsAndFallback", ATTestAltirraWindowCaptionDefaultsAndFallback },
+		{ "Altirra_WindowCaptionHostServices", ATTestAltirraWindowCaptionHostServices },
+		{ "Altirra_WindowCaptionRealSimulatorMetadata", ATTestAltirraWindowCaptionRealSimulatorMetadata },
+		{ "Altirra_WindowCaptionPeriodicAndSuppression", ATTestAltirraWindowCaptionPeriodicAndSuppression },
+		{ "Altirra_WindowCaptionNoSimulationMutation", ATTestAltirraWindowCaptionNoSimulationMutation },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6141,6 +6170,15 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SpeedMacPersistenceAndRecreateDefaults", ATTestAltirraSpeedMacPersistenceAndRecreateDefaults },
 		{ "Altirra_SpeedMacValidationAndNoReset", ATTestAltirraSpeedMacValidationAndNoReset },
 		{ "Altirra_SpeedMacInvalidPreferencesUseDefaults", ATTestAltirraSpeedMacInvalidPreferencesUseDefaults },
+		{ "Altirra_CaptionMacDefaultAndLiveMachineState", ATTestAltirraCaptionMacDefaultAndLiveMachineState },
+		{ "Altirra_CaptionMacCustomUnicodeAndDebuggerState", ATTestAltirraCaptionMacCustomUnicodeAndDebuggerState },
+		{ "Altirra_CaptionMacFPSAndLiveFrameCounter", ATTestAltirraCaptionMacFPSAndLiveFrameCounter },
+		{ "Altirra_CaptionMacInvalidTemplateRollsBack", ATTestAltirraCaptionMacInvalidTemplateRollsBack },
+		{ "Altirra_CaptionMacPreferencePersistenceAndFallback", ATTestAltirraCaptionMacPreferencePersistenceAndFallback },
+		{ "Altirra_CaptionMacDestroyDuringTitleChange", ATTestAltirraCaptionMacDestroyDuringTitleChange },
+		{ "Altirra_CaptionSettingsMacTemplateValidation", ATTestAltirraCaptionSettingsMacTemplateValidation },
+		{ "Altirra_CaptionSettingsMacDialogValidationAndUnicode", ATTestAltirraCaptionSettingsMacDialogValidationAndUnicode },
+		{ "Altirra_CaptionSettingsMacDialogRestoreAndCancel", ATTestAltirraCaptionSettingsMacDialogRestoreAndCancel },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

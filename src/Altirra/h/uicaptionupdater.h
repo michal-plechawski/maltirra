@@ -20,6 +20,7 @@
 
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
+#include <vd2/system/VDString.h>
 
 class ATSimulator;
 
@@ -38,7 +39,13 @@ public:
 	virtual void CheckForStateChange(bool force) = 0;
 };
 
-void ATUICreateWindowCaptionUpdater(IATUIWindowCaptionUpdater **ptr);
+struct ATUIWindowCaptionHostServices {
+	VDStringW mMainTitle;
+	vdfunction<bool()> mpIsDebugging;
+	vdfunction<VDStringW(bool)> mpGetMouseCaptureText;
+};
+
+void ATUICreateWindowCaptionUpdater(IATUIWindowCaptionUpdater **ptr, const ATUIWindowCaptionHostServices& host = {});
 
 sint32 ATUIParseWindowCaptionFormat(const char *str);
 const char *ATUIGetDefaultWindowCaptionTemplate();

@@ -874,7 +874,9 @@
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiadvancedconfiguration.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiaudiooptions.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicalibrationscreen.cpp" />
-    <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicaptionupdater.cpp" />
+    <ClCompile Include="source\uicaptionupdater.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicartmapper.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uicheater.cpp" />
     <ClCompile Include="..\platform\Windows_x64\Altirra\source\uiclipboard.cpp" />
@@ -1281,7 +1283,7 @@
     <ClInclude Include="h\soundboard.h" />
     <ClInclude Include="h\textdom.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\texteditor.h" />
-    <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicaptionupdater.h" />
+    <ClInclude Include="h\uicaptionupdater.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uicommondialogs.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uidisplay.h" />
     <ClInclude Include="..\platform\Windows_x64\Altirra\h\uienhancedtext.h" />

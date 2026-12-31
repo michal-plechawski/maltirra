@@ -1,6 +1,7 @@
 // Native macOS application entry point. GPL v2 or later.
 #import <AppKit/AppKit.h>
 #include <application_macos.h>
+#include <captionsettings_macos.h>
 #include <firmwaremenus_macos.h>
 #include <firmwaremanager.h>
 #include <oshelper.h>
@@ -84,6 +85,8 @@ std::string Screen(ATSimulator& sim) {
 -(void)toggleSlowMotion:(id)sender;
 -(void)setFrameRateMode:(NSMenuItem *)sender;
 -(void)selectEnhancedText:(id)sender;
+-(void)editWindowTitle:(id)sender;
+-(void)toggleWindowTitleFPS:(id)sender;
 -(void)copy:(id)sender;
 -(void)audio:(id)sender;
 -(void)customize:(id)sender;
@@ -97,6 +100,7 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyFirmwareMenusForSmoke;
 -(BOOL)verifyEnhancedTextMenusForSmoke;
 -(BOOL)verifySpeedMenuForSmoke;
+-(BOOL)verifyCaptionMenuForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -289,6 +293,8 @@ std::string Screen(ATSimulator& sim) {
 	try { application->SetEnhancedTextMode((ATUIEnhancedTextMode)sender.tag); }
 	catch(const MyError& error) { ShowError(error); }
 }
+-(void)editWindowTitle:(id)sender { if(application && application->GetWindow().IsValid()) ATUIShowMacCaptionTemplateDialog(*application); }
+-(void)toggleWindowTitleFPS:(id)sender { if(!application || !application->GetWindow().IsValid()) return; try { application->SetWindowCaptionFPSShown(!application->IsWindowCaptionFPSShown()); } catch(const MyError& error) { ShowError(error); } }
 -(void)copy:(id)sender {
 	if(!application || application->GetEnhancedTextMode()==kATUIEnhancedTextMode_None) return;
 	const auto text=application->GetEnhancedTextUI().GetText();
@@ -310,6 +316,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
 	if(item.action==@selector(copy:)) return application->GetEnhancedTextMode()!=kATUIEnhancedTextMode_None && !application->GetEnhancedTextUI().GetText().empty();
 	if(item.action==@selector(selectEnhancedText:)) item.state=application->GetEnhancedTextMode()==item.tag ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleWindowTitleFPS:)) item.state=application->IsWindowCaptionFPSShown() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(selectMouseInput:)) item.state=application->GetMouseInputPreset()==Wide(item.representedObject).c_str() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(selectJoystickInput:)) {
 		const auto name=Wide(item.representedObject);
@@ -337,7 +344,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifySpeedMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -431,7 +438,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text menu, speed menu\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text, speed and caption menus\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -439,6 +446,19 @@ std::string Screen(ATSimulator& sim) {
 -(void)finishSmoke {
 	[smokeTimer invalidate]; if(firmwareMenus) firmwareMenus->Detach(); if(application) application->Destroy(); [NSApp stop:nil];
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
+-(BOOL)verifyCaptionMenuForSmoke {
+	NSMenu *view=[[NSApp.mainMenu itemWithTitle:@"View"] submenu];
+	NSMenuItem *fps=[view itemWithTitle:@"Show FPS in Title"];
+	NSWindow *window=(NSWindow *)application->GetWindow().GetWindowHandle();
+	if(!fps || !window || !application->SetWindowCaptionTemplate("")) { std::fprintf(stderr,"APP SMOKE FAILED: caption menu or default template\n"); return NO; }
+	if(![self validateMenuItem:fps] || fps.state!=NSControlStateValueOff) { std::fprintf(stderr,"APP SMOKE FAILED: initial FPS title menu state\n"); return NO; }
+	auto& sim=application->GetSimulator(); const uint64 ticks=sim.GetScheduler()->GetTick64(); const uint64 resetTicks=sim.TicksSinceColdReset();
+	if(![NSApp sendAction:fps.action to:fps.target from:fps] || !application->IsWindowCaptionFPSShown() || ![self validateMenuItem:fps] || fps.state!=NSControlStateValueOn) { std::fprintf(stderr,"APP SMOKE FAILED: FPS title menu toggle on\n"); return NO; }
+	NSString *title=window.title;
+	if([title rangeOfString:@"XL"].location==NSNotFound || [title rangeOfString:@"NTSC"].location==NSNotFound || [title rangeOfString:@"64K"].location==NSNotFound || [title rangeOfString:@"fps" options:NSCaseInsensitiveSearch].location==NSNotFound || sim.GetScheduler()->GetTick64()!=ticks || sim.TicksSinceColdReset()!=resetTicks) { std::fprintf(stderr,"APP SMOKE FAILED: live caption omitted machine/video/RAM/FPS or changed emulation time\n"); return NO; }
+	if(![NSApp sendAction:fps.action to:fps.target from:fps] || application->IsWindowCaptionFPSShown() || ![self validateMenuItem:fps] || fps.state!=NSControlStateValueOff || sim.GetScheduler()->GetTick64()!=ticks || sim.TicksSinceColdReset()!=resetTicks) { std::fprintf(stderr,"APP SMOKE FAILED: FPS title menu toggle off\n"); return NO; }
+	return YES;
 }
 -(BOOL)verifySpeedMenuForSmoke {
 	NSMenu *machine=[[NSApp.mainMenu itemWithTitle:@"Emulation"] submenu];
@@ -583,7 +603,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 	Item(frame,@"Match Hardware",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Match Hardware"].tag=kATFrameRateMode_Hardware;
 	Item(frame,@"Broadcast (59.94/50)",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Broadcast (59.94/50)"].tag=kATFrameRateMode_Broadcast;
 	Item(frame,@"Integral (60/50)",@selector(setFrameRateMode:),@"",delegate); [frame itemWithTitle:@"Integral (60/50)"].tag=kATFrameRateMode_Integral;
-	NSMenu *view=Menu(bar,@"View"); Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
+	NSMenu *view=Menu(bar,@"View"); Item(view,@"Window Title…",@selector(editWindowTitle:),@"",delegate); Item(view,@"Show FPS in Title",@selector(toggleWindowTitleFPS:),@"",delegate); [view addItem:NSMenuItem.separatorItem]; Item(view,@"Audio Monitor",@selector(audio:),@"",delegate); Item(view,@"Customize Indicators…",@selector(customize:),@"",delegate); Item(view,@"Diagnostic Console",@selector(diagnostics:),@"",delegate);
 	NSMenu *enhancedText=Menu(view,@"Enhanced Text");
 	for(NSInteger mode=0;mode<kATUIEnhancedTextModeCount;++mode) {
 		NSString *title=mode==kATUIEnhancedTextMode_None ? @"Off" : mode==kATUIEnhancedTextMode_Hardware ? @"Hardware Text" : @"Software Terminal";

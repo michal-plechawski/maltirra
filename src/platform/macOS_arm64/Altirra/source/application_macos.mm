@@ -10,6 +10,8 @@
 #include <quickstate.h>
 #include <virtualscreen.h>
 #include <speedtiming.h>
+#include <uicaptionupdater.h>
+#include <antic.h>
 #include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
 #include <inputmanager.h>
@@ -36,6 +38,7 @@
 #include <cmath>
 #include <cstring>
 #include <cwchar>
+#include <ctime>
 #include <memory>
 #include <vector>
 
@@ -95,6 +98,25 @@ public:
 		Layout(); mEnhancedText->Refresh();
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mode forKey:@"Altirra.Mac.EnhancedText"];
 	}
+	std::string GetWindowCaptionTemplate() const override { return mCaptionSource; }
+	bool SetWindowCaptionTemplate(const char *text,uint32 *errorPos) override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mCaption) return false;
+		const std::string source=text ? text : "";
+		if(![NSString stringWithUTF8String:source.c_str()]) { if(errorPos) *errorPos=0; return false; }
+		const sint32 error=source.empty() ? -1 : ATUIParseWindowCaptionFormat(source.c_str());
+		if(error>=0) { if(errorPos) *errorPos=(uint32)error; return false; }
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(!mCaption->SetTemplate(source.c_str(),errorPos)) return false;
+		mCaptionSource=source; SaveCaptionPreferences(); RefreshWindowCaption(true);
+		return true;
+	}
+	bool IsWindowCaptionFPSShown() const override { return mbCaptionShowFPS; }
+	void SetWindowCaptionFPSShown(bool enabled) override {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mCaption || mbCaptionShowFPS==enabled) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mbCaptionShowFPS=enabled; mCaption->SetShowFps(enabled);
+		SaveCaptionPreferences(); RefreshWindowCaption(true);
+	}
 	float GetSpeedModifier() const override { return mSpeedModifier; }
 	void SetSpeedModifier(float modifier) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -138,14 +160,16 @@ public:
 	}
 	void ShowDebugger() override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
-		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDebugger->Break();
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mDebugger->Break(); RefreshWindowCaption(true);
 	}
 	void SetOnClosed(vdfunction<void()> fn) override { mClosed=std::move(fn); }
 	void Create(const ATMacApplicationOptions& options) override {
 		vdrefptr<ATMacApplicationImpl> pin(this); if(mInitialized) throw MyError("The application is already running.");
+		Operation operation(*this);
 		mOptions=options; mDestroyRequested=false; mbLastCR=false;
 		mKeyboardConsoleButtons=0; mJoystickConsoleButtons=0; mbJoystickTurbo=false;
 		mSpeedModifier=0; mFrameRateMode=kATFrameRateMode_Hardware; mSpeedFlags=0; mSpeedTiming={};
+		mCaptionSource.clear(); mbCaptionShowFPS=false; mCaptionFps=0; mCaptionCpu=0;
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -234,6 +258,8 @@ public:
 				const NSInteger savedMode=[NSUserDefaults.standardUserDefaults integerForKey:@"Altirra.Mac.EnhancedText"];
 				if(savedMode>kATUIEnhancedTextMode_None && savedMode<kATUIEnhancedTextModeCount) SetEnhancedTextMode((ATUIEnhancedTextMode)savedMode);
 			}
+			InitializeWindowCaption();
+			if(mDestroyRequested) return;
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
 			if(options.runTimer) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
@@ -268,6 +294,7 @@ public:
 		if(!mDestroyRequested && !mSim->IsRunning()) ReleaseMouse();
 		if(!mDestroyRequested && mEnhancedText) mEnhancedText->Refresh();
 		if(!mDestroyRequested) { mDisplay->Update(0); mRenderer->Refresh(); }
+		if(!mDestroyRequested) RefreshWindowCaption(false);
 	}
 	bool HandleInput(const ATNativeInputEvent& e) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return false;
@@ -348,11 +375,11 @@ public:
 	}
 	void Pause(bool pause) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
-		if(pause) { ReleaseMouse(); mSim->Pause(); } else mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mRenderer->Refresh();
+		if(pause) { ReleaseMouse(); if(mDestroyRequested) return; mSim->Pause(); } else mSim->Resume(); mTargetTick=double(mSim->GetScheduler()->GetTick64()); mRenderer->Refresh(); RefreshWindowCaption(true);
 	}
 	void Reset(bool cold) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
-		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); UpdateSpeedTiming(true);
+		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); UpdateSpeedTiming(true); RefreshWindowCaption(true);
 	}
 	void SetBrowserEnabled(bool enabled) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -521,7 +548,11 @@ public:
 				const auto type=load.mpImage->GetImageType();
 				if((boot || configurationChanged) && type!=kATImageType_SaveState && type!=kATImageType_SaveState2) mSim->ColdReset();
 				if(boot || wasRunning) mSim->Resume(); else mSim->Pause();
-				mTargetTick=double(mSim->GetScheduler()->GetTick64()); mWindow->SetCaption(path); mWindow->Focus();
+				mTargetTick=double(mSim->GetScheduler()->GetTick64()); RefreshWindowCaption(true);
+				if(mDestroyRequested) return ATMacMediaResult::Loaded;
+				const auto fileName=VDTextWToU8(VDStringW(path));
+				reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).representedURL=[NSURL fileURLWithPath:[NSString stringWithUTF8String:fileName.c_str()]];
+				mWindow->Focus();
 				return ATMacMediaResult::Loaded;
 			}
 			if(!adjust) return load.mbMode5200Required ? ATMacMediaResult::Needs5200 : load.mbModeComputerRequired ? ATMacMediaResult::NeedsComputer : load.mbMemoryConflictBasic ? ATMacMediaResult::NeedsBasicDisabled : throw MyError("The media could not be loaded.");
@@ -599,7 +630,7 @@ public:
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(!mWindow->IsMouseCaptured() && !mWindow->CaptureMouse(!mSim->GetInputManager()->IsMouseAbsoluteMode())) return false;
 		mMouseInput.SetCaptured(true);
-		reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).title=@"Altirra — Mouse captured (Escape to release)";
+		RefreshWindowCaption(true);
 		return true;
 	}
 	void ReleaseMouse() override {
@@ -732,6 +763,61 @@ public:
 		}
 	}
 private:
+	void SaveCaptionPreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		if(mCaptionSource.empty()) [preferences removeObjectForKey:@"Altirra.Mac.WindowCaptionTemplate"];
+		else [preferences setObject:[NSString stringWithUTF8String:mCaptionSource.c_str()] forKey:@"Altirra.Mac.WindowCaptionTemplate"];
+		[preferences setBool:mbCaptionShowFPS forKey:@"Altirra.Mac.ShowFPS"];
+	}
+	void ResetCaptionStatistics() {
+		mCaptionSampleTime=std::chrono::steady_clock::now(); mCaptionCpuTime=std::clock();
+		mCaptionSampleFrame=mSim->GetAntic().GetRawFrameCounter(); mCaptionColdStart=mSim->GetColdStartId();
+		mCaptionFps=0; mCaptionCpu=0;
+	}
+	void InitializeWindowCaption() {
+		ATUIWindowCaptionHostServices host;
+		host.mpIsDebugging=[this] { return mDebugger && mDebugger->IsVisible(); };
+		host.mpGetMouseCaptureText=[](bool) { return VDStringW(L"Mouse captured - Escape or right Option to release"); };
+		ATUICreateWindowCaptionUpdater(~mCaption,host);
+		mCaption->Init([this](const wchar_t *title) {
+			if(!mDestroying && !mDestroyRequested && mWindow->IsValid()) mWindow->SetCaption(title);
+		});
+		if(mDestroyRequested) return;
+		mCaption->InitMonitoring(mSim.get());
+		if(mOptions.persistPreferences) {
+			NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+			id saved=[preferences objectForKey:@"Altirra.Mac.WindowCaptionTemplate"];
+			if([saved isKindOfClass:NSString.class]) {
+				const char *bytes=[saved UTF8String];
+				if(bytes && ATUIParseWindowCaptionFormat(bytes)<0) mCaptionSource=bytes;
+			}
+			mbCaptionShowFPS=[preferences boolForKey:@"Altirra.Mac.ShowFPS"];
+		}
+		mCaption->SetTemplate(mCaptionSource.c_str()); mCaption->SetShowFps(mbCaptionShowFPS);
+		ResetCaptionStatistics(); RefreshWindowCaption(true);
+	}
+	void RefreshWindowCaption(bool force) {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mCaption || !mWindow->IsValid()) return;
+		// A title observer may request teardown; keep the updater alive through its callback.
+		const vdrefptr<IATUIWindowCaptionUpdater> caption=mCaption;
+		if(mCaptionColdStart!=mSim->GetColdStartId()) ResetCaptionStatistics();
+		const auto now=std::chrono::steady_clock::now();
+		const double elapsed=std::chrono::duration<double>(now-mCaptionSampleTime).count();
+		const uint32 frame=mSim->GetAntic().GetRawFrameCounter();
+		if(elapsed>=0.25) {
+			const std::clock_t cpu=std::clock();
+			mCaptionFps=float(uint32(frame-mCaptionSampleFrame)/elapsed);
+			mCaptionCpu=cpu!=std::clock_t(-1) && mCaptionCpuTime!=std::clock_t(-1)
+				? float(100.0*double(cpu-mCaptionCpuTime)/(CLOCKS_PER_SEC*elapsed)) : 0.0f;
+			mCaptionSampleFrame=frame; mCaptionCpuTime=cpu; mCaptionSampleTime=now;
+		}
+		caption->SetMouseCaptured(IsMouseCaptured(),false);
+		caption->SetFullScreen((reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).styleMask&NSWindowStyleMaskFullScreen)!=0);
+		if(force) caption->CheckForStateChange(true);
+		const bool running=mSim->IsRunning();
+		caption->Update(running,(int)frame,running ? mCaptionFps : 0.0f,running ? mCaptionCpu : 0.0f);
+	}
 	void UpdateSpeedTiming(bool rebase) {
 		const ATSpeedTiming timing=ATComputeSpeedTiming(mSim->GetVideoStandard(),mFrameRateMode,mSpeedModifier,
 			mSim->IsTurboModeEnabled(),IsSlowMotionEnabled(),0.5f);
@@ -780,7 +866,7 @@ private:
 		mWindow->ReleaseMouse();
 		mMouseInput.SetCaptured(false);
 		mMouseInput.ReleaseButtons();
-		if(mWindow->IsValid()) reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).title=@"Altirra";
+		RefreshWindowCaption(true);
 	}
 	bool IsInputPresetAvailable(const ATInputMap& preset) const {
 		if(!mSim || !mInitialized) return false;
@@ -1107,6 +1193,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); mWindow->owner=nullptr;
+		mCaption=nullptr;
 		if(mJoystickSetup) { mJoystickSetup->Detach(); mJoystickSetup=nullptr; }
 		if(mInitialized) mSim->GetInputManager()->SetConsoleCallback(nullptr);
 		mJoystickPresets.clear();
@@ -1136,6 +1223,14 @@ private:
 	vdrefptr<ATMacDevicesUI> mDevices;
 	vdrefptr<ATMacFirmwareCatalog> mFirmwareCatalog;
 	vdrefptr<ATMacEnhancedText> mEnhancedText;
+	vdrefptr<IATUIWindowCaptionUpdater> mCaption;
+	std::string mCaptionSource;
+	bool mbCaptionShowFPS=false;
+	float mCaptionFps=0,mCaptionCpu=0;
+	uint32 mCaptionSampleFrame=0;
+	uint64 mCaptionColdStart=0;
+	std::clock_t mCaptionCpuTime=0;
+	std::chrono::steady_clock::time_point mCaptionSampleTime;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
 	ATMacApplicationOptions mOptions;
 	ATQuickState mQuickState;
