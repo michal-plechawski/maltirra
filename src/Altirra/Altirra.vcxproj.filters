@@ -1794,6 +1794,9 @@
     <ClInclude Include="h\settingsvalueexchange.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="h\uiresetpolicy.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="h\bootstorage.h">
       <Filter>Header Files</Filter>
     </ClInclude>

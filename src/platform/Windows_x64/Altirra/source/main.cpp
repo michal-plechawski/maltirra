@@ -85,6 +85,7 @@
 #include <quickstate.h>
 #include <speedtiming.h>
 #include <uiactivity.h>
+#include <uiresetpolicy.h>
 #if defined(ATNRELEASE)
 #include <intrin.h>
 #endif
@@ -851,7 +852,8 @@ bool ATUIConfirmDiscardMemory(VDGUIHandle h, const wchar_t *title) {
 }
 
 bool ATUIConfirmReset(VDGUIHandle h, const char *key, const wchar_t *message, const wchar_t *title) {
-	return g_sim.TicksSinceColdReset() == 0 || ATUIConfirm(h, key, message, title);
+	const ATUIResetChangePolicy policy = ATUIGetResetChangePolicy(0, kATUIResetFlag_None, g_sim.TicksSinceColdReset(), true);
+	return !policy.mbShouldConfirm || ATUIConfirm(h, key, message, title);
 }
 
 void ATUIConfirmResetComplete() {

@@ -16,6 +16,7 @@
 
 #include "stdafx.h"
 #include <at/atnativeui/genericdialog.h>
+#include <uiresetpolicy.h>
 #include "uiaccessors.h"
 #include "uiconfirm.h"
 
@@ -30,14 +31,11 @@ void ATUISetResetFlags(uint32 flags) {
 }
 
 bool ATUIIsResetNeeded(uint32 flag) {
-	return (g_ATUIResetFlags & flag) != 0;
+	return ATUIResetFlagEnabled(g_ATUIResetFlags, flag);
 }
 
 void ATUIModifyResetFlag(uint32 flag, bool newState) {
-	if (newState)
-		g_ATUIResetFlags |= flag;
-	else
-		g_ATUIResetFlags &= ~flag;
+	g_ATUIResetFlags = ATUISetResetFlagState(g_ATUIResetFlags, flag, newState);
 }
 
 ///////////////////////////////////////////////////////////////////////////

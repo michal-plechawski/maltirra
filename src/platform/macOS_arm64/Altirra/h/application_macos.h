@@ -59,12 +59,20 @@ public:
 	virtual void TypeText(const std::u32string& text)=0;
 	virtual void Pause(bool pause)=0;
 	virtual void Reset(bool cold)=0;
+	virtual uint32 GetResetFlags() const=0;
+	virtual void SetResetFlags(uint32 flags)=0;
+	virtual bool RequestBASIC(bool enabled)=0;
+	virtual bool RequestVideoStandard(ATVideoStandard standard)=0;
+	virtual ATMacMediaResult AttachCartridge(const wchar_t *path,bool secondary=false,bool adjustConfiguration=false)=0;
+	virtual bool DetachCartridge(bool secondary=false)=0;
 	virtual uint32 GetBootUnloadStorageMask() const=0;
 	virtual void SetBootUnloadStorageMask(uint32 mask)=0;
 	virtual int GetPowerOnDelay() const=0;
 	// Tenths of a second; negative values use attached devices' startup delays.
 	// This choice takes effect on the next cold reset.
 	virtual void SetPowerOnDelay(int tenthsOfSeconds)=0;
+	// Explicit programmatic changes cold-reset without a UI confirmation.
+	// User commands and controls use Request* and the configured reset policy.
 	virtual void SetVideoStandard(ATVideoStandard standard)=0;
 	virtual void SetBASIC(bool enabled)=0;
 	virtual bool SelectKernelFirmware(uint64 id)=0;

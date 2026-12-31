@@ -1335,6 +1335,9 @@
     <ClCompile Include="source\TestAltirra_BootStoragePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_UIResetPolicyPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestAltirra_SettingsColorPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

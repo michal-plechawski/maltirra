@@ -144,6 +144,7 @@
     <ClInclude Include="h\speedtiming.h" />
     <ClInclude Include="h\menudefinition.h" />
     <ClInclude Include="h\bootstorage.h" />
+    <ClInclude Include="h\uiresetpolicy.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
     <ClInclude Include="h\side3.h" />

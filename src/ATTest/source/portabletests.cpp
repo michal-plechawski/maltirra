@@ -1259,6 +1259,12 @@ bool ATTestAltirraBootStorageReplacementPromptIgnoresUnselectedDirtySlots(ATPort
 bool ATTestAltirraBootStoragePromptPreservesMachine(ATPortableTestContext& context);
 bool ATTestAltirraBootStorageUnloadMaskPreservesOtherMedia(ATPortableTestContext& context);
 bool ATTestAltirraBootStorageZeroMaskStillUnloadsProgramOnly(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyConfiguredDefault(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyFlagUpdatesPreserveUnrelatedBits(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyEnabledAtColdResetTickZero(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyEnabledAfterRealMachineTicks(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyForcedResetIgnoresAutoFlags(ATPortableTestContext& context);
+bool ATTestAltirraUIResetPolicyCoreSettersDoNotImplicitlyReset(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3093,6 +3099,17 @@ bool ATTestAltirraBootStorageMacOpenReplacementDirtySlot(ATPortableTestContext& 
 bool ATTestAltirraBootStorageMacSnapshotAndProgramUnload(ATPortableTestContext& context);
 bool ATTestAltirraBootStorageMacPreferencesAndEmbedding(ATPortableTestContext& context);
 bool ATTestAltirraBootStorageMacReentrantBusyAndDestroy(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacDefaultFlagsAndCommands(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacBasicAndVideoOff(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacBasicZeroTickAndAdvancedPrompt(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacVideoZeroTickAndAdvancedPrompt(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacVideo5200AndSameValue(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacCartridgeAttachDetachAndSecondary(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacAdvancedCartridgePromptAndPausedState(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacCartridgeOffAndForcedMode(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacDirtyCartridgeCancelAndAccept(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacGenericOpenAndForceAPI(ATPortableTestContext& context);
+bool ATTestAltirraResetPolicyMacPreferencesAndDestroyDuringAlert(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4453,6 +4470,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_BootStoragePromptPreservesMachine", ATTestAltirraBootStoragePromptPreservesMachine },
 		{ "Altirra_BootStorageUnloadMaskPreservesOtherMedia", ATTestAltirraBootStorageUnloadMaskPreservesOtherMedia },
 		{ "Altirra_BootStorageZeroMaskStillUnloadsProgramOnly", ATTestAltirraBootStorageZeroMaskStillUnloadsProgramOnly },
+		{ "Altirra_UIResetPolicyConfiguredDefault", ATTestAltirraUIResetPolicyConfiguredDefault },
+		{ "Altirra_UIResetPolicyFlagUpdatesPreserveUnrelatedBits", ATTestAltirraUIResetPolicyFlagUpdatesPreserveUnrelatedBits },
+		{ "Altirra_UIResetPolicyEnabledAtColdResetTickZero", ATTestAltirraUIResetPolicyEnabledAtColdResetTickZero },
+		{ "Altirra_UIResetPolicyEnabledAfterRealMachineTicks", ATTestAltirraUIResetPolicyEnabledAfterRealMachineTicks },
+		{ "Altirra_UIResetPolicyForcedResetIgnoresAutoFlags", ATTestAltirraUIResetPolicyForcedResetIgnoresAutoFlags },
+		{ "Altirra_UIResetPolicyCoreSettersDoNotImplicitlyReset", ATTestAltirraUIResetPolicyCoreSettersDoNotImplicitlyReset },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6287,6 +6310,17 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_BootStorageMacSnapshotAndProgramUnload", ATTestAltirraBootStorageMacSnapshotAndProgramUnload },
 		{ "Altirra_BootStorageMacPreferencesAndEmbedding", ATTestAltirraBootStorageMacPreferencesAndEmbedding },
 		{ "Altirra_BootStorageMacReentrantBusyAndDestroy", ATTestAltirraBootStorageMacReentrantBusyAndDestroy },
+		{ "Altirra_ResetPolicyMacDefaultFlagsAndCommands", ATTestAltirraResetPolicyMacDefaultFlagsAndCommands },
+		{ "Altirra_ResetPolicyMacBasicAndVideoOff", ATTestAltirraResetPolicyMacBasicAndVideoOff },
+		{ "Altirra_ResetPolicyMacBasicZeroTickAndAdvancedPrompt", ATTestAltirraResetPolicyMacBasicZeroTickAndAdvancedPrompt },
+		{ "Altirra_ResetPolicyMacVideoZeroTickAndAdvancedPrompt", ATTestAltirraResetPolicyMacVideoZeroTickAndAdvancedPrompt },
+		{ "Altirra_ResetPolicyMacVideo5200AndSameValue", ATTestAltirraResetPolicyMacVideo5200AndSameValue },
+		{ "Altirra_ResetPolicyMacCartridgeAttachDetachAndSecondary", ATTestAltirraResetPolicyMacCartridgeAttachDetachAndSecondary },
+		{ "Altirra_ResetPolicyMacAdvancedCartridgePromptAndPausedState", ATTestAltirraResetPolicyMacAdvancedCartridgePromptAndPausedState },
+		{ "Altirra_ResetPolicyMacCartridgeOffAndForcedMode", ATTestAltirraResetPolicyMacCartridgeOffAndForcedMode },
+		{ "Altirra_ResetPolicyMacDirtyCartridgeCancelAndAccept", ATTestAltirraResetPolicyMacDirtyCartridgeCancelAndAccept },
+		{ "Altirra_ResetPolicyMacGenericOpenAndForceAPI", ATTestAltirraResetPolicyMacGenericOpenAndForceAPI },
+		{ "Altirra_ResetPolicyMacPreferencesAndDestroyDuringAlert", ATTestAltirraResetPolicyMacPreferencesAndDestroyDuringAlert },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

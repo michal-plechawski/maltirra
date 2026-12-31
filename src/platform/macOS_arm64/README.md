@@ -4105,3 +4105,61 @@ correction will also be verified by the remote Windows workflow after this commi
 The standalone AppKit smoke passes the three boot-unload commands/checkmarks,
 the unchanged canonical Windows menu layout and all existing machine checks,
 including all 129 packaged resources outside the checkout.
+
+
+The preceding boot-media change passed both remote workflows: Windows 2986
+portable groups and macOS 3189 groups, zero failures, including the packaged
+AppKit smoke. Its macOS CI restored 1049 object-cache entries and rebuilt fifty
+objects in seventy-four seconds.
+
+Windows and macOS now share the flag operations and reset/confirmation decisions
+in `uiresetpolicy.h`. A configured default enables automatic reset for dedicated
+cartridge changes only; BASIC and video-standard changes default to no reset.
+The default is checked against the real Windows environment settings exchange.
+An enabled category still resets at cold-reset tick zero without showing a
+redundant confirmation; after emulation has advanced, confirmation comes before
+the change. Forced system changes retain their separate behavior.
+
+System > Configure System > Environment exposes the original three
+`Options.ToggleAutoResetCartridge`, `Basic` and `VideoStandard` commands with live
+checkmarks. Flag changes preserve unrelated bits and leave the running machine
+intact. Normal app lifetimes persist `Altirra.Mac.ResetFlags`; malformed values
+fall back to the configured default, and embedding without preferences neither
+reads nor overwrites the setting.
+
+Native user controls and commands call `RequestBASIC`/`RequestVideoStandard`,
+which honor the selected policy, support same-value no-ops, preserve paused state
+and stop before mutation when an AppKit confirmation is cancelled. Unsupported
+BASIC controls and PAL on a 5200 are disabled as in Windows; video changes on a
+5200 also keep the original Windows command's no-op behavior. The explicit
+programmatic `SetBASIC`/`SetVideoStandard` conveniences retain their documented
+unconditional reset behavior.
+
+The original File menu cartridge and secondary-cartridge attach/detach commands
+are now connected to native panels and the simulator's matching slots. Only
+these dedicated cartridge actions use the automatic cartridge-reset category;
+ordinary Open Image preserves its existing behavior. Dirty-image confirmation
+covers the exact slot before reset confirmation. A successful machine-mode
+switch still forces a reset even when the category is disabled. A configuration
+operation guard rejects nested media changes and quick-state actions during
+confirmation, and defers destruction safely until the active operation exits.
+
+Six portable groups cover settings defaults, flag preservation, zero/advanced
+machine ticks, forced changes and real simulator setters. Eleven native groups
+cover flags and command arguments, BASIC/video changes with and without resets,
+same-value and 5200 behavior, both cartridge slots, manual pause, incompatible
+media, writable Telelink II cancellation/acceptance, generic Open Image,
+preference validation and callback teardown. Unsaved-image tests exercise real
+cartridge NV writes and preserve both image identity and changed bytes on
+cancellation, for attach and detach.
+
+All seventeen selected groups and the full native regression of 3206 groups
+pass with zero failures. The standalone AppKit smoke passes the canonical Windows
+menu hierarchy, cartridge command bindings, reset-policy commands/checkmarks and
+all 129 packaged resources outside the checkout. The first build reused 1058
+objects and compiled forty-three in sixteen seconds; the final one-file rebuild
+reused 1100 and compiled one in ten seconds.
+
+Full native settings/profile lifecycle binding, profile selection/editing,
+remaining boot/environment options, full display/input configuration and adaptive
+VSync timing feedback are still unfinished.

@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #include <application_macos.h>
 #include <constants.h>
+#include <uiresetflags.h>
 #include <commands_macos.h>
 #include <applicationmenu_macos.h>
 #include <systemsettings_macos.h>
@@ -86,11 +87,15 @@ std::string Screen(ATSimulator& sim) {
 -(void)joystickStatus:(id)sender;
 -(void)pause:(id)sender;
 -(void)setPowerOnDelay:(NSMenuItem *)sender;
--(void)toggleBootUnload:(NSMenuItem *)sender;
+-(void)toggleSettingsFlag:(NSMenuItem *)sender;
 -(void)togglePauseWhenInactive:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
 -(void)toggleBasic:(id)sender;
+-(void)attachCartridge:(id)sender;
+-(void)detachCartridge:(id)sender;
+-(void)attachSecondCartridge:(id)sender;
+-(void)detachSecondCartridge:(id)sender;
 -(void)browser:(id)sender;
 -(void)addCustom:(id)sender;
 -(void)removeCustom:(id)sender;
@@ -127,6 +132,8 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyPauseWhenInactiveMenuForSmoke;
 -(BOOL)verifyPowerOnDelayMenuForSmoke;
 -(BOOL)verifyBootUnloadMenuForSmoke;
+-(BOOL)verifyResetPolicyMenuForSmoke;
+-(BOOL)verifyCartridgeMenuBindingsForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -239,11 +246,21 @@ std::string Screen(ATSimulator& sim) {
 }
 -(void)pause:(id)sender { [self executeCommand:"System.TogglePause"]; }
 -(void)setPowerOnDelay:(NSMenuItem *)sender { if(application) application->SetPowerOnDelay((int)sender.tag); }
--(void)toggleBootUnload:(NSMenuItem *)sender { const char *command=sender.identifier.UTF8String; if(command) [self executeCommand:command]; }
+-(void)toggleSettingsFlag:(NSMenuItem *)sender {
+	const char *command=sender.identifier.UTF8String;
+	if(!command) return;
+	[self executeCommand:command];
+	NSMenuItem *source=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,command);
+	if(source && [self validateMenuItem:source]) sender.state=source.state;
+}
 -(void)togglePauseWhenInactive:(id)sender { if(application) application->SetPauseWhenInactiveEnabled(!application->IsPauseWhenInactiveEnabled()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
--(void)toggleBasic:(id)sender { application->SetBASIC(!application->GetSimulator().IsBASICEnabled()); }
+-(void)toggleBasic:(id)sender { application->RequestBASIC(!application->GetSimulator().IsBASICEnabled()); }
+-(void)attachCartridge:(id)sender { [self executeCommand:"Cart.Attach"]; }
+-(void)detachCartridge:(id)sender { [self executeCommand:"Cart.Detach"]; }
+-(void)attachSecondCartridge:(id)sender { [self executeCommand:"Cart.AttachSecond"]; }
+-(void)detachSecondCartridge:(id)sender { [self executeCommand:"Cart.DetachSecond"]; }
 -(void)browser:(id)sender {
 	try { application->SetBrowserEnabled(!application->IsBrowserEnabled()); } catch(const MyError& error) { ShowError(error); }
 }
@@ -299,8 +316,8 @@ std::string Screen(ATSimulator& sim) {
 -(void)removePipeSerial:(id)sender { application->RemovePipeSerialDevices(); }
 -(void)configureDevices:(id)sender { application->ShowDevices(); }
 -(void)firmwareCatalog:(id)sender { application->ShowFirmwareCatalog(); }
--(void)setNTSC:(id)sender { application->SetVideoStandard(kATVideoStandard_NTSC); }
--(void)setPAL:(id)sender { application->SetVideoStandard(kATVideoStandard_PAL); }
+-(void)setNTSC:(id)sender { application->RequestVideoStandard(kATVideoStandard_NTSC); }
+-(void)setPAL:(id)sender { application->RequestVideoStandard(kATVideoStandard_PAL); }
 -(void)setSpeedPreset:(NSMenuItem *)sender {
 	const NSInteger percent=sender.tag;
 	if(percent!=25 && percent!=50 && percent!=100 && percent!=200) { ShowError(MyError("Invalid speed preset.")); return; }
@@ -366,14 +383,26 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(setFrameRateMode:)) item.state=application->GetFrameRateMode()==(ATFrameRateMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setPowerOnDelay:)) item.state=application->GetPowerOnDelay()==(int)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
-	if(item.action==@selector(toggleBootUnload:)) { const char *command=item.identifier.UTF8String; uint32 bit=command && !std::strcmp(command,"Options.ToggleBootUnloadCartridges") ? kATStorageTypeMask_Cartridge : command && !std::strcmp(command,"Options.ToggleBootUnloadDisks") ? kATStorageTypeMask_Disk : command && !std::strcmp(command,"Options.ToggleBootUnloadTapes") ? kATStorageTypeMask_Tape : 0; if(!bit) return NO; item.state=(application->GetBootUnloadStorageMask()&bit) ? NSControlStateValueOn : NSControlStateValueOff; }
+	if(item.action==@selector(toggleSettingsFlag:)) {
+		const char *command=item.identifier.UTF8String;
+		uint32 bit=command && !std::strcmp(command,"Options.ToggleBootUnloadCartridges") ? kATStorageTypeMask_Cartridge : command && !std::strcmp(command,"Options.ToggleBootUnloadDisks") ? kATStorageTypeMask_Disk : command && !std::strcmp(command,"Options.ToggleBootUnloadTapes") ? kATStorageTypeMask_Tape : command && !std::strcmp(command,"Options.ToggleAutoResetCartridge") ? kATUIResetFlag_CartridgeChange : command && !std::strcmp(command,"Options.ToggleAutoResetBasic") ? kATUIResetFlag_BasicChange : command && !std::strcmp(command,"Options.ToggleAutoResetVideoStandard") ? kATUIResetFlag_VideoStandardChange : 0;
+		if(!bit) return NO;
+		const bool isReset=command && (!std::strcmp(command,"Options.ToggleAutoResetCartridge") || !std::strcmp(command,"Options.ToggleAutoResetBasic") || !std::strcmp(command,"Options.ToggleAutoResetVideoStandard"));
+		item.state=((isReset ? application->GetResetFlags() : application->GetBootUnloadStorageMask())&bit) ? NSControlStateValueOn : NSControlStateValueOff;
+	}
 	if(item.action==@selector(togglePauseWhenInactive:)) item.state=application->IsPauseWhenInactiveEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
-	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleBasic:)) {
+		const bool supported=application->GetSimulator().SupportsInternalBasic();
+		item.state=supported && application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
+		return supported;
+	}
+	if(item.action==@selector(detachCartridge:)) return application->GetSimulator().IsCartridgeAttached(0);
+	if(item.action==@selector(detachSecondCartridge:)) return application->GetSimulator().IsCartridgeAttached(1);
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(removeCustom:)) return application->GetCustomDeviceCount()!=0;
 	if(item.action==@selector(removePipeSerial:)) return application->GetPipeSerialDeviceCount()!=0;
-	if(item.action==@selector(setPAL:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOn : NSControlStateValueOff;
-	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().IsVideo50Hz() ? NSControlStateValueOff : NSControlStateValueOn;
+	if(item.action==@selector(setPAL:)) { item.state=application->GetSimulator().GetVideoStandard()==kATVideoStandard_PAL ? NSControlStateValueOn : NSControlStateValueOff; return application->GetSimulator().GetHardwareMode()!=kATHardwareMode_5200; }
+	if(item.action==@selector(setNTSC:)) item.state=application->GetSimulator().GetVideoStandard()==kATVideoStandard_NTSC ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(audio:)) item.state=application->GetRenderer().GetAudioWindow().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
 	return YES;
 }
@@ -382,7 +411,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke] || ![self verifyResetPolicyMenuForSmoke] || ![self verifyCartridgeMenuBindingsForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -520,6 +549,36 @@ std::string Screen(ATSimulator& sim) {
 	systemSettings->Hide();
 	if(systemSettings->IsVisible() || !application->GetWindow().IsValid() || sim.GetScheduler()->GetTick64()!=tick || sim.TicksSinceColdReset()!=reset || sim.GetCPU().GetPC()!=pc) {
 		std::fprintf(stderr,"APP SMOKE FAILED: showing system configuration changed the machine\n"); return NO;
+	}
+	return YES;
+}
+-(BOOL)verifyResetPolicyMenuForSmoke {
+	NSMenu *environment=[settingsMenu itemWithTitle:@"Environment"].submenu;
+	NSMenuItem *items[]={ [environment itemWithTitle:@"Reset when changing cartridges"], [environment itemWithTitle:@"Reset when toggling internal BASIC"], [environment itemWithTitle:@"Reset when changing video standard"] };
+	const uint32 bits[]={kATUIResetFlag_CartridgeChange,kATUIResetFlag_BasicChange,kATUIResetFlag_VideoStandardChange};
+	if(!environment || !items[0] || !items[1] || !items[2]) { std::fprintf(stderr,"APP SMOKE FAILED: reset policy menu missing\n"); return NO; }
+	auto& sim=application->GetSimulator(); const uint32 original=application->GetResetFlags();
+	const uint64 ticks=sim.GetScheduler()->GetTick64(),resetTicks=sim.TicksSinceColdReset(); const uint16 pc=sim.GetCPU().GetPC(); const uint8 ram=sim.DebugReadByte(0x200);
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==ticks && sim.TicksSinceColdReset()==resetTicks && sim.GetCPU().GetPC()==pc && sim.DebugReadByte(0x200)==ram; };
+	auto restore=[&] { application->SetResetFlags(original); };
+	for(unsigned i=0;i<3;++i) {
+		if(![self validateMenuItem:items[i]] || items[i].state!=((original&bits[i]) ? NSControlStateValueOn : NSControlStateValueOff)) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: initial reset policy checkmark\n"); return NO; }
+		for(unsigned pass=0;pass<2;++pass) {
+			const uint32 expected=original^(pass==0 ? bits[i] : 0);
+			if(![NSApp sendAction:items[i].action to:items[i].target from:items[i]] || application->GetResetFlags()!=expected || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: reset policy toggle/mask\n"); return NO; }
+			for(unsigned j=0;j<3;++j) if(![self validateMenuItem:items[j]] || items[j].state!=((expected&bits[j]) ? NSControlStateValueOn : NSControlStateValueOff)) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: reset policy checkmark\n"); return NO; }
+		}
+	}
+	if(application->GetResetFlags()!=original || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: reset policy restore\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyCartridgeMenuBindingsForSmoke {
+	const char *commands[]={"Cart.Attach","Cart.Detach","Cart.AttachSecond","Cart.DetachSecond"};
+	for(const char *command:commands) {
+		NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,command);
+		if(!item || item.target!=self) { std::fprintf(stderr,"APP SMOKE FAILED: canonical cartridge command binding %s\n",command); return NO; }
+		const bool enabled=[self validateMenuItem:item];
+		if((!std::strcmp(command,"Cart.Detach") && enabled!=application->GetSimulator().IsCartridgeAttached(0)) || (!std::strcmp(command,"Cart.DetachSecond") && enabled!=application->GetSimulator().IsCartridgeAttached(1)) || ((!std::strcmp(command,"Cart.Attach") || !std::strcmp(command,"Cart.AttachSecond")) && !enabled)) { std::fprintf(stderr,"APP SMOKE FAILED: cartridge menu validation %s\n",command); return NO; }
 	}
 	return YES;
 }
@@ -749,10 +808,14 @@ NSMenu *CreateSystemSettingsMenu(ATApplicationDelegate *delegate) {
 	Item(caption,@"Window Title…",@selector(editWindowTitle:),@"",delegate,"Mac.WindowTitle.Edit");
 	Item(caption,@"Show FPS in Title",@selector(toggleWindowTitleFPS:),@"",delegate,"Mac.WindowTitle.ShowFPS");
 	Item(settings,@"ROM Images…",@selector(firmwareCatalog:),@"",delegate,"System.ROMImagesDialog");
+	NSMenu *environment=Menu(settings,@"Environment");
+	Item(environment,@"Reset when changing cartridges",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleAutoResetCartridge");
+	Item(environment,@"Reset when toggling internal BASIC",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleAutoResetBasic");
+	Item(environment,@"Reset when changing video standard",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleAutoResetVideoStandard");
 	NSMenu *boot=Menu(settings,@"Boot");
-	Item(boot,@"Unload Cartridges When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadCartridges");
-	Item(boot,@"Unload Disks When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadDisks");
-	Item(boot,@"Unload Tapes When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadTapes");
+	Item(boot,@"Unload Cartridges When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadCartridges");
+	Item(boot,@"Unload Disks When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadDisks");
+	Item(boot,@"Unload Tapes When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadTapes");
 	NSMenu *devices=Menu(settings,@"Devices");
 	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate,"System.DevicesDialog");
 	[devices addItem:NSMenuItem.separatorItem];
@@ -783,6 +846,8 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 			{"System.ColdResetComputerOnly",@selector(coldResetComputerOnly:),@""}, {"System.TogglePause",@selector(pause:),@"p"},
 			{"System.ToggleWarpSpeed",@selector(toggleTurbo:),@""}, {"System.TogglePauseWhenInactive",@selector(togglePauseWhenInactive:),@""},
 			{"System.ToggleBASIC",@selector(toggleBasic:),@""},
+			{"Cart.Attach",@selector(attachCartridge:),@""}, {"Cart.Detach",@selector(detachCartridge:),@""},
+			{"Cart.AttachSecond",@selector(attachSecondCartridge:),@""}, {"Cart.DetachSecond",@selector(detachSecondCartridge:),@""},
 			{"Input.InputSetupDialog",@selector(joystickSetup:),@""}, {"Input.CaptureMouse",@selector(captureMouse:),@"m"},
 			{"Input.ToggleAutoCaptureMouse",@selector(toggleMouseAutoCapture:),@""},
 			{"Debug.ToggleDebugger",@selector(toggleDebugger:),@"d"}, {"Debug.RunStop",@selector(debugRunBreak:),@""},
