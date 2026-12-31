@@ -81,6 +81,7 @@
 #include <at/atdebugger/target.h>
 #include "console.h"
 #include "simulator.h"
+#include <bootstorage.h>
 #include <quickstate.h>
 #include <speedtiming.h>
 #include <uiactivity.h>
@@ -843,99 +844,7 @@ bool ATUIConfirmDiscardCartridge(VDGUIHandle h) {
 	return IDYES == MessageBoxW((HWND)h, L"Modified cartridge image has not been saved. Discard it anyway?", L"Altirra Warning", MB_ICONEXCLAMATION | MB_YESNO);
 }
 
-VDStringW ATUIConfirmDiscardAllStorageGetMessage(const wchar_t *prompt, bool includeUnmountables, uint32 storageTypeMask = ~(uint32)0, bool includeMemory = false) {
-	typedef vdfastvector<ATStorageId> DirtyIds;
-	DirtyIds dirtyIds;
 
-	typedef vdfastvector<ATDebuggerStorageId> DbgDirtyIds;
-	DbgDirtyIds dbgDirtyIds;
-
-	g_sim.GetDirtyStorage(dirtyIds, storageTypeMask);
-
-	if (includeUnmountables) {
-		IATDebugger *dbg = ATGetDebugger();
-		if (dbg)
-			dbg->GetDirtyStorage(dbgDirtyIds);
-	}
-
-	if (dirtyIds.empty() && dbgDirtyIds.empty())
-		return VDStringW();
-
-	std::sort(dirtyIds.begin(), dirtyIds.end());
-	std::sort(dbgDirtyIds.begin(), dbgDirtyIds.end());
-
-	VDStringW msg;
-
-	msg = L"The following modified items have not been saved:\n\n";
-	
-	if (includeMemory)
-		msg += L"\tContents of emulation memory\n";
-
-	for(DirtyIds::const_iterator it(dirtyIds.begin()), itEnd(dirtyIds.end()); it != itEnd; ++it) {
-		ATStorageId id = *it;
-
-		const uint32 type = id & kATStorageId_TypeMask;
-		const uint32 unit = id & kATStorageId_UnitMask;
-
-		switch(type) {
-			case kATStorageId_Cartridge:
-				msg += L"\tCartridge";
-
-				if (unit)
-					msg.append_sprintf(L" %u", unit + 1);
-				break;
-
-			case kATStorageId_Disk:
-				msg.append_sprintf(L"\tDisk (D%u:)", unit + 1);
-				break;
-
-			case kATStorageId_Tape:
-				msg += L"\tTape";
-				break;
-
-			case kATStorageId_Firmware:
-				switch(unit) {
-					case 0:
-						msg += L"\tIDE main firmware";
-						break;
-
-					case 1:
-						msg += L"\tIDE SDX firmware";
-						break;
-
-					case 2:
-						msg += L"\tUltimate1MB firmware";
-						break;
-
-					case 3:
-						msg += L"\tRapidus flash firmware";
-						break;
-
-					case 4:
-						msg += L"\tRapidus PBI firmware";
-						break;
-				}
-				break;
-		}
-
-		msg += '\n';
-	}
-
-	for(DbgDirtyIds::const_iterator it(dbgDirtyIds.begin()), itEnd(dbgDirtyIds.end()); it != itEnd; ++it) {
-		ATDebuggerStorageId id = *it;
-
-		switch(id) {
-			case kATDebuggerStorageId_CustomSymbols:
-				msg += L"\tDebugger: Custom Symbols\n";
-				break;
-		}
-	}
-
-	msg += L'\n';
-	msg += prompt;
-
-	return msg;
-}
 
 bool ATUIConfirmDiscardMemory(VDGUIHandle h, const wchar_t *title) {
 	return ATUIConfirm(h, "DiscardMemory", L"Any unsaved work in emulation memory will be lost. Are you sure?", title);
@@ -950,7 +859,7 @@ void ATUIConfirmResetComplete() {
 }
 
 bool ATUIConfirmDiscardAll(VDGUIHandle h, const wchar_t *title, const wchar_t *prompt) {
-	const VDStringW& msg = ATUIConfirmDiscardAllStorageGetMessage(prompt, true, ~(uint32)0, true);
+	const VDStringW msg = ATBuildStorageDiscardMessage(g_sim, ATGetDebugger(), prompt, true, ~(uint32)0, true);
 
 	if (msg.empty())
 		return ATUIConfirmDiscardMemory(h, title);
@@ -959,7 +868,7 @@ bool ATUIConfirmDiscardAll(VDGUIHandle h, const wchar_t *title, const wchar_t *p
 }
 
 bool ATUIConfirmDiscardAllStorage(VDGUIHandle h, const wchar_t *prompt, bool includeUnmountables, uint32 storageTypeMask) {
-	const VDStringW& msg = ATUIConfirmDiscardAllStorageGetMessage(prompt, includeUnmountables, storageTypeMask);
+	const VDStringW msg = ATBuildStorageDiscardMessage(g_sim, includeUnmountables ? ATGetDebugger() : nullptr, prompt, includeUnmountables, storageTypeMask);
 
 	if (msg.empty())
 		return true;
@@ -968,7 +877,7 @@ bool ATUIConfirmDiscardAllStorage(VDGUIHandle h, const wchar_t *prompt, bool inc
 }
 
 vdrefptr<ATUIFutureWithResult<bool> > ATUIConfirmDiscardAllStorage(const wchar_t *prompt, bool includeUnmountables, uint32 storageTypeMask) {
-	const VDStringW& msg = ATUIConfirmDiscardAllStorageGetMessage(prompt, includeUnmountables);
+	const VDStringW msg = ATBuildStorageDiscardMessage(g_sim, includeUnmountables ? ATGetDebugger() : nullptr, prompt, includeUnmountables, storageTypeMask);
 
 	if (msg.empty())
 		return vdrefptr<ATUIFutureWithResult<bool> >(new ATUIFutureWithResult<bool>(true));
@@ -1388,7 +1297,7 @@ void ATUISetBootUnloadStorageMask(uint32 mask) {
 }
 
 void ATUIUnloadStorageForBoot() {
-	g_sim.UnloadAll(g_ATUIBootUnloadStorageMask);
+	ATUnloadStorageForBoot(g_sim, g_ATUIBootUnloadStorageMask);
 }
 
 void ATUIBootImage(const wchar_t *path) {

@@ -277,6 +277,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_PowerOnDelayMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationMenuMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_SystemSettingsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_BootStorageMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CaptionSettingsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareMenusMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareCatalogMac.mm
@@ -379,6 +380,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_UIActivityPortable.cpp
 	src/ATTest/source/TestAltirra_PowerOnDelayPortable.cpp
 	src/ATTest/source/TestAltirra_MenuDefinitionPortable.cpp
+	src/ATTest/source/TestAltirra_BootStoragePortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -801,6 +803,7 @@ portable_test_sources=(
 	src/Altirra/source/settingssession.cpp
 	src/Altirra/source/speedtiming.cpp
 	src/Altirra/source/menudefinition.cpp
+	src/Altirra/source/bootstorage.cpp
 	src/Altirra/source/uicaptionupdater.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp

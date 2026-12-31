@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #include <commands_macos.h>
 #include <application_macos.h>
+#include <constants.h>
 #include <uitypes.h>
 #include <vd2/system/error.h>
 #include <vd2/system/strutil.h>
@@ -65,7 +66,7 @@ void OpenPath(ATMacApplication& app,const ParsedCommand& command,bool boot) {
 			throw MyError("The selected file is not an emulator save state.");
 	}
 	const auto result=app.OpenFile(path.c_str(),false,boot);
-	if(result==ATMacMediaResult::Loaded) return;
+	if(result==ATMacMediaResult::Loaded || result==ATMacMediaResult::Cancelled) return;
 	if(!app.AreFilePanelsAllowed()) throw MyError("UI command '%s' requires a machine configuration change.",command.name.c_str());
 	NSAlert *question=[[[NSAlert alloc] init] autorelease];
 	question.messageText=@"Change machine configuration?";
@@ -80,6 +81,9 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	const ParsedCommand command = Parse(commandText);
 	if (command.name.empty()) throw MyError("UI command is empty");
 
+	if (command.name == "Options.ToggleBootUnloadCartridges") { RequireNoArgument(command); app.SetBootUnloadStorageMask(app.GetBootUnloadStorageMask() ^ kATStorageTypeMask_Cartridge); return; }
+	if (command.name == "Options.ToggleBootUnloadDisks") { RequireNoArgument(command); app.SetBootUnloadStorageMask(app.GetBootUnloadStorageMask() ^ kATStorageTypeMask_Disk); return; }
+	if (command.name == "Options.ToggleBootUnloadTapes") { RequireNoArgument(command); app.SetBootUnloadStorageMask(app.GetBootUnloadStorageMask() ^ kATStorageTypeMask_Tape); return; }
 	if (command.name == "System.TogglePause") { RequireNoArgument(command); app.Pause(app.GetSimulator().IsRunning()); return; }
 	if (command.name == "System.PowerOnDelayAuto") { RequireNoArgument(command); app.SetPowerOnDelay(-1); return; }
 	if (command.name == "System.PowerOnDelayNone") { RequireNoArgument(command); app.SetPowerOnDelay(0); return; }

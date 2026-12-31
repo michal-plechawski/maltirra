@@ -24,6 +24,9 @@
 #include <firmwarecompatibility.h>
 #include <disk.h>
 #include <mediamanager.h>
+#include <bootstorage.h>
+#include <at/atio/blobimage.h>
+#include <at/atio/programimage.h>
 #include <devicemanager.h>
 #include <at/atcore/propertyset.h>
 #include <at/atcore/devicesnapshot.h>
@@ -116,6 +119,13 @@ public:
 		mCaptionSource=source; SaveCaptionPreferences(); RefreshWindowCaption(true);
 		return true;
 	}
+	uint32 GetBootUnloadStorageMask() const override { return mBootUnloadStorageMask; }
+	void SetBootUnloadStorageMask(uint32 mask) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mBootUnloadStorageMask=mask&kATStorageTypeMask_All;
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mBootUnloadStorageMask forKey:@"Altirra.Mac.BootUnloadStorageMask"];
+	}
 	int GetPowerOnDelay() const override { return mSim ? mSim->GetPowerOnDelay() : 0; }
 	void SetPowerOnDelay(int tenthsOfSeconds) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -192,6 +202,7 @@ public:
 		mSpeedModifier=0; mFrameRateMode=kATFrameRateMode_Hardware; mSpeedFlags=0; mSpeedTiming={};
 		mCaptionSource.clear(); mbCaptionShowFPS=false; mCaptionFps=0; mCaptionCpu=0;
 		mbApplicationActive=true; mbPauseWhenInactive=true; mActivityEpoch=0;
+		mBootUnloadStorageMask=kATBootUnloadDefaultMask; mMediaLoadBusy=false;
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -565,21 +576,52 @@ public:
 	bool AreFilePanelsAllowed() const override { return mOptions.allowFilePanels; }
 	ATMacMediaResult OpenFile(const wchar_t *path,bool adjust,bool boot) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) throw MyError("The emulator is not running.");
-		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(mMediaLoadBusy || mQuickStateBusy) return ATMacMediaResult::Cancelled;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); MediaLoadOperation busy(*this);
 		ATMediaLoadContext load; load.mOriginalPath=path; load.mImageName=path; load.mWriteMode=kATMediaWriteMode_RO;
 		const bool wasRunning=mSim->IsRunning();
+		const uint32 unloadMask=boot ? mBootUnloadStorageMask : 0;
 		load.mbStopOnModeIncompatibility=true; load.mbStopOnMemoryConflictBasic=true;
+		// Decode once without installing the image. Requirements and decode errors
+		// are resolved before any current media or machine configuration is changed.
+		load.mbStopAfterImageLoaded=true;
+		mSim->Load(load);
+		if(mDestroyRequested) return ATMacMediaResult::Cancelled;
+		if(!load.mpImage) throw MyError("The media image could not be decoded.");
+		load.mbStopAfterImageLoaded=false;
+		const ATImageType type=load.mpImage->GetImageType();
+		const bool requires5200=load.mbMode5200Required && mSim->GetHardwareMode()!=kATHardwareMode_5200;
+		const bool requiresComputer=load.mbModeComputerRequired && mSim->GetHardwareMode()==kATHardwareMode_5200;
+		if(!adjust && requires5200) return ATMacMediaResult::Needs5200;
+		if(!adjust && requiresComputer) return ATMacMediaResult::NeedsComputer;
+		if(!adjust && type==kATImageType_Program && mSim->IsBASICEnabled() && mSim->SupportsInternalBasic()) {
+			IATBlobImage *program=vdpoly_cast<IATBlobImage *>(load.mpImage.get());
+			vdfastvector<ATProgramBlock> blocks;
+			ATParseProgramImage(program->GetBuffer(),program->GetSize(),blocks);
+			if(ATCheckProgramOverlap(0xA000,0x2000,blocks)) return ATMacMediaResult::NeedsBasicDisabled;
+		}
+		const bool isState=type==kATImageType_SaveState || type==kATImageType_SaveState2;
+		if(!isState) {
+			const ATStorageId replacement=type==kATImageType_Disk ? kATStorageId_Disk : type==kATImageType_Cartridge ? kATStorageId_Cartridge : type==kATImageType_Tape ? kATStorageId_Tape : kATStorageId_None;
+			if(!ConfirmStorageDiscard(unloadMask,replacement,boot) || mDestroyRequested) return ATMacMediaResult::Cancelled;
+			if(boot) ATUnloadStorageForBoot(*mSim,unloadMask);
+			if(mDestroyRequested) return ATMacMediaResult::Cancelled;
+		}
 		bool configurationChanged=false;
 		for(unsigned attempt=0;attempt<3;++attempt) {
 			load.mbModeIncompatible=load.mbModeComputerRequired=load.mbMode5200Required=load.mbMemoryConflictBasic=false;
-			if(mSim->Load(load)) {
-				const auto type=load.mpImage->GetImageType();
-				if((boot || configurationChanged) && type!=kATImageType_SaveState && type!=kATImageType_SaveState2) mSim->ColdReset();
+			const bool loaded=mSim->Load(load);
+			if(mDestroyRequested) return ATMacMediaResult::Cancelled;
+			if(loaded) {
+				if((boot || configurationChanged) && !isState) mSim->ColdReset();
+				if(mDestroyRequested) return ATMacMediaResult::Cancelled;
 				if(boot || wasRunning) mSim->Resume(); else mSim->Pause();
-				mTargetTick=double(mSim->GetScheduler()->GetTick64()); RefreshWindowCaption(true);
-				if(mDestroyRequested) return ATMacMediaResult::Loaded;
+				if(mDestroyRequested) return ATMacMediaResult::Cancelled;
+				mTargetTick=double(mSim->GetScheduler()->GetTick64()); mLastTime=std::chrono::steady_clock::now(); RefreshWindowCaption(true);
+				if(mDestroyRequested) return ATMacMediaResult::Cancelled;
 				const auto fileName=VDTextWToU8(VDStringW(path));
 				reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).representedURL=[NSURL fileURLWithPath:[NSString stringWithUTF8String:fileName.c_str()]];
+				if(mDestroyRequested) return ATMacMediaResult::Cancelled;
 				mWindow->Focus();
 				return ATMacMediaResult::Loaded;
 			}
@@ -589,22 +631,23 @@ public:
 			else if(load.mbModeComputerRequired) { mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); }
 			else if(load.mbMemoryConflictBasic) mSim->SetBASICEnabled(false);
 			else throw MyError("The media could not be loaded.");
+			if(mDestroyRequested) return ATMacMediaResult::Cancelled;
 		}
 		throw MyError("The media configuration could not be resolved.");
 	}
-	void SaveSnapshot(const wchar_t *path) override { if(!mInitialized || mDestroying || mDestroyRequested) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mSim->SaveState(path); }
+	void SaveSnapshot(const wchar_t *path) override { if(!mInitialized || mDestroying || mDestroyRequested) return; if(mMediaLoadBusy) throw MyError("Media loading is in progress."); vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); mSim->SaveState(path); }
 	bool HasQuickState() const override {
 		return mInitialized && !mDestroying && !mDestroyRequested && mQuickState.HasSnapshot();
 	}
 	bool QuickSaveState() override {
-		if(!mInitialized || mDestroying || mDestroyRequested || mQuickStateBusy) return false;
+		if(!mInitialized || mDestroying || mDestroyRequested || mQuickStateBusy || mMediaLoadBusy) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); QuickStateOperation busy(*this);
 		if(!ConfirmQuickSnapshot() || mDestroyRequested) return false;
 		mQuickState.Save(*mSim);
 		return !mDestroyRequested;
 	}
 	bool QuickLoadState() override {
-		if(!HasQuickState() || mQuickStateBusy) return false;
+		if(!HasQuickState() || mQuickStateBusy || mMediaLoadBusy) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); QuickStateOperation busy(*this);
 		if(!mQuickState.Load(*mSim) || mDestroyRequested) return false;
 		mTargetTick=double(mSim->GetScheduler()->GetTick64());
@@ -908,12 +951,20 @@ private:
 	}
 	void RestoreStartupPreferences() {
 		if(!mOptions.persistPreferences) return;
-		id delay=[NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.PowerOnDelay"];
-		if(![delay isKindOfClass:NSNumber.class]) return;
-		const double value=[delay doubleValue];
-		if(std::isfinite(value) && std::trunc(value)==value
-			&& value>=std::numeric_limits<int>::min() && value<=std::numeric_limits<int>::max())
-			mSim->SetPowerOnDelay((int)value);
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		id delay=[preferences objectForKey:@"Altirra.Mac.PowerOnDelay"];
+		if([delay isKindOfClass:NSNumber.class]) {
+			const double value=[delay doubleValue];
+			if(std::isfinite(value) && std::trunc(value)==value
+				&& value>=std::numeric_limits<int>::min() && value<=std::numeric_limits<int>::max())
+				mSim->SetPowerOnDelay((int)value);
+		}
+		id mask=[preferences objectForKey:@"Altirra.Mac.BootUnloadStorageMask"];
+		if([mask isKindOfClass:NSNumber.class]) {
+			const double value=[mask doubleValue];
+			if(std::isfinite(value) && std::trunc(value)==value && value>=0 && value<=std::numeric_limits<uint32>::max())
+				mBootUnloadStorageMask=uint32(value)&kATStorageTypeMask_All;
+		}
 	}
 	void RestoreSpeedPreferences() {
 		if(!mOptions.persistPreferences) return;
@@ -1101,6 +1152,11 @@ private:
 		explicit Operation(ATMacApplicationImpl& p):owner(p) { ++owner.mDepth; }
 		~Operation() { if(!--owner.mDepth && owner.mDestroyRequested) owner.DestroyNow(); }
 	};
+	struct MediaLoadOperation {
+		ATMacApplicationImpl& owner;
+		explicit MediaLoadOperation(ATMacApplicationImpl& p):owner(p) { owner.mMediaLoadBusy=true; }
+		~MediaLoadOperation() { owner.mMediaLoadBusy=false; }
+	};
 	struct QuickStateOperation {
 		ATMacApplicationImpl& owner;
 		explicit QuickStateOperation(ATMacApplicationImpl& p):owner(p) { owner.mQuickStateBusy=true; }
@@ -1218,6 +1274,17 @@ private:
 		const bool romsChanged=mSim->LoadROMs();
 		if(badKernel || badBasic || romsChanged) Reset(true);
 	}
+	bool ConfirmStorageDiscard(uint32 mask,ATStorageId replacement,bool boot) {
+		const VDStringW message=ATBuildStorageDiscardMessage(*mSim,nullptr,L"OK to discard?",false,mask,false,replacement);
+		if(message.empty()) return true;
+		if(!mOptions.allowFilePanels || mDestroyRequested) return false;
+		NSAlert *question=[[[NSAlert alloc] init] autorelease];
+		question.messageText=@"Unsaved Items";
+		const VDStringA utf8=VDTextWToU8(message);
+		question.informativeText=[NSString stringWithUTF8String:utf8.c_str()];
+		[question addButtonWithTitle:boot ? @"Discard and Boot" : @"Discard and Open"]; [question addButtonWithTitle:@"Cancel"];
+		return [question runModal]==NSAlertFirstButtonReturn && !mDestroyRequested;
+	}
 	bool ConfirmQuickSnapshot() {
 		if(!mSim->GetSnapshotStatus().mbPartialAccuracy) return true;
 		if(!mOptions.allowFilePanels || mDestroyRequested) return false;
@@ -1323,6 +1390,8 @@ private:
 	ATApplicationTimer *mpTarget=nil; NSTimer *mpTimer=nil;
 	ATApplicationActivityObserver *mpActivityObserver=nil;
 	bool mbApplicationActive=true,mbPauseWhenInactive=true;
+	bool mMediaLoadBusy=false;
+	uint32 mBootUnloadStorageMask=kATBootUnloadDefaultMask;
 	uint64 mActivityEpoch=0;
 };
 void ATApplicationWindow::OnSize() { if(owner) owner->Layout(); }

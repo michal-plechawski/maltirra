@@ -4048,3 +4048,60 @@ standalone AppKit smoke also verifies all 129 packaged resources outside the
 checkout. Windows platform-boundary, MSBuild source/filter/PCH consistency, shell
 syntax and whitespace checks pass. The original Windows menu adapter still
 requires its remote Windows build/test verification for this commit.
+
+
+The Boot section in the native System > Configure System window now exposes the
+original three `Options.ToggleBootUnloadCartridges`, `Disks` and `Tapes` commands.
+The setting takes effect on the next Boot Image action, preserving the current
+machine when changed. Its configured default is all three types, matching the
+shared Windows settings exchange with an empty registry key (the Windows global's
+zero bootstrap value is not the configured user default). Normal app lifetimes
+persist `Altirra.Mac.BootUnloadStorageMask`; embedding without preferences neither
+reads nor overwrites it.
+
+Windows and macOS now share the dirty-storage confirmation formatter and actual
+boot-unload operation in `bootstorage.cpp`. The Windows asynchronous confirmation
+now forwards the supplied mask instead of accidentally using all storage types.
+The simulator's dirty-storage filter now maps one-based storage IDs to the proper
+zero-based mask bits, correcting cartridge/tape selection. The original formatter
+text, ordering, optional debugger/firmware and memory descriptions are retained.
+
+The native application decodes an incoming image before changing current media,
+checks mode and BASIC compatibility, and uses an AppKit Unsaved Items dialog for
+modified images that would be discarded. The list includes both the selected boot
+categories and the exact slot replaced by a new disk, cartridge or tape. A dirty
+D2 is therefore retained without a warning when only D1 is replaced. Cancel leaves
+the mounted image, its unsaved bytes, CPU, RAM and run state intact; a host with
+file dialogs disabled receives `ATMacMediaResult::Cancelled`. Open Image does not
+perform the boot-wide unload, while Boot Image also removes any previous program
+loader even when its storage mask is zero. Save-state images keep their existing
+separate restore path and are not pre-unloaded by this boot policy.
+
+A media-operation guard rejects nested loads and quick-state actions during the
+modal confirmation. Destruction requested by a dialog callback is deferred until
+the operation exits, and loading stops before applying the pending image.
+
+Six portable groups use the real simulator and settings exchange to check the
+default, dirty disk/cartridge/tape selection, exact prompt text, replacement slots,
+read-only prompt construction, selected unloads and program teardown. Nine native
+groups use generated ATR/CAR/CAS/XEX files and real AppKit alerts for mixed media,
+commands, decode/configuration rejection, cancellation/acceptance, replacement,
+state handling, preferences, embedding and callback teardown. The first full build
+reused 1055 objects, compiled forty-four and packaged the app in sixteen seconds.
+The final one-file runner rebuild reused 1061 objects and completed in eight.
+
+Environment/reset and remaining boot controls, full display/input configuration,
+adaptive VSync timing feedback, native settings-host lifecycle binding and
+profile selection/editing are still unfinished.
+
+All fifteen selected groups pass, including the final checks that cancellation
+preserves the original mounted disk object and its unsaved sector bytes.
+
+The full native regression passes all 3189 groups with zero failures. Windows
+platform-boundary, MSBuild project/filter/PCH consistency, shell syntax and
+whitespace checks pass. The original Windows boot wrappers and the shared mask
+correction will also be verified by the remote Windows workflow after this commit.
+
+The standalone AppKit smoke passes the three boot-unload commands/checkmarks,
+the unchanged canonical Windows menu layout and all existing machine checks,
+including all 129 packaged resources outside the checkout.

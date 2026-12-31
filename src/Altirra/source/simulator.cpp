@@ -2572,7 +2572,7 @@ void ATSimulator::GetDirtyStorage(vdfastvector<ATStorageId>& ids, uint32 storage
 	for(const ATStorageId id : kIds) {
 		const uint32 type = (id & kATStorageId_TypeMask) >> kATStorageIdTypeShift;
 
-		if (!(storageTypeMask & (1 << type)))
+		if (!(storageTypeMask & (1 << (type - 1))))
 			continue;
 
 		if (IsStorageDirty(id))

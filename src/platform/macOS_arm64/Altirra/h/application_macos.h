@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled };
+enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled,Cancelled };
 struct ATMacApplicationOptions {
 	bool visible=true,runTimer=true,persistPreferences=true,muted=false,allowFilePanels=true;
 	// Embedding hosts can own activity/suspension instead of observing NSApplication.
@@ -59,6 +59,8 @@ public:
 	virtual void TypeText(const std::u32string& text)=0;
 	virtual void Pause(bool pause)=0;
 	virtual void Reset(bool cold)=0;
+	virtual uint32 GetBootUnloadStorageMask() const=0;
+	virtual void SetBootUnloadStorageMask(uint32 mask)=0;
 	virtual int GetPowerOnDelay() const=0;
 	// Tenths of a second; negative values use attached devices' startup delays.
 	// This choice takes effect on the next cold reset.

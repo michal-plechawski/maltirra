@@ -745,6 +745,9 @@
     <ClCompile Include="source\settingsprofilechoices.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\bootstorage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\menudefinition.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1789,6 +1792,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\settingsvalueexchange.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\bootstorage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\menudefinition.h">

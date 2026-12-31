@@ -1,6 +1,7 @@
 // Native macOS application entry point. GPL v2 or later.
 #import <AppKit/AppKit.h>
 #include <application_macos.h>
+#include <constants.h>
 #include <commands_macos.h>
 #include <applicationmenu_macos.h>
 #include <systemsettings_macos.h>
@@ -85,6 +86,7 @@ std::string Screen(ATSimulator& sim) {
 -(void)joystickStatus:(id)sender;
 -(void)pause:(id)sender;
 -(void)setPowerOnDelay:(NSMenuItem *)sender;
+-(void)toggleBootUnload:(NSMenuItem *)sender;
 -(void)togglePauseWhenInactive:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
@@ -124,6 +126,7 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyCaptionMenuForSmoke;
 -(BOOL)verifyPauseWhenInactiveMenuForSmoke;
 -(BOOL)verifyPowerOnDelayMenuForSmoke;
+-(BOOL)verifyBootUnloadMenuForSmoke;
 @end
 @implementation ATApplicationDelegate
 -(void)applicationDidFinishLaunching:(NSNotification *)notification {
@@ -236,6 +239,7 @@ std::string Screen(ATSimulator& sim) {
 }
 -(void)pause:(id)sender { [self executeCommand:"System.TogglePause"]; }
 -(void)setPowerOnDelay:(NSMenuItem *)sender { if(application) application->SetPowerOnDelay((int)sender.tag); }
+-(void)toggleBootUnload:(NSMenuItem *)sender { const char *command=sender.identifier.UTF8String; if(command) [self executeCommand:command]; }
 -(void)togglePauseWhenInactive:(id)sender { if(application) application->SetPauseWhenInactiveEnabled(!application->IsPauseWhenInactiveEnabled()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
@@ -362,6 +366,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(setFrameRateMode:)) item.state=application->GetFrameRateMode()==(ATFrameRateMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setPowerOnDelay:)) item.state=application->GetPowerOnDelay()==(int)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleBootUnload:)) { const char *command=item.identifier.UTF8String; uint32 bit=command && !std::strcmp(command,"Options.ToggleBootUnloadCartridges") ? kATStorageTypeMask_Cartridge : command && !std::strcmp(command,"Options.ToggleBootUnloadDisks") ? kATStorageTypeMask_Disk : command && !std::strcmp(command,"Options.ToggleBootUnloadTapes") ? kATStorageTypeMask_Tape : 0; if(!bit) return NO; item.state=(application->GetBootUnloadStorageMask()&bit) ? NSControlStateValueOn : NSControlStateValueOff; }
 	if(item.action==@selector(togglePauseWhenInactive:)) item.state=application->IsPauseWhenInactiveEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleBasic:)) item.state=application->GetSimulator().IsBASICEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(browser:)) item.state=application->IsBrowserEnabled() ? NSControlStateValueOn : NSControlStateValueOff;
@@ -377,7 +382,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -516,6 +521,31 @@ std::string Screen(ATSimulator& sim) {
 	if(systemSettings->IsVisible() || !application->GetWindow().IsValid() || sim.GetScheduler()->GetTick64()!=tick || sim.TicksSinceColdReset()!=reset || sim.GetCPU().GetPC()!=pc) {
 		std::fprintf(stderr,"APP SMOKE FAILED: showing system configuration changed the machine\n"); return NO;
 	}
+	return YES;
+}
+-(BOOL)verifyBootUnloadMenuForSmoke {
+	NSMenu *boot=[settingsMenu itemWithTitle:@"Boot"].submenu;
+	NSMenuItem *items[]={ [boot itemWithTitle:@"Unload Cartridges When Booting"], [boot itemWithTitle:@"Unload Disks When Booting"], [boot itemWithTitle:@"Unload Tapes When Booting"] };
+	const uint32 bits[]={kATStorageTypeMask_Cartridge,kATStorageTypeMask_Disk,kATStorageTypeMask_Tape};
+	if(!boot || !items[0] || !items[1] || !items[2]) { std::fprintf(stderr,"APP SMOKE FAILED: boot unload settings menu missing\n"); return NO; }
+	auto& sim=application->GetSimulator(); const uint32 original=application->GetBootUnloadStorageMask();
+	const bool running=sim.IsRunning(),paused=sim.IsPaused(); const uint64 ticks=sim.GetScheduler()->GetTick64(),resetTicks=sim.TicksSinceColdReset(); const uint16 pc=sim.GetCPU().GetPC();
+	auto unchanged=[&] { return sim.IsRunning()==running && sim.IsPaused()==paused && sim.GetScheduler()->GetTick64()==ticks && sim.TicksSinceColdReset()==resetTicks && sim.GetCPU().GetPC()==pc; };
+	auto restore=[&] { application->SetBootUnloadStorageMask(original); };
+	if(original&~kATStorageTypeMask_All) { std::fprintf(stderr,"APP SMOKE FAILED: invalid boot unload mask\n"); return NO; }
+	for(unsigned i=0;i<3;++i) {
+		if(![self validateMenuItem:items[i]] || items[i].state!=((original&bits[i]) ? NSControlStateValueOn : NSControlStateValueOff)) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: initial boot unload checkmark\n"); return NO; }
+		for(unsigned pass=0;pass<2;++pass) {
+			const uint32 expected=original^(pass==0 ? bits[i] : 0);
+			if(![NSApp sendAction:items[i].action to:items[i].target from:items[i]] || application->GetBootUnloadStorageMask()!=expected || !unchanged()) {
+				restore(); std::fprintf(stderr,"APP SMOKE FAILED: boot unload toggle/mask\n"); return NO;
+			}
+			for(unsigned j=0;j<3;++j) if(![self validateMenuItem:items[j]] || items[j].state!=((expected&bits[j]) ? NSControlStateValueOn : NSControlStateValueOff)) {
+				restore(); std::fprintf(stderr,"APP SMOKE FAILED: boot unload checkmark\n"); return NO;
+			}
+		}
+	}
+	if(application->GetBootUnloadStorageMask()!=original || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: boot unload restore\n"); return NO; }
 	return YES;
 }
 -(BOOL)verifyPowerOnDelayMenuForSmoke {
@@ -719,6 +749,10 @@ NSMenu *CreateSystemSettingsMenu(ATApplicationDelegate *delegate) {
 	Item(caption,@"Window Title…",@selector(editWindowTitle:),@"",delegate,"Mac.WindowTitle.Edit");
 	Item(caption,@"Show FPS in Title",@selector(toggleWindowTitleFPS:),@"",delegate,"Mac.WindowTitle.ShowFPS");
 	Item(settings,@"ROM Images…",@selector(firmwareCatalog:),@"",delegate,"System.ROMImagesDialog");
+	NSMenu *boot=Menu(settings,@"Boot");
+	Item(boot,@"Unload Cartridges When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadCartridges");
+	Item(boot,@"Unload Disks When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadDisks");
+	Item(boot,@"Unload Tapes When Booting",@selector(toggleBootUnload:),@"",delegate,"Options.ToggleBootUnloadTapes");
 	NSMenu *devices=Menu(settings,@"Devices");
 	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate,"System.DevicesDialog");
 	[devices addItem:NSMenuItem.separatorItem];

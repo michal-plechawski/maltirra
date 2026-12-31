@@ -1253,6 +1253,12 @@ bool ATTestAltirraMenuDefinitionPortableDynamicIdentityAndSeparators(ATPortableT
 bool ATTestAltirraMenuDefinitionPortableWindowsNewlinesAndMnemonics(ATPortableTestContext& context);
 bool ATTestAltirraMenuDefinitionPortableRejectsInvalidIndentation(ATPortableTestContext& context);
 bool ATTestAltirraMenuDefinitionPortableRejectsMalformedBracesAndSpecials(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageDefaultMatchesSettingsSession(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageDirtyMaskSelectionAndFormatting(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageReplacementPromptIgnoresUnselectedDirtySlots(ATPortableTestContext& context);
+bool ATTestAltirraBootStoragePromptPreservesMachine(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageUnloadMaskPreservesOtherMedia(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageZeroMaskStillUnloadsProgramOnly(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3078,6 +3084,15 @@ bool ATTestAltirraSystemSettingsMacLeafDispatchAndSubmenuOwnership(ATPortableTes
 bool ATTestAltirraSystemSettingsMacRebuildShowsLateMenuItems(ATPortableTestContext& context);
 bool ATTestAltirraSystemSettingsMacParentCloseDetaches(ATPortableTestContext& context);
 bool ATTestAltirraSystemSettingsMacReentrantDetachDuringDispatch(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacMaskAndSelectedTargets(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacOpenImagePreservesUnselected(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacCommandsAndArguments(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacInvalidAndIncompatiblePreserveState(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacDirtyHeadlessCancelAndAlertChoices(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacOpenReplacementDirtySlot(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacSnapshotAndProgramUnload(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacPreferencesAndEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraBootStorageMacReentrantBusyAndDestroy(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4432,6 +4447,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_MenuDefinitionPortableWindowsNewlinesAndMnemonics", ATTestAltirraMenuDefinitionPortableWindowsNewlinesAndMnemonics },
 		{ "Altirra_MenuDefinitionPortableRejectsInvalidIndentation", ATTestAltirraMenuDefinitionPortableRejectsInvalidIndentation },
 		{ "Altirra_MenuDefinitionPortableRejectsMalformedBracesAndSpecials", ATTestAltirraMenuDefinitionPortableRejectsMalformedBracesAndSpecials },
+		{ "Altirra_BootStorageDefaultMatchesSettingsSession", ATTestAltirraBootStorageDefaultMatchesSettingsSession },
+		{ "Altirra_BootStorageDirtyMaskSelectionAndFormatting", ATTestAltirraBootStorageDirtyMaskSelectionAndFormatting },
+		{ "Altirra_BootStorageReplacementPromptIgnoresUnselectedDirtySlots", ATTestAltirraBootStorageReplacementPromptIgnoresUnselectedDirtySlots },
+		{ "Altirra_BootStoragePromptPreservesMachine", ATTestAltirraBootStoragePromptPreservesMachine },
+		{ "Altirra_BootStorageUnloadMaskPreservesOtherMedia", ATTestAltirraBootStorageUnloadMaskPreservesOtherMedia },
+		{ "Altirra_BootStorageZeroMaskStillUnloadsProgramOnly", ATTestAltirraBootStorageZeroMaskStillUnloadsProgramOnly },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6257,6 +6278,15 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_SystemSettingsMacRebuildShowsLateMenuItems", ATTestAltirraSystemSettingsMacRebuildShowsLateMenuItems },
 		{ "Altirra_SystemSettingsMacParentCloseDetaches", ATTestAltirraSystemSettingsMacParentCloseDetaches },
 		{ "Altirra_SystemSettingsMacReentrantDetachDuringDispatch", ATTestAltirraSystemSettingsMacReentrantDetachDuringDispatch },
+		{ "Altirra_BootStorageMacMaskAndSelectedTargets", ATTestAltirraBootStorageMacMaskAndSelectedTargets },
+		{ "Altirra_BootStorageMacOpenImagePreservesUnselected", ATTestAltirraBootStorageMacOpenImagePreservesUnselected },
+		{ "Altirra_BootStorageMacCommandsAndArguments", ATTestAltirraBootStorageMacCommandsAndArguments },
+		{ "Altirra_BootStorageMacInvalidAndIncompatiblePreserveState", ATTestAltirraBootStorageMacInvalidAndIncompatiblePreserveState },
+		{ "Altirra_BootStorageMacDirtyHeadlessCancelAndAlertChoices", ATTestAltirraBootStorageMacDirtyHeadlessCancelAndAlertChoices },
+		{ "Altirra_BootStorageMacOpenReplacementDirtySlot", ATTestAltirraBootStorageMacOpenReplacementDirtySlot },
+		{ "Altirra_BootStorageMacSnapshotAndProgramUnload", ATTestAltirraBootStorageMacSnapshotAndProgramUnload },
+		{ "Altirra_BootStorageMacPreferencesAndEmbedding", ATTestAltirraBootStorageMacPreferencesAndEmbedding },
+		{ "Altirra_BootStorageMacReentrantBusyAndDestroy", ATTestAltirraBootStorageMacReentrantBusyAndDestroy },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },
