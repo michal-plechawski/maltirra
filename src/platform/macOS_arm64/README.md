@@ -5,6 +5,12 @@ point. The build compiles every C++
 translation unit below `src/` except for the Windows-only
 `src/platform/Windows_x64` subtree.
 
+The main menu follows the Windows layout as closely as possible and is built
+from the same `src/Altirra/res/menu_default.txt` resource. Keep command names,
+groups and ordering there; avoid independent native top-level menu definitions.
+The macOS application/Edit/Window conventions are additions around this layout.
+Commands whose native frontend is unfinished remain visible and disabled.
+
 Run it on Apple Silicon macOS with:
 
 ```sh
@@ -3989,3 +3995,56 @@ standalone AppKit smoke passes every new power-delay radio action and checkmark,
 the existing boot/input/debugger/state checks and all 129 packaged resources
 outside the source checkout. Windows platform-boundary, MSBuild project/filter
 and shell syntax checks pass.
+
+
+The main AppKit menu now consumes the original Windows menu definition instead
+of a separate hand-written File/Input/Emulation/View/System/Devices layout.
+Both platform adapters use the shared `menudefinition.cpp` parser; Windows keeps
+its native command IDs, accelerator labels, dynamic insertion points and menu
+update services. macOS preserves the canonical File, View, System, Input, Cheat,
+Debug, Record, Tools, Window and Help order, submenus, separators and labels.
+Unavailable commands are disabled; the native application menu, Edit commands,
+window roles and Command-key shortcuts retain macOS behavior.
+
+Machine controls now occupy System, including Warm Reset, Cold Reset, computer-
+only reset, Pause, Warp Speed, Pause When Inactive, Power-On Delay and Internal
+BASIC. File separately exposes Boot Image, Open Image and Load State with their
+actual existing command semantics. Debug Break and Step Into route to the real
+native debugger. The full-screen menu uses the emulator's NSWindow. Show FPS in
+the caption is kept separate from the still-unfinished Windows Show FPS overlay.
+
+System > Configure System opens a modeless AppKit host for the configuration
+functions already ported: video standard, speed/frame-rate controls, enhanced
+text, caption settings, firmware catalog/selection and devices. This host uses
+its existing action menus and preserves firmware submenu ownership. It is not
+yet the complete Windows configuration editor. The old independent Emulation
+and Devices top-level menus are gone. Controller preset conveniences remain
+under Input; native audio/diagnostic windows remain under Debug > Window.
+
+The shared parser has explicit source-line diagnostics for malformed syntax and
+indentation, checks the depth limit before indexing, and rejects children under
+commands/separators even after returning from a previously deeper branch. AppKit
+menu command identities retain the original names. Configuration window controls
+are detached on parent closure; rebuilding disables stale controls, and dispatch
+pins controls and source items across synchronous teardown.
+
+Six portable groups cover the actual canonical resource, structure, command and
+dynamic identities, line endings, mnemonics, escaping and parse errors. Six
+AppKit groups compare the entire native hierarchy and test target dispatch,
+disabled commands, dynamic anchors and ownership. Five native configuration
+window groups cover show/hide/close, original submenu identity, late additions,
+parent closure and teardown during dispatch.
+
+All seventeen selected menu/configuration groups pass. The full build reused
+1088 objects and compiled eight, including the new translation units, in twelve
+seconds. The standalone AppKit smoke passes the canonical main-menu order,
+separate File command bindings, disabled actions, native Configure System window,
+real debugger menu Break/Step Into and all existing machine/resource checks.
+The preceding power-on delay change also passed both remote workflows: Windows
+2974 groups and macOS 3157 groups, with zero failures.
+
+The full native regression passes all 3174 groups with zero failures. The
+standalone AppKit smoke also verifies all 129 packaged resources outside the
+checkout. Windows platform-boundary, MSBuild source/filter/PCH consistency, shell
+syntax and whitespace checks pass. The original Windows menu adapter still
+requires its remote Windows build/test verification for this commit.

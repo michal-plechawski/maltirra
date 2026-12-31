@@ -23,6 +23,7 @@
 #include <vd2/system/w32assist.h>
 #include <vd2/Dita/accel.h>
 #include <at/atui/uicommandmanager.h>
+#include "menudefinition.h"
 #include "oshelper.h"
 #include "uikeyboard.h"
 #include "uimenu.h"
@@ -77,246 +78,108 @@ void ATUILoadMenu() {
 
 		VDStringW buf16(VDTextU8ToW((const char *)buf.data(), (int)buf.size()));
 
-		const wchar_t *s = buf16.data();
-		const wchar_t *end = s + buf16.size();
+		const ATMenuDefinition definition = ATParseMenuDefinition(buf16.data(), buf16.size());
 
-		// skip BOM
-		if (*s == 0xFEFF)
-			++s;
+		HMENU hmenuLevels[17] = {hmenu};
+		ATUIMenu *pmenuLevels[17] = {g_pATUIMenu};
 
-		// parse out lines
-		HMENU hmenuLevels[16] = {hmenu};
-		ATUIMenu *pmenuLevels[16] = {g_pATUIMenu};
+		for(const ATMenuDefinitionItem& item : definition) {
+			const uint32 indent = item.mDepth;
+			menuItemText = item.mText;
 
-		int lineno = 0;
-		int lastindent = -1;
-
-		while(s != end) {
-			const wchar_t *linestart = s;
-			const wchar_t *lineend = NULL;
-
-			++lineno;
-
-			while(s != end) {
-				const wchar_t c = *s++;
-
-				if (c == 0x0D || c == 0x0A) {
-					lineend = s - 1;
-
-					if (s != end && *s == (c ^ (0x0D ^ 0x0A)))
-						++s;
-					break;
+			// Keep the Windows mnemonic character set in sync with the raw labels.
+			for(const wchar_t *s = menuItemText.c_str(); *s; ++s) {
+				if (*s == L'&' && s[1] && s[1] != L'&') {
+					menuItemChars += towupper(s[1]);
+					++s;
 				}
 			}
 
-			if (!lineend)
-				lineend = s;
-
-			// count tabs
-			int indent = 0;
-
-			while(linestart != lineend && *linestart == '\t') {
-				++linestart;
-				++indent;
-			}
-
-			// skip spaces
-			while(linestart != lineend && *linestart == ' ')
-				++linestart;
-
-			// check for an empty line
-			if (linestart == lineend)
-				continue;
-
-			// check if not inited yet
-			if (!hmenuLevels[indent])
-				throw MyError("Error parsing menu on line %u: indent level %u not yet opened.", lineno, indent);
-
-			if (indent > 15)
-				throw MyError("Error parsing menu on line %u: indentation level limit exceeded.", lineno);
-
-			// clear out old indentation levels
-			for(int i=lastindent-1; i>indent; --i)
-				hmenuLevels[i] = NULL;
-
-			lastindent = indent;
-
-			// check for a separator
-			if (*linestart == '-') {
+			if (item.mKind == ATMenuDefinitionKind::Separator) {
 				VDAppendMenuSeparatorW32(hmenuLevels[indent]);
 				pmenuLevels[indent]->AddSeparator();
 				continue;
 			}
 
-			// parse out menu item text
-			menuItemText.clear();
-
-			while(linestart != lineend) {
-				const wchar_t c = *linestart++;
-
-				if (c == '{') {
-					if (linestart == lineend || *linestart != '{') {
-						--linestart;
-						break;
-					}
-				}
-
-				menuItemText.push_back(c);
-			}
-
-			// trim off trailing tabs
-			while(!menuItemText.empty() && menuItemText.back() == '\t')
-				menuItemText.pop_back();
-
-			// scan for menu characters
-			for(const wchar_t *s = menuItemText.c_str(); *s; ++s) {
-				if (*s == L'&') {
-					if (s[1] && s[1] != L'&') {
-						menuItemChars += towupper(s[1]);
-						++s;
-					}
-				}
-			}
-
-			// check for command
 			int specialidx = -1;
+			if (item.mCommand == "$mru") specialidx = 0;
+			else if (item.mCommand == "$port1") specialidx = 1;
+			else if (item.mCommand == "$port2") specialidx = 2;
+			else if (item.mCommand == "$port3") specialidx = 3;
+			else if (item.mCommand == "$port4") specialidx = 4;
+			else if (item.mCommand == "$firmware_os") specialidx = 5;
+			else if (item.mCommand == "$firmware_basic") specialidx = 6;
+			else if (item.mCommand == "$profiles") specialidx = 7;
+			else if (item.mCommand == "$videooutputs") specialidx = 8;
 
-			if (linestart != lineend && *linestart == '{') {
-				++linestart;
-
-				while(linestart != lineend && *linestart == ' ')
-					++linestart;
-
-				const wchar_t *cmdstart = linestart;
-
-				while(linestart != lineend && *linestart != '}')
-					++linestart;
-
-				const wchar_t *cmdend = linestart;
-
-				while(cmdend != cmdstart && cmdend[-1] == ' ')
-					--cmdend;
-
-				// check for a special menu
-				uint32 itemid = 0;
-
-				if (cmdstart != cmdend && cmdstart[0] == '$') {
-					VDStringSpanW cmdname(cmdstart, cmdend);
-
-					if (cmdname == L"$mru")
-						specialidx = 0;
-					else if (cmdname == L"$port1")
-						specialidx = 1;
-					else if (cmdname == L"$port2")
-						specialidx = 2;
-					else if (cmdname == L"$port3")
-						specialidx = 3;
-					else if (cmdname == L"$port4")
-						specialidx = 4;
-					else if (cmdname == L"$firmware_os")
-						specialidx = 5;
-					else if (cmdname == L"$firmware_basic")
-						specialidx = 6;
-					else if (cmdname == L"$profiles")
-						specialidx = 7;
-					else if (cmdname == L"$videooutputs")
-						specialidx = 8;
-					else if (cmdname == L"$port1none")
-						itemid = ID_INPUT_PORT1_NONE;
-					else if (cmdname == L"$port2none")
-						itemid = ID_INPUT_PORT2_NONE;
-					else if (cmdname == L"$port3none")
-						itemid = ID_INPUT_PORT3_NONE;
-					else if (cmdname == L"$port4none")
-						itemid = ID_INPUT_PORT4_NONE;
-					else {
-						throw VDException(L"Error parsing menu on line %u: unknown special menu '%ls'", lineno, VDStringW(cmdname).c_str());
-					}
-				}
-
-				// if it's not a special menu, just add it as a command
-				if (specialidx < 0) {
-					if (!itemid) {
-						size_t cmdlen = cmdend - cmdstart;
-						char *cmdstr = (char *)g_ATUIMenuBoundCommandsAlloc.Allocate(cmdlen + 1);
-
-						for(size_t i=0; i<cmdlen; ++i)
-							cmdstr[i] = (char)cmdstart[i];
-
-						cmdstr[cmdlen] = 0;
-
-						if (!g_ATUICommandMgr.GetCommand(cmdstr))
-							throw MyError("Error parsing menu on line %u: unknown command '%s'", lineno, cmdstr);
-
-						wchar_t *textstr = (wchar_t *)g_ATUIMenuBoundCommandsAlloc.Allocate((menuItemText.size() + 1) * sizeof(wchar_t));
-						memcpy(textstr, menuItemText.c_str(), (menuItemText.size() + 1) * sizeof(wchar_t));
-
-						g_ATUIMenuBoundCommands.push_back(std::make_pair(cmdstr, textstr));
-
-						// see if we can match this command to a keyboard shortcut entry
-						const VDAccelTableEntry *pAccel = ATUIGetAccelByCommand(kATUIAccelContext_Display, cmdstr);
-
-						if (pAccel) {
-							VDStringW accelText;
-							VDUIGetAcceleratorString(pAccel->mAccel, accelText);
-
-							if (!accelText.empty()) {
-								menuItemText += '\t';
-								menuItemText += accelText;
-							}
-						}
-
-						itemid = id++;
-					}
-
-					ATUIMenuItem menuItem;
-
-					menuItem.mText = menuItemText;
-					menuItem.mId = itemid;
-
-					pmenuLevels[indent]->AddItem(menuItem);
-
-					VDAppendMenuW32(hmenuLevels[indent], MF_STRING | MF_ENABLED, (UINT)itemid, menuItemText.c_str());
-					continue;
-				}
-			}
-
-			if (menuItemText.empty()) {
-				// no text -- must be special inline menu
-				if (specialidx < 0)
-					throw MyError("Error parsing menu on line %u: only special items can be inline.", lineno);
-
+			if (item.mKind == ATMenuDefinitionKind::InlineDynamic) {
 				hmenuSpecialMenus[specialidx] = hmenuLevels[indent];
 				pmenuSpecialMenus[specialidx] = pmenuLevels[indent];
-
 				if (specialidx >= 5)
-					g_dynamicMenuItemBaseOffset[specialidx-5] = pmenuLevels[indent]->GetItemCount();
-			} else {
-				// have text - must be popup
-				HMENU hmenuPopup = CreatePopupMenu();
-				vdrefptr<ATUIMenu> pmenuPopup(new ATUIMenu);
-
-				if (!VDAppendPopupMenuW32(hmenuLevels[indent], MF_STRING | MF_ENABLED, hmenuPopup, menuItemText.c_str())) {
-					DestroyMenu(hmenuPopup);
-					throw MyError("Error parsing menu on line %u: unable to create popup menu.", lineno);
-				}
-
-				ATUIMenuItem popupItem;
-				popupItem.mText = menuItemText;
-				popupItem.mpSubMenu = pmenuPopup;
-				pmenuLevels[indent]->AddItem(popupItem);
-
-				if (specialidx >= 0) {
-					hmenuSpecialMenus[specialidx] = hmenuPopup;
-					pmenuSpecialMenus[specialidx] = pmenuPopup;
-
-					if (specialidx >= 5)
-						g_dynamicMenuItemBaseOffset[specialidx-5] = -1;
-				}
-
-				hmenuLevels[indent + 1] = hmenuPopup;
-				pmenuLevels[indent + 1] = pmenuPopup;
+					g_dynamicMenuItemBaseOffset[specialidx - 5] = pmenuLevels[indent]->GetItemCount();
+				continue;
 			}
+
+			if (item.mKind == ATMenuDefinitionKind::Command) {
+				UINT itemid = 0;
+				if (item.mCommand == "$port1none") itemid = ID_INPUT_PORT1_NONE;
+				else if (item.mCommand == "$port2none") itemid = ID_INPUT_PORT2_NONE;
+				else if (item.mCommand == "$port3none") itemid = ID_INPUT_PORT3_NONE;
+				else if (item.mCommand == "$port4none") itemid = ID_INPUT_PORT4_NONE;
+
+				if (!itemid) {
+					const char *cmdstr = item.mCommand.c_str();
+					if (!g_ATUICommandMgr.GetCommand(cmdstr))
+						throw MyError("Error parsing menu on line %u: unknown command '%s'", item.mLine, cmdstr);
+
+					char *commandCopy = (char *)g_ATUIMenuBoundCommandsAlloc.Allocate(item.mCommand.size() + 1);
+					memcpy(commandCopy, cmdstr, item.mCommand.size() + 1);
+					wchar_t *textCopy = (wchar_t *)g_ATUIMenuBoundCommandsAlloc.Allocate((menuItemText.size() + 1) * sizeof(wchar_t));
+					memcpy(textCopy, menuItemText.c_str(), (menuItemText.size() + 1) * sizeof(wchar_t));
+					g_ATUIMenuBoundCommands.push_back(std::make_pair(commandCopy, textCopy));
+
+					const VDAccelTableEntry *pAccel = ATUIGetAccelByCommand(kATUIAccelContext_Display, cmdstr);
+					if (pAccel) {
+						VDStringW accelText;
+						VDUIGetAcceleratorString(pAccel->mAccel, accelText);
+						if (!accelText.empty()) {
+							menuItemText += L'\t';
+							menuItemText += accelText;
+						}
+					}
+
+					itemid = id++;
+				}
+
+				ATUIMenuItem menuItem;
+				menuItem.mText = menuItemText;
+				menuItem.mId = itemid;
+				pmenuLevels[indent]->AddItem(menuItem);
+				VDAppendMenuW32(hmenuLevels[indent], MF_STRING | MF_ENABLED, itemid, menuItemText.c_str());
+				continue;
+			}
+
+			HMENU hmenuPopup = CreatePopupMenu();
+			vdrefptr<ATUIMenu> pmenuPopup(new ATUIMenu);
+			if (!VDAppendPopupMenuW32(hmenuLevels[indent], MF_STRING | MF_ENABLED, hmenuPopup, menuItemText.c_str())) {
+				DestroyMenu(hmenuPopup);
+				throw MyError("Error parsing menu on line %u: unable to create popup menu.", item.mLine);
+			}
+
+			ATUIMenuItem popupItem;
+			popupItem.mText = menuItemText;
+			popupItem.mpSubMenu = pmenuPopup;
+			pmenuLevels[indent]->AddItem(popupItem);
+
+			if (specialidx >= 0) {
+				hmenuSpecialMenus[specialidx] = hmenuPopup;
+				pmenuSpecialMenus[specialidx] = pmenuPopup;
+				if (specialidx >= 5)
+					g_dynamicMenuItemBaseOffset[specialidx - 5] = -1;
+			}
+
+			hmenuLevels[indent + 1] = hmenuPopup;
+			pmenuLevels[indent + 1] = pmenuPopup;
 		}
 	} catch(...) {
 		DestroyMenu(hmenu);

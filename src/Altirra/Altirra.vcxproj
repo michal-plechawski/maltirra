@@ -142,6 +142,7 @@
     <ClInclude Include="h\uiresetflags.h" />
     <ClInclude Include="h\settingsvalueexchange.h" />
     <ClInclude Include="h\speedtiming.h" />
+    <ClInclude Include="h\menudefinition.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
     <ClInclude Include="h\side3.h" />
@@ -775,6 +776,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\settingsprofilechoices.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\menudefinition.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\uistatus.cpp">

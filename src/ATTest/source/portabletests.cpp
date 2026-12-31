@@ -1247,6 +1247,12 @@ bool ATTestAltirraPowerOnDelayExactNTSCThreshold(ATPortableTestContext& context)
 bool ATTestAltirraPowerOnDelayExactPALThreshold(ATPortableTestContext& context);
 bool ATTestAltirraPowerOnDelayAutoNoneAndComputerOnlyReset(ATPortableTestContext& context);
 bool ATTestAltirraPowerOnDelayChangeAppliesOnNextColdReset(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableTopLevelOrder(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableFileAndSystemCommands(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableDynamicIdentityAndSeparators(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableWindowsNewlinesAndMnemonics(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableRejectsInvalidIndentation(ATPortableTestContext& context);
+bool ATTestAltirraMenuDefinitionPortableRejectsMalformedBracesAndSpecials(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3061,6 +3067,17 @@ bool ATTestAltirraPowerOnDelayMacPALAndNTSCThresholds(ATPortableTestContext& con
 bool ATTestAltirraPowerOnDelayMacPreferenceStartupAndRecreate(ATPortableTestContext& context);
 bool ATTestAltirraPowerOnDelayMacEmbeddingIgnoresPreferences(ATPortableTestContext& context);
 bool ATTestAltirraPowerOnDelayMacMalformedPreferencesFallback(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacCanonicalHierarchyAndOrder(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacCommandIdentityAndDisabledFallback(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacResolvedActionDispatch(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacDynamicAnchorsAndMnemonics(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacAutoreleaseAndRebuildOwnership(ATPortableTestContext& context);
+bool ATTestAltirraApplicationMenuMacRejectsInvalidDepth(ATPortableTestContext& context);
+bool ATTestAltirraSystemSettingsMacWindowLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraSystemSettingsMacLeafDispatchAndSubmenuOwnership(ATPortableTestContext& context);
+bool ATTestAltirraSystemSettingsMacRebuildShowsLateMenuItems(ATPortableTestContext& context);
+bool ATTestAltirraSystemSettingsMacParentCloseDetaches(ATPortableTestContext& context);
+bool ATTestAltirraSystemSettingsMacReentrantDetachDuringDispatch(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4409,6 +4426,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_PowerOnDelayExactPALThreshold", ATTestAltirraPowerOnDelayExactPALThreshold },
 		{ "Altirra_PowerOnDelayAutoNoneAndComputerOnlyReset", ATTestAltirraPowerOnDelayAutoNoneAndComputerOnlyReset },
 		{ "Altirra_PowerOnDelayChangeAppliesOnNextColdReset", ATTestAltirraPowerOnDelayChangeAppliesOnNextColdReset },
+		{ "Altirra_MenuDefinitionPortableTopLevelOrder", ATTestAltirraMenuDefinitionPortableTopLevelOrder },
+		{ "Altirra_MenuDefinitionPortableFileAndSystemCommands", ATTestAltirraMenuDefinitionPortableFileAndSystemCommands },
+		{ "Altirra_MenuDefinitionPortableDynamicIdentityAndSeparators", ATTestAltirraMenuDefinitionPortableDynamicIdentityAndSeparators },
+		{ "Altirra_MenuDefinitionPortableWindowsNewlinesAndMnemonics", ATTestAltirraMenuDefinitionPortableWindowsNewlinesAndMnemonics },
+		{ "Altirra_MenuDefinitionPortableRejectsInvalidIndentation", ATTestAltirraMenuDefinitionPortableRejectsInvalidIndentation },
+		{ "Altirra_MenuDefinitionPortableRejectsMalformedBracesAndSpecials", ATTestAltirraMenuDefinitionPortableRejectsMalformedBracesAndSpecials },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6223,6 +6246,17 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_PowerOnDelayMacPreferenceStartupAndRecreate", ATTestAltirraPowerOnDelayMacPreferenceStartupAndRecreate },
 		{ "Altirra_PowerOnDelayMacEmbeddingIgnoresPreferences", ATTestAltirraPowerOnDelayMacEmbeddingIgnoresPreferences },
 		{ "Altirra_PowerOnDelayMacMalformedPreferencesFallback", ATTestAltirraPowerOnDelayMacMalformedPreferencesFallback },
+		{ "Altirra_ApplicationMenuMacCanonicalHierarchyAndOrder", ATTestAltirraApplicationMenuMacCanonicalHierarchyAndOrder },
+		{ "Altirra_ApplicationMenuMacCommandIdentityAndDisabledFallback", ATTestAltirraApplicationMenuMacCommandIdentityAndDisabledFallback },
+		{ "Altirra_ApplicationMenuMacResolvedActionDispatch", ATTestAltirraApplicationMenuMacResolvedActionDispatch },
+		{ "Altirra_ApplicationMenuMacDynamicAnchorsAndMnemonics", ATTestAltirraApplicationMenuMacDynamicAnchorsAndMnemonics },
+		{ "Altirra_ApplicationMenuMacAutoreleaseAndRebuildOwnership", ATTestAltirraApplicationMenuMacAutoreleaseAndRebuildOwnership },
+		{ "Altirra_ApplicationMenuMacRejectsInvalidDepth", ATTestAltirraApplicationMenuMacRejectsInvalidDepth },
+		{ "Altirra_SystemSettingsMacWindowLifecycle", ATTestAltirraSystemSettingsMacWindowLifecycle },
+		{ "Altirra_SystemSettingsMacLeafDispatchAndSubmenuOwnership", ATTestAltirraSystemSettingsMacLeafDispatchAndSubmenuOwnership },
+		{ "Altirra_SystemSettingsMacRebuildShowsLateMenuItems", ATTestAltirraSystemSettingsMacRebuildShowsLateMenuItems },
+		{ "Altirra_SystemSettingsMacParentCloseDetaches", ATTestAltirraSystemSettingsMacParentCloseDetaches },
+		{ "Altirra_SystemSettingsMacReentrantDetachDuringDispatch", ATTestAltirraSystemSettingsMacReentrantDetachDuringDispatch },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },
