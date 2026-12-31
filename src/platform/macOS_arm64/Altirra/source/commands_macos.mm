@@ -81,6 +81,11 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name.empty()) throw MyError("UI command is empty");
 
 	if (command.name == "System.TogglePause") { RequireNoArgument(command); app.Pause(app.GetSimulator().IsRunning()); return; }
+	if (command.name == "System.PowerOnDelayAuto") { RequireNoArgument(command); app.SetPowerOnDelay(-1); return; }
+	if (command.name == "System.PowerOnDelayNone") { RequireNoArgument(command); app.SetPowerOnDelay(0); return; }
+	if (command.name == "System.PowerOnDelay1s") { RequireNoArgument(command); app.SetPowerOnDelay(10); return; }
+	if (command.name == "System.PowerOnDelay2s") { RequireNoArgument(command); app.SetPowerOnDelay(20); return; }
+	if (command.name == "System.PowerOnDelay3s") { RequireNoArgument(command); app.SetPowerOnDelay(30); return; }
 	if (command.name == "System.TogglePauseWhenInactive") { RequireNoArgument(command); app.SetPauseWhenInactiveEnabled(!app.IsPauseWhenInactiveEnabled()); return; }
 	if (command.name == "System.ToggleWarpSpeed") { RequireNoArgument(command); app.SetTurboEnabled(!app.IsTurboEnabled()); return; }
 	if (command.name == "System.PulseWarpOn") { RequireNoArgument(command); app.SetTurboPulse(true); return; }

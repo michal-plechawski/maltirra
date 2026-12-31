@@ -1241,6 +1241,12 @@ bool ATTestAltirraUIActivityInactivePausesRealMachine(ATPortableTestContext& con
 bool ATTestAltirraUIActivityDisabledAllowsInactiveProgress(ATPortableTestContext& context);
 bool ATTestAltirraUIActivityTransitionsResumeWithoutReset(ATPortableTestContext& context);
 bool ATTestAltirraUIActivityPreservesManualAndDebuggerStops(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayAssignmentIsNonDestructive(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayPreservesDebuggerStop(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayExactNTSCThreshold(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayExactPALThreshold(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayAutoNoneAndComputerOnlyReset(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayChangeAppliesOnNextColdReset(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3049,6 +3055,12 @@ bool ATTestAltirraApplicationActivityMacManualPauseAndDebuggerStop(ATPortableTes
 bool ATTestAltirraApplicationActivityMacToggleWhileInactive(ATPortableTestContext& context);
 bool ATTestAltirraApplicationActivityMacPersistenceAndEmbeddingOptOut(ATPortableTestContext& context);
 bool ATTestAltirraApplicationActivityMacDestroyDetachesNotifications(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacCommandsAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacAppliesOnNextColdReset(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacPALAndNTSCThresholds(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacPreferenceStartupAndRecreate(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacEmbeddingIgnoresPreferences(ATPortableTestContext& context);
+bool ATTestAltirraPowerOnDelayMacMalformedPreferencesFallback(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4391,6 +4403,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UIActivityDisabledAllowsInactiveProgress", ATTestAltirraUIActivityDisabledAllowsInactiveProgress },
 		{ "Altirra_UIActivityTransitionsResumeWithoutReset", ATTestAltirraUIActivityTransitionsResumeWithoutReset },
 		{ "Altirra_UIActivityPreservesManualAndDebuggerStops", ATTestAltirraUIActivityPreservesManualAndDebuggerStops },
+		{ "Altirra_PowerOnDelayAssignmentIsNonDestructive", ATTestAltirraPowerOnDelayAssignmentIsNonDestructive },
+		{ "Altirra_PowerOnDelayPreservesDebuggerStop", ATTestAltirraPowerOnDelayPreservesDebuggerStop },
+		{ "Altirra_PowerOnDelayExactNTSCThreshold", ATTestAltirraPowerOnDelayExactNTSCThreshold },
+		{ "Altirra_PowerOnDelayExactPALThreshold", ATTestAltirraPowerOnDelayExactPALThreshold },
+		{ "Altirra_PowerOnDelayAutoNoneAndComputerOnlyReset", ATTestAltirraPowerOnDelayAutoNoneAndComputerOnlyReset },
+		{ "Altirra_PowerOnDelayChangeAppliesOnNextColdReset", ATTestAltirraPowerOnDelayChangeAppliesOnNextColdReset },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6199,6 +6217,12 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ApplicationActivityMacToggleWhileInactive", ATTestAltirraApplicationActivityMacToggleWhileInactive },
 		{ "Altirra_ApplicationActivityMacPersistenceAndEmbeddingOptOut", ATTestAltirraApplicationActivityMacPersistenceAndEmbeddingOptOut },
 		{ "Altirra_ApplicationActivityMacDestroyDetachesNotifications", ATTestAltirraApplicationActivityMacDestroyDetachesNotifications },
+		{ "Altirra_PowerOnDelayMacCommandsAndNoReset", ATTestAltirraPowerOnDelayMacCommandsAndNoReset },
+		{ "Altirra_PowerOnDelayMacAppliesOnNextColdReset", ATTestAltirraPowerOnDelayMacAppliesOnNextColdReset },
+		{ "Altirra_PowerOnDelayMacPALAndNTSCThresholds", ATTestAltirraPowerOnDelayMacPALAndNTSCThresholds },
+		{ "Altirra_PowerOnDelayMacPreferenceStartupAndRecreate", ATTestAltirraPowerOnDelayMacPreferenceStartupAndRecreate },
+		{ "Altirra_PowerOnDelayMacEmbeddingIgnoresPreferences", ATTestAltirraPowerOnDelayMacEmbeddingIgnoresPreferences },
+		{ "Altirra_PowerOnDelayMacMalformedPreferencesFallback", ATTestAltirraPowerOnDelayMacMalformedPreferencesFallback },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

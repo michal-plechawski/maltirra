@@ -59,6 +59,10 @@ public:
 	virtual void TypeText(const std::u32string& text)=0;
 	virtual void Pause(bool pause)=0;
 	virtual void Reset(bool cold)=0;
+	virtual int GetPowerOnDelay() const=0;
+	// Tenths of a second; negative values use attached devices' startup delays.
+	// This choice takes effect on the next cold reset.
+	virtual void SetPowerOnDelay(int tenthsOfSeconds)=0;
 	virtual void SetVideoStandard(ATVideoStandard standard)=0;
 	virtual void SetBASIC(bool enabled)=0;
 	virtual bool SelectKernelFirmware(uint64 id)=0;

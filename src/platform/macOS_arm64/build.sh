@@ -274,6 +274,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_SpeedApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CaptionApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ApplicationActivityMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_PowerOnDelayMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CaptionSettingsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareMenusMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareCatalogMac.mm
@@ -374,6 +375,7 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_SpeedTimingPortable.cpp
 	src/ATTest/source/TestAltirra_WindowCaptionPortable.cpp
 	src/ATTest/source/TestAltirra_UIActivityPortable.cpp
+	src/ATTest/source/TestAltirra_PowerOnDelayPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp

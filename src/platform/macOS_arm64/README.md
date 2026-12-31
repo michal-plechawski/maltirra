@@ -3952,3 +3952,40 @@ AppKit smoke verifies the inactive-pause command and checkmark while preserving
 the machine state, alongside all existing boot/input/debugger/state checks and
 all 129 packaged resources outside the checkout. The Windows platform-boundary
 and MSBuild project/filter checks pass.
+
+
+The native Emulation menu now exposes the existing Power-On Delay choices from
+Windows: Auto, None, and one, two or three seconds. The original five
+`System.PowerOnDelay*` commands are also supported and reject arguments before
+changing state. Selecting a delay preserves the current CPU, RAM, scheduler,
+manual pause and debugger stop; it takes effect on the next cold reset. Auto
+uses the simulator's existing attached-device delay policy. A computer-only
+cold reset retains the original immediate-power behavior.
+
+Normal application lifetimes save the chosen integer delay in
+`Altirra.Mac.PowerOnDelay` and restore it before the initial cold reset. The
+native default remains None. Embedding hosts with persistence disabled neither
+read nor overwrite that preference. Invalid saved types, non-finite/fractional
+numbers and values outside the core integer range fall back to None.
+
+Six portable groups cover non-destructive selection, debugger stops, exact
+NTSC/PAL frame thresholds, Auto/None/computer-only behavior and the next-reset
+boundary. Six native groups exercise the real app scheduler, original commands,
+startup preference order, persistence, embedding and invalid saved values. All
+twelve selected groups pass. The build reused 1049 objects, compiled forty-one
+and packaged the app in seventeen seconds.
+
+The preceding pause-when-inactive change passed both remote workflows: Windows
+2968 groups and macOS 3145 groups, with zero failures. The remote macOS build
+reused 1046 objects and compiled forty-two, completing in fifty seconds; its
+standalone smoke verified all 129 packaged resources.
+
+The remaining environment/reset and boot policies, display/input configuration,
+adaptive VSync timing feedback, native settings-host lifecycle binding and
+profile selection/editing are still unfinished.
+
+The full native regression passes all 3157 groups with no failures. The
+standalone AppKit smoke passes every new power-delay radio action and checkmark,
+the existing boot/input/debugger/state checks and all 129 packaged resources
+outside the source checkout. Windows platform-boundary, MSBuild project/filter
+and shell syntax checks pass.

@@ -41,6 +41,7 @@
 #include <cwchar>
 #include <ctime>
 #include <memory>
+#include <limits>
 #include <vector>
 
 extern const ATDeviceDefinition g_ATDeviceDefBrowser;
@@ -114,6 +115,13 @@ public:
 		if(!mCaption->SetTemplate(source.c_str(),errorPos)) return false;
 		mCaptionSource=source; SaveCaptionPreferences(); RefreshWindowCaption(true);
 		return true;
+	}
+	int GetPowerOnDelay() const override { return mSim ? mSim->GetPowerOnDelay() : 0; }
+	void SetPowerOnDelay(int tenthsOfSeconds) override {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mSim->SetPowerOnDelay(tenthsOfSeconds);
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:tenthsOfSeconds forKey:@"Altirra.Mac.PowerOnDelay"];
 	}
 	bool IsPauseWhenInactiveEnabled() const override { return mbPauseWhenInactive; }
 	void SetPauseWhenInactiveEnabled(bool enabled) override {
@@ -260,6 +268,7 @@ public:
 			mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetPowerOnDelay(0); mSim->SetFrameSkipEnabled(false);
 			mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); mSim->SetBasic(kATFirmwareId_Basic_ATBasic);
 			RestoreFirmwarePreferences();
+			RestoreStartupPreferences();
 			const bool basic=!options.persistPreferences || ![NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.Basic"] || [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Basic"];
 			mSim->SetBASICEnabled(basic);
 			mSim->SetVideoStandard(mSim->GetHardwareMode()!=kATHardwareMode_5200 && options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
@@ -896,6 +905,15 @@ private:
 		[preferences setInteger:mFrameRateMode forKey:@"Altirra.Mac.FrameRateMode"];
 		[preferences setBool:IsTurboEnabled() forKey:@"Altirra.Mac.Turbo"];
 		[preferences setBool:IsSlowMotionEnabled() forKey:@"Altirra.Mac.SlowMotion"];
+	}
+	void RestoreStartupPreferences() {
+		if(!mOptions.persistPreferences) return;
+		id delay=[NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.PowerOnDelay"];
+		if(![delay isKindOfClass:NSNumber.class]) return;
+		const double value=[delay doubleValue];
+		if(std::isfinite(value) && std::trunc(value)==value
+			&& value>=std::numeric_limits<int>::min() && value<=std::numeric_limits<int>::max())
+			mSim->SetPowerOnDelay((int)value);
 	}
 	void RestoreSpeedPreferences() {
 		if(!mOptions.persistPreferences) return;
