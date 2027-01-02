@@ -4785,3 +4785,14 @@ canonical menu and verifies all 129 packaged resources outside the checkout.
 The ZIP passes CRC validation and preserves its application executable bit.
 Project/filter/NoPCH consistency, CRLF, added whitespace and Windows platform
 boundaries also pass for this checkpoint.
+
+Remote macOS 15 validation exposed a geometry-check difference: older AppKit
+button frames include decorative shadows/focus margins that can overlap even
+with an eight-point Auto Layout gap. The follow-up checks compare AppKit
+alignment rectangles in content coordinates and require a positive gap, while
+retaining frame-size and containment checks. Both legacy and overlay scroller
+styles are exercised at the initial, minimum and enlarged content sizes.
+The window now uses a content minimum of 850x470 so legacy scrollers have room;
+the bound-command table supports horizontal scrolling and its last column is
+verified reachable, including after widening a column. All 12 focused native
+editor/application groups and standalone smoke with 129 resources pass locally.

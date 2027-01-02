@@ -63,6 +63,10 @@ NSWindow *Editor() {
 	NSWindow *window=NSApp.modalWindow;
 	return window.visible && [window.identifier isEqualToString:@"altirra.accel.editor"] ? window : nil;
 }
+NSRect LayoutRect(NSView *view,NSView *ancestor) {
+	// AppKit lays out alignment rectangles; frames can include overlapping focus rings/shadows.
+	return view.superview ? [view.superview convertRect:[view alignmentRectForFrame:view.frame] toView:ancestor] : NSZeroRect;
+}
 bool EditorLayoutIsUsable(NSWindow *window) {
 	NSView *content=window.contentView;
 	[content layoutSubtreeIfNeeded];
@@ -73,20 +77,28 @@ bool EditorLayoutIsUsable(NSWindow *window) {
 		&& right.contentSize.width>=520 && right.contentSize.height>=220
 		&& available.frame.size.width>=left.contentSize.width-2 && bound.frame.size.width>=right.contentSize.width-2
 		&& available.tableColumns.count==1 && bound.tableColumns.count==3;
-	if(valid) valid=available.tableColumns[0].width>=200 && bound.tableColumns[1].width>=220;
+	if(valid) valid=available.tableColumns[0].width>=200 && bound.tableColumns[1].width>=220
+		&& NSMaxX([bound rectOfColumn:2])<=bound.frame.size.width+2
+		&& (NSMaxX([bound rectOfColumn:2])<=right.contentSize.width+2 || right.hasHorizontalScroller);
+	if(valid && NSMaxX([bound rectOfColumn:2])>right.contentSize.width+2) {
+		const NSPoint origin=bound.visibleRect.origin;
+		[bound scrollColumnToVisible:2];
+		valid=right.horizontalScroller.enabled && NSMaxX(bound.visibleRect)>=NSMaxX([bound rectOfColumn:2])-2;
+		[bound scrollPoint:origin];
+	}
 	NSArray<NSString *> *identifiers=@[@"altirra.accel.add",@"altirra.accel.remove",@"altirra.accel.ok",@"altirra.accel.cancel",@"altirra.accel.reset",@"altirra.accel.nextKey",@"altirra.accel.keyup",@"altirra.accel.context",@"altirra.accel.capture"];
 	for(NSUInteger i=0;i<identifiers.count;++i) {
 		NSView *view=Find(content,identifiers[i]);
-		const NSRect rect=[view convertRect:view.bounds toView:content];
-		valid=valid && view && !view.hidden && rect.size.width>=20 && rect.size.height>=15 && NSContainsRect(content.bounds,rect);
+		const NSRect frame=[view convertRect:view.bounds toView:content],rect=LayoutRect(view,content);
+		valid=valid && view && !view.hidden && frame.size.width>=20 && frame.size.height>=15 && NSContainsRect(content.bounds,rect);
 		for(NSUInteger j=0;j<i;++j) {
 			NSView *other=Find(content,identifiers[j]);
-			valid=valid && !NSIntersectsRect(rect,[other convertRect:other.bounds toView:content]);
+			valid=valid && !NSIntersectsRect(NSInsetRect(rect,-1,-1),NSInsetRect(LayoutRect(other,content),-1,-1));
 		}
 	}
 	if(!valid) {
 		std::fprintf(stderr,"Shortcut editor layout: left=%.0fx%.0f document=%.0f col=%.0f right=%.0fx%.0f document=%.0f command=%.0f\n",left.contentSize.width,left.contentSize.height,available.frame.size.width,available.tableColumns.count ? available.tableColumns[0].width : 0,right.contentSize.width,right.contentSize.height,bound.frame.size.width,bound.tableColumns.count>1 ? bound.tableColumns[1].width : 0);
-		for(NSString *identifier in identifiers) { NSView *view=Find(content,identifier); std::fprintf(stderr,"  %s: %s\n",identifier.UTF8String,NSStringFromRect([view convertRect:view.bounds toView:content]).UTF8String); }
+		for(NSString *identifier in identifiers) { NSView *view=Find(content,identifier); std::fprintf(stderr,"  %s: frame=%s layout=%s\n",identifier.UTF8String,NSStringFromRect([view convertRect:view.bounds toView:content]).UTF8String,NSStringFromRect(LayoutRect(view,content)).UTF8String); }
 	}
 	return valid;
 }
@@ -125,10 +137,22 @@ struct MachineState {
 	driving=YES;
 	@try {
 		const NSSize initialSize=window.contentView.frame.size;
-		layoutValid=EditorLayoutIsUsable(window);
-		[window setContentSize:NSMakeSize(850,450)]; layoutValid=EditorLayoutIsUsable(window) && layoutValid;
-		[window setContentSize:NSMakeSize(1000,640)]; layoutValid=EditorLayoutIsUsable(window) && layoutValid;
-		[window setContentSize:initialSize];
+		NSTableView *bound=(NSTableView *)Find(window.contentView,@"altirra.accel.boundCommands");
+		NSScrollView *left=((NSTableView *)Find(window.contentView,@"altirra.accel.availableCommands")).enclosingScrollView,*right=bound.enclosingScrollView;
+		const NSScrollerStyle leftStyle=left.scrollerStyle,rightStyle=right.scrollerStyle;
+		layoutValid=YES;
+		for(NSScrollerStyle style : {NSScrollerStyleLegacy,NSScrollerStyleOverlay}) {
+			left.scrollerStyle=style; right.scrollerStyle=style;
+			for(NSSize size : {initialSize,window.contentMinSize,NSMakeSize(1000,640)}) {
+				[window setContentSize:size]; [window.contentView layoutSubtreeIfNeeded]; [left tile]; [right tile];
+				layoutValid=EditorLayoutIsUsable(window) && layoutValid;
+			}
+			const CGFloat commandWidth=bound.tableColumns[1].width;
+			bound.tableColumns[1].width=740; [bound sizeToFit]; [right tile];
+			layoutValid=EditorLayoutIsUsable(window) && layoutValid;
+			bound.tableColumns[1].width=commandWidth; [bound sizeToFit];
+		}
+		left.scrollerStyle=leftStyle; right.scrollerStyle=rightStyle; [window setContentSize:initialSize];
 		NSTableView *available=(NSTableView *)Find(window.contentView,@"altirra.accel.availableCommands");
 		catalogCount=available.numberOfRows;
 		NSTextField *search=(NSTextField *)Find(window.contentView,@"altirra.accel.quickSearch");

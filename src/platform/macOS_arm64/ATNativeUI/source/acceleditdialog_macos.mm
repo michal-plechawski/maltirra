@@ -146,7 +146,7 @@ uint32 AcceleratorModifiers(NSEventModifierFlags flags) {
 }
 -(void)buildWindow {
 	mpWindow=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,860,530) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
-	mpWindow.releasedWhenClosed=NO; mpWindow.title=@"Configure Keyboard Shortcuts"; mpWindow.identifier=@"altirra.accel.editor"; mpWindow.delegate=self; mpWindow.minSize=NSMakeSize(850,450);
+	mpWindow.releasedWhenClosed=NO; mpWindow.title=@"Configure Keyboard Shortcuts"; mpWindow.identifier=@"altirra.accel.editor"; mpWindow.delegate=self; mpWindow.contentMinSize=NSMakeSize(850,470);
 	NSView *content=mpWindow.contentView;
 	NSTextField *availableLabel=[NSTextField labelWithString:@"Available commands:"]; availableLabel.identifier=@"altirra.accel.availableLabel";
 	mpSearch=[NSTextField textFieldWithString:@""]; mpSearch.identifier=@"altirra.accel.quickSearch"; mpSearch.placeholderString=@"Quick Search"; mpSearch.delegate=self;
@@ -154,7 +154,7 @@ uint32 AcceleratorModifiers(NSEventModifierFlags flags) {
 	NSTableColumn *availableColumn=[[[NSTableColumn alloc] initWithIdentifier:@"command"] autorelease]; availableColumn.title=@"Command"; [mpAvailableTable addTableColumn:availableColumn];
 	NSScrollView *availableScroll=[[[NSScrollView alloc] initWithFrame:NSZeroRect] autorelease]; availableScroll.identifier=@"altirra.accel.availableScroll"; availableScroll.documentView=mpAvailableTable; availableScroll.hasVerticalScroller=YES; availableScroll.borderType=NSBezelBorder;
 	NSTextField *boundLabel=[NSTextField labelWithString:@"Bound commands:"];
-	mpBoundTable=[[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease]; mpBoundTable.identifier=@"altirra.accel.boundCommands"; mpBoundTable.dataSource=self; mpBoundTable.delegate=self; mpBoundTable.allowsMultipleSelection=NO;
+	mpBoundTable=[[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease]; mpBoundTable.identifier=@"altirra.accel.boundCommands"; mpBoundTable.dataSource=self; mpBoundTable.delegate=self; mpBoundTable.allowsMultipleSelection=NO; mpBoundTable.autoresizingMask=NSViewWidthSizable;
 	mpBoundTable.columnAutoresizingStyle=NSTableViewLastColumnOnlyAutoresizingStyle;
 	const NSArray *titles=@[@"Context",@"Command",@"Shortcut"];
 	const CGFloat widths[]={84,300,150},minimumWidths[]={70,240,100};
@@ -163,7 +163,7 @@ uint32 AcceleratorModifiers(NSEventModifierFlags flags) {
 		column.title=titles[i]; column.minWidth=minimumWidths[i]; column.width=widths[i];
 		[mpBoundTable addTableColumn:column];
 	}
-	NSScrollView *boundScroll=[[[NSScrollView alloc] initWithFrame:NSZeroRect] autorelease]; boundScroll.identifier=@"altirra.accel.boundScroll"; boundScroll.documentView=mpBoundTable; boundScroll.hasVerticalScroller=YES; boundScroll.borderType=NSBezelBorder;
+	NSScrollView *boundScroll=[[[NSScrollView alloc] initWithFrame:NSZeroRect] autorelease]; boundScroll.identifier=@"altirra.accel.boundScroll"; boundScroll.documentView=mpBoundTable; boundScroll.hasVerticalScroller=YES; boundScroll.hasHorizontalScroller=YES; boundScroll.autohidesScrollers=YES; boundScroll.borderType=NSBezelBorder;
 	NSTextField *shortcutLabel=[NSTextField labelWithString:@"Shortcut:"];
 	mpCapture=[[[ATMacAcceleratorCaptureView alloc] initWithFrame:NSMakeRect(0,0,220,24)] autorelease]; mpCapture->mpOwner=self; mpCapture.identifier=@"altirra.accel.capture"; mpCapture.editable=YES; mpCapture.selectable=YES; mpCapture.richText=NO; mpCapture.font=[NSFont systemFontOfSize:NSFont.smallSystemFontSize]; mpCapture.textContainerInset=NSMakeSize(4,3); mpCapture.string=@"Press a key";
 	mpContext=[[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO] autorelease]; mpContext.identifier=@"altirra.accel.context";
