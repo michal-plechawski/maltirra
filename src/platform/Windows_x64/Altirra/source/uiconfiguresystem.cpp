@@ -32,6 +32,7 @@
 #include "compatengine.h"
 #include "constants.h"
 #include "cartridge.h"
+#include "bootsettings.h"
 #include "devicemanager.h"
 #include "diskinterface.h"
 #include "options.h"
@@ -3281,26 +3282,13 @@ ATUIDialogSysConfigBoot::ATUIDialogSysConfigBoot()
 	mProgramLoadModeView.SetOnSelectionChanged([this](int) { mProgramLoadModeBinding.Write(); });
 	mUseSpecificSeedView.SetOnClicked(
 		[this] {
-			const uint32 prevLockedSeed = g_sim.GetLockedRandomSeed();
 			const auto s = mSpecificSeedView.GetCaption();
-			wchar_t dummy;
-			unsigned seed = 0;
-
-			if (swscanf(s.c_str(), L" %c", &dummy) <= 0) {
-				if (prevLockedSeed) {
-					g_sim.SetLockedRandomSeed(0);
-					UpdateNextSeedLabel();
-				}
-			} else if (swscanf(s.c_str(), L"%u%c", &seed, &dummy) == 1 && seed != 0) {
-				if (prevLockedSeed == seed)
-					g_sim.SetLockedRandomSeed(0);
-				else
-					g_sim.SetLockedRandomSeed(seed);
-
+			const auto result = ATApplyBootSeedEdit(s.c_str(), g_sim.GetLockedRandomSeed());
+			if (result.mbValid) {
+				g_sim.SetLockedRandomSeed(result.mLockedSeed);
 				UpdateNextSeedLabel();
-			} else {
+			} else
 				SignalFailedValidation(mSpecificSeedView.GetWindowId());
-			}
 		}
 	);
 }
@@ -3359,21 +3347,13 @@ void ATUIDialogSysConfigBoot::OnDataExchange(bool write) {
 }
 
 void ATUIDialogSysConfigBoot::UpdateCurrentSeedLabel() {
-	VDStringW s;
-	s.sprintf(L"Current seed: %u", (unsigned)g_sim.GetRandomSeed());
+	const VDStringW s = ATBuildBootCurrentSeedCaption(g_sim.GetRandomSeed());
 	mCurrentSeedView.SetCaption(s.c_str());
 }
 
 void ATUIDialogSysConfigBoot::UpdateNextSeedLabel() {
-	uint32 seed = g_sim.GetLockedRandomSeed();
-
-	if (seed) {
-		VDStringW s;
-		s.sprintf(L"Next seed: %u", (unsigned)seed);
-		mNextSeedView.SetCaption(s.c_str());
-	} else {
-		mNextSeedView.SetCaption(L"Next seed: Auto");
-	}
+	const VDStringW s = ATBuildBootNextSeedCaption(g_sim.GetLockedRandomSeed());
+	mNextSeedView.SetCaption(s.c_str());
 }
 
 ///////////////////////////////////////////////////////////////////////////

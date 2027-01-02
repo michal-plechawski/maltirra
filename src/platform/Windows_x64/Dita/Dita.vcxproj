@@ -22,7 +22,9 @@
     <_ProjectFileVersion>10.0.40219.1</_ProjectFileVersion>
   </PropertyGroup>
   <ItemGroup>
-    <ClCompile Include="source\accel.cpp" />
+    <ClCompile Include="..\..\..\Dita\source\accel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\services.cpp" />
     <ClCompile Include="source\w32accel.cpp" />
     <ClCompile Include="source\stdafx.cpp">

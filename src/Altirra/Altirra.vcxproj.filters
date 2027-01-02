@@ -748,6 +748,36 @@
     <ClCompile Include="source\bootstorage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\bootsettings.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\displaysettings.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\displaypanzoom.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\lightpencalibration.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\lightpensettings.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\fullscreenstate.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\keyboardlayout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\keyboardsettings.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\keyboardcustomize.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\keyboardaccelerators.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\menudefinition.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1798,6 +1828,36 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\bootstorage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\bootsettings.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\displaysettings.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\displaypanzoom.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\lightpencalibration.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\lightpensettings.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\fullscreenstate.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardlayout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardsettings.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardcustomize.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\keyboardaccelerators.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\menudefinition.h">

@@ -1,6 +1,11 @@
 // Native macOS application entry point. GPL v2 or later.
 #import <AppKit/AppKit.h>
+#include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <keyboardcustomize_macos.h>
+#include <bootsettings_macos.h>
+#include <lightpensettings.h>
+#include <keyboardlayout.h>
 #include <constants.h>
 #include <uiresetflags.h>
 #include <commands_macos.h>
@@ -28,6 +33,7 @@
 #include <cstring>
 #include <cmath>
 #include <array>
+#include <string>
 #include <utility>
 
 namespace {
@@ -65,6 +71,7 @@ std::string Screen(ATSimulator& sim) {
 	std::chrono::steady_clock::time_point smokeReady;
 }
 -(void)executeCommand:(const char *)command;
+-(void)executeDisplayCommand:(id)sender;
 -(void)openFile:(id)sender;
 -(void)bootImage:(id)sender;
 -(void)loadState:(id)sender;
@@ -88,6 +95,9 @@ std::string Screen(ATSimulator& sim) {
 -(void)pause:(id)sender;
 -(void)setPowerOnDelay:(NSMenuItem *)sender;
 -(void)toggleSettingsFlag:(NSMenuItem *)sender;
+-(void)selectProgramLoadMode:(NSMenuItem *)sender;
+-(void)toggleProgramLaunchDelayRandomization:(id)sender;
+-(void)bootSettings:(id)sender;
 -(void)togglePauseWhenInactive:(id)sender;
 -(void)warmReset:(id)sender;
 -(void)coldReset:(id)sender;
@@ -132,6 +142,13 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyPauseWhenInactiveMenuForSmoke;
 -(BOOL)verifyPowerOnDelayMenuForSmoke;
 -(BOOL)verifyBootUnloadMenuForSmoke;
+-(BOOL)verifyProgramLoadSettingsMenuForSmoke;
+-(BOOL)verifyDisplayOptionsMenuForSmoke;
+-(BOOL)verifyPanZoomToolForSmoke;
+-(BOOL)verifyLightPenCalibrationForSmoke;
+-(BOOL)verifyLightPenSettingsCommandForSmoke;
+-(BOOL)verifyKeyboardSettingsForSmoke;
+-(BOOL)verifyFullscreenCommandForSmoke;
 -(BOOL)verifyResetPolicyMenuForSmoke;
 -(BOOL)verifyCartridgeMenuBindingsForSmoke;
 @end
@@ -141,6 +158,12 @@ std::string Screen(ATSimulator& sim) {
 	application->SetOnClosed([self] { if(!smoke) [self performSelector:@selector(quitAfterClose) withObject:nil afterDelay:0]; });
 	try {
 		ATMacApplicationOptions options; options.visible=!smoke; options.persistPreferences=!smoke; options.muted=smoke; options.allowFilePanels=!smoke; options.observeApplicationActivity=!smoke;
+		options.executeUICommand=[self](const char *command) {
+			NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,command);
+			if(!item || !item.action) return false;
+			if(item.target==self && ![self validateMenuItem:item]) return true;
+			return bool([NSApp sendAction:item.action to:item.target from:item]);
+		};
 		application->Create(options);
 		firmwareMenus=ATCreateMacFirmwareMenus();
 		systemSettings=ATCreateMacSystemSettings();
@@ -169,12 +192,16 @@ std::string Screen(ATSimulator& sim) {
 -(void)executeCommand:(const char *)command {
 	try { ATExecuteMacUICommand(*application,command,false); } catch(const MyError& error) { ShowError(error); }
 }
+-(void)executeDisplayCommand:(id)sender {
+	const char *command=[sender respondsToSelector:@selector(identifier)] ? [(NSMenuItem *)sender identifier].UTF8String : nullptr;
+	if(command) [self executeCommand:command];
+}
 -(void)openFile:(id)sender { [self executeCommand:"File.OpenImage"]; }
 -(void)bootImage:(id)sender { [self executeCommand:"File.BootImage"]; }
 -(void)loadState:(id)sender { [self executeCommand:"File.LoadState"]; }
 -(void)configureSystem:(id)sender { if(systemSettings) systemSettings->Show(); }
 -(void)coldResetComputerOnly:(id)sender { [self executeCommand:"System.ColdResetComputerOnly"]; }
--(void)toggleFullScreen:(id)sender { [reinterpret_cast<NSWindow *>(application->GetWindow().GetWindowHandle()) toggleFullScreen:sender]; }
+-(void)toggleFullScreen:(id)sender { application->SetFullscreen(!application->IsFullscreen()); }
 -(void)toggleDebugger:(id)sender { [self executeCommand:"Debug.ToggleDebugger"]; }
 -(void)debugRunBreak:(id)sender {
 	if(application->GetDebuggerUI().GetDebugger().IsRunning()) application->ShowDebugger();
@@ -253,6 +280,9 @@ std::string Screen(ATSimulator& sim) {
 	NSMenuItem *source=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,command);
 	if(source && [self validateMenuItem:source]) sender.state=source.state;
 }
+-(void)selectProgramLoadMode:(NSMenuItem *)sender { if(application) application->SetProgramLoadMode((ATHLEProgramLoadMode)sender.tag); }
+-(void)toggleProgramLaunchDelayRandomization:(id)sender { if(application) application->SetProgramLaunchDelayRandomized(!application->IsProgramLaunchDelayRandomized()); }
+-(void)bootSettings:(id)sender { if(application) ATUIShowMacBootSettingsDialog(*application); }
 -(void)togglePauseWhenInactive:(id)sender { if(application) application->SetPauseWhenInactiveEnabled(!application->IsPauseWhenInactiveEnabled()); }
 -(void)warmReset:(id)sender { application->Reset(false); }
 -(void)coldReset:(id)sender { application->Reset(true); }
@@ -362,7 +392,50 @@ std::string Screen(ATSimulator& sim) {
 }
 -(BOOL)validateMenuItem:(NSMenuItem *)item {
 	if(!application || !application->GetWindow().IsValid()) return NO;
-	if(item.action==@selector(toggleFullScreen:)) item.state=([reinterpret_cast<NSWindow *>(application->GetWindow().GetWindowHandle()) styleMask]&NSWindowStyleMaskFullScreen) ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(executeDisplayCommand:)) {
+		const char *command=item.identifier.UTF8String;
+		if(!command) return NO;
+		if(!std::strcmp(command,"Input.LightPenDialog")) return application->AreFilePanelsAllowed();
+		if(!std::strncmp(command,"Input.Keyboard",14) || !std::strncmp(command,"Input.Toggle",12)) {
+			const auto options=application->GetKeyboardOptions();
+			if(!std::strcmp(command,"Input.KeyboardLayoutNatural")) item.state=options.mLayoutMode==ATUIKeyboardOptions::kLM_Natural ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardLayoutDirect")) item.state=options.mLayoutMode==ATUIKeyboardOptions::kLM_Raw ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardLayoutCustom")) item.state=options.mLayoutMode==ATUIKeyboardOptions::kLM_Custom ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardModeCooked")) item.state=!options.mbRawKeys ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardModeRaw")) item.state=options.mbRawKeys && !options.mbFullRawKeys ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardModeFullScan")) item.state=options.mbFullRawKeys ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardArrowModeDefault")) item.state=options.mArrowKeyMode==ATUIKeyboardOptions::kAKM_InvertCtrl ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardArrowModeAutoCtrl")) item.state=options.mArrowKeyMode==ATUIKeyboardOptions::kAKM_AutoCtrl ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardArrowModeRaw")) item.state=options.mArrowKeyMode==ATUIKeyboardOptions::kAKM_DefaultCtrl ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.ToggleAllowShiftOnReset")) item.state=options.mbAllowShiftOnColdReset ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.Toggle1200XLFunctionKeys")) { item.state=options.mbEnableFunctionKeys ? NSControlStateValueOn : NSControlStateValueOff; return options.mLayoutMode!=ATUIKeyboardOptions::kLM_Custom; }
+			else if(!std::strcmp(command,"Input.ToggleAllowInputMapKeyboardOverlap")) item.state=options.mbAllowInputMapOverlap ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.ToggleAllowInputMapKeyboardModifierOverlap")) item.state=options.mbAllowInputMapModifierOverlap ? NSControlStateValueOn : NSControlStateValueOff;
+			else if(!std::strcmp(command,"Input.KeyboardCopyToCustomLayout")) return options.mLayoutMode!=ATUIKeyboardOptions::kLM_Custom;
+			else if(!std::strcmp(command,"Input.KeyboardCustomizeLayoutDialog")) return ATCanShowMacKeyboardCustomizeDialog(*application);
+			return YES;
+		}
+		const auto filter=application->GetDisplayFilterMode();
+		const auto stretch=application->GetDisplayStretchMode();
+		if(!std::strcmp(command,"View.FilterModePoint")) item.state=filter==kATDisplayFilterMode_Point ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterModeBilinear")) item.state=filter==kATDisplayFilterMode_Bilinear ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterModeSharpBilinear")) item.state=filter==kATDisplayFilterMode_SharpBilinear ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterModeBicubic")) item.state=filter==kATDisplayFilterMode_Bicubic ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterModeDefault")) item.state=filter==kATDisplayFilterMode_AnySuitable ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterSharpnessSofter")) item.state=application->GetDisplayFilterSharpness()==-2 ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterSharpnessSoft")) item.state=application->GetDisplayFilterSharpness()==-1 ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterSharpnessNormal")) item.state=application->GetDisplayFilterSharpness()==0 ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterSharpnessSharp")) item.state=application->GetDisplayFilterSharpness()==1 ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.FilterSharpnessSharper")) item.state=application->GetDisplayFilterSharpness()==2 ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.StretchFitToWindow")) item.state=stretch==kATDisplayStretchMode_Unconstrained ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.StretchPreserveAspectRatio")) item.state=stretch==kATDisplayStretchMode_PreserveAspectRatio ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.StretchPreserveAspectRatioInt")) item.state=stretch==kATDisplayStretchMode_IntegralPreserveAspectRatio ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.StretchSquarePixels")) item.state=stretch==kATDisplayStretchMode_SquarePixels ? NSControlStateValueOn : NSControlStateValueOff;
+		else if(!std::strcmp(command,"View.StretchSquarePixelsInt")) item.state=stretch==kATDisplayStretchMode_Integral ? NSControlStateValueOn : NSControlStateValueOff;
+		if(!std::strncmp(command,"View.FilterSharpness",20)) return filter==kATDisplayFilterMode_SharpBilinear;
+		return YES;
+	}
+	if(item.action==@selector(toggleFullScreen:)) item.state=application->IsFullscreen() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleDebugger:)) item.state=application->GetDebuggerUI().IsVisible() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(debugStepInto:)) return !application->GetDebuggerUI().GetDebugger().IsRunning();
 	if(item.action==@selector(quickLoadState:)) return application->HasQuickState();
@@ -374,7 +447,7 @@ std::string Screen(ATSimulator& sim) {
 		const auto name=Wide(item.representedObject);
 		item.state=(name.empty() ? application->GetEnabledJoystickInputPresets().empty() : application->IsJoystickInputPresetEnabled(name.c_str())) ? NSControlStateValueOn : NSControlStateValueOff;
 	}
-	if(item.action==@selector(captureMouse:)) return application->GetSimulator().IsRunning() && application->GetSimulator().GetInputManager()->IsMouseMapped() && !application->IsMouseCaptured();
+	if(item.action==@selector(captureMouse:)) return application->GetSimulator().IsRunning() && application->GetSimulator().GetInputManager()->IsMouseMapped() && !application->IsMouseCaptured() && !application->IsDisplayPanZoomToolActive() && !application->IsFullscreenTransitioning();
 	if(item.action==@selector(releaseMouse:)) return application->IsMouseCaptured();
 	if(item.action==@selector(toggleMouseAutoCapture:)) item.state=application->IsMouseAutoCapture() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setSpeedPreset:)) item.state=std::fabs(application->GetSpeedModifier()-((float)item.tag/100.0f-1.0f))<0.0001f ? NSControlStateValueOn : NSControlStateValueOff;
@@ -383,6 +456,8 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(setFrameRateMode:)) item.state=application->GetFrameRateMode()==(ATFrameRateMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(pause:)) item.state=application->GetSimulator().IsPaused() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(setPowerOnDelay:)) item.state=application->GetPowerOnDelay()==(int)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(selectProgramLoadMode:)) item.state=application->GetProgramLoadMode()==(ATHLEProgramLoadMode)item.tag ? NSControlStateValueOn : NSControlStateValueOff;
+	if(item.action==@selector(toggleProgramLaunchDelayRandomization:)) item.state=application->IsProgramLaunchDelayRandomized() ? NSControlStateValueOn : NSControlStateValueOff;
 	if(item.action==@selector(toggleSettingsFlag:)) {
 		const char *command=item.identifier.UTF8String;
 		uint32 bit=command && !std::strcmp(command,"Options.ToggleBootUnloadCartridges") ? kATStorageTypeMask_Cartridge : command && !std::strcmp(command,"Options.ToggleBootUnloadDisks") ? kATStorageTypeMask_Disk : command && !std::strcmp(command,"Options.ToggleBootUnloadTapes") ? kATStorageTypeMask_Tape : command && !std::strcmp(command,"Options.ToggleAutoResetCartridge") ? kATUIResetFlag_CartridgeChange : command && !std::strcmp(command,"Options.ToggleAutoResetBasic") ? kATUIResetFlag_BasicChange : command && !std::strcmp(command,"Options.ToggleAutoResetVideoStandard") ? kATUIResetFlag_VideoStandardChange : 0;
@@ -411,7 +486,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke] || ![self verifyResetPolicyMenuForSmoke] || ![self verifyCartridgeMenuBindingsForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke] || ![self verifyProgramLoadSettingsMenuForSmoke] || ![self verifyDisplayOptionsMenuForSmoke] || ![self verifyPanZoomToolForSmoke] || ![self verifyLightPenCalibrationForSmoke] || ![self verifyLightPenSettingsCommandForSmoke] || ![self verifyKeyboardSettingsForSmoke] || ![self verifyFullscreenCommandForSmoke] || ![self verifyResetPolicyMenuForSmoke] || ![self verifyCartridgeMenuBindingsForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -509,7 +584,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse and controller input menus, controller setup panel, enhanced-text, speed, caption, inactive-pause, power-on delay, canonical Windows menu layout and native system configuration\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse/controller/light pen input menus, controller setup panel, enhanced-text, display filters/stretch/reset commands, pan/zoom, light pen calibration and configuration, keyboard layout/options/custom-editor availability, fullscreen, speed, caption, inactive-pause, power-on delay, canonical Windows menu layout and native system configuration\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -605,6 +680,196 @@ std::string Screen(ATSimulator& sim) {
 		}
 	}
 	if(application->GetBootUnloadStorageMask()!=original || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: boot unload restore\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyProgramLoadSettingsMenuForSmoke {
+	NSMenu *boot=[settingsMenu itemWithTitle:@"Boot"].submenu;
+	NSMenu *modes=[[boot itemWithTitle:@"Program Load Mode"] submenu];
+	NSMenuItem *items[]={ [modes itemWithTitle:@"Default"], [modes itemWithTitle:@"Disk Boot"], [modes itemWithTitle:@"Type 3 Poll"], [modes itemWithTitle:@"Deferred"] };
+	const ATHLEProgramLoadMode values[]={kATHLEProgramLoadMode_Default,kATHLEProgramLoadMode_DiskBoot,kATHLEProgramLoadMode_Type3Poll,kATHLEProgramLoadMode_Deferred};
+	NSMenuItem *random=[boot itemWithTitle:@"Randomize Program Launch Delay"];
+	NSMenuItem *dialog=[boot itemWithTitle:@"Boot Settings…"];
+	if(!modes || !random || !dialog || !dialog.target || !dialog.action) { std::fprintf(stderr,"APP SMOKE FAILED: boot settings menu missing\n"); return NO; }
+	auto& sim=application->GetSimulator(); const ATHLEProgramLoadMode original=application->GetProgramLoadMode(); const bool randomOriginal=application->IsProgramLaunchDelayRandomized();
+	const bool running=sim.IsRunning(),paused=sim.IsPaused(); const uint64 ticks=sim.GetScheduler()->GetTick64(),resetTicks=sim.TicksSinceColdReset(); const uint16 pc=sim.GetCPU().GetPC();
+	auto unchanged=[&] { return sim.IsRunning()==running && sim.IsPaused()==paused && sim.GetScheduler()->GetTick64()==ticks && sim.TicksSinceColdReset()==resetTicks && sim.GetCPU().GetPC()==pc; };
+	auto restore=[&] { application->SetProgramLoadMode(original); application->SetProgramLaunchDelayRandomized(randomOriginal); };
+	for(unsigned i=0;i<4;++i) {
+		if(!items[i] || ![self validateMenuItem:items[i]] || items[i].state!=(application->GetProgramLoadMode()==values[i] ? NSControlStateValueOn : NSControlStateValueOff)) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: program load mode checkmark\n"); return NO; }
+		if(![NSApp sendAction:items[i].action to:items[i].target from:items[i]] || application->GetProgramLoadMode()!=values[i] || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: program load mode selection changed machine\n"); return NO; }
+		for(unsigned j=0;j<4;++j) if(![self validateMenuItem:items[j]] || items[j].state!=(i==j ? NSControlStateValueOn : NSControlStateValueOff)) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: program load mode radio state\n"); return NO; }
+	}
+	for(unsigned pass=0;pass<2;++pass) {
+		const bool expected=pass ? randomOriginal : !randomOriginal;
+		if(![self validateMenuItem:random] || random.state!=(application->IsProgramLaunchDelayRandomized() ? NSControlStateValueOn : NSControlStateValueOff) || ![NSApp sendAction:random.action to:random.target from:random] || application->IsProgramLaunchDelayRandomized()!=expected || ![self validateMenuItem:random] || random.state!=(expected ? NSControlStateValueOn : NSControlStateValueOff) || !unchanged()) { restore(); std::fprintf(stderr,"APP SMOKE FAILED: random launch delay toggle\n"); return NO; }
+	}
+	restore();
+	if(!unchanged() || application->GetProgramLoadMode()!=original || application->IsProgramLaunchDelayRandomized()!=randomOriginal) { std::fprintf(stderr,"APP SMOKE FAILED: boot settings restore\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyDisplayOptionsMenuForSmoke {
+	const char *filterCommands[]={"View.FilterModePoint","View.FilterModeBilinear","View.FilterModeSharpBilinear","View.FilterModeBicubic","View.FilterModeDefault"};
+	const ATDisplayFilterMode filters[]={kATDisplayFilterMode_Point,kATDisplayFilterMode_Bilinear,kATDisplayFilterMode_SharpBilinear,kATDisplayFilterMode_Bicubic,kATDisplayFilterMode_AnySuitable};
+	const char *sharpnessCommands[]={"View.FilterSharpnessSofter","View.FilterSharpnessSoft","View.FilterSharpnessNormal","View.FilterSharpnessSharp","View.FilterSharpnessSharper"};
+	const int sharpnessValues[]={-2,-1,0,1,2};
+	const char *stretchCommands[]={"View.StretchFitToWindow","View.StretchPreserveAspectRatio","View.StretchPreserveAspectRatioInt","View.StretchSquarePixels","View.StretchSquarePixelsInt"};
+	const ATDisplayStretchMode stretches[]={kATDisplayStretchMode_Unconstrained,kATDisplayStretchMode_PreserveAspectRatio,kATDisplayStretchMode_IntegralPreserveAspectRatio,kATDisplayStretchMode_SquarePixels,kATDisplayStretchMode_Integral};
+	auto& sim=application->GetSimulator();
+	const ATDisplayFilterMode originalFilter=application->GetDisplayFilterMode(); const int originalSharpness=application->GetDisplayFilterSharpness(); const ATDisplayStretchMode originalStretch=application->GetDisplayStretchMode();
+	const float originalZoom=application->GetDisplayZoom(); const vdfloat2 originalPan=application->GetDisplayPanOffset();
+	const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	auto restore=[&] { application->SetDisplayFilterMode(originalFilter); application->SetDisplayFilterSharpness(originalSharpness); application->SetDisplayStretchMode(originalStretch); application->SetDisplayZoom(originalZoom); application->SetDisplayPanOffset(originalPan); };
+	auto run=[&](const char *command) -> bool {
+		NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,command);
+		return item && item.target==self && item.action==@selector(executeDisplayCommand:) && [NSApp sendAction:item.action to:item.target from:item] && unchanged();
+	};
+	bool ok=true;
+	for(unsigned i=0;i<5 && ok;++i) {
+		ok=run(filterCommands[i]) && application->GetDisplayFilterMode()==filters[i];
+		for(unsigned j=0;j<5 && ok;++j) { NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,filterCommands[j]); ok=item && [self validateMenuItem:item] && item.state==(i==j ? NSControlStateValueOn : NSControlStateValueOff); }
+	}
+	ok=ok && run("View.NextFilterMode") && application->GetDisplayFilterMode()==kATDisplayFilterMode_Point;
+	NSMenuItem *disabledSharpness=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,sharpnessCommands[0]);
+	ok=ok && disabledSharpness && ![self validateMenuItem:disabledSharpness];
+	for(unsigned i=0;i<5 && ok;++i) {
+		application->SetDisplayFilterMode(kATDisplayFilterMode_SharpBilinear);
+		ok=run(sharpnessCommands[i]) && application->GetDisplayFilterSharpness()==sharpnessValues[i];
+		for(unsigned j=0;j<5 && ok;++j) { NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,sharpnessCommands[j]); ok=item && [self validateMenuItem:item] && item.state==(i==j ? NSControlStateValueOn : NSControlStateValueOff); }
+	}
+	for(unsigned i=0;i<5 && ok;++i) {
+		ok=run(stretchCommands[i]) && application->GetDisplayStretchMode()==stretches[i];
+		for(unsigned j=0;j<5 && ok;++j) { NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,stretchCommands[j]); ok=item && [self validateMenuItem:item] && item.state==(i==j ? NSControlStateValueOn : NSControlStateValueOff); }
+	}
+	if(ok) {
+		application->SetDisplayPanOffset({1.0f,-1.0f}); application->SetDisplayZoom(2.0f);
+		ok=run("View.ResetPan") && application->GetDisplayPanOffset().x==0 && application->GetDisplayPanOffset().y==0 && application->GetDisplayZoom()==2.0f;
+		ok=ok && run("View.ResetZoom") && application->GetDisplayZoom()==1.0f;
+		application->SetDisplayPanOffset({1.0f,1.0f}); application->SetDisplayZoom(3.0f);
+		ok=ok && run("View.ResetViewFrame") && application->GetDisplayPanOffset().x==0 && application->GetDisplayPanOffset().y==0 && application->GetDisplayZoom()==1.0f;
+	}
+	restore();
+	if(!ok || !unchanged()) { std::fprintf(stderr,"APP SMOKE FAILED: display option commands, checkmarks, or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyPanZoomToolForSmoke {
+	NSMenuItem *tool=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"View.PanZoomTool");
+	NSMenuItem *capture=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"Input.CaptureMouse");
+	if(!tool || !capture || tool.target!=self || tool.action!=@selector(executeDisplayCommand:)) { std::fprintf(stderr,"APP SMOKE FAILED: Pan/Zoom Tool menu binding\n"); return NO; }
+	auto& sim=application->GetSimulator(); const bool wasActive=application->IsDisplayPanZoomToolActive();
+	const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	auto activate=[&] { return [NSApp sendAction:tool.action to:tool.target from:tool] && application->IsDisplayPanZoomToolActive() && unchanged(); };
+	bool ok=activate() && activate() && ![self validateMenuItem:capture];
+	bool rejected=false; try { ATExecuteMacUICommand(*application,"View.PanZoomTool extra",true); } catch(const MyError&) { rejected=true; }
+	ok=ok && rejected && application->IsDisplayPanZoomToolActive() && unchanged();
+	ATNativeInputEvent escape; escape.mType=ATNativeInputType::KeyDown; escape.mNativeKeyCode=kVK_Escape;
+	ok=ok && application->HandleInput(escape) && !application->IsDisplayPanZoomToolActive() && unchanged();
+	application->SetDisplayPanZoomToolActive(wasActive);
+	if(!ok || !unchanged()) { std::fprintf(stderr,"APP SMOKE FAILED: Pan/Zoom Tool activation, Escape, or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyLightPenCalibrationForSmoke {
+	NSMenuItem *calibrate=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"Input.RecalibrateLightPen");
+	NSMenuItem *panZoom=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"View.PanZoomTool");
+	if(!calibrate || !panZoom || calibrate.target!=self || calibrate.action!=@selector(executeDisplayCommand:)) { std::fprintf(stderr,"APP SMOKE FAILED: light pen calibration menu binding\n"); return NO; }
+	auto& sim=application->GetSimulator(); const bool wasCalibration=application->IsLightPenCalibrationActive(); const bool wasPanZoom=application->IsDisplayPanZoomToolActive();
+	const std::wstring oldMousePreset=application->GetMouseInputPreset(); application->SetMouseInputPreset(L"Mouse -> ST Mouse (port 1)");
+	NSMenuItem *capture=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"Input.CaptureMouse");
+	const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	application->SetLightPenCalibrationActive(false); application->SetDisplayPanZoomToolActive(false);
+	bool ok=[NSApp sendAction:panZoom.action to:panZoom.target from:panZoom] && application->IsDisplayPanZoomToolActive() && unchanged();
+	ok=ok && [NSApp sendAction:calibrate.action to:calibrate.target from:calibrate] && application->IsLightPenCalibrationActive() && !application->IsDisplayPanZoomToolActive() && capture && [self validateMenuItem:capture] && unchanged();
+	ok=ok && [NSApp sendAction:calibrate.action to:calibrate.target from:calibrate] && application->IsLightPenCalibrationActive() && unchanged();
+	bool rejected=false; try { ATExecuteMacUICommand(*application,"Input.RecalibrateLightPen extra",true); } catch(const MyError&) { rejected=true; }
+	ok=ok && rejected && application->IsLightPenCalibrationActive() && unchanged();
+	ATNativeInputEvent escape; escape.mType=ATNativeInputType::KeyDown; escape.mNativeKeyCode=kVK_Escape;
+	ok=ok && application->HandleInput(escape) && !application->IsLightPenCalibrationActive() && unchanged();
+	ok=ok && [NSApp sendAction:calibrate.action to:calibrate.target from:calibrate] && application->IsLightPenCalibrationActive() && unchanged();
+	ok=ok && [NSApp sendAction:panZoom.action to:panZoom.target from:panZoom] && !application->IsLightPenCalibrationActive() && application->IsDisplayPanZoomToolActive() && unchanged();
+	ok=ok && application->HandleInput(escape) && !application->IsDisplayPanZoomToolActive() && unchanged();
+	application->SetLightPenCalibrationActive(wasCalibration); application->SetDisplayPanZoomToolActive(wasPanZoom);
+	application->SetMouseInputPreset(oldMousePreset.empty()?nullptr:oldMousePreset.c_str());
+	if(!ok || !unchanged()) { std::fprintf(stderr,"APP SMOKE FAILED: light pen calibration command, exclusivity, Escape, or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyLightPenSettingsCommandForSmoke {
+	NSMenuItem *dialog=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"Input.LightPenDialog");
+	if(!dialog || dialog.target!=self || dialog.action!=@selector(executeDisplayCommand:) || bool([self validateMenuItem:dialog])!=application->AreFilePanelsAllowed()) { std::fprintf(stderr,"APP SMOKE FAILED: light pen settings menu binding or availability\n"); return NO; }
+	auto& sim=application->GetSimulator(); const ATLightPenSettings original=application->GetLightPenSettings();
+	const bool wasCalibration=application->IsLightPenCalibrationActive(),wasPanZoom=application->IsDisplayPanZoomToolActive();
+	const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	auto same=[](const ATLightPenSettings& a,const ATLightPenSettings& b) { return a.mGunAdjust==b.mGunAdjust && a.mPenAdjust==b.mPenAdjust && a.mNoiseMode==b.mNoiseMode; };
+	ATLightPenSettings changed=original; changed.mGunAdjust=vdint2(original.mGunAdjust.x+3,original.mGunAdjust.y-2); changed.mPenAdjust=vdint2(original.mPenAdjust.x-4,original.mPenAdjust.y+5); changed.mNoiseMode=ATLightPenNoiseMode::High;
+	bool ok=application->SetLightPenSettings(changed) && same(application->GetLightPenSettings(),changed) && unchanged()
+		&& application->IsLightPenCalibrationActive()==wasCalibration && application->IsDisplayPanZoomToolActive()==wasPanZoom;
+	ok=ok && [NSApp sendAction:dialog.action to:dialog.target from:dialog] && same(application->GetLightPenSettings(),changed) && unchanged();
+	bool rejected=false; try { ATExecuteMacUICommand(*application,"Input.LightPenDialog extra",true); } catch(const MyError&) { rejected=true; }
+	ok=ok && rejected && same(application->GetLightPenSettings(),changed) && unchanged();
+	const bool restored=application->SetLightPenSettings(original) && same(application->GetLightPenSettings(),original);
+	if(!ok || !restored || !unchanged()) { application->SetLightPenSettings(original); std::fprintf(stderr,"APP SMOKE FAILED: light pen settings command or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyKeyboardSettingsForSmoke {
+	NSMenuItem *group=[settingsMenu itemWithTitle:@"Keyboard"];
+	const char *commands[]={"Input.KeyboardLayoutNatural","Input.KeyboardLayoutDirect","Input.KeyboardLayoutCustom","Input.KeyboardModeCooked","Input.KeyboardModeRaw","Input.KeyboardModeFullScan","Input.KeyboardArrowModeDefault","Input.KeyboardArrowModeAutoCtrl","Input.KeyboardArrowModeRaw","Input.ToggleAllowShiftOnReset","Input.Toggle1200XLFunctionKeys","Input.ToggleAllowInputMapKeyboardOverlap","Input.ToggleAllowInputMapKeyboardModifierOverlap","Input.KeyboardCopyToCustomLayout","Input.KeyboardCustomizeLayoutDialog"};
+	if(!group || !group.submenu) { std::fprintf(stderr,"APP SMOKE FAILED: keyboard settings group missing\n"); return NO; }
+	for(const char *command:commands) { NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,command); if(!item || item.action!=@selector(executeDisplayCommand:)) { std::fprintf(stderr,"APP SMOKE FAILED: keyboard command binding %s\n",command); return NO; } }
+	auto& sim=application->GetSimulator(); const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	const ATUIKeyboardOptions original=application->GetKeyboardOptions(); vdfastvector<uint32> originalMap; application->GetCustomKeyboardMap(originalMap);
+	NSMenuItem *natural=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardLayoutNatural");
+	NSMenuItem *direct=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardLayoutDirect");
+	NSMenuItem *fullScan=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardModeFullScan");
+	NSMenuItem *custom=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardLayoutCustom");
+	NSMenuItem *arrow=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardArrowModeAutoCtrl");
+	NSMenuItem *allowShift=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.ToggleAllowShiftOnReset");
+	NSMenuItem *functionKeys=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.Toggle1200XLFunctionKeys");
+	NSMenuItem *overlap=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.ToggleAllowInputMapKeyboardOverlap");
+	NSMenuItem *modifierOverlap=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.ToggleAllowInputMapKeyboardModifierOverlap");
+	NSMenuItem *copy=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardCopyToCustomLayout");
+	NSMenuItem *customize=(NSMenuItem *)ATFindMacMenuCommand((void *)settingsMenu,"Input.KeyboardCustomizeLayoutDialog");
+	bool ok=[self validateMenuItem:natural] && natural.state==NSControlStateValueOn && ![self validateMenuItem:customize];
+	try {
+		ATExecuteMacUICommand(*application,"Input.KeyboardLayoutDirect",true);
+		ATExecuteMacUICommand(*application,"Input.KeyboardModeFullScan",true);
+		ATExecuteMacUICommand(*application,"Input.KeyboardArrowModeAutoCtrl",true);
+		ATExecuteMacUICommand(*application,"Input.ToggleAllowShiftOnReset",true);
+		ATExecuteMacUICommand(*application,"Input.Toggle1200XLFunctionKeys",true);
+		ATExecuteMacUICommand(*application,"Input.ToggleAllowInputMapKeyboardOverlap",true);
+		ATExecuteMacUICommand(*application,"Input.ToggleAllowInputMapKeyboardModifierOverlap",true);
+		ok=ok && [self validateMenuItem:direct] && direct.state==NSControlStateValueOn && [self validateMenuItem:fullScan] && fullScan.state==NSControlStateValueOn && [self validateMenuItem:arrow] && arrow.state==NSControlStateValueOn && [self validateMenuItem:allowShift] && allowShift.state==NSControlStateValueOn && [self validateMenuItem:functionKeys] && functionKeys.state==NSControlStateValueOn && [self validateMenuItem:overlap] && overlap.state==NSControlStateValueOn && [self validateMenuItem:modifierOverlap] && modifierOverlap.state==NSControlStateValueOff;
+		ATExecuteMacUICommand(*application,"Input.KeyboardLayoutCustom",true);
+		ok=ok && [self validateMenuItem:custom] && custom.state==NSControlStateValueOn;
+		ATExecuteMacUICommand(*application,"Input.KeyboardLayoutNatural",true);
+		ATExecuteMacUICommand(*application,"Input.KeyboardCopyToCustomLayout",true);
+		const auto customOptions=application->GetKeyboardOptions(); vdfastvector<uint32> copiedMap; application->GetCustomKeyboardMap(copiedMap);
+		ok=ok && ([self validateMenuItem:customize] == ATCanShowMacKeyboardCustomizeDialog(*application)) && customOptions.mLayoutMode==ATUIKeyboardOptions::kLM_Custom && !copiedMap.empty() && [self validateMenuItem:custom] && custom.state==NSControlStateValueOn && [self validateMenuItem:functionKeys]==NO && [self validateMenuItem:copy]==NO && unchanged();
+		bool rejected=false; try { ATExecuteMacUICommand(*application,"Input.KeyboardModeRaw invalid",true); } catch(const MyError&) { rejected=true; }
+		ok=ok && rejected && unchanged();
+		rejected=false; try { ATExecuteMacUICommand(*application,"Input.KeyboardCustomizeLayoutDialog invalid",true); } catch(const MyError&) { rejected=true; }
+		ok=ok && rejected && unchanged();
+		if(!ATCanShowMacKeyboardCustomizeDialog(*application)) {
+			ATExecuteMacUICommand(*application,"Input.KeyboardCustomizeLayoutDialog",true);
+			ok=ok && ![self validateMenuItem:customize] && unchanged();
+		}
+	} catch(const MyError& error) { std::fprintf(stderr,"APP SMOKE FAILED: keyboard command error: %s\n",error.c_str()); ok=false; }
+	const bool restored=application->SetCustomKeyboardMap(originalMap.data(),originalMap.size()) && application->SetKeyboardOptions(original);
+	if(!ok || !restored || !unchanged()) { application->SetCustomKeyboardMap(originalMap.data(),originalMap.size()); application->SetKeyboardOptions(original); std::fprintf(stderr,"APP SMOKE FAILED: keyboard command state or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyFullscreenCommandForSmoke {
+	NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"View.ToggleFullScreen");
+	if(!item || item.target!=self || item.action!=@selector(toggleFullScreen:)) { std::fprintf(stderr,"APP SMOKE FAILED: fullscreen menu binding\n"); return NO; }
+	auto& sim=application->GetSimulator(); const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC(); const bool running=sim.IsRunning(),paused=sim.IsPaused();
+	auto unchanged=[&] { return sim.GetScheduler()->GetTick64()==tick && sim.GetColdStartId()==cold && sim.GetCPU().GetPC()==pc && sim.IsRunning()==running && sim.IsPaused()==paused; };
+	bool ok=!application->IsFullscreen() && !application->IsFullscreenActive() && !application->IsFullscreenTransitioning();
+	ok=ok && [NSApp sendAction:item.action to:item.target from:item] && application->IsFullscreen() && !application->IsFullscreenActive() && !application->IsFullscreenTransitioning() && [self validateMenuItem:item] && item.state==NSControlStateValueOn && unchanged();
+	ok=ok && [NSApp sendAction:item.action to:item.target from:item] && !application->IsFullscreen() && !application->IsFullscreenActive() && !application->IsFullscreenTransitioning() && [self validateMenuItem:item] && item.state==NSControlStateValueOff && unchanged();
+	bool rejected=false; try { ATExecuteMacUICommand(*application,"View.ToggleFullScreen extra",true); } catch(const MyError&) { rejected=true; }
+	if(!ok || !rejected || !unchanged()) { application->SetFullscreen(false); std::fprintf(stderr,"APP SMOKE FAILED: deferred fullscreen command or machine preservation\n"); return NO; }
 	return YES;
 }
 -(BOOL)verifyPowerOnDelayMenuForSmoke {
@@ -816,6 +1081,40 @@ NSMenu *CreateSystemSettingsMenu(ATApplicationDelegate *delegate) {
 	Item(boot,@"Unload Cartridges When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadCartridges");
 	Item(boot,@"Unload Disks When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadDisks");
 	Item(boot,@"Unload Tapes When Booting",@selector(toggleSettingsFlag:),@"",delegate,"Options.ToggleBootUnloadTapes");
+	[boot addItem:NSMenuItem.separatorItem];
+	NSMenu *loadMode=Menu(boot,@"Program Load Mode");
+	const struct { NSString *title; const char *command; ATHLEProgramLoadMode mode; } modes[]={
+		{@"Default","System.ProgramLoadModeDefault",kATHLEProgramLoadMode_Default},
+		{@"Disk Boot","System.ProgramLoadModeDiskBoot",kATHLEProgramLoadMode_DiskBoot},
+		{@"Type 3 Poll","System.ProgramLoadModeType3Poll",kATHLEProgramLoadMode_Type3Poll},
+		{@"Deferred","System.ProgramLoadModeDeferred",kATHLEProgramLoadMode_Deferred},
+	};
+	for(const auto& mode:modes) Item(loadMode,mode.title,@selector(selectProgramLoadMode:),@"",delegate,mode.command).tag=mode.mode;
+	Item(boot,@"Randomize Program Launch Delay",@selector(toggleProgramLaunchDelayRandomization:),@"",delegate,"System.ToggleProgramLaunchDelayRandomization");
+	[boot addItem:NSMenuItem.separatorItem];
+	Item(boot,@"Boot Settings…",@selector(bootSettings:),@"",delegate,"Mac.BootSettings");
+	NSMenu *keyboard=Menu(settings,@"Keyboard");
+	auto keyboardItem=[delegate](NSMenu *menu,NSString *title,const char *command,NSString *help=nil) {
+		NSMenuItem *item=Item(menu,title,@selector(executeDisplayCommand:),@"",delegate,command); if(help) item.toolTip=help; return item;
+	};
+	NSMenu *layout=Menu(keyboard,@"Layout");
+	keyboardItem(layout,@"Natural: Map host keys by typed character","Input.KeyboardLayoutNatural",@"Natural maps letters and symbols and is best for typing (Shift+2 = @). Direct maps keys by position instead for programs that have non-typing keyboard usage (Shift+2 = \"). Custom allows all key combinations to be remapped as needed.");
+	keyboardItem(layout,@"Direct: Map host keys by location","Input.KeyboardLayoutDirect",@"Direct maps keys by position instead for programs that have non-typing keyboard usage (Shift+2 = \"). Natural maps letters and symbols and is best for typing (Shift+2 = @).");
+	keyboardItem(layout,@"Custom layout","Input.KeyboardLayoutCustom",@"Custom allows all key combinations to be remapped as needed.");
+	NSMenu *keyMode=Menu(keyboard,@"Key press mode");
+	keyboardItem(keyMode,@"Cooked keys","Input.KeyboardModeCooked",@"Control how keys are sent to the emulation. Cooked mode sends key presses, reducing dropped or duplicate characters for easier typing in productivity apps. Raw mode lets programs sense held keys for better compatibility with non-typing uses and is best for games. Full raw scan is the most accurate mode and emulates keyboard scanning delays (seldom needed).");
+	keyboardItem(keyMode,@"Raw keys","Input.KeyboardModeRaw",@"Control how keys are sent to the emulation. Raw mode lets programs sense held keys for better compatibility with non-typing uses and is best for games. Cooked mode sends key presses, reducing dropped or duplicate characters for easier typing in productivity apps. Full raw scan is the most accurate mode and emulates keyboard scanning delays (seldom needed).");
+	keyboardItem(keyMode,@"Full raw keyboard scan","Input.KeyboardModeFullScan",@"Control how keys are sent to the emulation. Full raw scan is the most accurate mode and emulates keyboard scanning delays (seldom needed). Cooked mode sends key presses, reducing dropped or duplicate characters for easier typing in productivity apps. Raw mode lets programs sense held keys for better compatibility with non-typing uses and is best for games.");
+	NSMenu *arrowMode=Menu(keyboard,@"Arrow key mode");
+	keyboardItem(arrowMode,@"Arrows by default; Ctrl inverted","Input.KeyboardArrowModeDefault",@"The default mode flips Ctrl on arrow keys so they work naturally as arrows and Ctrl must be held to access the non-arrow functions.");
+	keyboardItem(arrowMode,@"Arrows by default; Ctrl/Shift states mapped directly","Input.KeyboardArrowModeAutoCtrl",@"This mode maps Shift+arrow and Ctrl+arrow directly but does not allow access to the non-arrow states of the keys.");
+	keyboardItem(arrowMode,@"Map host keys directly to -/=/+/*","Input.KeyboardArrowModeRaw",@"This mode directly maps the host arrow keys to -/=/+/* as on the original keyboard.");
+	keyboardItem(keyboard,@"Allow SHIFT key to be detected on cold reset","Input.ToggleAllowShiftOnReset",@"Control whether the emulation detects the SHIFT key if it is held when a cold reset occurs. By default this is suppressed so that the default Shift+F5 shortcut for a cold reset does not also cause cartridges to see SHIFT held on boot. Enabling this option allows SHIFT to be sensed.");
+	keyboardItem(keyboard,@"Enable F1-F4 as 1200XL function keys","Input.Toggle1200XLFunctionKeys",@"Map F1-F4 in the default keyboard layouts to the F1-F4 keys on the 1200XL keyboard. These keys were only present on the 1200XL and are rarely used. Note that this overrides the default F2-F4 keys for Start/Select/Option unless you remap those in a custom layout.");
+	keyboardItem(keyboard,@"Share non-modifier host keys between keyboard and input maps","Input.ToggleAllowInputMapKeyboardOverlap",@"Allow the same non-Ctrl/Shift key to be mapped by the keyboard and an input map. If disabled, input maps have priority and conflicting keyboard mappings are ignored. If enabled, both the input map and keyboard mapping activate; for instance, the joystick and keyboard can both use the host arrow keys.");
+	keyboardItem(keyboard,@"Share modifier host keys between keyboard and input maps","Input.ToggleAllowInputMapKeyboardModifierOverlap",@"Allow Ctrl/Shift keys to be shared between the keyboard and input maps. If disabled, input maps using Ctrl/Shift block those keys from the keyboard. If enabled, both the keyboard and input maps respond when those keys are bound.");
+	keyboardItem(keyboard,@"Copy default layout to custom layout","Input.KeyboardCopyToCustomLayout",@"Copy one of the default layouts to the custom layout as a starting point.");
+	keyboardItem(keyboard,@"Customize layout…","Input.KeyboardCustomizeLayoutDialog",@"Open the custom keyboard layout editor.");
 	NSMenu *devices=Menu(settings,@"Devices");
 	Item(devices,@"Configure Devices…",@selector(configureDevices:),@"",delegate,"System.DevicesDialog");
 	[devices addItem:NSMenuItem.separatorItem];
@@ -849,11 +1148,20 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 			{"Cart.Attach",@selector(attachCartridge:),@""}, {"Cart.Detach",@selector(detachCartridge:),@""},
 			{"Cart.AttachSecond",@selector(attachSecondCartridge:),@""}, {"Cart.DetachSecond",@selector(detachSecondCartridge:),@""},
 			{"Input.InputSetupDialog",@selector(joystickSetup:),@""}, {"Input.CaptureMouse",@selector(captureMouse:),@"m"},
+			{"Input.RecalibrateLightPen",@selector(executeDisplayCommand:),@""},
+			{"Input.LightPenDialog",@selector(executeDisplayCommand:),@""},
 			{"Input.ToggleAutoCaptureMouse",@selector(toggleMouseAutoCapture:),@""},
 			{"Debug.ToggleDebugger",@selector(toggleDebugger:),@"d"}, {"Debug.RunStop",@selector(debugRunBreak:),@""},
 			{"Debug.Break",@selector(debugger:),@""}, {"Debug.StepInto",@selector(debugStepInto:),@""},
 			{"Help.Contents",@selector(help:),@""}
 		};
+		const char *displayCommands[]={
+			"View.NextFilterMode","View.FilterModePoint","View.FilterModeBilinear","View.FilterModeSharpBilinear","View.FilterModeBicubic","View.FilterModeDefault",
+			"View.FilterSharpnessSofter","View.FilterSharpnessSoft","View.FilterSharpnessNormal","View.FilterSharpnessSharp","View.FilterSharpnessSharper",
+			"View.StretchFitToWindow","View.StretchPreserveAspectRatio","View.StretchPreserveAspectRatioInt","View.StretchSquarePixels","View.StretchSquarePixelsInt",
+			"View.ResetViewFrame","View.ResetPan","View.ResetZoom","View.PanZoomTool"
+		};
+		for(const char *displayCommand:displayCommands) if(!std::strcmp(command,displayCommand)) { item.target=delegate; item.action=@selector(executeDisplayCommand:); return true; }
 		for(const auto& binding:bindings) if(!std::strcmp(command,binding.command)) {
 			item.target=delegate; item.action=binding.action; item.keyEquivalent=binding.key;
 			if(!std::strcmp(command,"File.QuickLoadState") || !std::strcmp(command,"File.QuickSaveState") || !std::strcmp(command,"Input.CaptureMouse"))

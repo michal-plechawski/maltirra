@@ -23,7 +23,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="source\accel.cpp">
+    <ClCompile Include="..\..\..\Dita\source\accel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\services.cpp">

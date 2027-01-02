@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Avery Lee
 
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <memory>
@@ -15,6 +16,7 @@
 #include <vd2/VDDisplay/internal/framequeue.h>
 #include <vd2/VDDisplay/internal/presentationbuffer.h>
 #include <vd2/VDDisplay/internal/softwarecomposition.h>
+#include <vd2/Kasumi/resample.h>
 
 namespace {
 	// Match the synchronous cross-thread behavior of the Windows control. Keep
@@ -75,22 +77,55 @@ namespace {
 			});
 		}
 
-		bool Compose(CGImageRef sourceImage, sint32 sourceWidth, sint32 sourceHeight, bool solidColor) {
+		bool Compose(const VDPixmap& source, bool solidColor) {
 			if (mbShutdown)
 				return false;
 			const VDDisplayViewOutputInfoMac output = mView
 				? VDDisplayViewGetOutputInfoMac(mView)
-				: VDDisplayViewOutputInfoMac { mHeadlessWidth ? mHeadlessWidth : sourceWidth,
-					mHeadlessHeight ? mHeadlessHeight : sourceHeight, 1, 1 };
-			if (output.mWidth <= 0 || output.mHeight <= 0)
+				: VDDisplayViewOutputInfoMac { mHeadlessWidth ? mHeadlessWidth : source.w,
+					mHeadlessHeight ? mHeadlessHeight : source.h, 1, 1 };
+			if (output.mWidth <= 0 || output.mHeight <= 0 || !std::isfinite(output.mScaleX)
+				|| !std::isfinite(output.mScaleY) || output.mScaleX <= 0.0f || output.mScaleY <= 0.0f)
 				return false;
 			const bool useSourceRect = mbSourceRect && !solidColor;
 			const bool useDestRect = mbDestRect;
 			const vdrect32 sourceRect = mSourceRect;
 			const vdrect32f destRect = mDestRect;
 			const uint32 background = mBackgroundColor;
-			const bool bilinear = mFilterMode != IVDVideoDisplay::kFilterPoint;
-			CGImageRef image = nullptr;
+			const bool useCubic = mFilterMode == IVDVideoDisplay::kFilterBicubic;
+			const bool useSharpLinear = !useCubic && mFilterMode != IVDVideoDisplay::kFilterPoint
+				&& (mPixelSharpnessX > 1.00001f || mPixelSharpnessY > 1.00001f);
+			const bool useResampler = useCubic || useSharpLinear;
+			vdrect32f scaledDest = useDestRect ? destRect : vdrect32f(0, 0,
+				(float)output.mWidth / output.mScaleX, (float)output.mHeight / output.mScaleY);
+			scaledDest.left *= output.mScaleX; scaledDest.right *= output.mScaleX;
+			scaledDest.top *= output.mScaleY; scaledDest.bottom *= output.mScaleY;
+			vdrect32f effectiveSource(0, 0, (float)source.w, (float)source.h);
+			if (useSourceRect && source.w > 0 && source.h > 0) {
+				effectiveSource.left = (float)std::clamp<sint32>(sourceRect.left, 0, source.w);
+				effectiveSource.top = (float)std::clamp<sint32>(sourceRect.top, 0, source.h);
+				effectiveSource.right = (float)std::clamp<sint32>(sourceRect.right, 0, source.w);
+				effectiveSource.bottom = (float)std::clamp<sint32>(sourceRect.bottom, 0, source.h);
+			}
+			const bool validSource = source.data && source.w > 0 && source.h > 0
+				&& std::isfinite(effectiveSource.left) && std::isfinite(effectiveSource.top)
+				&& std::isfinite(effectiveSource.right) && std::isfinite(effectiveSource.bottom)
+				&& effectiveSource.right > effectiveSource.left && effectiveSource.bottom > effectiveSource.top;
+			const bool validDest = std::isfinite(scaledDest.left) && std::isfinite(scaledDest.top)
+				&& std::isfinite(scaledDest.right) && std::isfinite(scaledDest.bottom)
+				&& scaledDest.right > scaledDest.left && scaledDest.bottom > scaledDest.top;
+			const float clippedLeft = std::max(0.0f, std::min(scaledDest.left, scaledDest.right));
+			const float clippedTop = std::max(0.0f, std::min(scaledDest.top, scaledDest.bottom));
+			const float clippedRight = std::min((float)output.mWidth, std::max(scaledDest.left, scaledDest.right));
+			const float clippedBottom = std::min((float)output.mHeight, std::max(scaledDest.top, scaledDest.bottom));
+			const bool visibleDest = clippedRight > clippedLeft && clippedBottom > clippedTop;
+			if (useResampler && validSource && validDest && visibleDest && !EnsureResampler(output.mWidth,
+				output.mHeight, source, effectiveSource, scaledDest, useCubic))
+				return false;
+			CGImageRef sourceImage = nullptr;
+			CGImageRef outputImage = nullptr;
+			if (!useResampler && validSource) sourceImage = VDCreateDisplayImageMac(source);
+			if (!useResampler && validSource && !sourceImage) return false;
 			bool rendered = false;
 			try {
 				rendered = mComposition.Render(output.mWidth, output.mHeight,
@@ -105,38 +140,35 @@ namespace {
 						if (!context) return false;
 						CGContextTranslateCTM(context, 0, target.h);
 						CGContextScaleCTM(context, output.mScaleX, -output.mScaleY);
-						VDDrawDisplayImageMac(context, sourceImage,
+						VDDrawDisplayImageMac(context, useResampler ? nullptr : sourceImage,
 							CGRectMake(0, 0, target.w / output.mScaleX, target.h / output.mScaleY),
 							useSourceRect ? &sourceRect : nullptr, useDestRect ? &destRect : nullptr,
-							background, bilinear);
+							background, mFilterMode != IVDVideoDisplay::kFilterPoint);
 						CGContextRelease(context);
+						if (useResampler && validSource && validDest && visibleDest) mResampler->Process(target, source);
 						return true;
 					}, [&](const VDPixmap& target) {
-						image = VDCreateDisplayImageMac(target);
-						return image != nullptr;
+						outputImage = VDCreateDisplayImageMac(target);
+						return outputImage != nullptr;
 					});
 			} catch (...) {
-				if (image) CGImageRelease(image);
+				if (sourceImage) CGImageRelease(sourceImage);
+				if (outputImage) CGImageRelease(outputImage);
 				throw;
 			}
+			if (sourceImage) CGImageRelease(sourceImage);
 			if (rendered && !mbShutdown) {
 				mbNeedsRefresh = false;
 				VDDisplayViewSetLayoutMac(mView, nullptr, nullptr, background, false);
-				VDDisplayViewSetImageMac(mView, image);
+				VDDisplayViewSetImageMac(mView, outputImage);
 			}
-			if (image) CGImageRelease(image);
+			if (outputImage) CGImageRelease(outputImage);
 			return rendered && !mbShutdown;
 		}
 
 		bool RePresent() {
 			const VDPixmap& source = mpPresented->GetPixmap();
-			CGImageRef image = source.data ? VDCreateDisplayImageMac(source) : nullptr;
-			if (source.data && !image)
-				return false;
-			bool result = false;
-			try { result = Compose(image, source.w, source.h, mbSolidColor); }
-			catch (...) { if (image) CGImageRelease(image); throw; }
-			if (image) CGImageRelease(image);
+			const bool result = Compose(source, mbSolidColor);
 			if (result && !mbShutdown)
 				CompleteCapture();
 			return result;
@@ -175,13 +207,7 @@ namespace {
 				VDDisplayViewSetMessageMac(mView, nullptr);
 				return true;
 			}
-			CGImageRef image = VDCreateDisplayImageMac(mpStaging->GetPixmap());
-			if (!image)
-				return false;
-			bool composed = false;
-			try { composed = Compose(image, px.w, px.h, solidColor); }
-			catch (...) { CGImageRelease(image); throw; }
-			CGImageRelease(image);
+			const bool composed = Compose(mpStaging->GetPixmap(), solidColor);
 			if (!composed)
 				return false;
 			mpPresented.swap(mpStaging);
@@ -277,12 +303,46 @@ namespace {
 		vdrect32f mDestRect {};
 		uint32 mBackgroundColor = 0;
 		IVDVideoDisplay::FilterMode mFilterMode = IVDVideoDisplay::kFilterAnySuitable;
+		float mPixelSharpnessX = 1.0f;
+		float mPixelSharpnessY = 1.0f;
+		std::unique_ptr<IVDPixmapResampler> mResampler;
+		struct ResamplerConfig {
+			sint32 mWidth = 0, mHeight = 0, mSourceWidth = 0, mSourceHeight = 0;
+			vdrect32f mSourceRect {}, mDestRect {};
+			float mSharpnessX = 1.0f, mSharpnessY = 1.0f;
+			bool mbCubic = false, mbValid = false;
+		} mResamplerConfig;
+		bool mbResamplerReady = false;
 		vdfunction<void(int)> mStatusFn;
 		vdfunction<void(IVDVideoDisplay::ProfileEvent, uintptr)> mProfileFn;
 		vdfunction<void(const VDPixmap *)> mCaptureFn;
 		VDDisplaySoftwareComposition mComposition;
 		std::unique_ptr<VDDisplayPresentationBuffer> mpPresented = std::make_unique<VDDisplayPresentationBuffer>();
 		std::unique_ptr<VDDisplayPresentationBuffer> mpStaging = std::make_unique<VDDisplayPresentationBuffer>();
+
+		bool EnsureResampler(sint32 width, sint32 height, const VDPixmap& source,
+			const vdrect32f& sourceRect, const vdrect32f& destRect, bool cubic) {
+			const auto& c = mResamplerConfig;
+			if (mbResamplerReady && c.mbValid && c.mWidth == width && c.mHeight == height
+				&& c.mSourceWidth == source.w && c.mSourceHeight == source.h
+				&& c.mSourceRect.left == sourceRect.left && c.mSourceRect.top == sourceRect.top
+				&& c.mSourceRect.right == sourceRect.right && c.mSourceRect.bottom == sourceRect.bottom
+				&& c.mDestRect.left == destRect.left && c.mDestRect.top == destRect.top
+				&& c.mDestRect.right == destRect.right && c.mDestRect.bottom == destRect.bottom
+				&& c.mSharpnessX == mPixelSharpnessX && c.mSharpnessY == mPixelSharpnessY && c.mbCubic == cubic)
+				return true;
+			if (!mResampler) mResampler.reset(VDCreatePixmapResampler());
+			if (!mResampler) return false;
+			mResampler->SetFilters(cubic ? IVDPixmapResampler::kFilterCubic : IVDPixmapResampler::kFilterSharpLinear,
+				cubic ? IVDPixmapResampler::kFilterCubic : IVDPixmapResampler::kFilterSharpLinear, false);
+			mResampler->SetSplineFactor(-0.6);
+			mResampler->SetSharpnessFactors(mPixelSharpnessX, mPixelSharpnessY);
+			mbResamplerReady = mResampler->Init(destRect, (uint32)width, (uint32)height,
+				nsVDPixmap::kPixFormat_XRGB8888, sourceRect, (uint32)source.w, (uint32)source.h, source.format);
+			mResamplerConfig = { width, height, source.w, source.h, sourceRect, destRect,
+				mPixelSharpnessX, mPixelSharpnessY, cubic, mbResamplerReady };
+			return mbResamplerReady;
+		}
 	};
 
 	class VDVideoDisplayMac final : public IVDVideoDisplay {
@@ -456,7 +516,14 @@ namespace {
 		}
 		void SetFilterMode(FilterMode mode) override {
 			const auto s = mpState;
-			OnDisplayMain([&] { s->mFilterMode = mode; s->ApplyLayout(); });
+			OnDisplayMain([&] {
+				if (s->mbShutdown) return;
+				if (mode != kFilterPoint && mode != kFilterBilinear && mode != kFilterBicubic)
+					mode = kFilterAnySuitable;
+				if (s->mFilterMode == mode) return;
+				s->mFilterMode = mode;
+				s->ApplyLayout();
+			});
 		}
 		int GetQueuedFrames() const override { return mpState->mFrames.GetQueuedFrames(); }
 		bool IsFramePending() const override { return mpState->mFrames.IsFramePending(); }
@@ -521,7 +588,22 @@ namespace {
 		void SetUse16Bit(bool) override {}
 		void SetHDREnabled(bool) override {}
 		void SetCustomDesiredRefreshRate(float, float, float) override {}
-		void SetPixelSharpness(float, float) override {}
+		void SetPixelSharpness(float xfactor, float yfactor) override {
+			const auto s = mpState;
+			OnDisplayMain([&] {
+				if (s->mbShutdown) return;
+				auto sanitize = [](float value) {
+					if (!std::isfinite(value) || value <= 0.0f) return 1.0f;
+					return std::clamp(value, 1.0f, 64.0f);
+				};
+				xfactor = sanitize(xfactor);
+				yfactor = sanitize(yfactor);
+				if (s->mPixelSharpnessX == xfactor && s->mPixelSharpnessY == yfactor) return;
+				s->mPixelSharpnessX = xfactor;
+				s->mPixelSharpnessY = yfactor;
+				s->ApplyLayout();
+			});
+		}
 		void SetCompositor(IVDDisplayCompositor *compositor) override {
 			const auto s = mpState;
 			OnDisplayMain([&] {

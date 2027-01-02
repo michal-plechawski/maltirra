@@ -144,6 +144,16 @@
     <ClInclude Include="h\speedtiming.h" />
     <ClInclude Include="h\menudefinition.h" />
     <ClInclude Include="h\bootstorage.h" />
+    <ClInclude Include="h\bootsettings.h" />
+    <ClInclude Include="h\displaysettings.h" />
+    <ClInclude Include="h\displaypanzoom.h" />
+    <ClInclude Include="h\lightpencalibration.h" />
+    <ClInclude Include="h\lightpensettings.h" />
+    <ClInclude Include="h\fullscreenstate.h" />
+    <ClInclude Include="h\keyboardlayout.h" />
+    <ClInclude Include="h\keyboardsettings.h" />
+    <ClInclude Include="h\keyboardcustomize.h" />
+    <ClInclude Include="h\keyboardaccelerators.h" />
     <ClInclude Include="h\uiresetpolicy.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
@@ -781,6 +791,38 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\bootstorage.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\bootsettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\displaysettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="source\displaypanzoom.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+    <ClCompile Include="source\lightpencalibration.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\lightpensettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\fullscreenstate.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\keyboardlayout.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\keyboardsettings.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\keyboardcustomize.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\keyboardaccelerators.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\menudefinition.cpp">

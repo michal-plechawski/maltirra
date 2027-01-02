@@ -279,6 +279,24 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_SystemSettingsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_BootStorageMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_ResetPolicyMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_BootSettingsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_BootOptionsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_DisplayOptionsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_PanZoomMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_LightPenCalibrationMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_LightPenCalibrationLifetimeMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_LightPenCalibrationInputMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_LightPenOptionsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_LightPenSettingsDialogMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_FullscreenMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_FullscreenControllerMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardApplicationMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardInputMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardOptionsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardSettingsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardCustomizeMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardShortcutsMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardShortcutsApplicationMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_CaptionSettingsMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareMenusMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_FirmwareCatalogMac.mm
@@ -383,6 +401,17 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_MenuDefinitionPortable.cpp
 	src/ATTest/source/TestAltirra_BootStoragePortable.cpp
 	src/ATTest/source/TestAltirra_UIResetPolicyPortable.cpp
+	src/ATTest/source/TestAltirra_BootSettingsPortable.cpp
+	src/ATTest/source/TestAltirra_DisplaySettingsPortable.cpp
+	src/ATTest/source/TestAltirra_DisplayPanZoomPortable.cpp
+	src/ATTest/source/TestAltirra_LightPenCalibrationPortable.cpp
+	src/ATTest/source/TestAltirra_LightPenSettingsPortable.cpp
+	src/ATTest/source/TestAltirra_FullscreenStatePortable.cpp
+	src/ATTest/source/TestAltirra_KeyboardLayoutPortable.cpp
+	src/ATTest/source/TestAltirra_KeyboardSettingsPortable.cpp
+	src/ATTest/source/TestAltirra_KeyboardCustomizePortable.cpp
+	src/ATTest/source/TestDita_AccelTablePortable.cpp
+	src/ATTest/source/TestAltirra_KeyboardAcceleratorsPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsCallbacksPortable.cpp
@@ -651,7 +680,9 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_ViewMac.cpp
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_AdapterMac.cpp
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_CompositionMac.cpp
+	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_FilteringMac.cpp
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_NativeViewMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestATNativeUI_MagnifyMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GTIADisplayMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_Video1090Mac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_VideoBit3Mac.mm
@@ -806,6 +837,17 @@ portable_test_sources=(
 	src/Altirra/source/speedtiming.cpp
 	src/Altirra/source/menudefinition.cpp
 	src/Altirra/source/bootstorage.cpp
+	src/Altirra/source/bootsettings.cpp
+	src/Altirra/source/displaysettings.cpp
+	src/Altirra/source/displaypanzoom.cpp
+	src/Altirra/source/lightpencalibration.cpp
+	src/Altirra/source/lightpensettings.cpp
+	src/Altirra/source/fullscreenstate.cpp
+	src/Altirra/source/keyboardlayout.cpp
+	src/Altirra/source/keyboardsettings.cpp
+	src/Altirra/source/keyboardcustomize.cpp
+	src/Altirra/source/keyboardaccelerators.cpp
+	src/Dita/source/accel.cpp
 	src/Altirra/source/uicaptionupdater.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp
@@ -816,6 +858,12 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/uirender_macos.mm
 	src/platform/macOS_arm64/Altirra/source/application_macos.mm
 	src/platform/macOS_arm64/Altirra/source/captionsettings_macos.mm
+	src/platform/macOS_arm64/Altirra/source/bootsettings_macos.mm
+	src/platform/macOS_arm64/Altirra/source/lightpensettings_macos.mm
+	src/platform/macOS_arm64/Altirra/source/fullscreen_macos.mm
+	src/platform/macOS_arm64/Altirra/source/keyboardinput_macos.mm
+	src/platform/macOS_arm64/Altirra/source/keyboardcustomize_macos.mm
+	src/platform/macOS_arm64/Altirra/source/keyboardshortcuts_macos.mm
 	src/platform/macOS_arm64/Altirra/source/enhancedtext_macos.mm
 	src/platform/macOS_arm64/Altirra/source/firmwaremenus_macos.mm
 	src/platform/macOS_arm64/Altirra/source/applicationmenu_macos.mm
@@ -1274,7 +1322,7 @@ for test_source in "${portable_test_sources[@]}"; do
 done
 
 native_link_flags=(-arch arm64 -mmacosx-version-min=15.0
-	-framework AppKit -framework AudioToolbox -framework AudioUnit -framework AVFAudio
+	-framework AppKit -framework Carbon -framework AudioToolbox -framework AudioUnit -framework AVFAudio
 	-framework CoreFoundation -framework CoreAudio -framework CoreGraphics
 	-framework CoreServices -framework CoreText -framework ImageIO -framework Security -framework UniformTypeIdentifiers)
 native_link_flags+=(-framework IOKit -framework GameController)

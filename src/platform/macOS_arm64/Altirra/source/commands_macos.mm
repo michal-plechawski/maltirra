@@ -1,6 +1,10 @@
 #import <AppKit/AppKit.h>
 #include <commands_macos.h>
 #include <application_macos.h>
+#include <keyboardcustomize_macos.h>
+#include <displaysettings.h>
+#include <lightpensettings_macos.h>
+#include <keyboardlayout.h>
 #include <uiresetflags.h>
 #include <constants.h>
 #include <uitypes.h>
@@ -89,6 +93,76 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name == "Options.ToggleBootUnloadDisks") { RequireNoArgument(command); app.SetBootUnloadStorageMask(app.GetBootUnloadStorageMask() ^ kATStorageTypeMask_Disk); return; }
 	if (command.name == "Options.ToggleBootUnloadTapes") { RequireNoArgument(command); app.SetBootUnloadStorageMask(app.GetBootUnloadStorageMask() ^ kATStorageTypeMask_Tape); return; }
 	if (command.name == "System.TogglePause") { RequireNoArgument(command); app.Pause(app.GetSimulator().IsRunning()); return; }
+	if (command.name == "Input.LightPenDialog") { RequireNoArgument(command); if(app.AreFilePanelsAllowed()) ATUIShowMacLightPenSettingsDialog(app); return; }
+	if (command.name == "Input.KeyboardLayoutNatural" || command.name == "Input.KeyboardLayoutDirect" || command.name == "Input.KeyboardLayoutCustom") {
+		RequireNoArgument(command);
+		auto options=app.GetKeyboardOptions();
+		if(command.name=="Input.KeyboardLayoutNatural") options.mLayoutMode=ATUIKeyboardOptions::kLM_Natural;
+		else if(command.name=="Input.KeyboardLayoutDirect") options.mLayoutMode=ATUIKeyboardOptions::kLM_Raw;
+		else options.mLayoutMode=ATUIKeyboardOptions::kLM_Custom;
+		app.SetKeyboardOptions(options);
+		return;
+	}
+	if (command.name == "Input.KeyboardModeCooked" || command.name == "Input.KeyboardModeRaw" || command.name == "Input.KeyboardModeFullScan") {
+		RequireNoArgument(command);
+		auto options=app.GetKeyboardOptions();
+		options.mbRawKeys=command.name!="Input.KeyboardModeCooked";
+		options.mbFullRawKeys=command.name=="Input.KeyboardModeFullScan";
+		app.SetKeyboardOptions(options);
+		return;
+	}
+	if (command.name == "Input.KeyboardArrowModeDefault" || command.name == "Input.KeyboardArrowModeAutoCtrl" || command.name == "Input.KeyboardArrowModeRaw") {
+		RequireNoArgument(command);
+		auto options=app.GetKeyboardOptions();
+		if(command.name=="Input.KeyboardArrowModeDefault") options.mArrowKeyMode=ATUIKeyboardOptions::kAKM_InvertCtrl;
+		else if(command.name=="Input.KeyboardArrowModeAutoCtrl") options.mArrowKeyMode=ATUIKeyboardOptions::kAKM_AutoCtrl;
+		else options.mArrowKeyMode=ATUIKeyboardOptions::kAKM_DefaultCtrl;
+		app.SetKeyboardOptions(options);
+		return;
+	}
+	if (command.name == "Input.ToggleAllowShiftOnReset" || command.name == "Input.Toggle1200XLFunctionKeys" || command.name == "Input.ToggleAllowInputMapKeyboardOverlap" || command.name == "Input.ToggleAllowInputMapKeyboardModifierOverlap") {
+		RequireNoArgument(command);
+		auto options=app.GetKeyboardOptions();
+		if(command.name=="Input.ToggleAllowShiftOnReset") options.mbAllowShiftOnColdReset=!options.mbAllowShiftOnColdReset;
+		else if(command.name=="Input.Toggle1200XLFunctionKeys") options.mbEnableFunctionKeys=!options.mbEnableFunctionKeys;
+		else if(command.name=="Input.ToggleAllowInputMapKeyboardOverlap") options.mbAllowInputMapOverlap=!options.mbAllowInputMapOverlap;
+		else options.mbAllowInputMapModifierOverlap=!options.mbAllowInputMapModifierOverlap;
+		app.SetKeyboardOptions(options);
+		return;
+	}
+	if (command.name == "Input.KeyboardCopyToCustomLayout") { RequireNoArgument(command); app.CopyKeyboardLayoutToCustom(); return; }
+	if (command.name == "Input.KeyboardCustomizeLayoutDialog") {
+		RequireNoArgument(command);
+		if(ATCanShowMacKeyboardCustomizeDialog(app)) ATUIShowMacKeyboardCustomizeDialog(app);
+		return;
+	}
+	if (command.name == "Input.RecalibrateLightPen") { RequireNoArgument(command); app.SetLightPenCalibrationActive(true); return; }
+	if (command.name == "View.PanZoomTool") { RequireNoArgument(command); app.SetDisplayPanZoomToolActive(true); return; }
+	if (command.name == "View.ToggleFullScreen") { RequireNoArgument(command); app.SetFullscreen(!app.IsFullscreen()); return; }
+	if (command.name == "View.NextFilterMode") { RequireNoArgument(command); app.SetDisplayFilterMode(ATNextDisplayFilterMode(app.GetDisplayFilterMode())); return; }
+	if (command.name == "View.FilterModePoint") { RequireNoArgument(command); app.SetDisplayFilterMode(kATDisplayFilterMode_Point); return; }
+	if (command.name == "View.FilterModeBilinear") { RequireNoArgument(command); app.SetDisplayFilterMode(kATDisplayFilterMode_Bilinear); return; }
+	if (command.name == "View.FilterModeSharpBilinear") { RequireNoArgument(command); app.SetDisplayFilterMode(kATDisplayFilterMode_SharpBilinear); return; }
+	if (command.name == "View.FilterModeBicubic") { RequireNoArgument(command); app.SetDisplayFilterMode(kATDisplayFilterMode_Bicubic); return; }
+	if (command.name == "View.FilterModeDefault") { RequireNoArgument(command); app.SetDisplayFilterMode(kATDisplayFilterMode_AnySuitable); return; }
+	if (command.name == "View.FilterSharpnessSofter") { RequireNoArgument(command); app.SetDisplayFilterSharpness(-2); return; }
+	if (command.name == "View.FilterSharpnessSoft") { RequireNoArgument(command); app.SetDisplayFilterSharpness(-1); return; }
+	if (command.name == "View.FilterSharpnessNormal") { RequireNoArgument(command); app.SetDisplayFilterSharpness(0); return; }
+	if (command.name == "View.FilterSharpnessSharp") { RequireNoArgument(command); app.SetDisplayFilterSharpness(1); return; }
+	if (command.name == "View.FilterSharpnessSharper") { RequireNoArgument(command); app.SetDisplayFilterSharpness(2); return; }
+	if (command.name == "View.StretchFitToWindow") { RequireNoArgument(command); app.SetDisplayStretchMode(kATDisplayStretchMode_Unconstrained); return; }
+	if (command.name == "View.StretchPreserveAspectRatio") { RequireNoArgument(command); app.SetDisplayStretchMode(kATDisplayStretchMode_PreserveAspectRatio); return; }
+	if (command.name == "View.StretchPreserveAspectRatioInt") { RequireNoArgument(command); app.SetDisplayStretchMode(kATDisplayStretchMode_IntegralPreserveAspectRatio); return; }
+	if (command.name == "View.StretchSquarePixels") { RequireNoArgument(command); app.SetDisplayStretchMode(kATDisplayStretchMode_SquarePixels); return; }
+	if (command.name == "View.StretchSquarePixelsInt") { RequireNoArgument(command); app.SetDisplayStretchMode(kATDisplayStretchMode_Integral); return; }
+	if (command.name == "View.ResetViewFrame") { RequireNoArgument(command); app.SetDisplayPanOffset(vdfloat2{}); app.SetDisplayZoom(1.0f); return; }
+	if (command.name == "View.ResetPan") { RequireNoArgument(command); app.SetDisplayPanOffset(vdfloat2{}); return; }
+	if (command.name == "View.ResetZoom") { RequireNoArgument(command); app.SetDisplayZoom(1.0f); return; }
+	if (command.name == "System.ProgramLoadModeDefault") { RequireNoArgument(command); app.SetProgramLoadMode(kATHLEProgramLoadMode_Default); return; }
+	if (command.name == "System.ProgramLoadModeDiskBoot") { RequireNoArgument(command); app.SetProgramLoadMode(kATHLEProgramLoadMode_DiskBoot); return; }
+	if (command.name == "System.ProgramLoadModeType3Poll") { RequireNoArgument(command); app.SetProgramLoadMode(kATHLEProgramLoadMode_Type3Poll); return; }
+	if (command.name == "System.ProgramLoadModeDeferred") { RequireNoArgument(command); app.SetProgramLoadMode(kATHLEProgramLoadMode_Deferred); return; }
+	if (command.name == "System.ToggleProgramLaunchDelayRandomization") { RequireNoArgument(command); app.SetProgramLaunchDelayRandomized(!app.IsProgramLaunchDelayRandomized()); return; }
 	if (command.name == "System.PowerOnDelayAuto") { RequireNoArgument(command); app.SetPowerOnDelay(-1); return; }
 	if (command.name == "System.PowerOnDelayNone") { RequireNoArgument(command); app.SetPowerOnDelay(0); return; }
 	if (command.name == "System.PowerOnDelay1s") { RequireNoArgument(command); app.SetPowerOnDelay(10); return; }
@@ -104,7 +178,7 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name == "System.FrameRateModeIntegral") { RequireNoArgument(command); app.SetFrameRateMode(kATFrameRateMode_Integral); return; }
 	if (command.name == "System.WarmReset") { RequireNoArgument(command); app.Reset(false); return; }
 	if (command.name == "System.ColdReset") { RequireNoArgument(command); app.Reset(true); return; }
-	if (command.name == "System.ColdResetComputerOnly") { RequireNoArgument(command); app.GetSimulator().ColdResetComputerOnly(); app.Pause(false); return; }
+	if (command.name == "System.ColdResetComputerOnly") { RequireNoArgument(command); app.ResetComputerOnly(); return; }
 	if (command.name == "System.ToggleBASIC") { RequireNoArgument(command); app.RequestBASIC(!app.GetSimulator().IsBASICEnabled()); return; }
 	if (command.name == "Video.EnhancedTextOff") { RequireNoArgument(command); app.SetEnhancedTextMode(kATUIEnhancedTextMode_None); return; }
 	if (command.name == "Video.EnhancedTextHardware") { RequireNoArgument(command); app.SetEnhancedTextMode(kATUIEnhancedTextMode_Hardware); return; }

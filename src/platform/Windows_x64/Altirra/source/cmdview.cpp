@@ -26,6 +26,7 @@
 #include "uicalibrationscreen.h"
 #include "uirender.h"
 #include "uimenu.h"
+#include "displaysettings.h"
 
 extern ATUIManager g_ATUIManager;
 extern ATSimulator g_sim;
@@ -37,23 +38,7 @@ void OnCommandViewVerticalOverscan(ATGTIAEmulator::VerticalOverscanMode mode);
 void OnCommandViewTogglePALExtended();
 
 void OnCommandViewNextFilterMode() {
-	switch(ATUIGetDisplayFilterMode()) {
-		case kATDisplayFilterMode_Point:
-			ATUISetDisplayFilterMode(kATDisplayFilterMode_Bilinear);
-			break;
-		case kATDisplayFilterMode_Bilinear:
-			ATUISetDisplayFilterMode(kATDisplayFilterMode_SharpBilinear);
-			break;
-		case kATDisplayFilterMode_SharpBilinear:
-			ATUISetDisplayFilterMode(kATDisplayFilterMode_Bicubic);
-			break;
-		case kATDisplayFilterMode_Bicubic:
-			ATUISetDisplayFilterMode(kATDisplayFilterMode_AnySuitable);
-			break;
-		case kATDisplayFilterMode_AnySuitable:
-			ATUISetDisplayFilterMode(kATDisplayFilterMode_Point);
-			break;
-	}
+	ATUISetDisplayFilterMode(ATNextDisplayFilterMode(ATUIGetDisplayFilterMode()));
 }
 
 void OnCommandViewFilterModePoint() {

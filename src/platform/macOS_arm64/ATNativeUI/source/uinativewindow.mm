@@ -128,6 +128,9 @@ void ATMacNativeWindowState::EndMouseCapture(bool notify) {
 	NSMutableDictionary *_touchIdentities;
 	uintptr _nextTouchId;
 	NSTrackingArea *_trackingArea;
+	NSEvent *_keyDownContextEvent;
+	BOOL _keyDownContextActive;
+	BOOL _keyDownContextInvalidated;
 }
 - (void)atDestroyNativeWindow;
 - (void)performClose:(id)sender;
@@ -317,8 +320,20 @@ namespace {
 	const NativeReceiverPin receiver(self);
 	const auto s = _state;
 	if (!s || !s->mpOwner) return;
-	if (!s->Input(KeyEvent(event, ATNativeInputType::KeyDown)) && s->mpOwner && !s->mbDestroying)
-		[self interpretKeyEvents:@[event]];
+	if (s->Input(KeyEvent(event, ATNativeInputType::KeyDown)) || !s->mpOwner || s->mbDestroying) return;
+	NSEvent *previousEvent=[_keyDownContextEvent retain];
+	const BOOL previousActive=_keyDownContextActive,previousInvalidated=_keyDownContextInvalidated;
+	[_keyDownContextEvent release];
+	_keyDownContextEvent=[event retain];
+	_keyDownContextActive=YES;
+	_keyDownContextInvalidated=[self hasMarkedText];
+	@try { [self interpretKeyEvents:@[event]]; }
+	@finally {
+		[_keyDownContextEvent release];
+		_keyDownContextEvent=previousEvent;
+		_keyDownContextActive=previousActive;
+		_keyDownContextInvalidated=previousInvalidated;
+	}
 }
 - (void)keyUp:(NSEvent *)event {
 	const NativeReceiverPin receiver(self);
@@ -335,13 +350,25 @@ namespace {
 	const NativeReceiverPin receiver(self);
 	NSString *string = [text isKindOfClass:[NSAttributedString class]] ? [text string] : text;
 	const auto s = _state;
-	[self unmarkText];
-	for(const uint32 cp : DecodeText(string)) {
-		ATNativeInputEvent e;
-		e.mType = ATNativeInputType::Text;
-		e.mCodePoint = cp;
-		if (s) s->Input(e);
+	const std::u32string decoded=DecodeText(string);
+	const bool isTextInputCommit=_keyDownContextActive || [self hasMarkedText];
+	const bool hasOrigin=_keyDownContextActive && !_keyDownContextInvalidated && ![self hasMarkedText] && decoded.size()==1;
+	NSEvent *origin=hasOrigin?[_keyDownContextEvent retain]:nil;
+	@try {
+		[self unmarkText];
+		for(const uint32 cp : decoded) {
+			ATNativeInputEvent e;
+			e.mType = ATNativeInputType::Text;
+			e.mCodePoint = cp;
+			e.mbIsTextInputCommit=isTextInputCommit;
+			if(origin) {
+				e.mNativeKeyCode=(uint32)[origin keyCode]; e.mModifiers=Modifiers(origin);
+				e.mbRepeat=[origin isARepeat]; e.mbHasKeyOrigin=true;
+			}
+			if (s) s->Input(e);
+		}
 	}
+	@finally { [origin release]; }
 }
 - (void)insertText:(id)text replacementRange:(NSRange)range { [self insertText:text]; }
 - (BOOL)hasMarkedText { return [_markedText length] != 0; }
@@ -349,6 +376,7 @@ namespace {
 - (NSRange)selectedRange { return [self hasMarkedText] ? _selection : NSMakeRange(0, 0); }
 - (void)setMarkedText:(id)text selectedRange:(NSRange)selection replacementRange:(NSRange)range {
 	const NativeReceiverPin receiver(self);
+	if(_keyDownContextActive) _keyDownContextInvalidated=YES;
 	NSMutableAttributedString *value = [text isKindOfClass:[NSAttributedString class]]
 		? [text mutableCopy] : [[NSMutableAttributedString alloc] initWithString:text];
 	[_markedText release];
@@ -425,6 +453,13 @@ namespace {
 	if (s && s->TouchMode(e.mPosition) == kATUITouchMode_VerticalPan) e.mScrollX = 0;
 	if (s) s->Input(e);
 }
+- (void)magnifyWithEvent:(NSEvent *)event {
+	const NativeReceiverPin receiver(self);
+	const auto s = _state;
+	ATNativeInputEvent e = PointerEvent(self, event, ATNativeInputType::Magnify);
+	e.mMagnification = (float)[event magnification];
+	if (s) s->Input(e);
+}
 - (void)atTouches:(NSEvent *)event phase:(uint8)phase {
 	const NativeReceiverPin receiver(self);
 	const auto s = _state;
@@ -461,6 +496,7 @@ namespace {
 		if (s->mpOwner) s->mpOwner->Destroy();
 	}
 	_state.reset();
+	[_keyDownContextEvent release];
 	[_markedText release];
 	[_touchIdentities release];
 	[_trackingArea release];
@@ -478,6 +514,16 @@ namespace {
 		s->Focus(false);
 		s->EndMouseCapturesInTree(true);
 	}
+}
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)window {
+	const NativeReceiverPin receiver(self);
+	[[NSNotificationCenter defaultCenter] postNotificationName:[NSString stringWithUTF8String:kATNativeWindowFullscreenFailedNotification]
+		object:self userInfo:@{@"entering":@YES}];
+}
+- (void)windowDidFailToExitFullScreen:(NSWindow *)window {
+	const NativeReceiverPin receiver(self);
+	[[NSNotificationCenter defaultCenter] postNotificationName:[NSString stringWithUTF8String:kATNativeWindowFullscreenFailedNotification]
+		object:self userInfo:@{@"entering":@NO}];
 }
 - (void)orderOut:(id)sender {
 	const NativeReceiverPin pin(self);

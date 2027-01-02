@@ -2,6 +2,12 @@
 #import <AppKit/AppKit.h>
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <fullscreen_macos.h>
+#include <settingssession.h>
+#include <displaysettings.h>
+#include <displaypanzoom.h>
+#include <lightpencalibration.h>
+#include <lightpen.h>
 #include <rverter.h>
 #include <at/atcore/deviceparent.h>
 #include <commands_macos.h>
@@ -16,6 +22,10 @@
 #include <antic.h>
 #include <firmwarecatalog_macos.h>
 #include <keyboardmap.h>
+#include <keyboardlayout.h>
+#include <keyboardsettings.h>
+#include <keyboardinput_macos.h>
+#include <keyboardshortcuts_macos.h>
 #include <inputmanager.h>
 #include <inputmap.h>
 #include <mouseinput.h>
@@ -26,6 +36,7 @@
 #include <disk.h>
 #include <mediamanager.h>
 #include <bootstorage.h>
+#include <bootsettings.h>
 #include <at/atio/blobimage.h>
 #include <at/atio/programimage.h>
 #include <devicemanager.h>
@@ -37,6 +48,7 @@
 #include <vd2/VDDisplay/display_macos.h>
 #include <vd2/VDDisplay/displayview_macos.h>
 #include <vd2/system/error.h>
+#include <vd2/system/registry.h>
 #include <vd2/system/strutil.h>
 #include <algorithm>
 #include <chrono>
@@ -53,6 +65,8 @@ extern const ATDeviceDefinition g_ATDeviceDefCustom;
 extern const ATDeviceDefinition g_ATDeviceDefPipeSerial;
 
 namespace {
+constexpr const char *kNativeDefaultProfile="Profiles\\00000000";
+
 // AppKit controllers share the process-wide lookup and socket workers.
 struct SocketServices {
 	SocketServices() { if (!ATSocketInit()) throw MyError("Cannot start networking services."); }
@@ -93,6 +107,94 @@ public:
 	ATUINativeWindow& GetWindow() override { return *mWindow; }
 	ATSimulator& GetSimulator() override { return *mSim; }
 	ATUIRendererMac& GetRenderer() override { return *mRenderer; }
+	IVDVideoDisplay *GetVideoDisplay() const override { return mInitialized && !mDestroying && !mDestroyRequested ? mDisplay : nullptr; }
+	ATDisplayFilterMode GetDisplayFilterMode() const override { return mDisplayFilterMode; }
+	void SetDisplayFilterMode(ATDisplayFilterMode mode) override {
+		if(!CanRequestConfigurationChange()) return;
+		if(mode>=kATDisplayFilterModeCount) throw MyError("Invalid display filter mode.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mDisplayFilterMode=mode; Layout();
+		if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	int GetDisplayFilterSharpness() const override { return mDisplayFilterSharpness; }
+	void SetDisplayFilterSharpness(int sharpness) override {
+		if(!CanRequestConfigurationChange()) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mDisplayFilterSharpness=sharpness; Layout();
+		if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	ATDisplayStretchMode GetDisplayStretchMode() const override { return mDisplayStretchMode; }
+	void SetDisplayStretchMode(ATDisplayStretchMode mode) override {
+		if(!CanRequestConfigurationChange()) return;
+		if(mode>=kATDisplayStretchModeCount) throw MyError("Invalid display stretch mode.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mDisplayStretchMode=mode; Layout();
+		if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	float GetDisplayZoom() const override { return mDisplayZoom; }
+	void SetDisplayZoom(float zoom) override {
+		if(!CanRequestConfigurationChange()) return;
+		if(!std::isfinite(zoom)) throw MyError("Display zoom must be finite.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mDisplayZoom=std::clamp(zoom,0.01f,100.0f); Layout();
+		if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	vdfloat2 GetDisplayPanOffset() const override { return mDisplayPan; }
+	void SetDisplayPanOffset(const vdfloat2& pan) override {
+		if(!CanRequestConfigurationChange()) return;
+		if(!std::isfinite(pan.x) || !std::isfinite(pan.y)) throw MyError("Display pan must be finite.");
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mDisplayPan=vdfloat2(std::clamp(pan.x,-10.0f,10.0f),std::clamp(pan.y,-10.0f,10.0f)); Layout();
+		if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	bool IsDisplayPanZoomToolActive() const override { return mInitialized && !mDestroying && !mDestroyRequested && mbPanZoomToolActive; }
+	void SetDisplayPanZoomToolActive(bool active) override {
+		if(!CanRequestConfigurationChange()) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		const bool wasActive=mbPanZoomToolActive;
+		if(active) StopLightPenCalibrationNow();
+		ReleaseMouseNow();
+		if(mDestroyRequested) return;
+		mbPanZoomToolActive=active;
+		if(active) mRenderer->SetMessage(IATUIRenderer::StatusPriority::Prompt,L"Pan and zoom: drag to pan, Control-drag, scroll or pinch to zoom, Esc to exit");
+		else if(wasActive) mRenderer->ClearMessage(IATUIRenderer::StatusPriority::Prompt);
+		if(!mDestroyRequested) mRenderer->Refresh();
+	}
+	bool IsLightPenCalibrationActive() const override { return mInitialized && !mDestroying && !mDestroyRequested && mbLightPenCalibrationActive; }
+	void SetLightPenCalibrationActive(bool active) override {
+		if(!CanRequestConfigurationChange()) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		StopLightPenCalibrationNow();
+		ReleaseMouseNow();
+		if(mDestroyRequested) return;
+		if(active) {
+			if(mbPanZoomToolActive) { mbPanZoomToolActive=false; mRenderer->ClearMessage(IATUIRenderer::StatusPriority::Prompt); }
+			mLightPenCalibrationState={}; mbLightPenCalibrationActive=true;
+			mSim->GetLightPenPort()->OnTriggerCorrectionEvent().Add(&mOnLightPenCorrection);
+			mRenderer->SetMessage(IATUIRenderer::StatusPriority::Prompt,ATGetLightPenCalibrationPrompt(mLightPenCalibrationState.mStage));
+		}
+		if(!mDestroyRequested) mRenderer->Refresh();
+	}
+	ATLightPenSettings GetLightPenSettings() const override {
+		return mInitialized && !mDestroying && !mDestroyRequested && mSim->GetLightPenPort()
+			? ATGetLightPenSettings(*mSim->GetLightPenPort()) : ATLightPenSettings{};
+	}
+	bool SetLightPenSettings(const ATLightPenSettings& settings) override {
+		if(!CanRequestConfigurationChange()) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		if(!ATApplyLightPenSettings(*mSim->GetLightPenPort(),settings)) return false;
+		SaveLightPenPreferences();
+		return !mDestroyRequested;
+	}
+	bool IsFullscreen() const override { return mInitialized && !mDestroying && !mDestroyRequested && mFullscreen && mFullscreen->GetRequested(); }
+	bool IsFullscreenActive() const override { return mInitialized && !mDestroying && !mDestroyRequested && mFullscreen && mFullscreen->IsActualFullscreen(); }
+	bool IsFullscreenTransitioning() const override { return mInitialized && !mDestroying && !mDestroyRequested && mFullscreen && mFullscreen->IsTransitioning(); }
+	bool SetFullscreen(bool enabled) override {
+		if(!CanRequestConfigurationChange() || !mFullscreen) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mFullscreen->SetRequested(enabled);
+		return !mDestroyRequested;
+	}
 	ATMacDebugger& GetDebuggerUI() override { return *mDebugger; }
 	ATMacDevicesUI& GetDevicesUI() override { return *mDevices; }
 	ATMacFirmwareCatalog& GetFirmwareCatalogUI() override { return *mFirmwareCatalog; }
@@ -103,6 +205,10 @@ public:
 		if(mode<kATUIEnhancedTextMode_None || mode>=kATUIEnhancedTextModeCount) throw MyError("Invalid enhanced-text mode.");
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		ReleaseMouse(); if(mDestroyRequested) return;
+		if(mShortcuts) mShortcuts->ReleaseAll();
+		if(mDestroyRequested) return;
+		if(mKeyboard) mKeyboard->ReleaseAll();
+		if(mDestroyRequested) return;
 		mEnhancedText->SetMode(mode);
 		if(mDestroyRequested) return;
 		Layout(); mEnhancedText->Refresh();
@@ -163,6 +269,33 @@ public:
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		mBootUnloadStorageMask=mask&kATStorageTypeMask_All;
 		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mBootUnloadStorageMask forKey:@"Altirra.Mac.BootUnloadStorageMask"];
+	}
+	ATHLEProgramLoadMode GetProgramLoadMode() const override { return mSim ? mSim->GetHLEProgramLoadMode() : kATHLEProgramLoadMode_Default; }
+	void SetProgramLoadMode(ATHLEProgramLoadMode mode) override {
+		if(!CanRequestConfigurationChange()) return;
+		switch(mode) {
+			case kATHLEProgramLoadMode_Default: case kATHLEProgramLoadMode_DiskBoot:
+			case kATHLEProgramLoadMode_Type3Poll: case kATHLEProgramLoadMode_Deferred: break;
+			default: throw MyError("Invalid program load mode.");
+		}
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mSim->SetHLEProgramLoadMode(mode);
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setInteger:mode forKey:@"Altirra.Mac.ProgramLoadMode"];
+	}
+	bool IsProgramLaunchDelayRandomized() const override { return mSim ? mSim->IsRandomProgramLaunchDelayEnabled() : true; }
+	void SetProgramLaunchDelayRandomized(bool enabled) override {
+		if(!CanRequestConfigurationChange()) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mSim->SetRandomProgramLaunchDelayEnabled(enabled);
+		if(mOptions.persistPreferences) [NSUserDefaults.standardUserDefaults setBool:enabled forKey:@"Altirra.Mac.ProgramLaunchDelayRandomization"];
+	}
+	bool ApplyBootSeedText(const wchar_t *text) override {
+		if(!CanRequestConfigurationChange()) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		const auto result=ATApplyBootSeedEdit(text,mSim->GetLockedRandomSeed());
+		if(!result.mbValid) return false;
+		mSim->SetLockedRandomSeed(result.mLockedSeed);
+		return !mDestroyRequested;
 	}
 	int GetPowerOnDelay() const override { return mSim ? mSim->GetPowerOnDelay() : 0; }
 	void SetPowerOnDelay(int tenthsOfSeconds) override {
@@ -242,6 +375,14 @@ public:
 		mbApplicationActive=true; mbPauseWhenInactive=true; mActivityEpoch=0;
 		mBootUnloadStorageMask=kATBootUnloadDefaultMask; mMediaLoadBusy=false;
 		mResetFlags=kATUIResetFlag_Default; mConfigurationChangeBusy=false;
+		mDisplayFilterMode=kATDisplayFilterMode_SharpBilinear; mDisplayFilterSharpness=1;
+		mDisplayStretchMode=kATDisplayStretchMode_PreserveAspectRatio; mDisplayZoom=1; mDisplayPan=vdfloat2(0,0);
+		mAppliedDisplayFilter=false; mAppliedDisplayFrame=false;
+		mLastFullscreenRequested=false; mWasFullscreenTransitioning=false; mRestoringFullscreenPreferences=false;
+		mbPanZoomToolActive=false; mPanZoomDrag=PanZoomDrag::None;
+		mbPanZoomCaptured=false; mbPanZoomCursorSet=false;
+		mbLightPenCalibrationActive=false; mbLightPenCalibrationCursorSet=false; mLightPenCalibrationState={};
+		mOnLightPenCorrection=[this](bool phase,int x,int y) { HandleLightPenCalibrationTrigger(phase,x,y); };
 		mQuickState.Clear();
 		try {
 			mSockets=AcquireSocketServices();
@@ -252,7 +393,6 @@ public:
 			mView=VDCreateDisplayViewMac(); if(!mView) throw MyError("Cannot create the native video view.");
 			NSView *view=reinterpret_cast<NSView *>(mView); [reinterpret_cast<NSView *>(mWindow->GetClientViewHandle()) addSubview:view];
 			mDisplay=VDCreateVideoDisplayMac(mView); if(!mDisplay) throw MyError("Cannot create the native video display.");
-			mDisplay->SetFilterMode(IVDVideoDisplay::kFilterPoint);
 			mRenderer=ATCreateUIRendererMac(); mRenderer->Attach(mWindow->GetClientViewHandle(),options.persistPreferences);
 			mSafeHeightChanged=[this] { Layout(); }; mRenderer->AddIndicatorSafeHeightChangedHandler(&mSafeHeightChanged);
 			ATSimulatorHostServices host; host.mpCreateUIRenderer=[this]() -> vdrefptr<IATUIRenderer> { return mRenderer; };
@@ -278,10 +418,7 @@ public:
 				if(!mInitialized || mDestroying || mDestroyRequested) return;
 				vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); action();
 			};
-			debuggerHost.mpSetFullscreen=[this](bool enabled) {
-				NSWindow *window=reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle());
-				if(window && bool(window.styleMask&NSWindowStyleMaskFullScreen)!=enabled) [window toggleFullScreen:nil];
-			};
+			debuggerHost.mpSetFullscreen=[this](bool enabled) { SetFullscreen(enabled); };
 			mDebugger->Attach(*mSim,debuggerHost);
 			mDevices=ATCreateMacDevicesUI();
 			ATMacDevicesHostServices devicesHost;
@@ -318,7 +455,11 @@ public:
 			mSim->SetHardwareMode(kATHardwareMode_800XL); mSim->SetPowerOnDelay(0); mSim->SetFrameSkipEnabled(false);
 			mSim->SetKernel(kATFirmwareId_Kernel_LLEXL); mSim->SetBasic(kATFirmwareId_Basic_ATBasic);
 			RestoreFirmwarePreferences();
+			mSim->SetHLEProgramLoadMode(kATHLEProgramLoadMode_Default);
+			mSim->SetRandomProgramLaunchDelayEnabled(true); mSim->SetLockedRandomSeed(0);
 			RestoreStartupPreferences();
+			RestoreDisplayPreferences();
+			RestoreLightPenPreferences();
 			const bool basic=!options.persistPreferences || ![NSUserDefaults.standardUserDefaults objectForKey:@"Altirra.Mac.Basic"] || [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.Basic"];
 			mSim->SetBASICEnabled(basic);
 			mSim->SetVideoStandard(mSim->GetHardwareMode()!=kATHardwareMode_5200 && options.persistPreferences && [NSUserDefaults.standardUserDefaults boolForKey:@"Altirra.Mac.PAL"] ? kATVideoStandard_PAL : kATVideoStandard_NTSC);
@@ -327,16 +468,25 @@ public:
 			ApplySpeedFlags();
 			InitializeMouseInput();
 			InitializeJoystickInput();
+			InitializeKeyboardInput();
+			RestoreKeyboardPreferences();
+			RestoreKeyboardShortcutsPreferences();
+			if(mDestroyRequested) return;
 			if(options.persistPreferences) {
 				const NSInteger savedMode=[NSUserDefaults.standardUserDefaults integerForKey:@"Altirra.Mac.EnhancedText"];
 				if(savedMode>kATUIEnhancedTextMode_None && savedMode<kATUIEnhancedTextModeCount) SetEnhancedTextMode((ATUIEnhancedTextMode)savedMode);
 			}
 			InitializeWindowCaption();
 			if(mDestroyRequested) return;
+			mFullscreen=ATCreateMacFullscreenController();
+			if(!mFullscreen->Attach(mWindow->GetWindowHandle(),[this] { FullscreenStateChanged(); })) throw MyError("Cannot attach native fullscreen services.");
+			RestoreFullscreenPreferences();
+			if(mDestroyRequested) return;
 			StartObservingApplicationActivity();
 			if(mDestroyRequested) return;
 			Layout(); mWindow->SetVisible(options.visible); if(options.visible) { mWindow->Activate(); mWindow->Focus(); }
-			if(options.runTimer) StartTimer();
+			if(!mDestroyRequested) mFullscreen->Update();
+			if(options.runTimer && !mDestroyRequested) StartTimer();
 		} catch(...) { DestroyNow(); throw; }
 	}
 	void Destroy() override {
@@ -371,54 +521,75 @@ public:
 		if(!mDestroyRequested) mDebugger->Tick();
 		if(!mDestroyRequested && !mSim->IsRunning()) ReleaseMouse();
 		if(!mDestroyRequested && mEnhancedText) mEnhancedText->Refresh();
+		if(!mDestroyRequested) UpdateDisplaySettings();
 		if(!mDestroyRequested) { mDisplay->Update(0); mRenderer->Refresh(); }
 		if(!mDestroyRequested) RefreshWindowCaption(false);
+	}
+	ATUIKeyboardOptions GetKeyboardOptions() const override {
+		return mKeyboard ? mKeyboard->GetOptions() : ATGetDefaultKeyboardOptions();
+	}
+	bool SetKeyboardOptions(const ATUIKeyboardOptions& options) override {
+		if(!CanRequestConfigurationChange() || !mKeyboard || !ATIsValidKeyboardOptions(options)) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		if(mShortcuts) mShortcuts->ReleaseAll();
+		if(mDestroyRequested || !mKeyboard->SetOptions(options) || mDestroyRequested) return false;
+		SaveKeyboardPreferences(); return !mDestroyRequested;
+	}
+	void GetCustomKeyboardMap(vdfastvector<uint32>& mappings) const override {
+		if(mKeyboard) mKeyboard->GetCustomMap(mappings); else mappings.clear();
+	}
+	bool SetCustomKeyboardMap(const uint32 *mappings,size_t count) override {
+		if(!CanRequestConfigurationChange() || !mKeyboard || (!mappings && count) || count>=0x4000) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		if(mShortcuts) mShortcuts->ReleaseAll();
+		if(mDestroyRequested || !mKeyboard->SetCustomMap(mappings,count) || mDestroyRequested) return false;
+		SaveKeyboardPreferences(); return !mDestroyRequested;
+	}
+	bool CopyKeyboardLayoutToCustom() override {
+		if(!CanRequestConfigurationChange() || !mKeyboard || mKeyboard->GetOptions().mLayoutMode==ATUIKeyboardOptions::kLM_Custom) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		if(mShortcuts) mShortcuts->ReleaseAll();
+		if(mDestroyRequested || !mKeyboard->CopyToCustom() || mDestroyRequested) return false;
+		SaveKeyboardPreferences(); return !mDestroyRequested;
+	}
+	ATKeyboardAccelerators GetKeyboardAccelerators() const override {
+		return mShortcuts ? mShortcuts->GetAccelerators() : ATKeyboardAccelerators();
+	}
+	bool SetKeyboardAccelerators(const ATKeyboardAccelerators& accelerators) override {
+		if(!CanRequestConfigurationChange() || !mShortcuts) return false;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		mShortcuts->SetAccelerators(accelerators);
+		if(mDestroyRequested) return false;
+		SaveKeyboardShortcutsPreferences(); return !mDestroyRequested;
 	}
 	bool HandleInput(const ATNativeInputEvent& e) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		if(e.mType==ATNativeInputType::KeyDown && e.mNativeKeyCode==kVK_Escape) {
+			if(mbLightPenCalibrationActive) { SetLightPenCalibrationActive(false); return true; }
+			if(mbPanZoomToolActive) { SetDisplayPanZoomToolActive(false); return true; }
+			if(mPanZoomDrag!=PanZoomDrag::None) { ReleaseMouseNow(); return true; }
+		}
+		if(e.mType==ATNativeInputType::Magnify) return !mbLightPenCalibrationActive && HandlePanZoomInput(e);
 		if(e.mType==ATNativeInputType::KeyDown && IsMouseCaptured() && (e.mNativeKeyCode==kVK_Escape || e.mNativeKeyCode==kVK_RightOption)) { ReleaseMouse(); return true; }
 		if(e.mType>=ATNativeInputType::PointerDown && e.mType<=ATNativeInputType::Scroll) return HandleMouseInput(e);
+		// Release physical keys before command shortcuts or enhanced text can consume
+		// the event. Modifiers can change while a key remains held.
+		if(e.mType==ATNativeInputType::KeyUp) {
+			bool handled=mKeyboard && mKeyboard->HandleInput(e,false);
+			if(mDestroyRequested || (e.mModifiers&kATNativeInputCommand)) return handled;
+			const bool textHandled=mEnhancedText && mEnhancedText->HandleInput(e);
+			// Caps Lock is a host latch: its off transition is another press of
+			// the physical key. Dispatch that pulse only after shortcut/text routing.
+			if(!mDestroyRequested && !handled && !textHandled && e.mNativeKeyCode==kVK_CapsLock && mKeyboard)
+				handled=mKeyboard->HandleInput(e,true) || handled;
+			return textHandled || handled;
+		}
 		if(e.mModifiers&kATNativeInputCommand) return false;
 		if(mEnhancedText && mEnhancedText->HandleInput(e)) return true;
-		if(e.mType==ATNativeInputType::Text) { QueueCharacter(e.mCodePoint,(e.mModifiers&kATNativeInputControl)!=0,(e.mModifiers&kATNativeInputShift)!=0); return true; }
-		if(e.mType!=ATNativeInputType::KeyDown && e.mType!=ATNativeInputType::KeyUp) return false;
-		const bool down=e.mType==ATNativeInputType::KeyDown;
-		mSim->GetPokey().SetShiftKeyState((e.mModifiers&kATNativeInputShift)!=0,true);
-		mSim->GetPokey().SetControlKeyState((e.mModifiers&kATNativeInputControl)!=0);
-		uint8 console=0;
-		if(e.mNativeKeyCode==kVK_F2) console=1;
-		if(e.mNativeKeyCode==kVK_F3) console=2;
-		if(e.mNativeKeyCode==kVK_F4) console=4;
-		if(console) {
-			if(down) mKeyboardConsoleButtons|=console; else mKeyboardConsoleButtons&=uint8(~console);
-			UpdateConsoleButtons(console); return true;
-		}
-		if(e.mNativeKeyCode==kVK_F7) { mSim->GetPokey().SetBreakKeyState(down,true); return true; }
-		if(!down) return false;
-		if(e.mNativeKeyCode==kVK_F5) { Reset((e.mModifiers&kATNativeInputShift)!=0); return true; }
-		uint8 code=0xff;
-		switch(e.mNativeKeyCode) {
-			case kVK_Return: case kVK_ANSI_KeypadEnter: code=0x0c; break;
-			case kVK_Tab: code=0x2c; break;
-			case kVK_Delete: code=0x34; break;
-			case kVK_Escape: code=0x1c; break;
-			case kVK_LeftArrow: code=0x86; break;
-			case kVK_RightArrow: code=0x87; break;
-			case kVK_UpArrow: code=0x8e; break;
-			case kVK_DownArrow: code=0x8f; break;
-		}
-		if(code==0xff) {
-			if((e.mModifiers&kATNativeInputControl) && e.mCodePoint) {
-				QueueCharacter(e.mCodePoint,true,(e.mModifiers&kATNativeInputShift)!=0);
-				return true;
-			}
-			return false;
-		}
-		if(e.mModifiers&kATNativeInputShift) code|=0x40;
-		if(e.mModifiers&kATNativeInputControl) code|=0x80;
-		mSim->GetPokey().PushKey(code,e.mbRepeat,true,false,true); return true;
+		return mKeyboard && mKeyboard->HandleInput(e);
 	}
+
 	void SetConsoleTrigger(uint32 trigger,bool state) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
@@ -457,7 +628,16 @@ public:
 	}
 	void Reset(bool cold) override {
 		if(!mInitialized || mDestroying || mDestroyRequested || mConfigurationChangeBusy || mMediaLoadBusy) return; vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
-		if(cold) mSim->ColdReset(); else mSim->WarmReset(); mSim->Resume(); UpdateSpeedTiming(true); RefreshWindowCaption(true);
+		if(cold) mSim->ColdReset(); else mSim->WarmReset();
+		if(cold && !GetKeyboardOptions().mbAllowShiftOnColdReset) mSim->GetPokey().SetShiftKeyState(false,true);
+		mSim->Resume(); UpdateSpeedTiming(true); RefreshWindowCaption(true);
+	}
+	void ResetComputerOnly() override {
+		if(!CanRequestConfigurationChange()) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		mSim->ColdResetComputerOnly();
+		if(!GetKeyboardOptions().mbAllowShiftOnColdReset) mSim->GetPokey().SetShiftKeyState(false,true);
+		mSim->Resume(); UpdateSpeedTiming(true); RefreshWindowCaption(true);
 	}
 	void SetBrowserEnabled(bool enabled) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -760,7 +940,7 @@ public:
 		}
 	}
 	bool CaptureMouse() override {
-		if(!mInitialized || mDestroying || mDestroyRequested || !mSim->IsRunning() || !mSim->GetInputManager()->IsMouseMapped()) return false;
+		if(!mInitialized || mDestroying || mDestroyRequested || mbPanZoomToolActive || mPanZoomDrag!=PanZoomDrag::None || IsFullscreenTransitioning() || !mSim->IsRunning() || !mSim->GetInputManager()->IsMouseMapped()) return false;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		if(!mWindow->IsMouseCaptured() && !mWindow->CaptureMouse(!mSim->GetInputManager()->IsMouseAbsoluteMode())) return false;
 		mMouseInput.SetCaptured(true);
@@ -771,7 +951,7 @@ public:
 		if(!mInitialized || mDestroying) { ReleaseMouseNow(); return; }
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ReleaseMouseNow();
 	}
-	bool IsMouseCaptured() const override { return mInitialized && mWindow->IsMouseCaptured(); }
+	bool IsMouseCaptured() const override { return mInitialized && !mbPanZoomCaptured && mWindow->IsMouseCaptured(); }
 	bool IsMouseAutoCapture() const override { return mMouseInput.IsAutoCapture(); }
 	void SetMouseAutoCapture(bool enabled) override {
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
@@ -867,16 +1047,19 @@ public:
 		mSim->SetAudioMonitorEnabled(visible); mSim->SetAudioScopeEnabled(visible); mSim->SetAudioStatusEnabled(visible); mRenderer->ShowAudioWindow(visible);
 	}
 	void Layout() {
-		if(!mRenderer || !mWindow->IsValid() || !mView || mLayingOut) return;
-		mLayingOut=true;
+		if(!mRenderer || !mWindow->IsValid() || !mView || mLayingOut || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); ConfigurationChangeOperation busy(*this);
+		struct LayoutScope { bool& flag; explicit LayoutScope(bool& f):flag(f) { flag=true; } ~LayoutScope() { flag=false; } } layingOut(mLayingOut);
 		const auto size=mWindow->GetClientSize(); mRenderer->Relayout(size.w,size.h);
+		if(mDestroyRequested) return;
 		const int safe=mRenderer->GetIndicatorSafeHeight(); NSView *parent=reinterpret_cast<NSView *>(mWindow->GetClientViewHandle());
 		[reinterpret_cast<NSView *>(mView) setFrame:NSMakeRect(0,parent.isFlipped ? 0 : safe,std::max(0,size.w),std::max(0,size.h-safe))];
+		if(mDestroyRequested) return;
 		if(mEnhancedText) {
 			const int top=parent.isFlipped ? 0 : safe;
 			mEnhancedText->SetFrame(vdrect32(0,top,std::max(0,size.w),top+std::max(0,size.h-safe)));
 		}
-		mLayingOut=false;
+		if(!mDestroyRequested) UpdateDisplaySettings();
 	}
 	void WindowGone() {
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this); StopTimer(); mDestroyRequested=true;
@@ -886,8 +1069,14 @@ public:
 		if(!mInitialized || mDestroying || mDestroyRequested) return;
 		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
 		ReleaseMouse();
-		mSim->GetPokey().SetShiftKeyState(false,true); mSim->GetPokey().SetControlKeyState(false); mSim->GetPokey().SetBreakKeyState(false,true);
-		const uint8 released=mKeyboardConsoleButtons; mKeyboardConsoleButtons=0; UpdateConsoleButtons(released);
+		if(mDestroyRequested) return;
+		if(mShortcuts) mShortcuts->ReleaseAll();
+		if(mDestroyRequested) return;
+		if(mKeyboard) mKeyboard->ReleaseAll();
+		else {
+			mSim->GetPokey().SetShiftKeyState(false,true); mSim->GetPokey().SetControlKeyState(false); mSim->GetPokey().SetBreakKeyState(false,true);
+			const uint8 released=mKeyboardConsoleButtons; mKeyboardConsoleButtons=0; UpdateConsoleButtons(released);
+		}
 	}
 	void ApplicationActivityChanged(bool active) {
 		if(!mInitialized || mDestroying || mDestroyRequested || !mOptions.observeApplicationActivity || mbApplicationActive==active) return;
@@ -904,6 +1093,175 @@ public:
 		}
 	}
 private:
+	void UpdateDisplaySettings() {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mDisplay || !mView) return;
+		ConfigurationChangeOperation busy(*this);
+		auto& gtia=mSim->GetGTIA();
+		int multipleX=2,multipleY=2; gtia.GetPixelAspectMultiple(multipleX,multipleY);
+		const auto artifacting=gtia.GetArtifactingMode();
+		const bool high=artifacting==ATArtifactMode::NTSCHi || artifacting==ATArtifactMode::PALHi || artifacting==ATArtifactMode::AutoHi;
+		const auto filter=ATComputeDisplayFilter(mDisplayFilterMode,mDisplayFilterSharpness,multipleX,multipleY,high);
+		if(!mAppliedDisplayFilter || filter.mMode!=mAppliedFilterMode) {
+			mDisplay->SetFilterMode(filter.mMode);
+			if(mDestroyRequested) return;
+		}
+		if(!mAppliedDisplayFilter || filter.mSharpnessX!=mAppliedSharpnessX || filter.mSharpnessY!=mAppliedSharpnessY) {
+			mDisplay->SetPixelSharpness(filter.mSharpnessX,filter.mSharpnessY);
+			if(mDestroyRequested) return;
+		}
+		mAppliedFilterMode=filter.mMode; mAppliedSharpnessX=filter.mSharpnessX; mAppliedSharpnessY=filter.mSharpnessY; mAppliedDisplayFilter=true;
+		ATDisplayFrameParameters params;
+		NSRect bounds=reinterpret_cast<NSView *>(mView).bounds;
+		params.mViewportWidth=(float)bounds.size.width; params.mViewportHeight=(float)bounds.size.height;
+		bool rgb32=false; gtia.GetRawFrameFormat(params.mRawWidth,params.mRawHeight,rgb32);
+		gtia.GetFrameSize(params.mFrameWidth,params.mFrameHeight);
+		params.mPixelAspectRatio=gtia.GetPixelAspectRatio(); params.mStretchMode=mDisplayStretchMode;
+		params.mZoom=mDisplayZoom; params.mPan=mDisplayPan;
+		const vdrect32f frame=ATComputeDisplayFrame(params);
+		if(!mAppliedDisplayFrame || frame!=mAppliedFrame) {
+			mDisplay->SetDestRectF(&frame,0);
+			if(mDestroyRequested) return;
+			mAppliedFrame=frame; mAppliedDisplayFrame=true;
+		}
+	}
+	ATSettingsFullscreenSessionHost FullscreenSettingsHost() {
+		ATSettingsFullscreenSessionHost host;
+		host.mpGetFullscreen=[this] { return mFullscreen && mFullscreen->GetRequested(); };
+		host.mpSetFullscreen=[this](bool enabled) { if(mInitialized && !mDestroying && !mDestroyRequested && mFullscreen) mFullscreen->SetRequested(enabled); };
+		return host;
+	}
+	void SaveFullscreenPreferences() {
+		if(!mOptions.persistPreferences || mRestoringFullscreenPreferences || !mInitialized || !mFullscreen) return;
+		VDRegistryAppKey key(kNativeDefaultProfile,true);
+		ATSettingsExchangeFullscreenSession(true,key,FullscreenSettingsHost());
+	}
+	void RestoreFullscreenPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mFullscreen) return;
+		struct RestoreGuard { bool& flag; bool previous; explicit RestoreGuard(bool& f):flag(f),previous(f) { flag=true; } ~RestoreGuard() { flag=previous; } } restoring(mRestoringFullscreenPreferences);
+		VDRegistryAppKey key(kNativeDefaultProfile,false);
+		ATSettingsExchangeFullscreenSession(false,key,FullscreenSettingsHost());
+	}
+	void FullscreenStateChanged() {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mFullscreen) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this,true);
+		const bool requested=mFullscreen->GetRequested(),transitioning=mFullscreen->IsTransitioning();
+		const bool changed=requested!=mLastFullscreenRequested,started=transitioning && !mWasFullscreenTransitioning;
+		mLastFullscreenRequested=requested; mWasFullscreenTransitioning=transitioning;
+		if(changed || started) ReleaseMouseNow();
+		if(!mDestroyRequested && changed) SaveFullscreenPreferences();
+		if(!mDestroyRequested) { Layout(); RefreshWindowCaption(true); }
+	}
+	void ExecuteShortcutCommand(const char *command) {
+		if(!mInitialized || mDestroying || mDestroyRequested) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this);
+		try {
+			const auto execute=mOptions.executeUICommand;
+			if(execute && execute(command)) return;
+			if(!mDestroyRequested) ATExecuteMacUICommand(*this,command,true);
+		} catch(const MyError& error) {
+			if(!mDestroyRequested && mRenderer) mRenderer->SetStatusMessage(VDTextU8ToW(error.c_str(),int(std::strlen(error.c_str()))).c_str());
+		}
+	}
+	void InitializeKeyboardInput() {
+		mShortcuts=ATCreateMacKeyboardShortcuts();
+		ATMacKeyboardShortcutsHostServices shortcutHost;
+		shortcutHost.mpExecuteCommand=[this](const char *command) { ExecuteShortcutCommand(command); };
+		mShortcuts->Attach(shortcutHost);
+		mKeyboard=ATCreateMacKeyboardInput();
+		ATMacKeyboardHostServices host;
+		host.mpSetConsoleButtons=[this](uint8 buttons) {
+			if(!mInitialized || mDestroying || mDestroyRequested) return;
+			vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this,true);
+			const uint8 changed=mKeyboardConsoleButtons^buttons;
+			mKeyboardConsoleButtons=buttons; UpdateConsoleButtons(changed);
+		};
+		host.mpStatusMessage=[this](const wchar_t *message) {
+			if(!mInitialized || mDestroying || mDestroyRequested || !mRenderer) return;
+			vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this,true);
+			mRenderer->SetStatusMessage(message);
+		};
+		host.mpHandleShortcut=[this](const ATNativeInputEvent& event) {
+			return mInitialized && !mDestroying && !mDestroyRequested && mShortcuts && mShortcuts->HandleInput(event);
+		};
+		mKeyboard->Attach(*mSim,host);
+	}
+	ATSettingsKeyboardHostServices KeyboardSettingsHost() {
+		ATSettingsKeyboardHostServices host;
+		host.mpGetCustomKeyMap=[this](vdfastvector<uint32>& mappings) { mKeyboard->GetCustomMap(mappings); };
+		host.mpSetCustomKeyMap=[this](const uint32 *mappings,size_t count) { mKeyboard->SetCustomMap(mappings,count); };
+		host.mpRebuildKeyboardMap=[this](const ATUIKeyboardOptions& options) { mKeyboard->SetOptions(options); };
+		return host;
+	}
+	void SaveKeyboardPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mKeyboard) return;
+		VDRegistryAppKey key(kNativeDefaultProfile,true);
+		auto options=mKeyboard->GetOptions();
+		ATSettingsExchangeKeyboard(options,KeyboardSettingsHost(),true,key);
+	}
+	void RestoreKeyboardPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mKeyboard) return;
+		VDRegistryAppKey key(kNativeDefaultProfile,false);
+		auto options=mKeyboard->GetOptions();
+		ATSettingsExchangeKeyboard(options,KeyboardSettingsHost(),false,key);
+	}
+	void SaveKeyboardShortcutsPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mShortcuts) return;
+		const auto& accelerators=mShortcuts->GetAccelerators();
+		for(int i=0;i<kATUIAccelContextCount;++i) {
+			VDStringA path; path.sprintf("AccelTables3\\%d",i);
+			VDRegistryAppKey key(path.c_str());
+			accelerators.GetTables()[i].Save(key,accelerators.GetDefaultTables()[i]);
+		}
+	}
+	void RestoreKeyboardShortcutsPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mShortcuts) return;
+		ATKeyboardAccelerators accelerators;
+		for(int i=0;i<kATUIAccelContextCount;++i) {
+			VDStringA path; path.sprintf("AccelTables3\\%d",i);
+			VDRegistryAppKey key(path.c_str(),false,false);
+			if(key.isReady()) {
+				try { accelerators.GetTables()[i].Load(key,accelerators.GetDefaultTables()[i],nullptr,0); }
+				catch(const MyError&) {}
+			}
+		}
+		mShortcuts->SetAccelerators(accelerators);
+	}
+	void SaveLightPenPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mSim || !mSim->GetLightPenPort()) return;
+		VDRegistryAppKey key(kNativeDefaultProfile,true);
+		ATSettingsExchangeLightPenOptions(*mSim->GetLightPenPort(),true,key);
+	}
+	void RestoreLightPenPreferences() {
+		if(!mOptions.persistPreferences || !mInitialized || !mSim || !mSim->GetLightPenPort()) return;
+		VDRegistryAppKey key(kNativeDefaultProfile,false);
+		ATSettingsExchangeLightPenOptions(*mSim->GetLightPenPort(),false,key);
+	}
+	void SaveDisplayPreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		[preferences setInteger:mDisplayFilterMode forKey:@"Altirra.Mac.DisplayFilterMode"];
+		[preferences setInteger:mDisplayFilterSharpness forKey:@"Altirra.Mac.DisplayFilterSharpness"];
+		[preferences setInteger:mDisplayStretchMode forKey:@"Altirra.Mac.DisplayStretchMode"];
+		[preferences setFloat:mDisplayZoom forKey:@"Altirra.Mac.DisplayZoom"];
+		[preferences setFloat:mDisplayPan.x forKey:@"Altirra.Mac.DisplayPanX"];
+		[preferences setFloat:mDisplayPan.y forKey:@"Altirra.Mac.DisplayPanY"];
+	}
+	void RestoreDisplayPreferences() {
+		if(!mOptions.persistPreferences) return;
+		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		auto number=[&](NSString *key,double& result) {
+			id value=[preferences objectForKey:key];
+			if(![value isKindOfClass:NSNumber.class]) return false;
+			result=[value doubleValue]; return std::isfinite(result);
+		};
+		double value=0;
+		if(number(@"Altirra.Mac.DisplayFilterMode",value) && std::trunc(value)==value && value>=0 && value<double(kATDisplayFilterModeCount)) mDisplayFilterMode=(ATDisplayFilterMode)(uint32)value;
+		if(number(@"Altirra.Mac.DisplayFilterSharpness",value) && std::trunc(value)==value && value>=std::numeric_limits<int>::min() && value<=std::numeric_limits<int>::max()) mDisplayFilterSharpness=(int)value;
+		if(number(@"Altirra.Mac.DisplayStretchMode",value) && std::trunc(value)==value && value>=0 && value<double(kATDisplayStretchModeCount)) mDisplayStretchMode=(ATDisplayStretchMode)(uint32)value;
+		if(number(@"Altirra.Mac.DisplayZoom",value)) mDisplayZoom=(float)std::clamp(value,0.01,100.0);
+		if(number(@"Altirra.Mac.DisplayPanX",value)) mDisplayPan.x=(float)std::clamp(value,-10.0,10.0);
+		if(number(@"Altirra.Mac.DisplayPanY",value)) mDisplayPan.y=(float)std::clamp(value,-10.0,10.0);
+	}
 	void RebaseActivityClock() {
 		++mActivityEpoch;
 		mTargetTick=double(mSim->GetScheduler()->GetTick64()); mLastTime=std::chrono::steady_clock::now();
@@ -979,7 +1337,7 @@ private:
 			mCaptionSampleFrame=frame; mCaptionCpuTime=cpu; mCaptionSampleTime=now;
 		}
 		caption->SetMouseCaptured(IsMouseCaptured(),false);
-		caption->SetFullScreen((reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle()).styleMask&NSWindowStyleMaskFullScreen)!=0);
+		caption->SetFullScreen(IsFullscreen());
 		if(force) caption->CheckForStateChange(true);
 		const bool running=ATUIShouldAdvanceEmulation(mSim->IsRunning(),mbApplicationActive,mbPauseWhenInactive);
 		caption->Update(running,(int)frame,running ? mCaptionFps : 0.0f,running ? mCaptionCpu : 0.0f);
@@ -1015,6 +1373,17 @@ private:
 	void RestoreStartupPreferences() {
 		if(!mOptions.persistPreferences) return;
 		NSUserDefaults *preferences=NSUserDefaults.standardUserDefaults;
+		id programMode=[preferences objectForKey:@"Altirra.Mac.ProgramLoadMode"];
+		if([programMode isKindOfClass:NSNumber.class]) {
+			const double value=[programMode doubleValue];
+			if(std::isfinite(value) && std::trunc(value)==value && value>=double(kATHLEProgramLoadMode_Default) && value<=double(kATHLEProgramLoadMode_DiskBoot))
+				mSim->SetHLEProgramLoadMode((ATHLEProgramLoadMode)(int)value);
+		}
+		id randomDelay=[preferences objectForKey:@"Altirra.Mac.ProgramLaunchDelayRandomization"];
+		if([randomDelay isKindOfClass:NSNumber.class]) {
+			const double value=[randomDelay doubleValue];
+			if(value==0 || value==1) mSim->SetRandomProgramLaunchDelayEnabled(value!=0);
+		}
 		id resetFlags=[preferences objectForKey:@"Altirra.Mac.ResetFlags"];
 		if([resetFlags isKindOfClass:NSNumber.class]) {
 			const double value=[resetFlags doubleValue];
@@ -1051,6 +1420,8 @@ private:
 		mRenderer->SetHeldButtonStatus(uint8(~mSim->GetGTIA().ReadConsoleSwitchInputs())&7);
 	}
 	void ReleaseMouseNow() {
+		mPanZoomDrag=PanZoomDrag::None; mbPanZoomCaptured=false;
+		RestorePanZoomCursor(); RestoreLightPenCalibrationCursor();
 		mWindow->ReleaseMouse();
 		mMouseInput.SetCaptured(false);
 		mMouseInput.ReleaseButtons();
@@ -1199,16 +1570,137 @@ private:
 		point={float(area.left)+normalized.x*area.width()-0.5f,float(area.top)+normalized.y*area.height()-0.5f};
 		return true;
 	}
+	bool IsPanZoomVideoPoint(const vdpoint32& point) const {
+		if(!mView || !mWindow->IsValid()) return false;
+		NSView *video=reinterpret_cast<NSView *>(mView);
+		NSView *parent=reinterpret_cast<NSView *>(mWindow->GetClientViewHandle());
+		const NSPoint local=[video convertPoint:NSMakePoint(point.x+NSMinX(parent.bounds),point.y+NSMinY(parent.bounds)) fromView:parent];
+		return NSPointInRect(local,video.bounds);
+	}
+	vdrect32f PanZoomOutputArea() const {
+		if(!mView || !mAppliedDisplayFrame || mAppliedFrame.empty() || !mWindow->IsValid()) return {};
+		NSView *video=reinterpret_cast<NSView *>(mView);
+		NSView *parent=reinterpret_cast<NSView *>(mWindow->GetClientViewHandle());
+		// The Windows tool uses the rounded output rectangle in client pixels;
+		// native client coordinates are logical points, independently of Retina.
+		const float left=std::nearbyint(mAppliedFrame.left),top=std::nearbyint(mAppliedFrame.top);
+		const float right=left+std::nearbyint(mAppliedFrame.width()),bottom=top+std::nearbyint(mAppliedFrame.height());
+		const NSPoint a=[video convertPoint:NSMakePoint(left,top) toView:parent];
+		const NSPoint b=[video convertPoint:NSMakePoint(right,bottom) toView:parent];
+		return vdrect32f((float)(std::min(a.x,b.x)-NSMinX(parent.bounds)),(float)(std::min(a.y,b.y)-NSMinY(parent.bounds)),
+			(float)(std::max(a.x,b.x)-NSMinX(parent.bounds)),(float)(std::max(a.y,b.y)-NSMinY(parent.bounds)));
+	}
+	void RestorePanZoomCursor() {
+		if(!mbPanZoomCursorSet) return;
+		mbPanZoomCursorSet=false;
+		if(mWindow->IsValid() && NSApp.keyWindow==reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle())) [NSCursor.arrowCursor set];
+	}
+	void UpdatePanZoomCursor(const ATNativeInputEvent& event) {
+		if((!mbPanZoomToolActive && mPanZoomDrag==PanZoomDrag::None) || event.mType==ATNativeInputType::PointerLeave
+			|| (mPanZoomDrag==PanZoomDrag::None && !IsPanZoomVideoPoint(event.mPosition))) { RestorePanZoomCursor(); return; }
+		if(NSApp.keyWindow!=reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle())) return;
+		NSCursor *cursor=mPanZoomDrag==PanZoomDrag::Zoom ? NSCursor.resizeUpDownCursor
+			: mPanZoomDrag==PanZoomDrag::Pan ? NSCursor.closedHandCursor : NSCursor.openHandCursor;
+		[cursor set]; mbPanZoomCursorSet=true;
+	}
+	void RestoreLightPenCalibrationCursor() {
+		if(!mbLightPenCalibrationCursorSet) return;
+		mbLightPenCalibrationCursorSet=false;
+		if(mWindow->IsValid() && NSApp.keyWindow==reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle())) [NSCursor.arrowCursor set];
+	}
+	void UpdateLightPenCalibrationCursor(const ATNativeInputEvent& event) {
+		if(!mbLightPenCalibrationActive || event.mType==ATNativeInputType::PointerLeave || !IsPanZoomVideoPoint(event.mPosition)) { RestoreLightPenCalibrationCursor(); return; }
+		if(NSApp.keyWindow!=reinterpret_cast<NSWindow *>(mWindow->GetWindowHandle())) return;
+		[NSCursor.crosshairCursor set]; mbLightPenCalibrationCursorSet=true;
+	}
+	void StopLightPenCalibrationNow() {
+		const bool wasActive=mbLightPenCalibrationActive;
+		mbLightPenCalibrationActive=false;
+		if(wasActive && mSim && mSim->GetLightPenPort()) mSim->GetLightPenPort()->OnTriggerCorrectionEvent().Remove(&mOnLightPenCorrection);
+		RestoreLightPenCalibrationCursor();
+		if(wasActive && mRenderer) mRenderer->ClearMessage(IATUIRenderer::StatusPriority::Prompt);
+	}
+	void HandleLightPenCalibrationTrigger(bool phase,int x,int y) {
+		if(!mInitialized || mDestroying || mDestroyRequested || !mbLightPenCalibrationActive) return;
+		vdrefptr<ATMacApplicationImpl> pin(this); Operation operation(*this,true); ConfigurationChangeOperation busy(*this);
+		const auto step=ATStepLightPenCalibration(mLightPenCalibrationState,phase,x,y);
+		mLightPenCalibrationState=step.mState;
+		if(step.mbApplyCorrection) {
+			mSim->GetLightPenPort()->ApplyCorrection(step.mCorrectionX,step.mCorrectionY);
+			StopLightPenCalibrationNow();
+			SaveLightPenPreferences();
+		} else if(step.mbPromptChanged) mRenderer->SetMessage(IATUIRenderer::StatusPriority::Prompt,ATGetLightPenCalibrationPrompt(step.mState.mStage));
+		if(!mDestroyRequested) mRenderer->Refresh();
+	}
+	void ApplyPanZoomState(const ATDisplayPanZoomState& state) {
+		if(!CanRequestConfigurationChange() || !std::isfinite(state.mZoom) || !std::isfinite(state.mPan.x) || !std::isfinite(state.mPan.y)) return;
+		ConfigurationChangeOperation busy(*this);
+		mDisplayZoom=std::clamp(state.mZoom,0.01f,100.0f);
+		mDisplayPan=vdfloat2(std::clamp(state.mPan.x,-10.0f,10.0f),std::clamp(state.mPan.y,-10.0f,10.0f));
+		Layout(); if(!mDestroyRequested) SaveDisplayPreferences();
+	}
+	bool HandlePanZoomInput(const ATNativeInputEvent& event) {
+		if(!CanRequestConfigurationChange() || !mView || mbLightPenCalibrationActive) return false;
+		if((event.mModifiers&kATNativeInputCommand) && event.mType!=ATNativeInputType::PointerUp) return false;
+		const bool inVideo=IsPanZoomVideoPoint(event.mPosition);
+		UpdatePanZoomCursor(event);
+		if(event.mType==ATNativeInputType::PointerDown) {
+			const bool mainButton=mbPanZoomToolActive && event.mButton==0;
+			const bool auxiliaryButton=!mbPanZoomToolActive && event.mButton==2;
+			if(!inVideo || (!mainButton && !auxiliaryButton)) return false;
+			ReleaseMouseNow(); if(mDestroyRequested) return true;
+			mbPanZoomCaptured=mWindow->CaptureMouse(false);
+			if(mDestroyRequested) { ReleaseMouseNow(); return true; }
+			mPanZoomDrag=mainButton && (event.mModifiers&kATNativeInputControl) ? PanZoomDrag::Zoom : PanZoomDrag::Pan;
+			mPanZoomAnchor=event.mPosition; mPanZoomLast=event.mPosition;
+			UpdatePanZoomCursor(event); return true;
+		}
+		if(event.mType==ATNativeInputType::PointerUp) {
+			if(mPanZoomDrag==PanZoomDrag::None || (event.mButton!=0 && event.mButton!=2)) return false;
+			mPanZoomDrag=PanZoomDrag::None;
+			if(mbPanZoomCaptured) { mbPanZoomCaptured=false; mWindow->ReleaseMouse(); }
+			UpdatePanZoomCursor(event); return true;
+		}
+		if(event.mType==ATNativeInputType::PointerMove && mPanZoomDrag!=PanZoomDrag::None) {
+			const auto area=PanZoomOutputArea();
+			const vdfloat2 delta(float(event.mPosition.x)-float(mPanZoomLast.x),float(event.mPosition.y)-float(mPanZoomLast.y));
+			const ATDisplayPanZoomState previous {mDisplayZoom,mDisplayPan};
+			if(mPanZoomDrag==PanZoomDrag::Zoom) {
+				if(!area.empty()) ApplyPanZoomState(ATComputeDisplayZoom(previous,area,vdfloat2((float)mPanZoomAnchor.x,(float)mPanZoomAnchor.y),-20.0f*delta.y/area.height()));
+			} else ApplyPanZoomState(ATComputeDisplayPanDrag(previous,area,delta));
+			mPanZoomLast=event.mPosition;
+			return true;
+		}
+		if(event.mType!=ATNativeInputType::Scroll && event.mType!=ATNativeInputType::Magnify) return false;
+		if(!inVideo || (!mbPanZoomToolActive && !(event.mModifiers&kATNativeInputAlt))) return false;
+		float delta=event.mScrollY;
+		if(event.mType==ATNativeInputType::Magnify) {
+			if(!std::isfinite(event.mMagnification) || event.mMagnification<=-1.0f) return true;
+			delta=20.0f*std::log2(1.0f+event.mMagnification);
+		} else {
+			if(event.mbPreciseScroll) delta/=10.0f;
+			if(event.mbScrollDirectionInverted) delta=-delta;
+		}
+		if(!std::isfinite(delta)) return true;
+		if(delta==0) return false;
+		ApplyPanZoomState(ATComputeDisplayZoom({mDisplayZoom,mDisplayPan},PanZoomOutputArea(),vdfloat2((float)event.mPosition.x,(float)event.mPosition.y),delta));
+		return true;
+	}
 	bool HandleMouseInput(const ATNativeInputEvent& event) {
 		if((event.mModifiers&kATNativeInputCommand) && event.mType!=ATNativeInputType::PointerUp) return false;
-		mMouseInput.SetCaptured(mWindow->IsMouseCaptured());
+		const bool lightPenToolActive=mbLightPenCalibrationActive;
+		if(lightPenToolActive) UpdateLightPenCalibrationCursor(event);
+		if((mbPanZoomToolActive || mPanZoomDrag!=PanZoomDrag::None) && HandlePanZoomInput(event)) return true;
+		if(mDestroyRequested) return true;
+		mMouseInput.SetCaptured(mWindow->IsMouseCaptured() && !mbPanZoomCaptured);
 		ATMouseInputGeometry geometry;
 		geometry.mPadArea=mRenderer->GetPadArea();
 		geometry.mpMapToBeam=[this](vdfloat2& point) { return MapMouseToBeam(point); };
 		const auto result=mMouseInput.HandleEvent(event,mSim->IsRunning(),geometry);
 		if(result.mbRelease) ReleaseMouse();
 		else if(result.mbCapture) CaptureMouse();
-		return result.mbHandled;
+		if(result.mbHandled || mDestroyRequested || mbPanZoomToolActive || lightPenToolActive || mbLightPenCalibrationActive) return result.mbHandled;
+		return HandlePanZoomInput(event);
 	}
 	struct PipeSerialBinding {
 		PipeSerialBinding(IATDevice *adapter,IATDevice *port):mpAdapter(adapter),mpPort(port) {}
@@ -1217,13 +1709,24 @@ private:
 	};
 	struct Operation {
 		ATMacApplicationImpl& owner;
-		explicit Operation(ATMacApplicationImpl& p):owner(p) { ++owner.mDepth; }
-		~Operation() { if(!--owner.mDepth && owner.mDestroyRequested) owner.DestroyNow(); }
+		bool deferDestroy;
+		explicit Operation(ATMacApplicationImpl& p,bool defer=false):owner(p),deferDestroy(defer) { ++owner.mDepth; }
+		~Operation() {
+			if(!--owner.mDepth && owner.mDestroyRequested) {
+				if(deferDestroy) {
+					// A directly dispatched port notification must return before its
+					// simulator-owned notification list can be destroyed.
+					vdrefptr<ATMacApplicationImpl> pin(&owner);
+					dispatch_async(dispatch_get_main_queue(), ^{ if(!pin->mDepth && pin->mDestroyRequested) pin->DestroyNow(); });
+				} else owner.DestroyNow();
+			}
+		}
 	};
 	struct ConfigurationChangeOperation {
 		ATMacApplicationImpl& owner;
-		explicit ConfigurationChangeOperation(ATMacApplicationImpl& p):owner(p) { owner.mConfigurationChangeBusy=true; }
-		~ConfigurationChangeOperation() { owner.mConfigurationChangeBusy=false; }
+		bool previous;
+		explicit ConfigurationChangeOperation(ATMacApplicationImpl& p):owner(p),previous(p.mConfigurationChangeBusy) { owner.mConfigurationChangeBusy=true; }
+		~ConfigurationChangeOperation() { owner.mConfigurationChangeBusy=previous; }
 	};
 	struct MediaLoadOperation {
 		ATMacApplicationImpl& owner;
@@ -1411,9 +1914,13 @@ private:
 	}
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
-		StopTimer(); StopObservingApplicationActivity(); mWindow->owner=nullptr;
+		StopTimer(); StopObservingApplicationActivity();
+		if(mFullscreen) { mFullscreen->Detach(); mFullscreen=nullptr; }
+		StopLightPenCalibrationNow(); mWindow->owner=nullptr;
 		mCaption=nullptr;
 		if(mJoystickSetup) { mJoystickSetup->Detach(); mJoystickSetup=nullptr; }
+		if(mShortcuts) { mShortcuts->Detach(); mShortcuts=nullptr; }
+		if(mKeyboard) { mKeyboard->Detach(); mKeyboard=nullptr; }
 		if(mInitialized) mSim->GetInputManager()->SetConsoleCallback(nullptr);
 		mJoystickPresets.clear();
 		mpNativeJoystickSource=nullptr;
@@ -1442,6 +1949,10 @@ private:
 	vdrefptr<ATMacDevicesUI> mDevices;
 	vdrefptr<ATMacFirmwareCatalog> mFirmwareCatalog;
 	vdrefptr<ATMacEnhancedText> mEnhancedText;
+	vdrefptr<ATMacFullscreenController> mFullscreen;
+	vdrefptr<ATMacKeyboardInput> mKeyboard;
+	vdrefptr<ATMacKeyboardShortcuts> mShortcuts;
+	bool mLastFullscreenRequested=false,mWasFullscreenTransitioning=false,mRestoringFullscreenPreferences=false;
 	vdrefptr<IATUIWindowCaptionUpdater> mCaption;
 	std::string mCaptionSource;
 	bool mbCaptionShowFPS=false;
@@ -1451,6 +1962,22 @@ private:
 	std::clock_t mCaptionCpuTime=0;
 	std::chrono::steady_clock::time_point mCaptionSampleTime;
 	IVDVideoDisplay *mDisplay=nullptr; VDGUIHandle mView=nullptr;
+	ATDisplayFilterMode mDisplayFilterMode=kATDisplayFilterMode_SharpBilinear;
+	int mDisplayFilterSharpness=1;
+	ATDisplayStretchMode mDisplayStretchMode=kATDisplayStretchMode_PreserveAspectRatio;
+	float mDisplayZoom=1;
+	vdfloat2 mDisplayPan {0,0};
+	bool mAppliedDisplayFilter=false,mAppliedDisplayFrame=false;
+	enum class PanZoomDrag { None,Pan,Zoom };
+	bool mbPanZoomToolActive=false,mbPanZoomCaptured=false,mbPanZoomCursorSet=false;
+	PanZoomDrag mPanZoomDrag=PanZoomDrag::None;
+	vdpoint32 mPanZoomAnchor {0,0},mPanZoomLast {0,0};
+	bool mbLightPenCalibrationActive=false,mbLightPenCalibrationCursorSet=false;
+	ATLightPenCalibrationState mLightPenCalibrationState;
+	vdfunction<void(bool,int,int)> mOnLightPenCorrection;
+	IVDVideoDisplay::FilterMode mAppliedFilterMode=IVDVideoDisplay::kFilterAnySuitable;
+	float mAppliedSharpnessX=1,mAppliedSharpnessY=1;
+	vdrect32f mAppliedFrame {};
 	ATMacApplicationOptions mOptions;
 	ATQuickState mQuickState;
 	ATMouseInput mMouseInput;

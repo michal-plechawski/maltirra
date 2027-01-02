@@ -1265,6 +1265,77 @@ bool ATTestAltirraUIResetPolicyEnabledAtColdResetTickZero(ATPortableTestContext&
 bool ATTestAltirraUIResetPolicyEnabledAfterRealMachineTicks(ATPortableTestContext& context);
 bool ATTestAltirraUIResetPolicyForcedResetIgnoresAutoFlags(ATPortableTestContext& context);
 bool ATTestAltirraUIResetPolicyCoreSettersDoNotImplicitlyReset(ATPortableTestContext& context);
+bool ATTestAltirraBootSeedEditBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraBootSeedEditRejectsWithoutMutation(ATPortableTestContext& context);
+bool ATTestAltirraBootSeedCaptions(ATPortableTestContext& context);
+bool ATTestAltirraBootLockedSeedAppliesOnColdReset(ATPortableTestContext& context);
+bool ATTestAltirraBootDefaultsAndSettingsRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraDisplayFrameAllStretchModes(ATPortableTestContext& context);
+bool ATTestAltirraDisplayFrameSmallScaleSnapZoomAndPan(ATPortableTestContext& context);
+bool ATTestAltirraDisplayFrameInvalidGeometry(ATPortableTestContext& context);
+bool ATTestAltirraDisplayFilterCycleAndModes(ATPortableTestContext& context);
+bool ATTestAltirraDisplayFilterSharpnessAndArtifacting(ATPortableTestContext& context);
+bool ATTestAltirraDisplayPanDragSignedAndScaled(ATPortableTestContext& context);
+bool ATTestAltirraDisplayZoomWindowsCurveAndPanCompensation(ATPortableTestContext& context);
+bool ATTestAltirraDisplayZoomRepeatedAndClamped(ATPortableTestContext& context);
+bool ATTestAltirraDisplayPanZoomEmptyAndInvalidInputs(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationPromptsAndReferenceStep(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationBothTriggerPhases(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationSignedCorrection(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationRejectsOverflowingCorrection(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationCompleteIsTerminal(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsParserSigned32Boundaries(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsParserRejectsAtomically(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsSnapshotAndAtomicApply(ATPortableTestContext& context);
+bool ATTestAltirraLightPenNoiseModeLabels(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsExchangeRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsExchangeMalformedNoiseFallback(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenHiddenRequestsAreDeferred(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenDuplicateRequestsAreNoOps(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenCoalescesAndReversesInFlightRequest(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenExternalWillAndDidAdoptNativeState(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenFailurePinsActualUntilExplicitRetry(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenInstancesAreIndependent(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutDefaultsAndValidation(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutNaturalAndRawMaps(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutArrowModifierModes(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutFunctionConsoleBreakAndKeypadMappings(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutPackedFormatAndScanCodeBounds(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutCustomMapSortingAndDuplicates(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutLookupBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardLayoutInstancesAreIndependent(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsExactEncodingAndRoundTrip(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsDefaultsAndMalformedEnums(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsBinaryLimitsAndEmptyClear(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsMissingHostIsRejectedBeforeMutation(ATPortableTestContext& context);
+bool ATTestDitaAccelTableOwnsAndCopiesCommands(ATPortableTestContext& context);
+bool ATTestDitaAccelTableAddRangeOrderingAndFirstMatch(ATPortableTestContext& context);
+bool ATTestDitaAccelTableDistinguishesModifierBits(ATPortableTestContext& context);
+bool ATTestDitaAccelTableRemoveBoundsAndSwap(ATPortableTestContext& context);
+bool ATTestDitaAccelTableSaveWritesExactDeltaAndPreservesUnrelatedValues(ATPortableTestContext& context);
+bool ATTestDitaAccelTableSaveDeleteUsesEnumeratedValueName(ATPortableTestContext& context);
+bool ATTestDitaAccelTableLoadOverridesSuppressBaseAndPreserveUnknownCommands(ATPortableTestContext& context);
+bool ATTestDitaAccelTableLoadSaveReloadPreservesOverridesAndNewDefaults(ATPortableTestContext& context);
+bool ATTestDitaAccelTableLoadNameParsingAndWrongValueTypes(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableExactDefaultTablesAndOrder(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableResetIsIdempotent(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableInstancesAreIndependent(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableOverridesAndClears(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableContextFallbackAndPriority(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableModifierBits(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableKeyUpConsumesBeforeGlobalFallback(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableConflictOrderAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableCommandLookupCaseAndFallback(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardAcceleratorsPortableInvalidContexts(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeCatalogOrderAndSpecialKeys(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeCaseInsensitiveFilter(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeEditorSortOrder(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeBindReplacementAndPreservation(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeRemoveSingleRow(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeATKMapRoundTripAndSchema(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeATKMapDuplicateAndRangeRules(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeATKMapMalformedAtomicAndLimit(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeATKMapUTFEncodingsAndBMPBoundary(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareScreenAndCursor(ATPortableTestContext& context);
 bool ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph(ATPortableTestContext& context);
@@ -3110,6 +3181,73 @@ bool ATTestAltirraResetPolicyMacCartridgeOffAndForcedMode(ATPortableTestContext&
 bool ATTestAltirraResetPolicyMacDirtyCartridgeCancelAndAccept(ATPortableTestContext& context);
 bool ATTestAltirraResetPolicyMacGenericOpenAndForceAPI(ATPortableTestContext& context);
 bool ATTestAltirraResetPolicyMacPreferencesAndDestroyDuringAlert(ATPortableTestContext& context);
+bool ATTestAltirraBootSettingsMacDialogControlsAndSeeds(ATPortableTestContext& context);
+bool ATTestAltirraBootSettingsMacDisabledAndDestroyedDialog(ATPortableTestContext& context);
+bool ATTestAltirraBootOptionsMacCommandsAndSeed(ATPortableTestContext& context);
+bool ATTestAltirraBootOptionsMacPreferenceValidationAndRecreate(ATPortableTestContext& context);
+bool ATTestAltirraDisplayOptionsMacCommandsAndNoMachineMutation(ATPortableTestContext& context);
+bool ATTestAltirraDisplayOptionsMacValidationPersistenceAndEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraDisplayOptionsMacDestinationMapping(ATPortableTestContext& context);
+bool ATTestAltirraPanZoomMacToolActivationEscapeAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraPanZoomMacGesturesAndBackgroundFallback(ATPortableTestContext& context);
+bool ATTestAltirraPanZoomMacCancellationAndRecreate(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationMacCommandRestartEscapeAndExclusivity(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationMacBothCorrectionPhases(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationMacEscapeAndInstanceIsolation(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationMacDestroyDuringNotification(ATPortableTestContext& context);
+bool ATTestAltirraLightPenCalibrationInputMac(ATPortableTestContext& context);
+bool ATTestAltirraLightPenOptionsMacDefaultsSetterInvalidAtomicAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraLightPenOptionsMacDialogCommandAndArguments(ATPortableTestContext& context);
+bool ATTestAltirraLightPenOptionsMacPersistenceEmbeddingAndMalformedRead(ATPortableTestContext& context);
+bool ATTestAltirraLightPenOptionsMacCalibrationPersistsCorrection(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsMacStagingCancelAndSteppers(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsMacValidationAndApply(ATPortableTestContext& context);
+bool ATTestAltirraLightPenSettingsMacDestroyAndParentClose(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenMacHiddenDeferredLifetimeToolsAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenMacProfilePersistenceMalformedAndEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenMacCommandArgumentsAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenMacAppKitSpacesTransitionsAndRapidRequests(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenControllerMacDeferredAndCoalesced(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenControllerMacFailureBridge(ATPortableTestContext& context);
+bool ATTestAltirraFullscreenControllerMacDetachReattachAndCallbackLifetime(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardApplicationMacNativeDispatchAndRelease(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardApplicationMacPhysicalBASIC(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacNativeNaturalRawRelease(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacDirectCookedAndCustomMappings(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacFunctionConsoleAndBreakRelease(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMac1200XLFunctionArrowAndKeypadTranslation(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacMappedModifierOverlap(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacProgrammaticIMEAndLifecycle(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardOptionsMacCommandsValidationAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardOptionsMacMapCopyValidationAndIsolation(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardOptionsMacProfileRoundTripMalformedAndEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardOptionsMacColdResetShiftPolicy(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsMacGeneratedConfigureControls(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardSettingsMacCustomLayoutControlsDisabled(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeMacParentCloseCancelsLiveSheet(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeMacSelectionAndFileIO(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacPhysicalTranslationBoundaries(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacCapsLockPulsesAcrossScanModes(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardInputMacCapsLockCustomMapPriorityAndLifetime(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardApplicationMacCapsLockPulsesAndCommandGate(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardApplicationMacEditorCommandPolicyAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacDefaultActionsAndPulsePair(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacContextAndExtendedKeys(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacReleaseAfterModifierAndContextChange(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacDownOnlyAndUpOnly(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacReleaseAllAndTableReplacement(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacDetachAndReentrantRelease(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsMacDriverInputMapPriorityAndTextBypass(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsApplicationMacDefaultDispatchAndModifierRelease(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsApplicationMacRemappingNoGuestLeakOrReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsApplicationMacFocusModeAndDestroyCleanup(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsApplicationMacHostDispatchCanCloseApplication(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeMacAvailabilityAndCancelAtomic(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeMacVirtualCaptureAndAcceptNoReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardCustomizeMacCharacterCaptureAndCodecAtomicity(ATPortableTestContext& context);
+bool ATTestNativeUIMagnifyMac(ATPortableTestContext& context);
+bool ATTestVDDisplayFilteringMac(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacBootAndInput(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacControls(ATPortableTestContext& context);
 bool ATTestAltirraApplicationMacFiles(ATPortableTestContext& context);
@@ -4476,6 +4614,77 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_UIResetPolicyEnabledAfterRealMachineTicks", ATTestAltirraUIResetPolicyEnabledAfterRealMachineTicks },
 		{ "Altirra_UIResetPolicyForcedResetIgnoresAutoFlags", ATTestAltirraUIResetPolicyForcedResetIgnoresAutoFlags },
 		{ "Altirra_UIResetPolicyCoreSettersDoNotImplicitlyReset", ATTestAltirraUIResetPolicyCoreSettersDoNotImplicitlyReset },
+		{ "Altirra_BootSeedEditBoundaries", ATTestAltirraBootSeedEditBoundaries },
+		{ "Altirra_BootSeedEditRejectsWithoutMutation", ATTestAltirraBootSeedEditRejectsWithoutMutation },
+		{ "Altirra_BootSeedCaptions", ATTestAltirraBootSeedCaptions },
+		{ "Altirra_BootLockedSeedAppliesOnColdReset", ATTestAltirraBootLockedSeedAppliesOnColdReset },
+		{ "Altirra_BootDefaultsAndSettingsRoundTrip", ATTestAltirraBootDefaultsAndSettingsRoundTrip },
+		{ "Altirra_DisplayFrameAllStretchModes", ATTestAltirraDisplayFrameAllStretchModes },
+		{ "Altirra_DisplayFrameSmallScaleSnapZoomAndPan", ATTestAltirraDisplayFrameSmallScaleSnapZoomAndPan },
+		{ "Altirra_DisplayFrameInvalidGeometry", ATTestAltirraDisplayFrameInvalidGeometry },
+		{ "Altirra_DisplayFilterCycleAndModes", ATTestAltirraDisplayFilterCycleAndModes },
+		{ "Altirra_DisplayFilterSharpnessAndArtifacting", ATTestAltirraDisplayFilterSharpnessAndArtifacting },
+		{ "Altirra_DisplayPanDragSignedAndScaled", ATTestAltirraDisplayPanDragSignedAndScaled },
+		{ "Altirra_DisplayZoomWindowsCurveAndPanCompensation", ATTestAltirraDisplayZoomWindowsCurveAndPanCompensation },
+		{ "Altirra_DisplayZoomRepeatedAndClamped", ATTestAltirraDisplayZoomRepeatedAndClamped },
+		{ "Altirra_DisplayPanZoomEmptyAndInvalidInputs", ATTestAltirraDisplayPanZoomEmptyAndInvalidInputs },
+		{ "Altirra_LightPenCalibrationPromptsAndReferenceStep", ATTestAltirraLightPenCalibrationPromptsAndReferenceStep },
+		{ "Altirra_LightPenCalibrationBothTriggerPhases", ATTestAltirraLightPenCalibrationBothTriggerPhases },
+		{ "Altirra_LightPenCalibrationSignedCorrection", ATTestAltirraLightPenCalibrationSignedCorrection },
+		{ "Altirra_LightPenCalibrationRejectsOverflowingCorrection", ATTestAltirraLightPenCalibrationRejectsOverflowingCorrection },
+		{ "Altirra_LightPenCalibrationCompleteIsTerminal", ATTestAltirraLightPenCalibrationCompleteIsTerminal },
+		{ "Altirra_LightPenSettingsParserSigned32Boundaries", ATTestAltirraLightPenSettingsParserSigned32Boundaries },
+		{ "Altirra_LightPenSettingsParserRejectsAtomically", ATTestAltirraLightPenSettingsParserRejectsAtomically },
+		{ "Altirra_LightPenSettingsSnapshotAndAtomicApply", ATTestAltirraLightPenSettingsSnapshotAndAtomicApply },
+		{ "Altirra_LightPenNoiseModeLabels", ATTestAltirraLightPenNoiseModeLabels },
+		{ "Altirra_LightPenSettingsExchangeRoundTrip", ATTestAltirraLightPenSettingsExchangeRoundTrip },
+		{ "Altirra_LightPenSettingsExchangeMalformedNoiseFallback", ATTestAltirraLightPenSettingsExchangeMalformedNoiseFallback },
+		{ "Altirra_FullscreenHiddenRequestsAreDeferred", ATTestAltirraFullscreenHiddenRequestsAreDeferred },
+		{ "Altirra_FullscreenDuplicateRequestsAreNoOps", ATTestAltirraFullscreenDuplicateRequestsAreNoOps },
+		{ "Altirra_FullscreenCoalescesAndReversesInFlightRequest", ATTestAltirraFullscreenCoalescesAndReversesInFlightRequest },
+		{ "Altirra_FullscreenExternalWillAndDidAdoptNativeState", ATTestAltirraFullscreenExternalWillAndDidAdoptNativeState },
+		{ "Altirra_FullscreenFailurePinsActualUntilExplicitRetry", ATTestAltirraFullscreenFailurePinsActualUntilExplicitRetry },
+		{ "Altirra_FullscreenInstancesAreIndependent", ATTestAltirraFullscreenInstancesAreIndependent },
+		{ "Altirra_KeyboardLayoutDefaultsAndValidation", ATTestAltirraKeyboardLayoutDefaultsAndValidation },
+		{ "Altirra_KeyboardLayoutNaturalAndRawMaps", ATTestAltirraKeyboardLayoutNaturalAndRawMaps },
+		{ "Altirra_KeyboardLayoutArrowModifierModes", ATTestAltirraKeyboardLayoutArrowModifierModes },
+		{ "Altirra_KeyboardLayoutFunctionConsoleBreakAndKeypadMappings", ATTestAltirraKeyboardLayoutFunctionConsoleBreakAndKeypadMappings },
+		{ "Altirra_KeyboardLayoutPackedFormatAndScanCodeBounds", ATTestAltirraKeyboardLayoutPackedFormatAndScanCodeBounds },
+		{ "Altirra_KeyboardLayoutCustomMapSortingAndDuplicates", ATTestAltirraKeyboardLayoutCustomMapSortingAndDuplicates },
+		{ "Altirra_KeyboardLayoutLookupBoundaries", ATTestAltirraKeyboardLayoutLookupBoundaries },
+		{ "Altirra_KeyboardLayoutInstancesAreIndependent", ATTestAltirraKeyboardLayoutInstancesAreIndependent },
+		{ "Altirra_KeyboardSettingsExactEncodingAndRoundTrip", ATTestAltirraKeyboardSettingsExactEncodingAndRoundTrip },
+		{ "Altirra_KeyboardSettingsDefaultsAndMalformedEnums", ATTestAltirraKeyboardSettingsDefaultsAndMalformedEnums },
+		{ "Altirra_KeyboardSettingsBinaryLimitsAndEmptyClear", ATTestAltirraKeyboardSettingsBinaryLimitsAndEmptyClear },
+		{ "Altirra_KeyboardSettingsMissingHostIsRejectedBeforeMutation", ATTestAltirraKeyboardSettingsMissingHostIsRejectedBeforeMutation },
+		{ "Dita_AccelTableOwnsAndCopiesCommands", ATTestDitaAccelTableOwnsAndCopiesCommands },
+		{ "Dita_AccelTableAddRangeOrderingAndFirstMatch", ATTestDitaAccelTableAddRangeOrderingAndFirstMatch },
+		{ "Dita_AccelTableDistinguishesModifierBits", ATTestDitaAccelTableDistinguishesModifierBits },
+		{ "Dita_AccelTableRemoveBoundsAndSwap", ATTestDitaAccelTableRemoveBoundsAndSwap },
+		{ "Dita_AccelTableSaveWritesExactDeltaAndPreservesUnrelatedValues", ATTestDitaAccelTableSaveWritesExactDeltaAndPreservesUnrelatedValues },
+		{ "Dita_AccelTableSaveDeleteUsesEnumeratedValueName", ATTestDitaAccelTableSaveDeleteUsesEnumeratedValueName },
+		{ "Dita_AccelTableLoadOverridesSuppressBaseAndPreserveUnknownCommands", ATTestDitaAccelTableLoadOverridesSuppressBaseAndPreserveUnknownCommands },
+		{ "Dita_AccelTableLoadSaveReloadPreservesOverridesAndNewDefaults", ATTestDitaAccelTableLoadSaveReloadPreservesOverridesAndNewDefaults },
+		{ "Dita_AccelTableLoadNameParsingAndWrongValueTypes", ATTestDitaAccelTableLoadNameParsingAndWrongValueTypes },
+		{ "Altirra_KeyboardAcceleratorsPortableExactDefaultTablesAndOrder", ATTestAltirraKeyboardAcceleratorsPortableExactDefaultTablesAndOrder },
+		{ "Altirra_KeyboardAcceleratorsPortableResetIsIdempotent", ATTestAltirraKeyboardAcceleratorsPortableResetIsIdempotent },
+		{ "Altirra_KeyboardAcceleratorsPortableInstancesAreIndependent", ATTestAltirraKeyboardAcceleratorsPortableInstancesAreIndependent },
+		{ "Altirra_KeyboardAcceleratorsPortableOverridesAndClears", ATTestAltirraKeyboardAcceleratorsPortableOverridesAndClears },
+		{ "Altirra_KeyboardAcceleratorsPortableContextFallbackAndPriority", ATTestAltirraKeyboardAcceleratorsPortableContextFallbackAndPriority },
+		{ "Altirra_KeyboardAcceleratorsPortableModifierBits", ATTestAltirraKeyboardAcceleratorsPortableModifierBits },
+		{ "Altirra_KeyboardAcceleratorsPortableKeyUpConsumesBeforeGlobalFallback", ATTestAltirraKeyboardAcceleratorsPortableKeyUpConsumesBeforeGlobalFallback },
+		{ "Altirra_KeyboardAcceleratorsPortableConflictOrderAndFallback", ATTestAltirraKeyboardAcceleratorsPortableConflictOrderAndFallback },
+		{ "Altirra_KeyboardAcceleratorsPortableCommandLookupCaseAndFallback", ATTestAltirraKeyboardAcceleratorsPortableCommandLookupCaseAndFallback },
+		{ "Altirra_KeyboardAcceleratorsPortableInvalidContexts", ATTestAltirraKeyboardAcceleratorsPortableInvalidContexts },
+		{ "Altirra_KeyboardCustomizeCatalogOrderAndSpecialKeys", ATTestAltirraKeyboardCustomizeCatalogOrderAndSpecialKeys },
+		{ "Altirra_KeyboardCustomizeCaseInsensitiveFilter", ATTestAltirraKeyboardCustomizeCaseInsensitiveFilter },
+		{ "Altirra_KeyboardCustomizeEditorSortOrder", ATTestAltirraKeyboardCustomizeEditorSortOrder },
+		{ "Altirra_KeyboardCustomizeBindReplacementAndPreservation", ATTestAltirraKeyboardCustomizeBindReplacementAndPreservation },
+		{ "Altirra_KeyboardCustomizeRemoveSingleRow", ATTestAltirraKeyboardCustomizeRemoveSingleRow },
+		{ "Altirra_KeyboardCustomizeATKMapRoundTripAndSchema", ATTestAltirraKeyboardCustomizeATKMapRoundTripAndSchema },
+		{ "Altirra_KeyboardCustomizeATKMapDuplicateAndRangeRules", ATTestAltirraKeyboardCustomizeATKMapDuplicateAndRangeRules },
+		{ "Altirra_KeyboardCustomizeATKMapMalformedAtomicAndLimit", ATTestAltirraKeyboardCustomizeATKMapMalformedAtomicAndLimit },
+		{ "Altirra_KeyboardCustomizeATKMapUTFEncodingsAndBMPBoundary", ATTestAltirraKeyboardCustomizeATKMapUTFEncodingsAndBMPBoundary },
 		{ "Altirra_EnhancedTextNoneClearsWithoutAdvancing", ATTestAltirraEnhancedTextNoneClearsWithoutAdvancing },
 		{ "Altirra_EnhancedTextSoftwareScreenAndCursor", ATTestAltirraEnhancedTextSoftwareScreenAndCursor },
 		{ "Altirra_EnhancedTextSoftwareInverseAndCustomGlyph", ATTestAltirraEnhancedTextSoftwareInverseAndCustomGlyph },
@@ -6321,6 +6530,73 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_ResetPolicyMacDirtyCartridgeCancelAndAccept", ATTestAltirraResetPolicyMacDirtyCartridgeCancelAndAccept },
 		{ "Altirra_ResetPolicyMacGenericOpenAndForceAPI", ATTestAltirraResetPolicyMacGenericOpenAndForceAPI },
 		{ "Altirra_ResetPolicyMacPreferencesAndDestroyDuringAlert", ATTestAltirraResetPolicyMacPreferencesAndDestroyDuringAlert },
+		{ "Altirra_BootSettingsMacDialogControlsAndSeeds", ATTestAltirraBootSettingsMacDialogControlsAndSeeds },
+		{ "Altirra_BootSettingsMacDisabledAndDestroyedDialog", ATTestAltirraBootSettingsMacDisabledAndDestroyedDialog },
+		{ "Altirra_BootOptionsMacCommandsAndSeed", ATTestAltirraBootOptionsMacCommandsAndSeed },
+		{ "Altirra_BootOptionsMacPreferenceValidationAndRecreate", ATTestAltirraBootOptionsMacPreferenceValidationAndRecreate },
+		{ "Altirra_DisplayOptionsMacCommandsAndNoMachineMutation", ATTestAltirraDisplayOptionsMacCommandsAndNoMachineMutation },
+		{ "Altirra_DisplayOptionsMacValidationPersistenceAndEmbedding", ATTestAltirraDisplayOptionsMacValidationPersistenceAndEmbedding },
+		{ "Altirra_DisplayOptionsMacDestinationMapping", ATTestAltirraDisplayOptionsMacDestinationMapping },
+		{ "Altirra_PanZoomMacToolActivationEscapeAndNoReset", ATTestAltirraPanZoomMacToolActivationEscapeAndNoReset },
+		{ "Altirra_PanZoomMacGesturesAndBackgroundFallback", ATTestAltirraPanZoomMacGesturesAndBackgroundFallback },
+		{ "Altirra_PanZoomMacCancellationAndRecreate", ATTestAltirraPanZoomMacCancellationAndRecreate },
+		{ "Altirra_LightPenCalibrationMacCommandRestartEscapeAndExclusivity", ATTestAltirraLightPenCalibrationMacCommandRestartEscapeAndExclusivity },
+		{ "Altirra_LightPenCalibrationMacBothCorrectionPhases", ATTestAltirraLightPenCalibrationMacBothCorrectionPhases },
+		{ "Altirra_LightPenCalibrationMacEscapeAndInstanceIsolation", ATTestAltirraLightPenCalibrationMacEscapeAndInstanceIsolation },
+		{ "Altirra_LightPenCalibrationMacDestroyDuringNotification", ATTestAltirraLightPenCalibrationMacDestroyDuringNotification },
+		{ "Altirra_LightPenCalibrationInputMac", ATTestAltirraLightPenCalibrationInputMac },
+		{ "Altirra_LightPenOptionsMacDefaultsSetterInvalidAtomicAndNoReset", ATTestAltirraLightPenOptionsMacDefaultsSetterInvalidAtomicAndNoReset },
+		{ "Altirra_LightPenOptionsMacDialogCommandAndArguments", ATTestAltirraLightPenOptionsMacDialogCommandAndArguments },
+		{ "Altirra_LightPenOptionsMacPersistenceEmbeddingAndMalformedRead", ATTestAltirraLightPenOptionsMacPersistenceEmbeddingAndMalformedRead },
+		{ "Altirra_LightPenOptionsMacCalibrationPersistsCorrection", ATTestAltirraLightPenOptionsMacCalibrationPersistsCorrection },
+		{ "Altirra_LightPenSettingsMacStagingCancelAndSteppers", ATTestAltirraLightPenSettingsMacStagingCancelAndSteppers },
+		{ "Altirra_LightPenSettingsMacValidationAndApply", ATTestAltirraLightPenSettingsMacValidationAndApply },
+		{ "Altirra_LightPenSettingsMacDestroyAndParentClose", ATTestAltirraLightPenSettingsMacDestroyAndParentClose },
+		{ "Altirra_FullscreenMacHiddenDeferredLifetimeToolsAndNoReset", ATTestAltirraFullscreenMacHiddenDeferredLifetimeToolsAndNoReset },
+		{ "Altirra_FullscreenMacProfilePersistenceMalformedAndEmbedding", ATTestAltirraFullscreenMacProfilePersistenceMalformedAndEmbedding },
+		{ "Altirra_FullscreenMacCommandArgumentsAndNoReset", ATTestAltirraFullscreenMacCommandArgumentsAndNoReset },
+		{ "Altirra_FullscreenMacAppKitSpacesTransitionsAndRapidRequests", ATTestAltirraFullscreenMacAppKitSpacesTransitionsAndRapidRequests },
+		{ "Altirra_FullscreenControllerMacDeferredAndCoalesced", ATTestAltirraFullscreenControllerMacDeferredAndCoalesced },
+		{ "Altirra_FullscreenControllerMacFailureBridge", ATTestAltirraFullscreenControllerMacFailureBridge },
+		{ "Altirra_FullscreenControllerMacDetachReattachAndCallbackLifetime", ATTestAltirraFullscreenControllerMacDetachReattachAndCallbackLifetime },
+		{ "Altirra_KeyboardApplicationMacNativeDispatchAndRelease", ATTestAltirraKeyboardApplicationMacNativeDispatchAndRelease },
+		{ "Altirra_KeyboardApplicationMacPhysicalBASIC", ATTestAltirraKeyboardApplicationMacPhysicalBASIC },
+		{ "Altirra_KeyboardInputMacNativeNaturalRawRelease", ATTestAltirraKeyboardInputMacNativeNaturalRawRelease },
+		{ "Altirra_KeyboardInputMacDirectCookedAndCustomMappings", ATTestAltirraKeyboardInputMacDirectCookedAndCustomMappings },
+		{ "Altirra_KeyboardInputMacFunctionConsoleAndBreakRelease", ATTestAltirraKeyboardInputMacFunctionConsoleAndBreakRelease },
+		{ "Altirra_KeyboardInputMac1200XLFunctionArrowAndKeypadTranslation", ATTestAltirraKeyboardInputMac1200XLFunctionArrowAndKeypadTranslation },
+		{ "Altirra_KeyboardInputMacMappedModifierOverlap", ATTestAltirraKeyboardInputMacMappedModifierOverlap },
+		{ "Altirra_KeyboardInputMacProgrammaticIMEAndLifecycle", ATTestAltirraKeyboardInputMacProgrammaticIMEAndLifecycle },
+		{ "Altirra_KeyboardOptionsMacCommandsValidationAndNoReset", ATTestAltirraKeyboardOptionsMacCommandsValidationAndNoReset },
+		{ "Altirra_KeyboardOptionsMacMapCopyValidationAndIsolation", ATTestAltirraKeyboardOptionsMacMapCopyValidationAndIsolation },
+		{ "Altirra_KeyboardOptionsMacProfileRoundTripMalformedAndEmbedding", ATTestAltirraKeyboardOptionsMacProfileRoundTripMalformedAndEmbedding },
+		{ "Altirra_KeyboardOptionsMacColdResetShiftPolicy", ATTestAltirraKeyboardOptionsMacColdResetShiftPolicy },
+		{ "Altirra_KeyboardSettingsMacGeneratedConfigureControls", ATTestAltirraKeyboardSettingsMacGeneratedConfigureControls },
+		{ "Altirra_KeyboardSettingsMacCustomLayoutControlsDisabled", ATTestAltirraKeyboardSettingsMacCustomLayoutControlsDisabled },
+		{ "Altirra_KeyboardCustomizeMacParentCloseCancelsLiveSheet", ATTestAltirraKeyboardCustomizeMacParentCloseCancelsLiveSheet },
+		{ "Altirra_KeyboardCustomizeMacSelectionAndFileIO", ATTestAltirraKeyboardCustomizeMacSelectionAndFileIO },
+		{ "Altirra_KeyboardInputMacPhysicalTranslationBoundaries", ATTestAltirraKeyboardInputMacPhysicalTranslationBoundaries },
+		{ "Altirra_KeyboardInputMacCapsLockPulsesAcrossScanModes", ATTestAltirraKeyboardInputMacCapsLockPulsesAcrossScanModes },
+		{ "Altirra_KeyboardInputMacCapsLockCustomMapPriorityAndLifetime", ATTestAltirraKeyboardInputMacCapsLockCustomMapPriorityAndLifetime },
+		{ "Altirra_KeyboardApplicationMacCapsLockPulsesAndCommandGate", ATTestAltirraKeyboardApplicationMacCapsLockPulsesAndCommandGate },
+		{ "Altirra_KeyboardApplicationMacEditorCommandPolicyAndNoReset", ATTestAltirraKeyboardApplicationMacEditorCommandPolicyAndNoReset },
+		{ "Altirra_KeyboardShortcutsMacDefaultActionsAndPulsePair", ATTestAltirraKeyboardShortcutsMacDefaultActionsAndPulsePair },
+		{ "Altirra_KeyboardShortcutsMacContextAndExtendedKeys", ATTestAltirraKeyboardShortcutsMacContextAndExtendedKeys },
+		{ "Altirra_KeyboardShortcutsMacReleaseAfterModifierAndContextChange", ATTestAltirraKeyboardShortcutsMacReleaseAfterModifierAndContextChange },
+		{ "Altirra_KeyboardShortcutsMacDownOnlyAndUpOnly", ATTestAltirraKeyboardShortcutsMacDownOnlyAndUpOnly },
+		{ "Altirra_KeyboardShortcutsMacReleaseAllAndTableReplacement", ATTestAltirraKeyboardShortcutsMacReleaseAllAndTableReplacement },
+		{ "Altirra_KeyboardShortcutsMacDetachAndReentrantRelease", ATTestAltirraKeyboardShortcutsMacDetachAndReentrantRelease },
+		{ "Altirra_KeyboardShortcutsMacDriverInputMapPriorityAndTextBypass", ATTestAltirraKeyboardShortcutsMacDriverInputMapPriorityAndTextBypass },
+		{ "Altirra_KeyboardShortcutsApplicationMacDefaultDispatchAndModifierRelease", ATTestAltirraKeyboardShortcutsApplicationMacDefaultDispatchAndModifierRelease },
+		{ "Altirra_KeyboardShortcutsApplicationMacRemappingNoGuestLeakOrReset", ATTestAltirraKeyboardShortcutsApplicationMacRemappingNoGuestLeakOrReset },
+		{ "Altirra_KeyboardShortcutsApplicationMacFocusModeAndDestroyCleanup", ATTestAltirraKeyboardShortcutsApplicationMacFocusModeAndDestroyCleanup },
+		{ "Altirra_KeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate", ATTestAltirraKeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate },
+		{ "Altirra_KeyboardShortcutsApplicationMacHostDispatchCanCloseApplication", ATTestAltirraKeyboardShortcutsApplicationMacHostDispatchCanCloseApplication },
+		{ "Altirra_KeyboardCustomizeMacAvailabilityAndCancelAtomic", ATTestAltirraKeyboardCustomizeMacAvailabilityAndCancelAtomic },
+		{ "Altirra_KeyboardCustomizeMacVirtualCaptureAndAcceptNoReset", ATTestAltirraKeyboardCustomizeMacVirtualCaptureAndAcceptNoReset },
+		{ "Altirra_KeyboardCustomizeMacCharacterCaptureAndCodecAtomicity", ATTestAltirraKeyboardCustomizeMacCharacterCaptureAndCodecAtomicity },
+		{ "NativeUI_MagnifyMac", ATTestNativeUIMagnifyMac },
+		{ "VDDisplay_FilteringMac", ATTestVDDisplayFilteringMac },
 		{ "Altirra_ApplicationMacBootAndInput", ATTestAltirraApplicationMacBootAndInput },
 		{ "Altirra_ApplicationMacControls", ATTestAltirraApplicationMacControls },
 		{ "Altirra_ApplicationMacFiles", ATTestAltirraApplicationMacFiles },

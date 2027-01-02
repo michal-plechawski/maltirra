@@ -6,7 +6,7 @@
 #include <string>
 
 enum class ATNativeInputType : uint8 {
-	KeyDown, KeyUp, Text, Composition, PointerDown, PointerUp, PointerMove, PointerEnter, PointerLeave, Scroll, Touch
+	KeyDown, KeyUp, Text, Composition, PointerDown, PointerUp, PointerMove, PointerEnter, PointerLeave, Scroll, Touch, Magnify
 };
 enum ATNativeInputModifiers : uint32 {
 	kATNativeInputShift = 1, kATNativeInputControl = 2,
@@ -30,6 +30,12 @@ struct ATNativeInputEvent {
 	bool mbRepeat = false;
 	uintptr mPointerId = 0;
 	uint8 mTouchPhase = 0; // 0=began, 1=moved, 2=ended, 3=cancelled.
+	float mMagnification = 0.0f; // Per-event fractional scale change; NSEvent magnification uses factor 1 + value.
+	// True only for a one-character commit produced by this view's current keyDown interpretation.
+	bool mbHasKeyOrigin = false;
+	// Committed by this view's text input context or active IME preedit; queued
+	// delivery still uses the selected character map without requiring key-up.
+	bool mbIsTextInputCommit = false;
 };
 
 #endif

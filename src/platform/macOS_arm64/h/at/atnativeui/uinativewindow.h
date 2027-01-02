@@ -9,6 +9,8 @@
 #include <at/atnativeui/nativeinput.h>
 #include <at/atui/constants.h>
 
+inline constexpr char kATNativeWindowFullscreenFailedNotification[]="Altirra.NativeWindow.FullscreenFailed";
+
 struct ATMacNativeWindowState;
 
 // Main-thread API. Creation attaches a native lifetime reference. Dispatch

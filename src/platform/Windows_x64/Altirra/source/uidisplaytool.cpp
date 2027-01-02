@@ -20,6 +20,7 @@
 #include "simulator.h"
 #include "uiaccessors.h"
 #include "uidisplaytool.h"
+#include "displaypanzoom.h"
 #include "uirender.h"
 #include "uivideodisplaywindow.h"
 
@@ -106,7 +107,7 @@ void ATUIDisplayTool::Destroy() {
 bool ATUIDisplayToolRecalibrateLightPen::IsMainTool() const { return true; }
 
 void ATUIDisplayToolRecalibrateLightPen::OnInit() {
-	SetPrompt(L"Recalibrate light pen/gun: Click/fire on reference point");
+	SetPrompt(ATGetLightPenCalibrationPrompt(ATLightPenCalibrationStage::Reference));
 
 	mOnTriggerCorrection = std::bind_front(std::mem_fn(&ATUIDisplayToolRecalibrateLightPen::OnTriggerCorrection), this);
 	g_sim.GetLightPenPort()->OnTriggerCorrectionEvent().Add(&mOnTriggerCorrection);
@@ -117,22 +118,14 @@ void ATUIDisplayToolRecalibrateLightPen::OnShutdown() {
 }
 
 void ATUIDisplayToolRecalibrateLightPen::OnTriggerCorrection(bool state, int x, int y) {
-	switch(mState) {
-		case 0:
-			SetPrompt(L"Recalibrate light pen/gun: Click/fire where reference point was shown by running program");
-			mState = state ? 1 : 2;
-			mReferenceX = x;
-			mReferenceY = y;
-			break;
+	const auto step = ATStepLightPenCalibration(mCalibrationState, state, x, y);
+	mCalibrationState = step.mState;
+	if (step.mbPromptChanged)
+		SetPrompt(ATGetLightPenCalibrationPrompt(mCalibrationState.mStage));
 
-		case 1:
-		case 2:
-			if (mState == (state ? 1 : 2)) {
-				g_sim.GetLightPenPort()->ApplyCorrection(mReferenceX - x, mReferenceY - y);
-
-				Destroy();
-			}
-			break;
+	if (step.mbApplyCorrection) {
+		g_sim.GetLightPenPort()->ApplyCorrection(step.mCorrectionX, step.mCorrectionY);
+		Destroy();
 	}
 }
 
@@ -192,10 +185,14 @@ bool ATUIDisplayToolPanAndZoom::OnMouseMove(sint32 x, sint32 y) {
 	if (mbDragPanActive || mbDragZoomActive) {
 		const auto& outputRect = mpParent->GetCurrentOutputArea();
 		if (!outputRect.empty()) {
+			const vdrect32f outputArea((float)outputRect.left, (float)outputRect.top, (float)outputRect.right, (float)outputRect.bottom);
 			if (mbDragZoomActive)
-				OnMouseWheel(mDragAnchorX, mDragAnchorY, (float)(y - mDragLastY) / outputRect.height() * -20.0f, false);
-			else
-				ATUISetDisplayPanOffset(ATUIGetDisplayPanOffset() - vdfloat2((float)(x - mDragLastX) / (float)outputRect.width(), (float)(y - mDragLastY) / (float)outputRect.height()));
+				OnMouseWheel(mDragAnchorX, mDragAnchorY, ((float)y - (float)mDragLastY) / outputRect.height() * -20.0f, false);
+			else {
+				ATDisplayPanZoomState state { ATUIGetDisplayZoom(), ATUIGetDisplayPanOffset() };
+				state = ATComputeDisplayPanDrag(state, outputArea, { (float)x - (float)mDragLastX, (float)y - (float)mDragLastY });
+				ATUISetDisplayPanOffset(state.mPan);
+			}
 		}
 
 		mDragLastX = x;
@@ -223,30 +220,12 @@ bool ATUIDisplayToolPanAndZoom::OnMouseWheel(sint32 x, sint32 y, float delta, bo
 	if (!mbMainTool && !mpParent->GetManager()->IsKeyDown(kATUIVK_LAlt))
 		return false;
 
-	// compute display rect relative origin for the zoom
-	const vdfloat2 offset = ATUIGetDisplayPanOffset();
-
-	// The offset is the normalized point in the display rect that is pinned to the center
-	// of the viewport, around which all other points are scaled. Convert the desired
-	// point to normalized display coordinates and compute how much it will move by the
-	// zoom change, then apply the opposite to the pan offset.
-	//
-	// Note that changing the zoom will recompute the display rect, so we need to do this
-	// in a specific order.
-
-	const float oldZoom = ATUIGetDisplayZoom();
-	const float newZoom = oldZoom * powf(2.0f, delta / 20.0f);
-
 	const auto& outputRect = mpParent->GetCurrentOutputArea();
-	if (!outputRect.empty()) {
-		vdfloat2 origin;
-		origin.x = (float)(x - outputRect.left) / (float)outputRect.width () - 0.5f;
-		origin.y = (float)(y - outputRect.top ) / (float)outputRect.height() - 0.5f;
-
-		ATUISetDisplayPanOffset(offset + (origin - offset) * (newZoom / oldZoom - 1.0f));
-	}
-
-	ATUISetDisplayZoom(newZoom);
+	ATDisplayPanZoomState state { ATUIGetDisplayZoom(), ATUIGetDisplayPanOffset() };
+	const vdrect32f outputArea((float)outputRect.left, (float)outputRect.top, (float)outputRect.right, (float)outputRect.bottom);
+	state = ATComputeDisplayZoom(state, outputArea, { (float)x, (float)y }, delta);
+	ATUISetDisplayPanOffset(state.mPan);
+	ATUISetDisplayZoom(state.mZoom);
 	return true;
 }
 

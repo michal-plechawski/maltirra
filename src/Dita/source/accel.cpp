@@ -1,8 +1,13 @@
-#include <stdafx.h>
 #include <vd2/system/error.h>
 #include <vd2/system/registry.h>
 #include <vd2/system/strutil.h>
 #include <vd2/Dita/accel.h>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
 
 struct VDAccelTableDefinition::TaggedAccelPred {
 	bool operator()(const TaggedAccel& a, const TaggedAccel& b) const {
@@ -29,7 +34,6 @@ VDAccelTableDefinition::~VDAccelTableDefinition() {
 VDAccelTableDefinition& VDAccelTableDefinition::operator=(const VDAccelTableDefinition& src) {
 	if (&src != this) {
 		VDAccelTableDefinition tmp(src);
-
 		Swap(tmp);
 	}
 
@@ -45,20 +49,13 @@ const VDAccelTableEntry& VDAccelTableDefinition::operator[](uint32 index) const 
 }
 
 const VDAccelTableEntry* VDAccelTableDefinition::operator()(const VDUIAccelerator& accel) const {
-	for(Accelerators::const_iterator it(mAccelerators.begin()), itEnd(mAccelerators.end());
-		it != itEnd;
-		++it)
-	{
+	for(Accelerators::const_iterator it(mAccelerators.begin()), itEnd(mAccelerators.end()); it != itEnd; ++it) {
 		const VDAccelTableEntry& entry = *it;
-
-		if (entry.mAccel.mVirtKey == accel.mVirtKey
-			&& entry.mAccel.mModifiers == accel.mModifiers)
-		{
+		if (entry.mAccel.mVirtKey == accel.mVirtKey && entry.mAccel.mModifiers == accel.mModifiers)
 			return &entry;
-		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 void VDAccelTableDefinition::Clear() {
@@ -70,13 +67,12 @@ void VDAccelTableDefinition::Clear() {
 }
 
 void VDAccelTableDefinition::Add(const VDAccelTableEntry& src) {
-	size_t len = strlen(src.mpCommand);
+	const size_t len = strlen(src.mpCommand);
 	char *s = (char *)malloc(len + 1);
 	if (!s)
 		throw MyMemoryError();
 
 	memcpy(s, src.mpCommand, len + 1);
-
 	try {
 		VDAccelTableEntry& acc = mAccelerators.push_back();
 		acc.mpCommand = s;
@@ -90,7 +86,6 @@ void VDAccelTableDefinition::Add(const VDAccelTableEntry& src) {
 
 void VDAccelTableDefinition::AddRange(const VDAccelTableEntry *ent, size_t n) {
 	mAccelerators.reserve(mAccelerators.size() + n);
-
 	while(n--)
 		Add(*ent++);
 }
@@ -98,9 +93,7 @@ void VDAccelTableDefinition::AddRange(const VDAccelTableEntry *ent, size_t n) {
 void VDAccelTableDefinition::RemoveAt(uint32 index) {
 	if (index < mAccelerators.size()) {
 		VDAccelTableEntry& acc = mAccelerators[index];
-
 		free((void *)acc.mpCommand);
-
 		mAccelerators.erase(mAccelerators.begin() + index);
 	}
 }
@@ -116,7 +109,6 @@ void VDAccelTableDefinition::Save(VDRegistryKey& key, const VDAccelTableDefiniti
 	BuildTaggedList(curLookup, *this);
 
 	TaggedAccelerators updateSet(baseLookup.size() + curLookup.size());
-
 	auto itBase = baseLookup.begin(), itBaseEnd = baseLookup.end();
 	auto itCur = curLookup.begin(), itCurEnd = curLookup.end();
 	auto itUpdate = updateSet.begin();
@@ -124,25 +116,24 @@ void VDAccelTableDefinition::Save(VDRegistryKey& key, const VDAccelTableDefiniti
 	TaggedAccelPred pred;
 	for(;;) {
 		if (itBase == itBaseEnd) {
-			// current not in base -- copy remaining from current (add)
+			// Current entries not in the base are additions.
 			itUpdate = std::copy(itCur, itCurEnd, itUpdate);
 			break;
 		}
 
 		if (itCur == itCurEnd) {
-			// base not in current -- copy remaining from base (delete)
-			itUpdate = std::transform(itBase, itBaseEnd, itUpdate, [](const TaggedAccel& e) { return TaggedAccel { e.mKey, nullptr }; });
+			// Base entries not in the current table are deletions.
+			itUpdate = std::transform(itBase, itBaseEnd, itUpdate, [](const TaggedAccel& e) {
+				return TaggedAccel { e.mKey, nullptr };
+			});
 			break;
 		}
 
 		if (pred(*itBase, *itCur)) {
-			// base not in current -- copy from base (delete)
 			*itUpdate++ = TaggedAccel { itBase++->mKey, nullptr };
 		} else if (pred(*itCur, *itBase)) {
-			// current not in base -- copy from current (add)
 			*itUpdate++ = *itCur++;
 		} else {
-			// base and current have same item -- copy if different (update)
 			if (vdstricmp(itBase->mpEntry->mpCommand, itCur->mpEntry->mpCommand))
 				*itUpdate++ = *itCur;
 
@@ -153,85 +144,80 @@ void VDAccelTableDefinition::Save(VDRegistryKey& key, const VDAccelTableDefiniti
 
 	updateSet.erase(itUpdate, updateSet.end());
 
-	vdfastvector<uint32> entriesToDelete;
-
+	std::vector<std::string> entriesToDelete;
 	VDRegistryValueIterator it(key);
 	while(const char *name = it.Next()) {
-		unsigned v;
+		unsigned value;
 		char term;
-		if (sscanf(name, "%08x%c", &v, &term) != 1)
+		if (sscanf(name, "%08x%c", &value, &term) != 1)
 			continue;
 
-		const TaggedAccel testEnt { v, nullptr };
-
-		if (!std::binary_search(updateSet.begin(), updateSet.end(), testEnt, pred))
-			entriesToDelete.push_back(v);
+		const TaggedAccel testEntry { value, nullptr };
+		if (!std::binary_search(updateSet.begin(), updateSet.end(), testEntry, pred))
+			entriesToDelete.emplace_back(name);
 	}
 
-	char buf[16];
-	for(uint32 v : entriesToDelete) {
-		sprintf(buf, "%08x", v);
-		key.removeValue(buf);
-	}
+	for(const std::string& name : entriesToDelete)
+		key.removeValue(name.c_str());
 
-	for(const TaggedAccel& ent : updateSet) {
-		sprintf(buf, "%08x", ent.mKey);
-
-		key.setString(buf, ent.mpEntry ? ent.mpEntry->mpCommand : "");
+	char buffer[16];
+	for(const TaggedAccel& entry : updateSet) {
+		snprintf(buffer, sizeof buffer, "%08x", entry.mKey);
+		key.setString(buffer, entry.mpEntry ? entry.mpEntry->mpCommand : "");
 	}
 }
 
 void VDAccelTableDefinition::Load(VDRegistryKey& key, const VDAccelTableDefinition& base, const VDAccelToCommandEntry *pCommands, uint32 nCommands) {
-	Clear();
-
+	VDAccelTableDefinition loaded;
+	vdfastvector<uint32> suppressedEntries;
 	VDRegistryValueIterator it(key);
+	VDStringA command;
 
-	vdfastvector<uint32> deletedEntries;
-
-	VDStringA cmd;
 	while(const char *name = it.Next()) {
-		unsigned v;
+		unsigned value;
 		char term;
-		if (sscanf(name, "%08x%c", &v, &term) != 1 || !v)
+		if (sscanf(name, "%08x%c", &value, &term) != 1 || !value)
 			continue;
 
-		if (!key.getString(name, cmd))
+		if (!key.getString(name, command))
 			continue;
 
-		if (cmd.empty()) {
-			deletedEntries.push_back(v);
-		} else {
-			VDAccelTableEntry ent;
-			ent.mAccel.mVirtKey = (v & 0xffff);
-			ent.mAccel.mModifiers = v >> 16;
-			ent.mCommandId = 0;
-			ent.mpCommand = cmd.c_str();
+		// Any explicit value, including an empty tombstone, overrides the base key.
+		suppressedEntries.push_back(value);
+		if (command.empty())
+			continue;
 
-			for(uint32 i=0; i<nCommands; ++i) {
-				const VDAccelToCommandEntry& cmdent = pCommands[i];
+		VDAccelTableEntry entry;
+		entry.mAccel.mVirtKey = value & 0xFFFF;
+		entry.mAccel.mModifiers = value >> 16;
+		entry.mCommandId = 0;
+		entry.mpCommand = command.c_str();
 
-				if (!cmd.comparei(cmdent.mpName)) {
-					ent.mCommandId = cmdent.mId;
-					break;
-				}
+		for(uint32 i = 0; i < nCommands; ++i) {
+			const VDAccelToCommandEntry& commandEntry = pCommands[i];
+			if (!command.comparei(commandEntry.mpName)) {
+				entry.mCommandId = commandEntry.mId;
+				break;
 			}
-
-			Add(ent);
 		}
+
+		loaded.Add(entry);
 	}
 
-	std::sort(deletedEntries.begin(), deletedEntries.end());
+	std::sort(suppressedEntries.begin(), suppressedEntries.end());
+	suppressedEntries.erase(std::unique(suppressedEntries.begin(), suppressedEntries.end()), suppressedEntries.end());
 
-	for(const VDAccelTableEntry& ent : base.mAccelerators) {
-		if (!std::binary_search(deletedEntries.begin(), deletedEntries.end(), GetKey(ent)))
-			Add(ent);
+	for(const VDAccelTableEntry& entry : base.mAccelerators) {
+		if (!std::binary_search(suppressedEntries.begin(), suppressedEntries.end(), GetKey(entry)))
+			loaded.Add(entry);
 	}
+
+	Swap(loaded);
 }
 
 void VDAccelTableDefinition::BuildTaggedList(TaggedAccelerators& dst, const VDAccelTableDefinition& src) {
-	for(const VDAccelTableEntry& ent : src.mAccelerators) {
+	for(const VDAccelTableEntry& ent : src.mAccelerators)
 		dst.push_back(TaggedAccel { GetKey(ent), &ent });
-	}
 
 	std::sort(dst.begin(), dst.end(), TaggedAccelPred());
 }

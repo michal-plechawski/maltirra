@@ -19,6 +19,7 @@
 
 #include <vd2/system/function.h>
 #include <vd2/system/refcount.h>
+#include <lightpencalibration.h>
 
 class ATUIManager;
 class ATUIVideoDisplayWindow;
@@ -83,9 +84,7 @@ public:
 private:
 	void OnTriggerCorrection(bool state, int x, int y);
 
-	int mState = 0;
-	int mReferenceX = 0;
-	int mReferenceY = 0;
+	ATLightPenCalibrationState mCalibrationState;
 
 	vdfunction<void(bool, int, int)> mOnTriggerCorrection;
 };

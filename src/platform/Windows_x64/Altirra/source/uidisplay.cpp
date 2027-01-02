@@ -65,6 +65,7 @@
 #include "resource.h"
 #include "options.h"
 #include "decode_png.h"
+#include "displaysettings.h"
 #include "virtualscreen.h"
 
 ///////////////////////////////////////////////////////////////////////////
@@ -1813,47 +1814,15 @@ void ATDisplayPane::UpdateFilterMode() {
 	if (!mpDisplay)
 		return;
 
-	switch(g_dispFilterMode) {
-		case kATDisplayFilterMode_Point:
-			mpDisplay->SetFilterMode(IVDVideoDisplay::kFilterPoint);
-			mpDisplay->SetPixelSharpness(1.0f, 1.0f);
-			break;
-
-		case kATDisplayFilterMode_Bilinear:
-			mpDisplay->SetFilterMode(IVDVideoDisplay::kFilterBilinear);
-			mpDisplay->SetPixelSharpness(1.0f, 1.0f);
-			break;
-
-		case kATDisplayFilterMode_SharpBilinear:
-			mpDisplay->SetFilterMode(IVDVideoDisplay::kFilterBilinear);
-			{
-				ATGTIAEmulator& gtia = g_sim.GetGTIA();
-				int pw = 2;
-				int ph = 2;
-
-				gtia.GetPixelAspectMultiple(pw, ph);
-
-				static const float kFactors[5] = { 1.259f, 1.587f, 2.0f, 2.520f, 3.175f };
-
-				const float factor = kFactors[std::max(0, std::min(4, g_dispFilterSharpness + 2))];
-
-				const auto afmode = gtia.GetArtifactingMode();
-				const bool isHighArtifacting = afmode == ATArtifactMode::NTSCHi || afmode == ATArtifactMode::PALHi || afmode == ATArtifactMode::AutoHi;
-
-				mpDisplay->SetPixelSharpness(isHighArtifacting ? 1.0f : std::max(1.0f, factor / (float)pw), std::max(1.0f, factor / (float)ph));
-			}
-			break;
-
-		case kATDisplayFilterMode_Bicubic:
-			mpDisplay->SetFilterMode(IVDVideoDisplay::kFilterBicubic);
-			mpDisplay->SetPixelSharpness(1.0f, 1.0f);
-			break;
-
-		case kATDisplayFilterMode_AnySuitable:
-			mpDisplay->SetFilterMode(IVDVideoDisplay::kFilterAnySuitable);
-			mpDisplay->SetPixelSharpness(1.0f, 1.0f);
-			break;
-	}
+	ATGTIAEmulator& gtia = g_sim.GetGTIA();
+	int multipleX = 2;
+	int multipleY = 2;
+	gtia.GetPixelAspectMultiple(multipleX, multipleY);
+	const auto artifactingMode = gtia.GetArtifactingMode();
+	const bool highArtifacting = artifactingMode == ATArtifactMode::NTSCHi || artifactingMode == ATArtifactMode::PALHi || artifactingMode == ATArtifactMode::AutoHi;
+	const auto filter = ATComputeDisplayFilter(g_dispFilterMode, g_dispFilterSharpness, multipleX, multipleY, highArtifacting);
+	mpDisplay->SetFilterMode(filter.mMode);
+	mpDisplay->SetPixelSharpness(filter.mSharpnessX, filter.mSharpnessY);
 }
 
 void ATDisplayPane::UpdateCustomRefreshRate() {
@@ -2063,82 +2032,18 @@ void ATDisplayPane::ResizeDisplay() {
 		viewportHeight = std::min<sint32>(viewportHeight, rsafe.height());
 	}
 
-	float w = viewportWidth;
-	float h = viewportHeight;
-
-	if (w < 1)
-		w = 1;
-
-	if (h < 1)
-		h = 1;
-
 	const auto& gtia = g_sim.GetGTIA();
-
-	if (g_displayStretchMode == kATDisplayStretchMode_PreserveAspectRatio || g_displayStretchMode == kATDisplayStretchMode_IntegralPreserveAspectRatio) {
-		int sw = 1;
-		int sh = 1;
-		bool rgb32 = false;
-
-		gtia.GetRawFrameFormat(sw, sh, rgb32);
-
-		const float fsw = (float)sw * gtia.GetPixelAspectRatio();
-		const float fsh = (float)sh;
-		float zoom = std::min<float>(w / fsw, h / fsh);
-
-		if (g_displayStretchMode == kATDisplayStretchMode_IntegralPreserveAspectRatio && zoom > 1) {
-			// We may have some small rounding errors, so give a teeny bit of leeway.
-			zoom = floorf(zoom * 1.0001f);
-		}
-
-		w = fsw * zoom;
-		h = fsh * zoom;
-	} else if (g_displayStretchMode == kATDisplayStretchMode_SquarePixels || g_displayStretchMode == kATDisplayStretchMode_Integral) {
-		int sw = 1;
-		int sh = 1;
-		gtia.GetFrameSize(sw, sh);
-
-		float fsw = (float)sw;
-		float fsh = (float)sh;
-
-		float ratio = floorf(std::min<float>(w / fsw, h / fsh));
-
-		if (ratio < 1 || g_displayStretchMode == kATDisplayStretchMode_SquarePixels) {
-			if (w*fsh < h*fsw) {		// (w / sw) < (h / sh) -> w*sh < h*sw
-				// width is smaller ratio -- compute restricted height
-				h = (sh * w) / fsw;
-			} else {
-				// height is smaller ratio -- compute restricted width
-				w = (sw * h) / sh;
-			}
-		} else {
-			w = sw * ratio;
-			h = sh * ratio;
-		}
-	}
-	
-	w *= g_displayZoom;
-	h *= g_displayZoom;
-
-	vdfloat2 relativeSourceOrigin = vdfloat2(0.5f, 0.5f) - g_displayPan;
-
-	vdrect32f rd(
-		w * (relativeSourceOrigin.x - 1.0f),
-		h * (relativeSourceOrigin.y - 1.0f),
-		w * relativeSourceOrigin.x,
-		h * relativeSourceOrigin.y
-	);
-
-	rd.translate(viewportWidth * 0.5f, viewportHeight * 0.5f);
-
-	// try to pixel snap the rectangle if possible
-	vdrect32f error(
-		rd.left   - roundf(rd.left  ),
-		rd.top    - roundf(rd.top   ),
-		rd.right  - roundf(rd.right ),
-		rd.bottom - roundf(rd.bottom)
-	);
-
-	rd.translate(-0.5f*(error.left + error.right), -0.5f*(error.top + error.bottom));
+	ATDisplayFrameParameters parameters;
+	parameters.mViewportWidth = viewportWidth;
+	parameters.mViewportHeight = viewportHeight;
+	bool rgb32 = false;
+	gtia.GetRawFrameFormat(parameters.mRawWidth, parameters.mRawHeight, rgb32);
+	gtia.GetFrameSize(parameters.mFrameWidth, parameters.mFrameHeight);
+	parameters.mPixelAspectRatio = gtia.GetPixelAspectRatio();
+	parameters.mZoom = g_displayZoom;
+	parameters.mPan = g_displayPan;
+	parameters.mStretchMode = g_displayStretchMode;
+	const vdrect32f rd = ATComputeDisplayFrame(parameters);
 
 	if (mDisplayRectF != rd) {
 		mDisplayRectF = rd;

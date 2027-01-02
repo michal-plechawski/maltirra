@@ -8,10 +8,16 @@
 #include <firmwarecatalog_macos.h>
 #include <enhancedtext_macos.h>
 #include <joysticksource.h>
+#include <lightpensettings.h>
+#include <keyboardoptions.h>
+#include <keyboardaccelerators.h>
+#include <vd2/system/vdstl.h>
 #include <at/atnativeui/nativeinput.h>
 #include <at/atnativeui/uinativewindow.h>
 #include <string>
 #include <vector>
+
+class IVDVideoDisplay;
 
 enum class ATMacMediaResult { Loaded,NeedsComputer,Needs5200,NeedsBasicDisabled,Cancelled };
 struct ATMacApplicationOptions {
@@ -19,6 +25,8 @@ struct ATMacApplicationOptions {
 	// Embedding hosts can own activity/suspension instead of observing NSApplication.
 	bool observeApplicationActivity=true;
 	vdfunction<std::unique_ptr<IATJoystickSource>()> createJoystickSource;
+	// Optional embedding/menu route; true means the host claimed the command.
+	vdfunction<bool(const char *)> executeUICommand;
 };
 // Real native application controller. The NSTimer and deterministic Advance
 // entry share the same production scheduler path. Destruction requested by UI
@@ -30,6 +38,29 @@ public:
 	virtual ATUINativeWindow& GetWindow()=0;
 	virtual ATSimulator& GetSimulator()=0;
 	virtual ATUIRendererMac& GetRenderer()=0;
+	// The application owns the display; the pointer is valid only while live.
+	virtual IVDVideoDisplay *GetVideoDisplay() const=0;
+	virtual ATDisplayFilterMode GetDisplayFilterMode() const=0;
+	virtual void SetDisplayFilterMode(ATDisplayFilterMode mode)=0;
+	virtual int GetDisplayFilterSharpness() const=0;
+	virtual void SetDisplayFilterSharpness(int sharpness)=0;
+	virtual ATDisplayStretchMode GetDisplayStretchMode() const=0;
+	virtual void SetDisplayStretchMode(ATDisplayStretchMode mode)=0;
+	virtual float GetDisplayZoom() const=0;
+	virtual void SetDisplayZoom(float zoom)=0;
+	virtual vdfloat2 GetDisplayPanOffset() const=0;
+	virtual void SetDisplayPanOffset(const vdfloat2& pan)=0;
+	virtual bool IsDisplayPanZoomToolActive() const=0;
+	virtual void SetDisplayPanZoomToolActive(bool active)=0;
+	virtual bool IsLightPenCalibrationActive() const=0;
+	virtual void SetLightPenCalibrationActive(bool active)=0;
+	virtual ATLightPenSettings GetLightPenSettings() const=0;
+	virtual bool SetLightPenSettings(const ATLightPenSettings& settings)=0;
+	// Requested state is distinct from AppKit's confirmed, asynchronous state.
+	virtual bool IsFullscreen() const=0;
+	virtual bool IsFullscreenActive() const=0;
+	virtual bool IsFullscreenTransitioning() const=0;
+	virtual bool SetFullscreen(bool enabled)=0;
 	virtual ATMacDebugger& GetDebuggerUI()=0;
 	virtual void ShowDebugger()=0;
 	virtual ATMacDevicesUI& GetDevicesUI()=0;
@@ -55,10 +86,18 @@ public:
 	virtual bool IsSlowMotionEnabled() const=0;
 	virtual void SetSlowMotionEnabled(bool enabled)=0;
 	virtual void Advance(double seconds)=0;
+	virtual ATUIKeyboardOptions GetKeyboardOptions() const=0;
+	virtual bool SetKeyboardOptions(const ATUIKeyboardOptions& options)=0;
+	virtual void GetCustomKeyboardMap(vdfastvector<uint32>& mappings) const=0;
+	virtual bool SetCustomKeyboardMap(const uint32 *mappings,size_t count)=0;
+	virtual bool CopyKeyboardLayoutToCustom()=0;
+	virtual ATKeyboardAccelerators GetKeyboardAccelerators() const=0;
+	virtual bool SetKeyboardAccelerators(const ATKeyboardAccelerators& accelerators)=0;
 	virtual bool HandleInput(const ATNativeInputEvent& event)=0;
 	virtual void TypeText(const std::u32string& text)=0;
 	virtual void Pause(bool pause)=0;
 	virtual void Reset(bool cold)=0;
+	virtual void ResetComputerOnly()=0;
 	virtual uint32 GetResetFlags() const=0;
 	virtual void SetResetFlags(uint32 flags)=0;
 	virtual bool RequestBASIC(bool enabled)=0;
@@ -67,6 +106,12 @@ public:
 	virtual bool DetachCartridge(bool secondary=false)=0;
 	virtual uint32 GetBootUnloadStorageMask() const=0;
 	virtual void SetBootUnloadStorageMask(uint32 mask)=0;
+	// These choices take effect on subsequent program loads/cold resets.
+	virtual ATHLEProgramLoadMode GetProgramLoadMode() const=0;
+	virtual void SetProgramLoadMode(ATHLEProgramLoadMode mode)=0;
+	virtual bool IsProgramLaunchDelayRandomized() const=0;
+	virtual void SetProgramLaunchDelayRandomized(bool enabled)=0;
+	virtual bool ApplyBootSeedText(const wchar_t *text)=0;
 	virtual int GetPowerOnDelay() const=0;
 	// Tenths of a second; negative values use attached devices' startup delays.
 	// This choice takes effect on the next cold reset.

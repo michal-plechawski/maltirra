@@ -7,11 +7,15 @@
 #include <vd2/VDDisplay/display.h>
 
 // Baseline SDR software backend: owned frame snapshots, frame recycling,
-// software screen FX, capture, source cropping, destination layout, and point
-// or bilinear filtering. Bicubic falls back to bilinear. GPU-only preferences
-// (HDR, precise vsync, pixel sharpening, custom refresh modes) are not supported.
-// Compositors render after video scaling in output-pixel coordinates. Captures
-// include video, borders and overlays. Custom shaders are not supported.
+// software screen FX, capture, source cropping, destination layout, point and
+// bilinear filtering, Kasumi bicubic filtering, and sharp-linear filtering
+// when pixel sharpness is above 1.0.
+// Bicubic and sharp-linear use software resampling into the output buffer;
+// their kernels are reused while source/output geometry and filter settings
+// remain stable. GPU-only preferences (HDR, precise vsync, custom refresh
+// modes) are not supported. Compositors render after video scaling in
+// output-pixel coordinates. Captures include video, borders and overlays.
+// Custom shaders are not supported.
 //
 // Create on the main thread with an existing VDCreateDisplayViewMac() view.
 // The backend retains the view independently of the caller's reference.

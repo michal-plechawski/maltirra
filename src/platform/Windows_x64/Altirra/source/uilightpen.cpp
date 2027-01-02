@@ -17,6 +17,7 @@
 
 #include <stdafx.h>
 #include <at/atnativeui/dialog.h>
+#include <lightpensettings.h>
 #include "resource.h"
 #include "inputcontroller.h"
 
@@ -43,9 +44,8 @@ bool ATUIDialogLightPen::OnLoaded() {
 	UDSetRange(IDC_PEN_HSPIN, -64, 64);
 	UDSetRange(IDC_PEN_VSPIN, 64, -64);
 
-	CBAddString(IDC_NOISE_MODE, L"None");
-	CBAddString(IDC_NOISE_MODE, L"Low (CX-75 + 800)");
-	CBAddString(IDC_NOISE_MODE, L"High (CX-75 + XL/XE)");
+	for (int i = 0; i < 3; ++i)
+		CBAddString(IDC_NOISE_MODE, ATGetLightPenNoiseModeLabel(i));
 
 	OnDataExchange(false);
 	SetFocusToControl(IDC_HVALUE);
@@ -54,30 +54,27 @@ bool ATUIDialogLightPen::OnLoaded() {
 
 void ATUIDialogLightPen::OnDataExchange(bool write) {
 	if (write) {
-		const sint32 gunX = GetControlValueSint32(IDC_GUN_HVALUE);
-		const sint32 gunY = GetControlValueSint32(IDC_GUN_VVALUE);
-		const sint32 penX = GetControlValueSint32(IDC_PEN_HVALUE);
-		const sint32 penY = GetControlValueSint32(IDC_PEN_VVALUE);
-
-		if (!mbValidationFailed) {
-			mpLPP->SetAdjust(false, { gunX, gunY });
-			mpLPP->SetAdjust(true, { penX, penY });
-		}
-
-		int noiseModeIndex = CBGetSelectedIndex(IDC_NOISE_MODE);
-		if (ATIsValidEnumValue<ATLightPenNoiseMode>(noiseModeIndex)) {
-			mpLPP->SetNoiseMode((ATLightPenNoiseMode)noiseModeIndex);
-		}
+		VDStringW gunX, gunY, penX, penY;
+		GetControlText(IDC_GUN_HVALUE, gunX);
+		GetControlText(IDC_GUN_VVALUE, gunY);
+		GetControlText(IDC_PEN_HVALUE, penX);
+		GetControlText(IDC_PEN_VVALUE, penY);
+		ATLightPenSettings settings;
+		unsigned invalidField = 0xFFFFFFFFU;
+		if (!ATParseLightPenSettings(gunX.c_str(), gunY.c_str(), penX.c_str(), penY.c_str(), CBGetSelectedIndex(IDC_NOISE_MODE), settings, &invalidField)) {
+			static const uint32 kControlIds[] = { IDC_GUN_HVALUE, IDC_GUN_VVALUE, IDC_PEN_HVALUE, IDC_PEN_VVALUE, IDC_NOISE_MODE };
+			FailValidation(kControlIds[std::min<unsigned>(invalidField, 4)]);
+		} else if (!ATApplyLightPenSettings(*mpLPP, settings))
+			FailValidation(IDC_NOISE_MODE);
 	} else {
-		const auto [gunX, gunY] = mpLPP->GetAdjust(false);
-		const auto [penX, penY] = mpLPP->GetAdjust(true);
+		const auto settings = ATGetLightPenSettings(*mpLPP);
 
-		SetControlTextF(IDC_GUN_HVALUE, L"%d", gunX);
-		SetControlTextF(IDC_GUN_VVALUE, L"%d", gunY);
-		SetControlTextF(IDC_PEN_HVALUE, L"%d", penX);
-		SetControlTextF(IDC_PEN_VVALUE, L"%d", penY);
+		SetControlTextF(IDC_GUN_HVALUE, L"%d", settings.mGunAdjust.x);
+		SetControlTextF(IDC_GUN_VVALUE, L"%d", settings.mGunAdjust.y);
+		SetControlTextF(IDC_PEN_HVALUE, L"%d", settings.mPenAdjust.x);
+		SetControlTextF(IDC_PEN_VVALUE, L"%d", settings.mPenAdjust.y);
 
-		CBSetSelectedIndex(IDC_NOISE_MODE, (int)mpLPP->GetNoiseMode());
+		CBSetSelectedIndex(IDC_NOISE_MODE, (int)settings.mNoiseMode);
 	}
 }
 

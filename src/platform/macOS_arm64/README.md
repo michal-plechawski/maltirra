@@ -46,7 +46,19 @@ Finder, or run its `Contents/MacOS/Altirra` executable. It uses its own AppKit
 renderer, native menus and keyboard/text input, with real media loading,
 snapshot save/restore, pause/reset, BASIC and PAL/NTSC controls, device status,
 watches, indicator layout and the audio monitor/oscilloscope. F2/F3/F4 are
-Start/Select/Option; F5 resets (Shift-F5 cold resets), and F7 is Break.
+Start/Select/Option in the default layout (or 1200XL F1-F4 when enabled);
+F5 resets (Shift-F5 cold resets), and F7 is Break. The shared shortcut tables
+also provide held F1 warp, F9 pause, Ctrl-F7 PAL/NTSC, Alt-Backspace slow motion
+and Alt-Return fullscreen. Command-key menu equivalents remain native macOS
+shortcuts.
+
+The View menu also provides the original filter/sharpness/stretch choices and
+interactive Pan/Zoom Tool, including native trackpad magnification. Input >
+Recalibrate Light Pen/Gun uses the original two-trigger calibration flow with
+native crosshair/prompt presentation; Escape cancels the active display tool.
+Input > Light Pen/Gun... provides the original correction/noise configuration
+in a native modal panel, with persistent settings and calibration offsets in
+the shared default profile.
 
 Firmware, mechanical audio samples, images, HTML help and licenses are packaged
 inside the app. `python3 src/platform/macOS_arm64/smoke-app.py
@@ -4163,3 +4175,539 @@ reused 1100 and compiled one in ten seconds.
 Full native settings/profile lifecycle binding, profile selection/editing,
 remaining boot/environment options, full display/input configuration and adaptive
 VSync timing feedback are still unfinished.
+
+
+The preceding reset-policy/cartridge change passed both remote workflows:
+Windows 2992 groups and macOS 3206 groups, zero failures, including the packaged
+AppKit smoke. macOS CI restored 1058 object-cache entries and compiled forty-three
+objects for that change.
+
+The remaining Configure System Boot page controls now have a native AppKit
+dialog, reached through System > Configure System > Boot > Boot Settings. It
+contains the original Default, Disk boot, Type 3 poll and Deferred load modes,
+three unload-type checkboxes, randomized program-load timing, current/next seed
+labels and the specific-seed editor. Changes apply immediately to future loads
+or cold resets without restarting the current machine. The canonical Windows
+main-menu hierarchy is unchanged.
+
+Native load mode and randomized-delay preferences use the configured Windows
+Boot defaults, verified by loading an empty key through the shared session
+exchange: Default and randomized timing enabled. Normal app lifetimes persist
+`Altirra.Mac.ProgramLoadMode` and
+`Altirra.Mac.ProgramLaunchDelayRandomization`. Malformed settings fall back to
+those defaults; embedding without preferences neither reads nor overwrites them.
+The selected seed lock remains session-only.
+
+The Windows Boot page and AppKit dialog share `bootsettings.cpp` for seed edits
+and labels. Blank input clears the lock, a positive unsigned 32-bit decimal
+locks it, and entering the locked value again restores Auto. The bounded parser
+rejects zero, negatives, overflow and trailing characters without changing the
+old lock. This also makes malformed or overflowing Windows input predictable
+instead of depending on scanf conversion behavior. Labels retain the original
+Current seed and Next seed wording. The current seed changes at the next cold
+reset, never while editing the lock.
+
+The native dialog shows invalid-input feedback inline. Its modal lifetime ends
+when the parent closes or the app is destroyed; callbacks keep app ownership
+pinned and check that its window remains live before using the simulator.
+AppKit text conversion handles the macOS wide-character representation explicitly.
+
+Five portable groups cover seed-edit boundaries and rejection, exact captions,
+the real simulator's next-reset seed behavior, and configured Boot defaults/
+settings round trips. Two native application groups cover all four original
+mode commands, delay toggles, unchanged running state, seed application and
+preference/recreate/embedding behavior. Two AppKit groups exercise actual control
+identities, immediate edits, inline validation, label refresh, seed unlock/clear,
+disabled dialogs, parent closure and app destruction. All nine selected groups
+pass. Packaged smoke also exercises mode choices and timing checkmarks while
+preserving CPU, scheduler and run state.
+
+The first full build reused 1059 objects and compiled forty-seven in seventeen
+seconds. The final two-file rebuild reused 1104 and compiled two in ten seconds.
+Full native settings/profile lifecycle binding, profile selection/editing,
+remaining environment/display/input options and adaptive VSync timing feedback
+remain unfinished.
+
+
+The full native regression passes all 3215 groups with zero failures. The
+standalone AppKit smoke passes the load-mode and timing commands/checkmarks,
+the canonical Windows menu layout and all 129 packaged resources outside the
+checkout. Windows platform-boundary checks, MSBuild source/filter/PCH consistency,
+shell syntax, source line endings and whitespace checks pass. The Windows Boot
+page adapter still requires remote Windows build verification for these changes.
+
+
+The native View menu now connects the original Windows filter modes, next-mode
+cycle, five sharpness choices, five frame/stretch modes and the three pan/zoom
+reset commands. The canonical resource still controls their hierarchy, order and
+labels; AppKit validation updates the active choices and enables sharpness only
+for Sharp Bilinear. The interactive Pan/Zoom Tool is described below.
+
+`displaysettings.cpp` now shares the Windows frame/filter computations with the
+native application. Aspect-preserving modes use raw frame dimensions and the
+Atari pixel aspect; square-pixel modes use the processed frame dimensions. The
+original integer-scale tolerance, zoom/pan convention, centering and pixel snap
+are retained. Invalid or empty geometry produces an empty rectangle. Filter
+cycling and the five sharpness factors, including high-artifacting horizontal
+behavior, also come from the shared implementation. Windows keeps its existing
+viewport/HUD/OSK sizing and display invalidation around those calls. Both new
+MSBuild translation units use precise floating point so NaN validation and
+source rounding remain effective.
+
+Native defaults now match the Windows display defaults: Sharp Bilinear,
+sharpness +1, Preserve Aspect Ratio, zoom 1 and zero pan. The app applies the
+result to the actual video display, refreshes it when GTIA frame geometry or
+pixel multiples change, and preserves CPU, scheduler and run/pause state.
+Numeric display preferences are validated and saved only for normal app
+lifetimes. Embedding without preferences keeps its own defaults. Zoom and pan
+have the original finite bounds; an out-of-range stored sharpness value is
+preserved while its effective factor is clamped as on Windows.
+
+The native display backend now performs bicubic and sharp-linear resampling
+with the existing shared Kasumi resampler. Explicit bicubic no longer uses the
+bilinear substitute, and SetPixelSharpness affects real output pixels. Initialized
+kernels are reused while dimensions, crop, destination and filter parameters
+match. Point and ordinary bilinear preserve the existing CoreGraphics path.
+Changes re-present the owned cached image while paused. Source cropping,
+fractional/offscreen destinations, Retina backing scale, background fill and
+compositor-after-scaling/capture ordering remain in the normal presentation path.
+Empty or inverted rectangles draw only the configured background.
+
+Five portable groups cover all frame modes, small-scale fitting, pixel snapping,
+zoom/pan, invalid geometry, the exact filter cycle and sharpness/artifacting rules.
+One headless backend group compares cubic and sharp-linear pixels against the
+shared resampler, verifies that cubic differs from bilinear, restores ordinary
+bilinear after sharpness reset, checks crop/clipping/empty frames and overlay
+capture, and proves cached re-presentation ignores changed producer memory.
+Three native app groups exercise the original commands, pause/state preservation,
+validation, persistence/recreate/embedding and actual destination-point mapping.
+The last group also checks captured backing-pixel dimensions and real black
+letterbox pixels using the native window's display scale.
+
+All thirteen selected groups pass, including the existing adapter, composition,
+native-view and GTIA integration groups. The first full build reused 1050 objects
+and compiled sixty in nineteen seconds. The final three-file rebuild reused
+1107 objects and compiled three in ten seconds. Full profile/settings-host
+lifecycle binding, remaining display/input/environment
+controls and native GPU/vsync work are still unfinished.
+
+
+The full native regression passes all 3224 groups with zero failures. The
+standalone AppKit smoke passes the canonical Windows menu layout and the actual
+View filter/sharpness/stretch/reset actions, boots BASIC and verifies all 129
+packaged resources outside the checkout. Windows source-boundary, MSBuild
+source/filter/PCH/precise-FP consistency, shell syntax and whitespace checks
+pass. The Windows call-site changes still require remote Windows build/test
+verification.
+
+
+The original View > Pan/Zoom Tool command now activates the native display tool
+at the canonical Windows menu position. Repeated activation restarts the tool;
+Escape leaves it. Left drag pans; Control-left drag zooms around its initial
+anchor; wheel and native trackpad magnification zoom around the pointer. The
+background tool supports middle drag and Alt-wheel after the mapped Atari
+mouse has declined an event. Native precise/inverted scrolling is normalized
+without changing the guest mouse wheel rules. Host pan capture is separate from
+emulated mouse capture. Focus loss, app deactivation, another native capture,
+mode changes and destruction release the drag without leaving Atari buttons
+pressed. Cocoa uses logical points regardless of Retina backing scale.
+
+`displaypanzoom.cpp` contains the platform-free Windows drag and zoom math and
+is used by both frontends. It retains the original exponential curve and pan
+compensation, bounds actual zoom/pan, and ignores invalid input. Four portable
+groups cover direction/scale, anchor compensation, repeated/clamped zoom and
+empty/nonfinite input. One native event group exercises actual AppKit magnify
+payloads, coordinates/modifiers and receiver destruction. Three application
+groups cover command semantics, gestures, guest-input priority, capture/focus/
+deactivation loss and destroy/recreate. Actual window tests dispatch AppKit
+activation events before the synchronous emulated boot and transfer focus to a
+second real window. Existing mouse and capture groups also pass: eleven selected
+groups, zero failures.
+
+The full native regression passes 3232 groups with zero failures. Standalone
+AppKit smoke verifies the tool's menu action, repeated activation, argument
+rejection and Escape without changing CPU/scheduler/run state, together with the
+canonical menu and all 129 packaged resources outside the checkout. The final
+one-file rebuild reused 1113 of 1114 objects in twelve seconds. Windows source
+boundaries, MSBuild source/filter/PCH/precise-FP consistency, shell syntax and
+added-line whitespace pass. These local Windows adapter changes still await a
+remote Windows build/test. Full settings/profile binding, other remaining UI
+options and native GPU/vsync work remain unfinished.
+
+
+Input > Recalibrate Light Pen/Gun now runs the native calibration tool at its
+existing canonical menu position. It keeps both original Windows prompts and
+phase-matched reference/target behavior: the first trigger records coordinates
+and phase, the opposite phase is ignored, and the next matching trigger applies
+reference-minus-target correction to the active pen/gun port and finishes.
+Repeated activation starts over. Escape cancels without applying a correction.
+Calibration and Pan/Zoom Tool replace each other, while normal Atari mouse input
+and mouse capture remain available during calibration. Background middle-drag,
+Alt-wheel and trackpad zoom are suppressed until the calibration tool finishes.
+The native cursor is a crosshair over video and is restored on exit/focus loss.
+Persistence for these offsets is described in the following light-pen settings
+stage. Complete profile selection and settings-host binding remain unfinished.
+
+`lightpencalibration.cpp` now shares the state machine and exact prompt strings
+with the Windows display-tool adapter. The pure transition has no system/UI
+dependencies, ignores completed/invalid stages and rejects an unrepresentable
+integer correction without changing the waiting state. Windows still owns its
+tool event registration, correction application and destruction.
+
+Five portable groups cover prompts/reference recording, both trigger phases,
+signed independent-axis corrections, integer boundaries and terminal state.
+Three native application groups exercise the real simulator port's correction
+callbacks, opposite-phase rejection, restart/argument behavior, tool exclusivity,
+blocked background gestures, Escape, instance isolation and destroy/recreate.
+A separate native input group drives actual AppKit mouse moves/down/up through
+the mapped light pen, observes the real correction coordinates, verifies the
+pen adjustment and unchanged gun adjustment, and sends Escape through NSWindow.
+All tool gestures leave CPU/PC, scheduler, cold-start and run/pause state intact.
+
+A native lifecycle group closes the app from a HUD height notification during
+a direct correction callback. Teardown is deferred until the port notification
+returns, preventing its simulator-owned notification list from being destroyed
+while dispatching. Tool subscriptions and cursor state are removed on exit and
+before simulator shutdown.
+
+All seventeen selected calibration/mouse/pan/zoom groups pass. The full native
+regression passes 3242 groups with zero failures. Standalone AppKit smoke passes
+the actual calibration menu binding, repeat/argument/Escape behavior, tool
+exclusivity, Capture Mouse validation and machine-state preservation, together
+with BASIC boot, the canonical Windows menu and all 129 packaged resources
+outside the checkout. The build reused 1067 objects and compiled 52 in eighteen
+seconds (1119 total objects). Windows boundaries, MSBuild source/filter/PCH/FP
+consistency, shell syntax, line endings and added-line whitespace pass. These
+changes remain local to the development worktree and still require remote
+Windows build/test verification. Full settings/profile binding, other remaining
+native controls and GPU/vsync work remain unfinished.
+
+
+The Windows `uilightpen.cpp` frontend now has a native AppKit implementation,
+`lightpensettings_macos.mm`. The existing Input > Light Pen/Gun... menu command
+opens Light Pen/Gun Configuration at its original canonical menu position.
+The original explanation, gun/pen rows, Horizontal/Vertical columns and three
+noise-mode labels are retained. The panel stages edits until OK; Cancel, window
+close, parent close and application destruction discard pending changes.
+Invalid input keeps the dialog open, identifies the offending field inline and
+changes neither live settings nor the stored profile.
+
+`lightpensettings.cpp` supplies platform-free settings snapshots, validation,
+atomic application, labels and the original profile value exchange. Both native
+and Windows dialogs use the same bounded signed-decimal parser: whitespace,
+optional sign and the complete 32-bit signed range are accepted; empty text,
+trailing characters and overflow are rejected. The original -64..64 spin limits
+apply to the arrow controls, not to manual entry. A failed Windows edit also
+leaves noise unchanged instead of applying that part of the dialog prematurely.
+
+Native vertical arrows keep the original reversed direction, including repeated
+steps away from either endpoint. Four fields have native accessibility labels.
+OK commits the active field editor before parsing. The window fits the content
+and expands for validation feedback so that the buttons stay visible. A pinned
+application, parent-close observer and bounded lifetime timer keep modal cleanup
+safe when the emulator closes. Panels-disabled embedding rejects the modal API
+and disables its menu action while programmatic settings remain available.
+
+The former light-pen section in `settingsinput.cpp` now delegates to the shared
+exchange, preserving the original four Adjust X/Y 2 integer keys and string
+Light Pen: Noise Mode encoding. Normal native lifetimes read and write these
+values in the shared default profile, `Profiles\00000000`; the native registry
+provider persists that tree through CFPreferences. Valid manual edits and
+completed interactive calibration save the actual port state. Missing integer
+entries preserve the current value and unknown noise names select None as on
+Windows. Nonpersistent embedding neither restores nor saves these values.
+No alternate NSUserDefaults encoding is introduced. Named-profile selection and
+the full settings-host/category lifecycle are still separate unfinished work.
+
+Six portable groups cover signed limits, atomic invalid input, snapshot/apply,
+exact labels and shared profile round trips/fallbacks. Four native application
+groups cover defaults, invalid modes, command/panel policy, active-tool
+preservation, unchanged machine state, persist/recreate/embedding and calibrated
+offset persistence. Three AppKit groups exercise actual control identities and
+visible bounds, staging, reversed endpoint stepping, invalid-input feedback,
+active field-editor commit, full-range OK, Cancel and parent/app lifetime exits.
+All thirty-one selected groups pass, including the existing shared input settings,
+calibration, mouse and pan/zoom regression groups.
+
+
+The full native regression passes 3255 groups with zero failures. Standalone
+AppKit smoke passes the actual Light Pen/Gun menu binding and availability,
+argument rejection, typed settings apply/restore and machine-state preservation,
+together with BASIC boot, pan/zoom, calibration, the canonical Windows menu and
+all 129 packaged resources outside the checkout. The final package build reused
+1123 objects and compiled one in twelve seconds (1124 total). Windows source
+boundaries, MSBuild source/filter/PCH/FP consistency, shell syntax, line endings
+and added-line whitespace pass. These changes remain local to the development
+worktree; remote Windows build/test verification is still pending publication.
+
+The complete native settings host remains unfinished. Its remaining work includes
+host state/services for Input, View, adaptive VSync speed feedback and Debugging,
+initialization order before profile application, and category/
+profile lifecycle binding. The light-pen bridge currently uses profile 0 only;
+when named profiles are connected, writes must go through the active Input
+category rather than continuing to target that fixed profile. The native profile
+selector and other unfinished frontend/GPU/vsync features remain part of the
+full port objective.
+
+
+Native fullscreen now has one application service shared by the existing View
+menu/shortcut, the View.ToggleFullScreen command, debugger host and profile
+exchange. It distinguishes the last requested mode from the actual native mode
+and an in-flight transition. A request under a hidden or inactive window remains
+deferred without showing the window. Once eligible, the controller uses actual
+AppKit fullscreen/Spaces transitions. Repeated requests coalesce, and a reversal
+waits until AppKit completes the current animation. The native green-button
+notifications also update the requested state. Menu/caption state follows the
+request; native mode remains separately observable.
+
+`fullscreenstate.cpp` is a dependency-free state machine with portable tests.
+It tracks requested/actual/transition target, delays ineligible requests,
+accepts native user transitions and reconciles failures to the observed mode
+without an automatic retry loop. `fullscreen_macos.mm` binds it to NSWindow
+notifications while preserving the original native window delegate. The two
+failure delegate methods in ATNativeUI forward a native notification. A bounded
+watchdog covers a silent AppKit no-op. Appropriate existing fullscreen collection
+behavior is preserved; changed capability bits are restored on detach.
+
+Notification callbacks keep their state and callable alive through detach or
+last-reference release. Generation/action tokens stop stale notifications and
+queued toggles from affecting a replacement window. Follow-up toggles are queued
+after the notification returns, including requests made from callbacks. A
+fullscreen mode change clears mouse capture/drag while retaining the selected
+display tool. Guest capture is unavailable during the native animation. No
+machine reset, resume/pause or scheduler advance is part of this view operation.
+
+The native bridge now uses ATSettingsExchangeFullscreenSession and the original
+Display: Full screen Boolean in Profiles\00000000. Normal app lifetimes save
+user requests/native changes, and failures reconcile that preference to native
+state. Restoration does not write or display a hidden parent. Nonpersistent
+embedding does not read or write this preference. Complete settings-host/profile
+routing is still pending; named profiles must eventually use the active category
+rather than this temporary default-profile binding.
+
+Six portable groups cover deferral, duplicates, in-flight coalescing/reversal,
+native changes, explicit retry after failure and independent instances. Three
+native controller groups exercise controlled window notifications, both real
+ATNativeUI failure delegate hooks, collection behavior, callback-owner release,
+detach, stale events and reattachment during notification. Four application
+groups cover defaults/tools/lifetime, profile encodings/malformed values/recreate/
+embedding, commands and actual AppKit Spaces integration. The actual integration
+requires Will/Did completion notifications from AppKit, reverses an entry while
+it is running, repeats/coalesces requests, exits, and checks restored frame/client
+sizes. Its two cycles cover both running and paused Atari state with unchanged
+CPU PC, scheduler ticks, cold-start and run/pause flags.
+
+All twenty-eight selected fullscreen/session/mouse/pan groups pass, followed by
+a final four-group application check with the expanded running/paused case.
+The full native regression passes 3268 groups with zero failures. Standalone
+AppKit smoke verifies the actual fullscreen menu binding/checkmarks, command
+arguments and deferred hidden requests without machine-state mutation, together
+with BASIC boot, the canonical Windows menu and all 129 packaged resources
+outside the checkout. The full app build reused 1052 objects and compiled 77 in
+21 seconds (1129 total). The final runner-only rebuild reused 1091 objects and
+compiled one in eight seconds (1092 runner objects). Windows boundaries, MSBuild
+source/filter/PCH/FP consistency, shell syntax, line endings and added-line
+whitespace pass. Changes are local; remote Windows verification awaits publication.
+
+The remaining settings-host dependencies include the actual keyboard default/
+custom mapping engine from Windows uikeyboard.cpp and its macOS physical-key
+boundary, real raw-mouse behavior, View services, adaptive VSync and debugger
+integration. Native text/IME delivery must remain intact when adding physical
+mapping. Fullscreen resolution/refresh selection, the complete category/profile
+lifecycle and other unfinished native UI/GPU work remain part of the full port.
+
+
+The keyboard mapping engine from Windows `uikeyboard.cpp` is now shared in
+`keyboardlayout.cpp`. Its natural/direct tables, modifier bit encoding, arrow
+modes, console/Break mappings, optional 1200XL function keys and custom-map
+sorting are retained. The Windows facade delegates to that same engine; its
+accelerator/shortcut handling remains platform-specific. All five transferred
+mapping arrays have been compared to the original Windows entries after
+substituting equivalent numeric virtual-key constants.
+
+`keyboardsettings.cpp` extracts the existing keyboard portion of the Input
+profile exchange without changing its binary layout, eight option keys,
+missing/invalid-value fallbacks or read limit below 64KiB. Both the shared Input
+exchange and native application call it. Normal macOS application lifetimes use
+Profiles\00000000; nonpersistent embedding skips both restore and save. This
+remains a temporary default-profile adapter until the complete profile/category
+host is connected.
+
+The native keyboard driver translates Apple physical key codes to the shared
+mapping engine and the existing input-map manager. Natural typing continues
+through AppKit `interpretKeyEvents`/`NSTextInputClient`; direct/custom physical
+mappings act before text interpretation. Raw and full-scan modes hold actual
+POKEY matrix keys until their matching release. Cooked mode queues key presses.
+Console button state is merged with joystick input by the application. Changes
+of layout/options, loss of focus and teardown release held keys. Explicit cold
+reset and computer-only cold reset honor the original Allow SHIFT option.
+
+Text payloads carry physical origin only for a simple single-character commit
+from the host view's current key-down interpretation. IME composition and
+programmatic/multicharacter commits retain queued paste behavior, including
+CRLF collapsing. They do not create a held key that would lack a physical
+release event. Programmatic TypeText remains queued independently of raw mode.
+
+Configure System now includes the original keyboard option labels for layout,
+key press mode, arrow mode, reset Shift behavior, function keys, input-map
+sharing and copying the default layout to Custom. These are native controls
+rendered by the existing Configure System window; no new top-level menu is
+introduced. The main menu continues to use the canonical Windows resource.
+The custom layout editor remains visible but disabled while its native UI is
+unfinished; importing/storing/using its original binary mappings is supported.
+
+
+Twelve portable groups cover defaults/validation, exact natural/direct maps,
+arrow modifiers, console/Break/F-key/keypad entries, the packed custom format,
+lookup limits, independent instances and the original profile binary/options
+exchange, malformed data, empty maps and callback preconditions. Fourteen native
+groups cover actual AppKit input and POKEY behavior, cooked/raw/full-scan/custom
+mappings, modifier/input-map sharing, console release, IME/programmatic paste,
+options/commands without a reset, profile recreation/embedding, cold-reset Shift
+policy and generated Configure System controls. The real application tests type
+PRINT 2+2 through physical AppKit key events and require the answer 4 followed
+by Ready. Duplicate commits from one held physical key do not leave a second
+modifier-bearing entry; a consumer may detach from its console notification.
+
+All forty-seven selected keyboard/settings/application/text/window groups pass.
+The final release/lifetime/application check passes eight groups. The final
+full native regression passes 3294 groups with zero failures. An intermittent
+pan/zoom test activation failure was traced to queued deactivation from a prior
+test; its bounded AppKit wait now reconciles actual application/key-window state
+and retries the real activation request. All three pan/zoom groups and the final
+full-process regression pass with this test synchronization change.
+
+Standalone smoke passes the actual production keyboard menu bindings,
+radio/check/enabled state, layout copying, malformed command arguments,
+apply/restore and unchanged machine state. It also checks the canonical Windows
+main menu, BASIC boot/input and all 129 packaged resources outside the checkout.
+The initial app build reused 1051 objects and compiled 87 in 24 seconds (1138
+total); the final application build reused 1136 and compiled two in ten seconds.
+The final runner-only rebuild reused 1100 and compiled one in eight seconds
+(1101 runner objects). ZIP CRC and executable permissions pass. Shared/Windows
+boundaries, MSBuild source/filter/PCH/FP consistency, shell syntax, line endings
+and added whitespace pass. Changes are local; remote Windows compilation/tests
+of this version remain pending publication.
+
+Remaining keyboard work includes the native custom-layout editor, shortcut/
+accelerator integration, Caps Lock handling and less common host keys. The full
+settings host still needs raw-mouse behavior, View/adaptive VSync and debugging
+services, named-profile routing and the category/profile lifecycle. Fullscreen
+resolution/refresh selection and the rest of the unfinished frontend/GPU work
+remain part of the complete macOS port objective.
+
+
+The custom keyboard mapping editor now has a shared model and .atkmap codec in
+`keyboardcustomize.cpp`, extracted from Windows `uikeyboardcustomize.cpp`.
+The complete 236-entry emulated-key catalog and its order match the Windows
+source. The model handles case-insensitive name filtering, display sorting,
+source-key replacement, multiple host keys for one target and full-width console
+scan codes. The Windows dialog delegates to the same model/codec while retaining
+its native controls, accelerator conversion, conflict prompts and file pickers.
+
+The original .type=keymap JSON format, .comment, scancode/char/vk/modifiers
+members, UTF encodings, printable-versus-numeric export, numeric sorting and
+exact-duplicate removal are retained. Import stages a complete temporary map
+before replacing the editor contents. The original 16MiB input limit, range
+skipping and legacy value-conversion quirks remain compatible. Applying the
+native map retains the existing default-profile limit below 64KiB; oversized
+layouts show feedback instead of silently truncating entries.
+
+Configure System > Keyboard > Customize layout opens the native AppKit editor
+when Custom layout is selected and panels are allowed. Its original Emulated
+Key/Search and Host Key Bindings controls, Character/Virtual Key capture,
+Add/Remove, Clear, Import/Export, OK and Cancel are preserved. Edits remain staged
+until OK; importing replaces the staged map, and exporting writes that staged
+map. The main menu continues to use the unchanged canonical Windows resource.
+The Windows blocked-key scanning tool remains disabled on macOS.
+
+Native key capture uses the shared Apple-to-legacy-key translator, keeping
+per-side input-map codes separate from generic virtual keys and extended-key
+flags. Character/virtual conversion uses the current native input source.
+Command stays reserved for application shortcuts. Caps Lock latch transitions
+produce queued emulated key presses. Custom console/Break mappings use bounded
+emulated-time pulses which merge with ordinarily held special keys and are
+cancelled on option/map changes, focus release and detach. Real IME commits use
+the selected cooked map without introducing a raw key that lacks key-up;
+programmatic paste and TypeText retain their queued behavior.
+
+
+The shared editor/codec adds nine portable groups. Five native editor groups
+exercise availability/Cancel, actual virtual and character capture, IME BMP and
+invalid commit handling, visible control bounds, Add/selection/remove/filter,
+staged file export/import, malformed-file atomicity and parent close with a live
+file sheet. Three native keyboard groups cover the expanded translator and
+Caps Lock pulse/priority/lifetime; two application groups cover actual command
+presentation/cancellation and real Caps/IME delivery into BASIC. Capture views
+use direct local controller callbacks while modal, and the virtual binding view
+is its own responder instead of relying on a read-only field editor.
+
+The final fourteen native editor/input groups pass with zero failures, including
+the final fixes to all previously failing cases in the forty-group development
+series. The final full regression passes 3313 groups with zero failures.
+The real application tests require two Caps Lock transitions mapped to B and a
+custom IME commit mapped to C to produce BBC in BASIC without stuck raw keys.
+Full-scan Break IRQ and console pulse overlap are observed through actual
+emulated advancement. The standalone app smoke passes the actual production
+command/menu availability checks, canonical Windows main menu, BASIC, and all
+129 packaged resources outside the checkout.
+
+The initial app build reused 1056 objects and compiled 86 in 24 seconds (1142
+total). The final app build reused 1139 and compiled three in ten seconds.
+ZIP CRC/executable permissions, shared Windows boundaries, MSBuild source/filter/
+PCH consistency, shell syntax, CRLF and added-whitespace checks pass. These
+changes remain local to the development worktree; remote Windows validation is
+pending publication. The remaining keyboard work includes shortcut/accelerator
+editing and the Windows blocked-key scanning frontend. Complete settings-host,
+category/named-profile routing, raw-mouse/View/adaptive-VSync/debugging services,
+fullscreen resolution/refresh selection and the other unfinished native UI/GPU
+features remain part of the full macOS port objective.
+
+
+Keyboard accelerator tables are now shared in `keyboardaccelerators.cpp`,
+extracted from the remaining Windows `uikeyboard.cpp` implementation. The exact
+46 default bindings, three contexts, conflict lookup, local/global fallback and
+key-up consumption use the same code on Windows and macOS. Generic Dita
+`accel.cpp` now lives in `src/Dita/source`, with a self-contained public header
+and Windows project entries that disable the PCH for the shared source.
+
+Accelerator deltas retain the original global `AccelTables3\\0..2` registry
+layout, packed virtual-key/modifier names, command strings and empty deletion
+markers. Loading stages a complete table and suppresses overridden base entries,
+so repeated save/load cycles preserve a customized binding and deleted defaults.
+Saving removes stale values under the actual enumerated registry names while
+preserving unrelated values. New defaults remain available after an upgrade.
+
+The native shortcut controller routes physical keys through the shared model
+after input-map priority and before guest keyboard/IME mapping. Key-up first
+releases input-map and guest state, then releases the recorded physical shortcut
+using its original paired command even if modifiers or context changed. Focus
+loss, keyboard/text-mode changes, table replacement and detach release held
+shortcut pairs. Text/IME commits do not execute shortcuts. Command remains owned
+by Cocoa menu equivalents. Existing native menu actions handle commands that
+need application-owned panels; the application command router handles the core
+emulator actions. Commands with unfinished native frontends still need their
+individual ports; adding the tables does not implement those frontends.
+
+Embedding hosts can copy/replace the accelerator model through the application
+API and supply an optional guarded UI-command callback. Normal launches restore
+and save the legacy accelerator delta keys; persistence-disabled embedding uses
+independent in-memory defaults. The application no longer has a separate F5
+reset path outside the shortcut table. The native shortcut editor and debugger
+window key routing remain subsequent frontend work.
+
+
+The latest local regression passes 3344 groups with zero failures, including all
+31 new accelerator/table/native-application groups. Standalone smoke validates
+BASIC, the canonical menu and 129 packaged resources outside the checkout.
+The last application build reused 1147 of 1149 objects and compiled two in
+12 seconds; the final runner-only test update reused 1111 objects and compiled
+one in nine seconds. Source/filter/PCH consistency, portable platform boundaries,
+original default-table equivalence, CRLF and added-whitespace checks pass.
+
+This integration consolidates the preceding local boot, display, light-pen,
+fullscreen and keyboard checkpoints into the repository. The canonical local
+sources and build outputs are under the main checkout: `src/`,
+`obj/macOS_arm64`, and `out/macOS_arm64`. Remote verification is provided by the
+[Windows x64 workflow](https://github.com/michal-plechawski/maltirra/actions/workflows/windows-x64.yml)
+and [macOS ARM64 workflow](https://github.com/michal-plechawski/maltirra/actions/workflows/macos-arm64.yml).

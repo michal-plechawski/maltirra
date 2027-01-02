@@ -16,11 +16,13 @@
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include <settingsinput.h>
+#include <keyboardsettings.h>
 
 #include <at/ataudio/pokey.h>
 #include <inputmanager.h>
 #include <joystick.h>
 #include <lightpen.h>
+#include <lightpensettings.h>
 #include <simulator.h>
 #include <vd2/system/Error.h>
 #include <vd2/system/bitmath.h>
@@ -50,56 +52,13 @@ void ATSettingsExchangeInput(ATSimulator& simulator, ATUIKeyboardOptions& keyboa
 		host.mpGetRawInputEnabled, host.mpSetRawInputEnabled);
 
 	ATLightPenPort *const lightPen = simulator.GetLightPenPort();
-	vdint2 gunAdjust = lightPen->GetAdjust(false);
-	vdint2 penAdjust = lightPen->GetAdjust(true);
-	ATSettingsValueExchange::Int32(write, key, "Light Gun: Adjust X 2",
-		[&] { return gunAdjust.x; }, [&](sint32 value) { gunAdjust.x = value; });
-	ATSettingsValueExchange::Int32(write, key, "Light Gun: Adjust Y 2",
-		[&] { return gunAdjust.y; }, [&](sint32 value) { gunAdjust.y = value; });
-	ATSettingsValueExchange::Int32(write, key, "Light Pen: Adjust X 2",
-		[&] { return penAdjust.x; }, [&](sint32 value) { penAdjust.x = value; });
-	ATSettingsValueExchange::Int32(write, key, "Light Pen: Adjust Y 2",
-		[&] { return penAdjust.y; }, [&](sint32 value) { penAdjust.y = value; });
-	if (!write) {
-		lightPen->SetAdjust(false, gunAdjust);
-		lightPen->SetAdjust(true, penAdjust);
-	}
-	ATSettingsValueExchange::Enum<ATLightPenNoiseMode>(write, key, "Light Pen: Noise Mode",
-		[&] { return lightPen->GetNoiseMode(); }, [&](ATLightPenNoiseMode value) { lightPen->SetNoiseMode(value); });
+	ATSettingsExchangeLightPenOptions(*lightPen, write, key);
 
-	if (write) {
-		vdfastvector<uint32> keyMap;
-		host.mpGetCustomKeyMap(keyMap);
-		key.setBinary("Keyboard: Custom Layout", reinterpret_cast<const char *>(keyMap.data()), static_cast<int>(keyMap.size() * sizeof(keyMap[0])));
-	} else {
-		const int keyMapLength = key.getBinaryLength("Keyboard: Custom Layout");
-		if (keyMapLength >= 0 && !(keyMapLength & 3) && keyMapLength < 0x10000) {
-			vdfastvector<uint32> keyMap(static_cast<uint32>(keyMapLength) >> 2);
-			if (key.getBinary("Keyboard: Custom Layout", reinterpret_cast<char *>(keyMap.data()), keyMapLength))
-				host.mpSetCustomKeyMap(keyMap.data(), keyMap.size());
-		}
-	}
-
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Raw mode",
-		[&] { return keyboardOptions.mbRawKeys; }, [&](bool value) { keyboardOptions.mbRawKeys = value; });
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Full raw mode",
-		[&] { return keyboardOptions.mbFullRawKeys; }, [&](bool value) { keyboardOptions.mbFullRawKeys = value; });
-	ATSettingsValueExchange::Enum<ATUIKeyboardOptions::ArrowKeyMode>(write, key, "Keyboard: Arrow key mode",
-		ATUIKeyboardOptions::kAKMCount,
-		[&] { return keyboardOptions.mArrowKeyMode; }, [&](ATUIKeyboardOptions::ArrowKeyMode value) { keyboardOptions.mArrowKeyMode = value; });
-	ATSettingsValueExchange::Enum<ATUIKeyboardOptions::LayoutMode>(write, key, "Keyboard: Layout mode",
-		ATUIKeyboardOptions::kLMCount,
-		[&] { return keyboardOptions.mLayoutMode; }, [&](ATUIKeyboardOptions::LayoutMode value) { keyboardOptions.mLayoutMode = value; });
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Allow shift on cold reset",
-		[&] { return keyboardOptions.mbAllowShiftOnColdReset; }, [&](bool value) { keyboardOptions.mbAllowShiftOnColdReset = value; });
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Enable function keys",
-		[&] { return keyboardOptions.mbEnableFunctionKeys; }, [&](bool value) { keyboardOptions.mbEnableFunctionKeys = value; });
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Allow input map overlap",
-		[&] { return keyboardOptions.mbAllowInputMapOverlap; }, [&](bool value) { keyboardOptions.mbAllowInputMapOverlap = value; });
-	ATSettingsValueExchange::Bool(write, key, "Keyboard: Allow input map modifier overlap",
-		[&] { return keyboardOptions.mbAllowInputMapModifierOverlap; }, [&](bool value) { keyboardOptions.mbAllowInputMapModifierOverlap = value; });
-	if (!write)
-		host.mpRebuildKeyboardMap(keyboardOptions);
+	ATSettingsKeyboardHostServices keyboardHost;
+	keyboardHost.mpGetCustomKeyMap=host.mpGetCustomKeyMap;
+	keyboardHost.mpSetCustomKeyMap=host.mpSetCustomKeyMap;
+	keyboardHost.mpRebuildKeyboardMap=host.mpRebuildKeyboardMap;
+	ATSettingsExchangeKeyboard(keyboardOptions,keyboardHost,write,key);
 
 	IATJoystickManager *const joysticks = simulator.GetJoystickManager();
 	ATJoystickTransforms transforms = joysticks->GetTransforms();

@@ -2,6 +2,7 @@
 #define f_VD2_DITA_ACCEL_H
 
 #include <vd2/system/vdstl.h>
+#include <vd2/system/VDString.h>
 
 class VDRegistryKey;
 

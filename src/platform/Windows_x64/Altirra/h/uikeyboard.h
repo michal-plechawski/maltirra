@@ -17,53 +17,24 @@
 
 #ifndef f_AT_UIKEYBOARD_H
 #define f_AT_UIKEYBOARD_H
-#include <keyboardmap.h>
+
+#include <keyboardlayout.h>
+#include <keyboardaccelerators.h>
 
 struct VDAccelTableEntry;
 class VDAccelTableDefinition;
-
-#include <keyboardoptions.h>
-
 
 bool ATUIGetDefaultScanCodeForCharacter(uint32 c32, uint8& ch);
 bool ATUIGetScanCodeForCharacter32(uint32 c32, uint32& ch);
 void ATUIInitVirtualKeyMap(const ATUIKeyboardOptions& options);
 bool ATUIGetScanCodeForVirtualKey(uint32 virtKey, bool alt, bool ctrl, bool shift, bool extended, uint32& scanCode);
 
-void ATUIGetDefaultKeyMap(const ATUIKeyboardOptions& options, vdfastvector<uint32>& mappings);
 void ATUIGetCustomKeyMap(vdfastvector<uint32>& mappings);
 void ATUISetCustomKeyMap(const uint32 *mappings, size_t n);
-
-bool ATIsValidScanCode(uint32 c);
 
 // Returns the readable name for a key code, or nullptr if the key code is not
 // valid.
 const wchar_t *ATUIGetNameForKeyCode(uint32 c);
-
-// Keyboard mappings are packed in bitfields as follows:
-//
-// Bits 31-25: modifiers
-// Bits 24-9: virtual key or character code
-// Bits 0-8: scan code
-enum ATUIKeyboardMappingModifier : uint32 {
-	kATUIKeyboardMappingModifier_Shift = 0x2000000,
-	kATUIKeyboardMappingModifier_Ctrl = 0x4000000,
-	kATUIKeyboardMappingModifier_Alt = 0x8000000,
-	kATUIKeyboardMappingModifier_Extended = 0x10000000,
-	kATUIKeyboardMappingModifier_Cooked = 0x20000000
-};
-
-
-inline uint32 ATUIPackKeyboardMapping(uint32 scancode, uint32 vk, uint32 modifiers) {
-	return scancode + (vk << 9) + modifiers;
-}
-
-enum ATUIAccelContext {
-	kATUIAccelContext_Global,
-	kATUIAccelContext_Display,
-	kATUIAccelContext_Debugger,
-	kATUIAccelContextCount
-};
 
 void ATUIInitDefaultAccelTables();
 void ATUILoadAccelTables();
