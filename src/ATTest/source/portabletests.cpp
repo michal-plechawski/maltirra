@@ -1326,6 +1326,25 @@ bool ATTestATNativeUIAccelEditModelConflictEqualityAcrossContexts(ATPortableTest
 bool ATTestATNativeUIAccelEditModelBindRejectsEmptyAndFallsBackContext(ATPortableTestContext& context);
 bool ATTestATNativeUIAccelEditModelRemoveAndTableStagingIsolation(ATPortableTestContext& context);
 bool ATTestATNativeUIAccelEditModelLoadInvalidIsAtomic(ATPortableTestContext& context);
+bool ATTestNativeUIProgressParentNestedScopesRestoreInLifoOrder(ATPortableTestContext& context);
+bool ATTestNativeUIProgressParentNullAndExceptionRestore(ATPortableTestContext& context);
+bool ATTestCoreProgressHandlerGetterAndExactForwarding(ATPortableTestContext& context);
+bool ATTestCoreProgressRAIIEndsExactlyOnce(ATPortableTestContext& context);
+bool ATTestCoreProgressNullHandlerIsSafeAndGetterReflectsNull(ATPortableTestContext& context);
+bool ATTestCoreRunTaskHandledAndFallbackExecuteOnce(ATPortableTestContext& context);
+bool ATTestCoreRunTaskHandledCancellationDoesNotFallback(ATPortableTestContext& context);
+bool ATTestCoreRunTaskFallbackSwallowsCancellationAndPropagatesVisibleErrors(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressStateRangeClampAndFormatting(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressStateTickWrapStatusAndCancellation(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressTaskSnapshotAndCallbackCoalescing(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressTaskFormattedVRequestAndCancellation(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressTaskConcurrentUpdates(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressPositionMapping(ATPortableTestContext& context);
+bool ATTestNativeUIPostedCallsFIFOAndOwnedCaptures(ATPortableTestContext& context);
+bool ATTestNativeUIPostedCallsEmptyLeavesOutputUntouched(ATPortableTestContext& context);
+bool ATTestNativeUIPostedCallsReleasePriorCaptureOutsideLock(ATPortableTestContext& context);
+bool ATTestNativeUIPostedCallsExceptionAndReentrantEnqueue(ATPortableTestContext& context);
+bool ATTestNativeUIPostedCallsConcurrentProducersDrainExactlyOnceInOrder(ATPortableTestContext& context);
 bool ATTestAltirraUICommandCatalogSortedUniqueAndStable(ATPortableTestContext& context);
 bool ATTestAltirraUICommandCatalogContainsEveryDefaultAcceleratorCommand(ATPortableTestContext& context);
 bool ATTestAltirraUICommandCatalogIncludesRegisteredAndHiddenCommands(ATPortableTestContext& context);
@@ -3280,6 +3299,18 @@ bool ATTestNativeUIAccelEditMacFilterAndRemove(ATPortableTestContext& context);
 bool ATTestNativeUIAccelEditMacConflictReassignAndResetSheet(ATPortableTestContext& context);
 bool ATTestNativeUIAccelEditMacCookedIMEAndInvalidText(ATPortableTestContext& context);
 bool ATTestNativeUIAccelEditMacPreselectAndParentClosure(ATPortableTestContext& context);
+bool ATTestAltirraProgressApplicationMacRealCASAndRestoration(ATPortableTestContext& context);
+bool ATTestAltirraProgressApplicationMacCancellationIsTransactionalAndReopens(ATPortableTestContext& context);
+bool ATTestAltirraProgressApplicationMacParentCloseDefersDestruction(ATPortableTestContext& context);
+bool ATTestAltirraProgressApplicationMacPreservesHostHandlerAndErrors(ATPortableTestContext& context);
+bool ATTestAltirraProgressApplicationMacHiddenAndPanelDisabledEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacSynchronousNestedClampAndStatus(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacCancelAndParentClose(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacWorkerSuccessAndIndeterminate(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacWorkerCancellationAndVisibleError(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacParentCloseAndReopen(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacResetKeepsExplicitParent(ATPortableTestContext& context);
+bool ATTestAltirraUIProgressMacSynchronousUpdatePumpsDueTimer(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardShortcutsEditorMacCommandCancelIsAtomic(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset(ATPortableTestContext& context);
@@ -4717,6 +4748,25 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "ATNativeUI_AccelEditModelBindRejectsEmptyAndFallsBackContext", ATTestATNativeUIAccelEditModelBindRejectsEmptyAndFallsBackContext },
 		{ "ATNativeUI_AccelEditModelRemoveAndTableStagingIsolation", ATTestATNativeUIAccelEditModelRemoveAndTableStagingIsolation },
 		{ "ATNativeUI_AccelEditModelLoadInvalidIsAtomic", ATTestATNativeUIAccelEditModelLoadInvalidIsAtomic },
+		{ "NativeUI_ProgressParentNestedScopesRestoreInLifoOrder", ATTestNativeUIProgressParentNestedScopesRestoreInLifoOrder },
+		{ "NativeUI_ProgressParentNullAndExceptionRestore", ATTestNativeUIProgressParentNullAndExceptionRestore },
+		{ "Core_ProgressHandlerGetterAndExactForwarding", ATTestCoreProgressHandlerGetterAndExactForwarding },
+		{ "Core_ProgressRAIIEndsExactlyOnce", ATTestCoreProgressRAIIEndsExactlyOnce },
+		{ "Core_ProgressNullHandlerIsSafeAndGetterReflectsNull", ATTestCoreProgressNullHandlerIsSafeAndGetterReflectsNull },
+		{ "Core_RunTaskHandledAndFallbackExecuteOnce", ATTestCoreRunTaskHandledAndFallbackExecuteOnce },
+		{ "Core_RunTaskHandledCancellationDoesNotFallback", ATTestCoreRunTaskHandledCancellationDoesNotFallback },
+		{ "Core_RunTaskFallbackSwallowsCancellationAndPropagatesVisibleErrors", ATTestCoreRunTaskFallbackSwallowsCancellationAndPropagatesVisibleErrors },
+		{ "Altirra_UIProgressStateRangeClampAndFormatting", ATTestAltirraUIProgressStateRangeClampAndFormatting },
+		{ "Altirra_UIProgressStateTickWrapStatusAndCancellation", ATTestAltirraUIProgressStateTickWrapStatusAndCancellation },
+		{ "Altirra_UIProgressTaskSnapshotAndCallbackCoalescing", ATTestAltirraUIProgressTaskSnapshotAndCallbackCoalescing },
+		{ "Altirra_UIProgressTaskFormattedVRequestAndCancellation", ATTestAltirraUIProgressTaskFormattedVRequestAndCancellation },
+		{ "Altirra_UIProgressTaskConcurrentUpdates", ATTestAltirraUIProgressTaskConcurrentUpdates },
+		{ "Altirra_UIProgressPositionMapping", ATTestAltirraUIProgressPositionMapping },
+		{ "NativeUI_PostedCallsFIFOAndOwnedCaptures", ATTestNativeUIPostedCallsFIFOAndOwnedCaptures },
+		{ "NativeUI_PostedCallsEmptyLeavesOutputUntouched", ATTestNativeUIPostedCallsEmptyLeavesOutputUntouched },
+		{ "NativeUI_PostedCallsReleasePriorCaptureOutsideLock", ATTestNativeUIPostedCallsReleasePriorCaptureOutsideLock },
+		{ "NativeUI_PostedCallsExceptionAndReentrantEnqueue", ATTestNativeUIPostedCallsExceptionAndReentrantEnqueue },
+		{ "NativeUI_PostedCallsConcurrentProducersDrainExactlyOnceInOrder", ATTestNativeUIPostedCallsConcurrentProducersDrainExactlyOnceInOrder },
 		{ "Altirra_UICommandCatalogSortedUniqueAndStable", ATTestAltirraUICommandCatalogSortedUniqueAndStable },
 		{ "Altirra_UICommandCatalogContainsEveryDefaultAcceleratorCommand", ATTestAltirraUICommandCatalogContainsEveryDefaultAcceleratorCommand },
 		{ "Altirra_UICommandCatalogIncludesRegisteredAndHiddenCommands", ATTestAltirraUICommandCatalogIncludesRegisteredAndHiddenCommands },
@@ -6671,6 +6721,18 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "ATNativeUI_AccelEditMacConflictReassignAndResetSheet", ATTestNativeUIAccelEditMacConflictReassignAndResetSheet },
 		{ "ATNativeUI_AccelEditMacCookedIMEAndInvalidText", ATTestNativeUIAccelEditMacCookedIMEAndInvalidText },
 		{ "ATNativeUI_AccelEditMacPreselectAndParentClosure", ATTestNativeUIAccelEditMacPreselectAndParentClosure },
+		{ "Altirra_ProgressApplicationMacRealCASAndRestoration", ATTestAltirraProgressApplicationMacRealCASAndRestoration },
+		{ "Altirra_ProgressApplicationMacCancellationIsTransactionalAndReopens", ATTestAltirraProgressApplicationMacCancellationIsTransactionalAndReopens },
+		{ "Altirra_ProgressApplicationMacParentCloseDefersDestruction", ATTestAltirraProgressApplicationMacParentCloseDefersDestruction },
+		{ "Altirra_ProgressApplicationMacPreservesHostHandlerAndErrors", ATTestAltirraProgressApplicationMacPreservesHostHandlerAndErrors },
+		{ "Altirra_ProgressApplicationMacHiddenAndPanelDisabledEmbedding", ATTestAltirraProgressApplicationMacHiddenAndPanelDisabledEmbedding },
+		{ "Altirra_UIProgressMacSynchronousNestedClampAndStatus", ATTestAltirraUIProgressMacSynchronousNestedClampAndStatus },
+		{ "Altirra_UIProgressMacCancelAndParentClose", ATTestAltirraUIProgressMacCancelAndParentClose },
+		{ "Altirra_UIProgressMacWorkerSuccessAndIndeterminate", ATTestAltirraUIProgressMacWorkerSuccessAndIndeterminate },
+		{ "Altirra_UIProgressMacWorkerCancellationAndVisibleError", ATTestAltirraUIProgressMacWorkerCancellationAndVisibleError },
+		{ "Altirra_UIProgressMacParentCloseAndReopen", ATTestAltirraUIProgressMacParentCloseAndReopen },
+		{ "Altirra_UIProgressMacResetKeepsExplicitParent", ATTestAltirraUIProgressMacResetKeepsExplicitParent },
+		{ "Altirra_UIProgressMacSynchronousUpdatePumpsDueTimer", ATTestAltirraUIProgressMacSynchronousUpdatePumpsDueTimer },
 		{ "Altirra_KeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset", ATTestAltirraKeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset },
 		{ "Altirra_KeyboardShortcutsEditorMacCommandCancelIsAtomic", ATTestAltirraKeyboardShortcutsEditorMacCommandCancelIsAtomic },
 		{ "Altirra_KeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset", ATTestAltirraKeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset },

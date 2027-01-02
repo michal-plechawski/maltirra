@@ -48,7 +48,10 @@
     <ClCompile Include="source\messageloop.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\progress.cpp">
+    <ClCompile Include="..\..\..\ATNativeUI\source\progress.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\ATNativeUI\source\postedcalls.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\dragdrop.cpp">
@@ -119,7 +122,10 @@
     <ClInclude Include="..\h\at\atnativeui\messageloop.h">
       <Filter>Interface Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\h\at\atnativeui\progress.h">
+    <ClInclude Include="..\..\..\h\at\atnativeui\progress.h">
+      <Filter>Interface Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\h\at\atnativeui\postedcalls.h">
       <Filter>Interface Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\h\at\atnativeui\dragdrop.h">

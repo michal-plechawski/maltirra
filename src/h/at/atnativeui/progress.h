@@ -18,8 +18,29 @@
 #ifndef f_AT_ATNATIVEUI_UIPROGRESS_H
 #define f_AT_ATNATIVEUI_UIPROGRESS_H
 
+#include <vd2/system/vdtypes.h>
+
 VDGUIHandle ATUIGetProgressParent();
 VDGUIHandle ATUIPushProgressParent(VDGUIHandle parent);
 void ATUIPopProgressParent(VDGUIHandle current, VDGUIHandle prev);
+
+class ATUIProgressParentScope {
+public:
+	explicit ATUIProgressParentScope(VDGUIHandle parent)
+		: mParent(parent)
+		, mPrevious(ATUIPushProgressParent(parent))
+	{}
+
+	ATUIProgressParentScope(const ATUIProgressParentScope&) = delete;
+	ATUIProgressParentScope& operator=(const ATUIProgressParentScope&) = delete;
+
+	~ATUIProgressParentScope() {
+		ATUIPopProgressParent(mParent, mPrevious);
+	}
+
+private:
+	VDGUIHandle mParent;
+	VDGUIHandle mPrevious;
+};
 
 #endif

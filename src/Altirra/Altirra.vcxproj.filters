@@ -778,6 +778,9 @@
     <ClCompile Include="source\uicommandcatalog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\uiprogressmodel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\keyboardaccelerators.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1861,6 +1864,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\uicommandcatalog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uiprogressmodel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\keyboardaccelerators.h">

@@ -2,6 +2,8 @@
 #import <AppKit/AppKit.h>
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
+#include <uiprogress_macos.h>
+#include <at/atnativeui/progress.h>
 #include <fullscreen_macos.h>
 #include <settingssession.h>
 #include <displaysettings.h>
@@ -57,6 +59,7 @@
 #include <cwchar>
 #include <ctime>
 #include <memory>
+#include <optional>
 #include <limits>
 #include <vector>
 
@@ -1710,8 +1713,31 @@ private:
 	struct Operation {
 		ATMacApplicationImpl& owner;
 		bool deferDestroy;
-		explicit Operation(ATMacApplicationImpl& p,bool defer=false):owner(p),deferDestroy(defer) { ++owner.mDepth; }
+		std::optional<ATUIProgressParentScope> progressParent;
+		IATProgressHandler *installedProgress=nullptr,*previousProgress=nullptr;
+		explicit Operation(ATMacApplicationImpl& p,bool defer=false):owner(p),deferDestroy(defer) {
+			++owner.mDepth;
+			try {
+				// Embedding hosts retain their own handler and parenting. Only an outer
+				// operation of a visible, interactive app installs the native service.
+				if(owner.mDepth==1 && owner.mInitialized && !owner.mDestroying && !owner.mDestroyRequested
+					&& owner.mOptions.allowFilePanels && owner.mWindow->IsValid() && owner.mWindow->IsVisible()
+					&& [NSThread isMainThread] && !ATGetProgressHandler()) {
+					progressParent.emplace(owner.mWindow->GetWindowHandle());
+					if(!owner.mProgressHandler) owner.mProgressHandler=ATCreateMacProgressHandler(owner.mWindow->GetWindowHandle());
+					if(owner.mProgressHandler) {
+						previousProgress=ATGetProgressHandler(); installedProgress=owner.mProgressHandler.get();
+						ATSetProgressHandler(installedProgress);
+					}
+				}
+			} catch(...) { --owner.mDepth; throw; }
+		}
 		~Operation() {
+			if(installedProgress) {
+				if(ATGetProgressHandler()==installedProgress) ATSetProgressHandler(previousProgress);
+				owner.mProgressHandler->Reset();
+			}
+			progressParent.reset();
 			if(!--owner.mDepth && owner.mDestroyRequested) {
 				if(deferDestroy) {
 					// A directly dispatched port notification must return before its
@@ -1915,6 +1941,7 @@ private:
 	void DestroyNow() {
 		if(mDestroying) return; mDestroying=true;
 		StopTimer(); StopObservingApplicationActivity();
+		mProgressHandler.reset();
 		if(mFullscreen) { mFullscreen->Detach(); mFullscreen=nullptr; }
 		StopLightPenCalibrationNow(); mWindow->owner=nullptr;
 		mCaption=nullptr;
@@ -1942,6 +1969,7 @@ private:
 		mDestroying=false;
 	}
 	std::unique_ptr<ATSimulator> mSim;
+	std::unique_ptr<ATMacProgressHandler> mProgressHandler;
 	std::shared_ptr<SocketServices> mSockets;
 	vdrefptr<ATApplicationWindow> mWindow=vdmakerefptr(new ATApplicationWindow);
 	vdrefptr<ATUIRendererMac> mRenderer;

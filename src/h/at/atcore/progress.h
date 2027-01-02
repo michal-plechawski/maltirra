@@ -42,10 +42,12 @@ public:
 	virtual void UpdateStatus(const wchar_t *statusMessage) = 0;
 	virtual void End() = 0;
 
+	// True means handled, including cancellation; false requests synchronous fallback.
 	virtual bool RunTask(const wchar_t *desc, const vdfunction<void(IATTaskProgressContext&)>&) = 0;
 };
 
 void ATSetProgressHandler(IATProgressHandler *h);
+IATProgressHandler *ATGetProgressHandler();
 
 class ATProgress {
 	ATProgress(const ATProgress&) = delete;

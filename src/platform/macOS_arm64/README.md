@@ -4796,3 +4796,54 @@ The window now uses a content minimum of 850x470 so legacy scrollers have room;
 the bound-command table supports horizontal scrolling and its last column is
 verified reachable, including after widening a column. All 12 focused native
 editor/application groups and standalone smoke with 129 resources pass locally.
+
+
+Progress reporting now follows the next dependency chain from Windows: the
+small `ATNativeUI/source/progress.cpp` parent stack and its SDK-free declaration
+are shared, with a noncopyable scope that restores nested parents on unwind.
+The existing core progress bridge adds a getter so embedding hosts can retain
+their handler. Portable tests characterize forwarding, formatted descriptions,
+RAII End, fallback execution and handled cancellation without a second run.
+
+State from Windows `Altirra/source/uiprogress.cpp` is shared in
+`uiprogressmodel.cpp`: owned descriptions/status, clamping, 16-bit control-range
+scaling, the 100ms update gate including uint32 clock wrap, literal status
+replacement, cancellation, and the worker/UI mailbox. Worker updates coalesce
+outside their mutex, snapshots own their strings, and status requests are
+consumed once. Fractional progress maps to the original 0..4096 range, with
+negative/NaN indeterminate and positive infinity clamped. The model and tests
+use precise floating-point behavior under MSVC. The Windows control now passes
+4096 directly as the maximum for
+[PBM_SETRANGE32](https://learn.microsoft.com/en-us/windows/win32/controls/pbm-setrange32).
+
+Review of worker delivery also exposed a Windows dialog queue race: producers
+locked the posted-call list while the UI drained it without that lock. The new
+shared `postedcalls.cpp` dequeues under the same mutex and releases replaced
+captures and invokes callbacks outside it. Both Windows enqueue overloads now
+use RAII locking. Portable tests exercise FIFO/ownership, reentrant destruction,
+exceptions, and simultaneous producers/draining with bounded handshakes.
+
+`uiprogress_macos.mm` implements the complete core progress-handler contract
+with an AppKit panel named Altirra Status, native progress indicator, status and
+Cancel. It prefers a parent sheet and supports an existing modal session;
+explicit parents remain retained across Reset/reuse. Nested synchronous Begin
+suppresses inner updates, while cooperative cancellation unwinds the caller.
+Background callbacks run once on a worker, with main-thread UI and a joined
+lifetime on success, cancellation and visible errors. A handled cancellation
+returns true to the core bridge so it cannot rerun the callback as fallback.
+
+The native message pump distinguishes sheets from modal sessions and drains a
+bounded batch of run-loop sources. A second turn is required when AppKit stops
+the first while presenting/ending a sheet; a regression requires a due timer
+to run during a synchronous Update. Throttling still avoids pumping for every
+cassette chunk. Worker status requests remain throttled to 100ms and all clocks
+used for progress throttling are monotonic.
+
+The application installs its lazily owned handler only for outer operations of
+a visible, panel-enabled app with no host handler. It restores the prior handler
+and parent before deferred destruction. Hidden/embedded apps and explicit host
+handlers retain their behavior. Tests import real small CAS files, cancel before
+media replacement, reopen after cancellation, close the parent during decoding,
+and verify unchanged guest tick/PC/reset state plus nested-operation guards.
+All 31 new portable/native groups pass locally. The final incremental build
+reuses 1168 of 1171 objects and compiles three in 11 seconds.

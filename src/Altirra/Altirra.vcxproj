@@ -155,6 +155,7 @@
     <ClInclude Include="h\keyboardcustomize.h" />
     <ClInclude Include="h\keyboardaccelerators.h" />
     <ClInclude Include="h\uicommandcatalog.h" />
+    <ClInclude Include="h\uiprogressmodel.h" />
     <ClInclude Include="h\uiresetpolicy.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
@@ -825,6 +826,10 @@
     </ClCompile>
     <ClCompile Include="source\uicommandcatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\uiprogressmodel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
     <ClCompile Include="source\keyboardaccelerators.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>

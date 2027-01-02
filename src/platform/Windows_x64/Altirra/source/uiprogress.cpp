@@ -20,6 +20,7 @@
 #include <commctrl.h>
 #include <vd2/system/error.h>
 #include <at/atcore/progress.h>
+#include <uiprogressmodel.h>
 #include <at/atnativeui/dialog.h>
 #include <at/atnativeui/progress.h>
 #include "resource.h"
@@ -47,14 +48,7 @@ protected:
 	HWND mhwndProgress;
 	HWND mhwndStatus;
 	bool mbParentWasEnabled;
-	bool mbAborted;
-	int mValueShift;
-	uint32 mValue;
-	uint32 mTotal;
-	VDStringW mDesc;
-	VDStringW mStatusFormat;
-	VDStringW mStatusBuffer;
-	DWORD mLastUpdateTime;
+	ATUIProgressState mState;
 };
 
 ATUIProgressDialogW32::ATUIProgressDialogW32()
@@ -62,83 +56,46 @@ ATUIProgressDialogW32::ATUIProgressDialogW32()
 	, mhwndParent(NULL)
 	, mhwndProgress(NULL)
 	, mhwndStatus(NULL)
-	, mbAborted(false)
-	, mLastUpdateTime(0)
 {
 }
 
 void ATUIProgressDialogW32::Init(const wchar_t *desc, const wchar_t *statusFormat, uint32 total, VDGUIHandle parent) {
-	mDesc = desc;
-
-	if (statusFormat)
-		mStatusFormat = statusFormat;
-
-	mValueShift = 0;
-	for(uint32 t = total; t > 0xFFFF; t >>= 1)
-		++mValueShift;
-
-	mTotal = total;
-	mValue = 0;
+	mState.Begin(total, statusFormat, desc);
 	mhwndParent = (HWND)parent;
 
 	Create(parent);
 }
 
 void ATUIProgressDialogW32::Update(uint32 value) {
-	if (mbAborted)
-		throw MyUserAbortError();
-
-	DWORD t = GetTickCount();
-
-	if (t - mLastUpdateTime < 100)
+	const uint32 oldValue=mState.GetValue();
+	if (!mState.Update(value,GetTickCount()))
 		return;
-
-	mLastUpdateTime = t;
-
-	if (value > mTotal)
-		value = mTotal;
-
-	if (mValue != value) {
-		mValue = value;
-
+	if (oldValue!=mState.GetValue()) {
 		if (mhwndProgress) {
-			const uint32 pos = mValue >> mValueShift;
+			const uint32 pos=mState.GetBarValue();
 
 			// Workaround for progress bar lagging behind in Vista/Win7.
-			if (pos < 0xFFFFFFFFUL)
-				SendMessage(mhwndProgress, PBM_SETPOS, (WPARAM)(pos + 1), 0);
+			if (pos<0xFFFFFFFFUL)
+				SendMessage(mhwndProgress,PBM_SETPOS,(WPARAM)(pos+1),0);
 
-			SendMessage(mhwndProgress, PBM_SETPOS, (WPARAM)pos, 0);
+			SendMessage(mhwndProgress,PBM_SETPOS,(WPARAM)pos,0);
 		}
-
-		if (mhwndStatus && !mStatusFormat.empty()) {
-			mStatusBuffer.sprintf(mStatusFormat.c_str(), mValue, mTotal);
-
-			SetWindowTextW(mhwndStatus, mStatusBuffer.c_str());
-		}
+		if (mhwndStatus && !mState.GetStatus().empty())
+			SetWindowTextW(mhwndStatus,mState.GetStatus().c_str());
 	}
 
 	MSG msg;
-	while(!mbAborted && PeekMessage(&msg, NULL, 0, 0, PM_REMOVE | PM_NOYIELD)) {
+	while(!mState.IsCancelled() && PeekMessage(&msg, NULL, 0, 0, PM_REMOVE | PM_NOYIELD)) {
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
 	}
 }
 
 bool ATUIProgressDialogW32::CheckForCancellationOrStatus() {
-	if (mbAborted)
-		throw MyUserAbortError();
-
-	DWORD t = GetTickCount();
-	bool shouldUpdate = false;
-
-	if (t - mLastUpdateTime >= 100) {
-		shouldUpdate = true;
-		mLastUpdateTime = t;
-	}
+	const bool shouldUpdate=mState.CheckForCancellationOrStatus(GetTickCount());
 
 	MSG msg;
-	while(!mbAborted && PeekMessage(&msg, NULL, 0, 0, PM_REMOVE | PM_NOYIELD)) {
+	while(!mState.IsCancelled() && PeekMessage(&msg, NULL, 0, 0, PM_REMOVE | PM_NOYIELD)) {
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
 	}
@@ -147,8 +104,7 @@ bool ATUIProgressDialogW32::CheckForCancellationOrStatus() {
 }
 
 void ATUIProgressDialogW32::UpdateStatus(const wchar_t *msg) {
-	mStatusFormat.clear();
-
+	mState.UpdateStatus(msg);
 	SetWindowTextW(mhwndStatus, msg);
 }
 
@@ -162,11 +118,11 @@ bool ATUIProgressDialogW32::OnLoaded() {
 	if (mhwndParent)
 		EnableWindow(mhwndParent, FALSE);
 
-	SetControlText(IDC_STATIC_DESC, mDesc.c_str());
+	SetControlText(IDC_STATIC_DESC, mState.GetDescription().c_str());
 
 	mhwndProgress = GetControl(IDC_PROGRESS);
 	if (mhwndProgress)
-		SendMessage(mhwndProgress, PBM_SETRANGE32, (WPARAM)0, (LPARAM)(mTotal >> mValueShift));
+		SendMessage(mhwndProgress, PBM_SETRANGE32, (WPARAM)0, (LPARAM)mState.GetBarRange());
 
 	mhwndStatus = GetControl(IDC_STATIC_STATUS);
 
@@ -183,7 +139,7 @@ bool ATUIProgressDialogW32::OnClose() {
 		mhwndParent = NULL;
 	}
 
-	mbAborted = true;
+	mState.Cancel();
 	Destroy();
 	return true;
 }
@@ -212,28 +168,19 @@ public:
 	void ThreadRun() override;
 
 protected:
-	void SetProgressInternal(double progress);
 	void UpdateProgressAndStatus();
 
 	VDUIProxyButtonControl mCancelButton;
 	ATUINativeWindowProxy mDescLabel;
 	ATUINativeWindowProxy mStatusLabel;
 	VDStringW mDesc;
-	VDStringW mStatusTextPending;
 	int mLastIntProgress = 0;
 	HWND mhwndProgress = nullptr;
 
 	const vdfunction<void(IATTaskProgressContext&)>& mpFn;
 	MyError mPendingError;
 
-	VDAtomicInt mUpdateRequested;
-	VDAtomicInt mCancellationRequested;
-
-	VDCriticalSection mMutex;
-	bool mbProgressUpdatePending = false;
-	bool mbStatusUpdatePending = false;
-	double mProgress = 0;
-	VDStringW mStatusText;
+	ATUIProgressTaskState mState;
 };
 
 ATUIProgressBackgroundTaskDialogW32::ATUIProgressBackgroundTaskDialogW32(const wchar_t *desc, const vdfunction<void(IATTaskProgressContext&)>& fn)
@@ -245,12 +192,9 @@ ATUIProgressBackgroundTaskDialogW32::ATUIProgressBackgroundTaskDialogW32(const w
 }
 
 bool ATUIProgressBackgroundTaskDialogW32::OnLoaded() {
-	mbProgressUpdatePending = false;
-	mbStatusUpdatePending = false;
-	mProgress = -1;
-	mUpdateRequested = 0;
-	mCancellationRequested = 0;
+	mState.Reset();
 	mLastIntProgress = -1;
+	mState.SetOnUpdate([this] { PostCall([this] { UpdateProgressAndStatus(); }); });
 
 	AddProxy(&mCancelButton, IDCANCEL);
 	mhwndProgress = GetControl(IDC_PROGRESS);
@@ -267,7 +211,7 @@ bool ATUIProgressBackgroundTaskDialogW32::OnLoaded() {
 	mDescLabel.SetCaption(mDesc.c_str());
 
 	if (!ThreadStart()) {
-		mCancellationRequested = 1;
+		mState.RequestCancellation();
 		mpFn(*this);
 	}
 
@@ -275,18 +219,19 @@ bool ATUIProgressBackgroundTaskDialogW32::OnLoaded() {
 }
 
 void ATUIProgressBackgroundTaskDialogW32::OnDestroy() {
-	mCancellationRequested = 1;
+	mState.RequestCancellation();
 	ThreadWait();
+	mState.SetOnUpdate({});
 }
 
 bool ATUIProgressBackgroundTaskDialogW32::OnClose() {
-	mCancellationRequested = 1;
+	mState.RequestCancellation();
 	return true;
 }
 
 bool ATUIProgressBackgroundTaskDialogW32::OnTimer(uint32 id) {
 	if (id == 1) {
-		mUpdateRequested = 1;
+		mState.RequestStatusUpdate();
 		return true;
 	}
 
@@ -294,40 +239,21 @@ bool ATUIProgressBackgroundTaskDialogW32::OnTimer(uint32 id) {
 }
 
 void ATUIProgressBackgroundTaskDialogW32::OnCancelClicked() {
-	mCancellationRequested = true;
+	mState.RequestCancellation();
 }
 
 bool ATUIProgressBackgroundTaskDialogW32::CheckForCancellationOrStatus() {
-	if (mCancellationRequested)
-		throw MyUserAbortError();
-
-	return mUpdateRequested.compareExchange(0, 1) == 1;
+	return mState.CheckForCancellationOrStatus();
 }
 
 void ATUIProgressBackgroundTaskDialogW32::SetProgress(double progress) {
-	vdsynchronized(mMutex) {
-		SetProgressInternal(progress);
-	}
+	mState.SetProgress(progress);
 }
 
 void ATUIProgressBackgroundTaskDialogW32::SetProgressF(double progress, const wchar_t *format, ...) {
 	va_list val;
 	va_start(val, format);
-
-	vdsynchronized(mMutex) {
-		SetProgressInternal(progress);
-
-		mStatusText.clear();
-		mStatusText.append_vsprintf(format, val);
-
-		if (!mbStatusUpdatePending) {
-			mbStatusUpdatePending = true;
-
-			if (!mbProgressUpdatePending)
-				PostCall([this] { UpdateProgressAndStatus(); });
-		}
-	}
-
+	mState.SetProgressV(progress,format,val);
 	va_end(val);
 }
 
@@ -342,54 +268,20 @@ void ATUIProgressBackgroundTaskDialogW32::ThreadRun() {
 	PostCall([this] { End(1); });
 }
 
-void ATUIProgressBackgroundTaskDialogW32::SetProgressInternal(double progress) {
-	if (mProgress != progress) {
-		mProgress = progress;
-
-		if (!mbProgressUpdatePending) {
-			mbProgressUpdatePending = true;
-
-			if (!mbStatusUpdatePending)
-				PostCall([this] { UpdateProgressAndStatus(); });
-		}
-	}
-}
-
 void ATUIProgressBackgroundTaskDialogW32::UpdateProgressAndStatus() {
-	bool statusUpdate = false;
-	bool progressUpdate = false;
-	double progress;
+	ATUIProgressTaskSnapshot snapshot;
+	if (!mState.TakeUpdate(snapshot))
+		return;
 
-	vdsynchronized(mMutex) {
-		if (mbProgressUpdatePending) {
-			mbProgressUpdatePending = false;
-
-			progressUpdate = true;
-			progress = mProgress;
-		}
-
-		if (mbStatusUpdatePending) {
-			mbStatusUpdatePending = false;
-
-			statusUpdate = true;
-			mStatusTextPending.swap(mStatusText);
-		}
-	}
-
-	if (progressUpdate && mhwndProgress) {
-		int ipos = -1;
-
-		if (progress >= 0) {
-			ipos = (int)(std::min<double>(progress, 1.0) * 4096.0 + 0.5);
-		}
-
+	if (snapshot.mbProgressUpdate && mhwndProgress) {
+		const int ipos=ATUIGetProgressPosition(snapshot.mProgress);
 		if (mLastIntProgress != ipos) {
 			if (ipos < 0) {
 				SendMessage(mhwndProgress, PBM_SETMARQUEE, TRUE, 0);
 			} else {
 				if (mLastIntProgress < 0) {
 					SendMessage(mhwndProgress, PBM_SETMARQUEE, FALSE, 0);
-					SendMessage(mhwndProgress, PBM_SETRANGE32, 0, MAKELONG(0, 4096));
+					SendMessage(mhwndProgress, PBM_SETRANGE32, 0, 4096);
 				}
 
 				SendMessage(mhwndProgress, PBM_SETPOS, ipos, 0);
@@ -399,8 +291,8 @@ void ATUIProgressBackgroundTaskDialogW32::UpdateProgressAndStatus() {
 		}
 	}
 
-	if (statusUpdate) {
-		mStatusLabel.SetCaption(mStatusTextPending.c_str());
+	if (snapshot.mbStatusUpdate) {
+		mStatusLabel.SetCaption(snapshot.mStatus.c_str());
 	}
 }
 

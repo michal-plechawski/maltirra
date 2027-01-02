@@ -41,7 +41,12 @@
     <ClCompile Include="source\theme.cpp" />
     <ClCompile Include="source\uiframe.cpp" />
     <ClCompile Include="source\uinativewindow.cpp" />
-    <ClCompile Include="source\progress.cpp" />
+    <ClCompile Include="..\..\..\ATNativeUI\source\progress.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\..\ATNativeUI\source\postedcalls.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\nativewindowproxy.cpp" />
     <ClCompile Include="source\uipane.cpp" />
     <ClCompile Include="source\uipanedialog.cpp" />
@@ -65,7 +70,8 @@
     <ClInclude Include="..\h\at\atnativeui\uiframe.h" />
     <ClInclude Include="..\h\at\atnativeui\uipane.h" />
     <ClInclude Include="..\h\at\atnativeui\uinativewindow.h" />
-    <ClInclude Include="..\h\at\atnativeui\progress.h" />
+    <ClInclude Include="..\..\..\h\at\atnativeui\progress.h" />
+    <ClInclude Include="..\..\..\h\at\atnativeui\postedcalls.h" />
     <ClInclude Include="..\h\at\atnativeui\nativewindowproxy.h" />
     <ClInclude Include="..\h\at\atnativeui\uipanedialog.h" />
     <ClInclude Include="..\h\at\atnativeui\uipanewindow.h" />

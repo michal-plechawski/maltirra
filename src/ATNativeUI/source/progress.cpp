@@ -15,24 +15,25 @@
 //	along with this program; if not, write to the Free Software
 //	Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-#include <stdafx.h>
+#include <at/atnativeui/progress.h>
 
-VDGUIHandle g_ATCurrentProgressParent;
+namespace {
+
+VDGUIHandle gCurrentProgressParent = nullptr;
+
+}
 
 VDGUIHandle ATUIGetProgressParent() {
-	return g_ATCurrentProgressParent;
+	return gCurrentProgressParent;
 }
 
 VDGUIHandle ATUIPushProgressParent(VDGUIHandle parent) {
-	VDGUIHandle prev = g_ATCurrentProgressParent;
-	g_ATCurrentProgressParent = parent;
-
-	return prev;
+	const VDGUIHandle previous = gCurrentProgressParent;
+	gCurrentProgressParent = parent;
+	return previous;
 }
 
-void ATUIPopProgressParent(VDGUIHandle current, VDGUIHandle prev) {
-	VDASSERT(g_ATCurrentProgressParent == current);
-
-	g_ATCurrentProgressParent = prev;
+void ATUIPopProgressParent(VDGUIHandle current, VDGUIHandle previous) {
+	VDASSERT(gCurrentProgressParent == current);
+	gCurrentProgressParent = previous;
 }
-

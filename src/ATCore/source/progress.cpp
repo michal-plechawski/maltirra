@@ -57,6 +57,10 @@ void ATSetProgressHandler(IATProgressHandler *h) {
 	g_pATProgressHandler = h;
 }
 
+IATProgressHandler *ATGetProgressHandler() {
+	return g_pATProgressHandler;
+}
+
 class ATTaskProgressContextNull final : public IATTaskProgressContext {
 public:
 	bool CheckForCancellationOrStatus() override { return false; }

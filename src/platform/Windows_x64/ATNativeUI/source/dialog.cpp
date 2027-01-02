@@ -29,6 +29,7 @@
 #include <at/atnativeui/controlstyles.h>
 #include <at/atnativeui/dialog.h>
 #include <at/atnativeui/genericdialog.h>
+#include <at/atnativeui/postedcalls.h>
 #include <at/atnativeui/progress.h>
 #include <at/atnativeui/theme.h>
 #include <at/atnativeui/theme_win32.h>
@@ -1233,7 +1234,7 @@ void VDDialogFrameW32::UDSetRange(uint32 id, sint32 minval, sint32 maxval) {
 bool VDDialogFrameW32::PostCall(const vdfunction<void()>& call) {
 	bool success = false;
 
-	mMutex.Lock();
+	VDCriticalSection::AutoLock lock(mMutex);
 	if (mhdlg) {
 		bool needPost = mPostedCalls.empty();
 
@@ -1243,7 +1244,6 @@ bool VDDialogFrameW32::PostCall(const vdfunction<void()>& call) {
 
 		success = true;
 	}
-	mMutex.Unlock();
 
 	return success;
 }
@@ -1251,7 +1251,7 @@ bool VDDialogFrameW32::PostCall(const vdfunction<void()>& call) {
 bool VDDialogFrameW32::PostCall(vdfunction<void()>&& call) {
 	bool success = false;
 
-	mMutex.Lock();
+	VDCriticalSection::AutoLock lock(mMutex);
 	if (mhdlg) {
 		bool needPost = mPostedCalls.empty();
 
@@ -1261,7 +1261,6 @@ bool VDDialogFrameW32::PostCall(vdfunction<void()>&& call) {
 			PostMessage(mhdlg, VDWM_APP_POSTEDCALL, 0, 0);
 		success = true;
 	}
-	mMutex.Unlock();
 
 	return success;
 }
@@ -1924,9 +1923,11 @@ sint32 VDDialogFrameW32::GetDpiScaledMetric(int index) {
 }
 
 void VDDialogFrameW32::ExecutePostedCalls() {
-	while(!mPostedCalls.empty()) {
-		vdfunction<void()> fn(std::move(mPostedCalls.front()));
-		mPostedCalls.pop_front();
+	for(;;) {
+		vdfunction<void()> fn;
+
+		if (!ATUIDequeuePostedCall(mPostedCalls, mMutex, fn))
+			break;
 
 		fn();
 	}

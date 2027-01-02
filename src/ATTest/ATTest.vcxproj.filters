@@ -1377,6 +1377,18 @@
     <ClCompile Include="source\TestAltirra_UICommandCatalogPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestAltirra_UIProgressModelPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestCore_ProgressPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestNativeUI_ProgressParentPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestNativeUI_PostedCallsPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestDita_AccelTablePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
