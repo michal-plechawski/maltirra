@@ -208,22 +208,33 @@ bool VirtualKeyToCharacter(uint32 mappingBase,uint16& character) {
 -(void)parentWindowWillClose:(NSNotification *)notification;
 -(void)checkLifetime:(NSTimer *)timer;
 -(void)closeActiveSheet;
+-(BOOL)completeSheet:(NSWindow *)sheet;
 -(void)updateControls;
 -(void)reloadTables;
 -(void)showAlert:(NSString *)title message:(NSString *)message;
 @end
 
 @implementation ATMacKeyboardCustomizeController
--(BOOL)applicationIsLive { return mpApplication && mpApplication->GetWindow().IsValid(); }
+-(BOOL)applicationIsLive { return !mbFinishing && mpWindow && mpApplication && mpApplication->GetWindow().IsValid(); }
 -(BOOL)windowShouldClose:(id)sender { [self cancel:nil]; return YES; }
 -(void)windowWillClose:(NSNotification *)notification { if(notification.object==mpWindow && !mbFinishing) [self cancel:nil]; }
 -(void)parentWindowWillClose:(NSNotification *)notification { [self cancel:nil]; }
 -(void)checkLifetime:(NSTimer *)timer { if(!mpApplication || !ATCanShowMacKeyboardCustomizeDialog(*mpApplication)) { [self cancel:nil]; [timer invalidate]; } }
 -(void)closeActiveSheet {
 	if(!mpActiveSheet) return;
+	NSWindow *sheet=[mpActiveSheet retain];
 	mbCancelSheetRequested=YES;
-	[NSApp endSheet:mpActiveSheet returnCode:NSModalResponseCancel];
-	[mpActiveSheet orderOut:nil];
+	[NSApp endSheet:sheet returnCode:NSModalResponseCancel];
+	[sheet orderOut:nil];
+	if(mpActiveSheet==sheet) { [mpActiveSheet release]; mpActiveSheet=nil; }
+	mbCancelSheetRequested=NO;
+	[sheet release];
+}
+-(BOOL)completeSheet:(NSWindow *)sheet {
+	if(!sheet || mpActiveSheet!=sheet) return NO;
+	const BOOL permitted=!mbCancelSheetRequested && [self applicationIsLive];
+	[mpActiveSheet release]; mpActiveSheet=nil; mbCancelSheetRequested=NO;
+	return permitted;
 }
 -(void)finishWithCode:(NSInteger)code accepted:(BOOL)accepted {
 	if(mbFinishing) return;
@@ -353,11 +364,12 @@ bool VirtualKeyToCharacter(uint32 mappingBase,uint16& character) {
 	if(conflict) {
 		NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"Keyboard shortcut conflict"; alert.informativeText=conflict; [alert addButtonWithTitle:@"Cancel"]; [alert addButtonWithTitle:@"Bind Anyway"];
 		mPendingMappings=candidate; mPendingSelectedIndex=index;
-		mpActiveSheet=[alert.window retain]; mbCancelSheetRequested=NO;
+		NSWindow *sheet=[alert.window retain]; mpActiveSheet=[sheet retain]; mbCancelSheetRequested=NO;
 		[alert beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) {
-			[mpActiveSheet release]; mpActiveSheet=nil;
-			if(!mbCancelSheetRequested && response==NSAlertSecondButtonReturn && [self applicationIsLive]) [self finishPendingBinding];
+			const BOOL live=[self completeSheet:sheet];
+			if(live && response==NSAlertSecondButtonReturn) [self finishPendingBinding];
 		}];
+		[sheet release];
 		return;
 	}
 	mPendingMappings=candidate; mPendingSelectedIndex=index; [self finishPendingBinding];
@@ -377,30 +389,31 @@ bool VirtualKeyToCharacter(uint32 mappingBase,uint16& character) {
 -(void)clearMappings:(id)sender {
 	if(mMappings.empty()) return;
 	NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"Clear all keyboard mappings?"; alert.informativeText=@"Are you sure you want to clear all key mappings?"; [alert addButtonWithTitle:@"Cancel"]; [alert addButtonWithTitle:@"Clear"];
-	mpActiveSheet=[alert.window retain]; mbCancelSheetRequested=NO;
+	NSWindow *sheet=[alert.window retain]; mpActiveSheet=[sheet retain]; mbCancelSheetRequested=NO;
 	[alert beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) {
-		[mpActiveSheet release]; mpActiveSheet=nil;
-		if(!mbCancelSheetRequested && response==NSAlertSecondButtonReturn) { mMappings.clear(); mSelectedScanCode=kInvalidScanCode; [self reloadTables]; }
+		const BOOL live=[self completeSheet:sheet];
+		if(live && response==NSAlertSecondButtonReturn) { mMappings.clear(); mSelectedScanCode=kInvalidScanCode; [self reloadTables]; }
 	}];
+	[sheet release];
 }
 -(void)importMappings:(id)sender {
 	if(![self applicationIsLive] || !mpApplication->AreFilePanelsAllowed()) { mpStatus.stringValue=@"File panels are disabled by the embedding application."; return; }
 	NSOpenPanel *panel=[NSOpenPanel openPanel]; panel.title=@"Load custom keyboard map"; panel.message=@"Choose an Altirra keyboard map (.atkmap)."; panel.canChooseFiles=YES; panel.canChooseDirectories=NO; panel.allowsMultipleSelection=NO; panel.allowedFileTypes=@[@"atkmap"];
-	mpActiveSheet=[panel retain]; mbCancelSheetRequested=NO;
+	mpActiveSheet=[panel retain]; NSWindow *sheet=mpActiveSheet; mbCancelSheetRequested=NO;
 	[panel beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) {
 		NSURL *url=response==NSModalResponseOK ? panel.URL : nil;
-		const bool cancelled=mbCancelSheetRequested; [mpActiveSheet release]; mpActiveSheet=nil;
-		if(!cancelled && response==NSModalResponseOK && url && [self applicationIsLive]) [self importURL:url];
+		const BOOL live=[self completeSheet:sheet];
+		if(live && response==NSModalResponseOK && url) [self importURL:url];
 	}];
 }
 -(void)exportMappings:(id)sender {
 	if(![self applicationIsLive] || !mpApplication->AreFilePanelsAllowed()) { mpStatus.stringValue=@"File panels are disabled by the embedding application."; return; }
 	NSSavePanel *panel=[NSSavePanel savePanel]; panel.title=@"Save custom keyboard map"; panel.nameFieldStringValue=@"keyboard.atkmap"; panel.allowedFileTypes=@[@"atkmap"];
-	mpActiveSheet=[panel retain]; mbCancelSheetRequested=NO;
+	mpActiveSheet=[panel retain]; NSWindow *sheet=mpActiveSheet; mbCancelSheetRequested=NO;
 	[panel beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) {
 		NSURL *url=response==NSModalResponseOK ? panel.URL : nil;
-		const bool cancelled=mbCancelSheetRequested; [mpActiveSheet release]; mpActiveSheet=nil;
-		if(!cancelled && response==NSModalResponseOK && url && [self applicationIsLive]) [self exportURL:url];
+		const BOOL live=[self completeSheet:sheet];
+		if(live && response==NSModalResponseOK && url) [self exportURL:url];
 	}];
 }
 -(BOOL)importURL:(NSURL *)url {
@@ -423,8 +436,9 @@ bool VirtualKeyToCharacter(uint32 mappingBase,uint16& character) {
 -(void)showAlert:(NSString *)title message:(NSString *)message {
 	if(![self applicationIsLive] || mbFinishing) return;
 	NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=title; alert.informativeText=message; [alert addButtonWithTitle:@"OK"];
-	mpActiveSheet=[alert.window retain]; mbCancelSheetRequested=NO;
-	[alert beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) { [mpActiveSheet release]; mpActiveSheet=nil; }];
+	NSWindow *sheet=[alert.window retain]; mpActiveSheet=[sheet retain]; mbCancelSheetRequested=NO;
+	[alert beginSheetModalForWindow:mpWindow completionHandler:^(NSModalResponse response) { [self completeSheet:sheet]; }];
+	[sheet release];
 }
 -(void)accept:(id)sender {
 	if(!ATCanShowMacKeyboardCustomizeDialog(*mpApplication)) { [self cancel:nil]; return; }
@@ -510,7 +524,7 @@ bool ATUIShowMacKeyboardCustomizeDialog(ATMacApplication& application) {
 		[window center]; [window makeKeyAndOrderFront:nil]; [window makeFirstResponder:virtualCapture];
 		const NSInteger response=[NSApp runModalForWindow:window];
 		[timer invalidate]; [[NSNotificationCenter defaultCenter] removeObserver:parentObserver];
-		if(window.visible) [window close]; window.delegate=nil; [window release];
+		if(window.visible) [window close]; window.delegate=nil; controller->mpWindow=nil; [window release];
 		const bool accepted=response==NSModalResponseOK && controller->mbAccepted && pin && pin->GetWindow().IsValid();
 		[controller release]; [retainedController release];
 		return accepted;

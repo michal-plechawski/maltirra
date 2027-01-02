@@ -34,7 +34,9 @@ NSView *FindView(NSView *view,NSString *identifier) {
 	return nil;
 }
 NSWindow *FindEditorWindow() {
-	for(NSWindow *window in NSApp.windows) if([window.identifier isEqualToString:@"altirra.keyboard.customize.window"]) return window;
+	NSWindow *modal=NSApp.modalWindow;
+	if(modal.visible && [modal.identifier isEqualToString:@"altirra.keyboard.customize.window"]) return modal;
+	for(NSWindow *window in NSApp.windows.reverseObjectEnumerator) if(window.visible && [window.identifier isEqualToString:@"altirra.keyboard.customize.window"]) return window;
 	return nil;
 }
 NSEvent *KeyEvent(NSWindow *window,NSEventType type,NSUInteger keyCode,NSEventModifierFlags flags,NSString *characters) {
@@ -56,6 +58,7 @@ struct MachineState {
 	BOOL mbTimedOut;
 	BOOL mbSelectionStable;
 	BOOL mbFileIOValid;
+	BOOL mbInvalidAlertPresented;
 	BOOL mbAddEnabled;
 	BOOL mbCaptureFocused;
 	BOOL mbSheetShown;
@@ -69,18 +72,28 @@ struct MachineState {
 	NSString *mpCaptureText;
 	NSString *mpStatusText;
 	vdfastvector<uint32> mExpectedMap;
+	NSUInteger mFileStage;
+	NSInteger mMapRowCountAtSelection,mMapRowCountAfterNotification,mSelectedMapRowAfterNotification;
+	NSURL *mpSourceURL,*mpOutputURL,*mpInvalidURL;
+	NSData *mpExportedData;
+	BOOL mbValidImported,mbValidExported,mbValidRoundTrip,mbInvalidRejected,mbExportedAfterReject,mbFilterWorked;
 	NSTimeInterval mDeadline;
 }
 -(void)drive:(NSTimer *)timer;
 @end
 @implementation ATKeyboardCustomizeModalDriver
--(void)dealloc { [mpCaptureText release]; [mpStatusText release]; [super dealloc]; }
+-(void)dealloc {
+	for(NSURL *url in @[mpSourceURL ?: [NSNull null],mpOutputURL ?: [NSNull null],mpInvalidURL ?: [NSNull null]]) if([url isKindOfClass:NSURL.class]) [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+	[mpCaptureText release]; [mpStatusText release]; [mpSourceURL release]; [mpOutputURL release]; [mpInvalidURL release]; [mpExportedData release];
+	[super dealloc];
+}
 -(void)drive:(NSTimer *)timer {
 	NSWindow *window=FindEditorWindow();
 	if(!window || mbFinished) return;
 	if(!mDeadline) mDeadline=NSProcessInfo.processInfo.systemUptime+5.0;
 	if(NSProcessInfo.processInfo.systemUptime>mDeadline) {
 		mbTimedOut=YES;
+		fprintf(stderr,"Keyboard editor modal driver timed out: mode=%ld stage=%lu sheets=%lu mapRows=%ld selected=%ld stable=%d import=%d export=%d roundTrip=%d invalidRejected=%d exportAfter=%d filtered=%d\n",(long)mMode,(unsigned long)mFileStage,(unsigned long)window.sheets.count,(long)mMapRowCountAtSelection,(long)mSelectedMapRowAfterNotification,(int)mbSelectionStable,(int)mbValidImported,(int)mbValidExported,(int)mbValidRoundTrip,(int)mbInvalidRejected,(int)mbExportedAfterReject,(int)mbFilterWorked);
 		NSButton *cancel=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.cancel");
 		[cancel performClick:nil]; mbFinished=YES; return;
 	}
@@ -138,36 +151,61 @@ struct MachineState {
 		if(keys.numberOfRows) [keys selectRowIndexes:[NSIndexSet indexSetWithIndex:MIN(mEmulatedRow,(NSUInteger)keys.numberOfRows-1)] byExtendingSelection:NO];
 		[button performClick:nil]; mbFinished=YES;
 	} else if(mMode==3) {
-		const auto scanCodes=ATGetKeyboardEditorScanCodes(); const uint32 scan=scanCodes[0];
-		vdfastvector<uint32> staged{ATUIPackKeyboardMapping(scan,'Q',kATUIKeyboardMappingModifier_Cooked),ATUIPackKeyboardMapping(scan,'W',kATUIKeyboardMappingModifier_Cooked)};
-		VDStringW encoded; ATWriteKeyboardMap(std::span<const uint32>(staged.data(),staged.size()),encoded);
-		const VDStringA utf8=VDTextWToU8(encoded.c_str(),-1);
-		NSString *base=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
-		NSURL *source=[NSURL fileURLWithPath:[base stringByAppendingPathExtension:@"atkmap"]];
-		NSURL *output=[NSURL fileURLWithPath:[[base stringByAppendingString:@"-out"] stringByAppendingPathExtension:@"atkmap"]];
-		NSURL *invalid=[NSURL fileURLWithPath:[[base stringByAppendingString:@"-bad"] stringByAppendingPathExtension:@"atkmap"]];
-		NSData *data=[NSData dataWithBytes:utf8.data() length:utf8.size()]; [data writeToURL:source atomically:YES];
-		NSButton *importButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.import");
+		if(!mFileStage) {
+			[window.contentView layoutSubtreeIfNeeded];
+			NSTableView *maps=(NSTableView *)FindView(window.contentView,@"altirra.keyboard.customize.mappings");
+			[maps reloadData];
+			mMapRowCountAtSelection=maps.numberOfRows;
+			if(mMapRowCountAtSelection>1) [maps selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+			mFileStage=1;
+			return;
+		}
+		if(mFileStage==1) {
+			const auto scanCodes=ATGetKeyboardEditorScanCodes(); const uint32 scan=scanCodes[0];
+			vdfastvector<uint32> staged{ATUIPackKeyboardMapping(scan,'Q',kATUIKeyboardMappingModifier_Cooked),ATUIPackKeyboardMapping(scan,'W',kATUIKeyboardMappingModifier_Cooked)};
+			NSTableView *maps=(NSTableView *)FindView(window.contentView,@"altirra.keyboard.customize.mappings");
+			mMapRowCountAfterNotification=maps.numberOfRows; mSelectedMapRowAfterNotification=maps.selectedRow;
+			mbSelectionStable=mMapRowCountAtSelection==2 && mMapRowCountAfterNotification==2 && mSelectedMapRowAfterNotification==1;
+			NSString *base=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+			mpSourceURL=[[NSURL fileURLWithPath:[base stringByAppendingPathExtension:@"atkmap"]] retain];
+			mpOutputURL=[[NSURL fileURLWithPath:[[base stringByAppendingString:@"-out"] stringByAppendingPathExtension:@"atkmap"]] retain];
+			mpInvalidURL=[[NSURL fileURLWithPath:[[base stringByAppendingString:@"-bad"] stringByAppendingPathExtension:@"atkmap"]] retain];
+			VDStringW encoded; ATWriteKeyboardMap(std::span<const uint32>(staged.data(),staged.size()),encoded);
+			const VDStringA utf8=VDTextWToU8(encoded.c_str(),-1); NSData *data=[NSData dataWithBytes:utf8.data() length:utf8.size()]; [data writeToURL:mpSourceURL atomically:YES];
+			NSButton *importButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.import");
+			NSButton *exportButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.export");
+			NSButton *remove=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.remove"); if(remove.enabled) [remove performClick:nil];
+			NSSearchField *search=(NSSearchField *)FindView(window.contentView,@"altirra.keyboard.customize.search"); search.stringValue=@"no-emulated-key-matches-this"; [search.target performSelector:search.action withObject:search];
+			mbFilterWorked=keys.numberOfRows==0; search.stringValue=@""; [search.target performSelector:search.action withObject:search];
+			mbValidImported=((BOOL(*)(id,SEL,id))objc_msgSend)(importButton.target,@selector(importURL:),mpSourceURL);
+			mbValidExported=((BOOL(*)(id,SEL,id))objc_msgSend)(exportButton.target,@selector(exportURL:),mpOutputURL);
+			mpExportedData=[[NSData dataWithContentsOfURL:mpOutputURL] retain]; vdfastvector<uint32> decoded;
+			mbValidRoundTrip=mpExportedData && ATReadKeyboardMap((const char *)mpExportedData.bytes,mpExportedData.length,decoded) && decoded.size()==staged.size();
+			NSData *badData=[NSData dataWithBytes:"not a keyboard map" length:18]; [badData writeToURL:mpInvalidURL atomically:YES];
+			mbInvalidRejected=!((BOOL(*)(id,SEL,id))objc_msgSend)(importButton.target,@selector(importURL:),mpInvalidURL);
+			mFileStage=2;
+			return;
+		}
+		if(mFileStage==2) {
+			if(window.sheets.count) {
+				mbInvalidAlertPresented=YES;
+				NSWindow *sheet=window.sheets.firstObject;
+				[NSApp endSheet:sheet returnCode:NSAlertFirstButtonReturn];
+				[sheet orderOut:nil];
+				mFileStage=3;
+				return;
+			}
+			return;
+		}
+		if(window.sheets.count) return;
 		NSButton *exportButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.export");
-		NSTableView *maps=(NSTableView *)FindView(window.contentView,@"altirra.keyboard.customize.mappings");
-		if(maps.numberOfRows>1) [maps selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
-		mbSelectionStable=maps.selectedRow==1;
-		NSButton *remove=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.remove"); if(remove.enabled) [remove performClick:nil];
-		NSSearchField *search=(NSSearchField *)FindView(window.contentView,@"altirra.keyboard.customize.search"); search.stringValue=@"no-emulated-key-matches-this"; [search.target performSelector:search.action withObject:search];
-		const BOOL filtered=keys.numberOfRows==0; search.stringValue=@""; [search.target performSelector:search.action withObject:search];
-		const BOOL imported=((BOOL(*)(id,SEL,id))objc_msgSend)(importButton.target,@selector(importURL:),source);
-		const BOOL exported=((BOOL(*)(id,SEL,id))objc_msgSend)(exportButton.target,@selector(exportURL:),output);
-		NSData *written=[NSData dataWithContentsOfURL:output]; vdfastvector<uint32> decoded;
-		const BOOL roundTrip=written && ATReadKeyboardMap((const char *)written.bytes,written.length,decoded) && decoded.size()==staged.size();
-		NSData *badData=[NSData dataWithBytes:"not a keyboard map" length:18]; [badData writeToURL:invalid atomically:YES];
-		const BOOL rejected=!((BOOL(*)(id,SEL,id))objc_msgSend)(importButton.target,@selector(importURL:),invalid);
-		for(NSWindow *sheet in window.sheets) [sheet close];
-		const BOOL exportedAfterReject=((BOOL(*)(id,SEL,id))objc_msgSend)(exportButton.target,@selector(exportURL:),output);
-		NSData *afterReject=[NSData dataWithContentsOfURL:output];
-		mbFileIOValid=imported && exported && roundTrip && rejected && exportedAfterReject && [written isEqualToData:afterReject] && filtered;
+		mbExportedAfterReject=((BOOL(*)(id,SEL,id))objc_msgSend)(exportButton.target,@selector(exportURL:),mpOutputURL);
+		NSData *afterReject=[NSData dataWithContentsOfURL:mpOutputURL];
+		mbFileIOValid=mbValidImported && mbValidExported && mbValidRoundTrip && mbInvalidRejected && mbInvalidAlertPresented && mbExportedAfterReject && [mpExportedData isEqualToData:afterReject] && mbFilterWorked;
+		fprintf(stderr,"Keyboard editor file I/O: selectionRows=%ld/%ld selectedAfterNotification=%ld stable=%d import=%d export=%d roundTrip=%d invalidRejected=%d alertPresented=%d exportAfter=%d same=%d filtered=%d sheets=%lu\n",(long)mMapRowCountAtSelection,(long)mMapRowCountAfterNotification,(long)mSelectedMapRowAfterNotification,(int)mbSelectionStable,(int)mbValidImported,(int)mbValidExported,(int)mbValidRoundTrip,(int)mbInvalidRejected,(int)mbInvalidAlertPresented,(int)mbExportedAfterReject,(int)[mpExportedData isEqualToData:afterReject],(int)mbFilterWorked,(unsigned long)window.sheets.count);
 		mbFinished=mbFileIOValid && mbSelectionStable;
 		if(mbFinished) [button performClick:nil];
-		[[NSFileManager defaultManager] removeItemAtURL:source error:nil]; [[NSFileManager defaultManager] removeItemAtURL:output error:nil]; [[NSFileManager defaultManager] removeItemAtURL:invalid error:nil];
+		else { NSButton *cancel=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.cancel"); [cancel performClick:nil]; }
 	} else if(mMode==4) {
 		NSButton *importButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.import");
 		[importButton performClick:nil];
@@ -176,6 +214,19 @@ struct MachineState {
 		mbAppMapUnchangedBeforeClose=current.size()==mExpectedMap.size() && std::equal(current.begin(),current.end(),mExpectedMap.begin());
 		NSWindow *parent=(NSWindow *)mpApplication->GetWindow().GetWindowHandle(); [parent close];
 		mbFinished=YES;
+	} else if(mMode==5) {
+		if(!mFileStage) {
+			NSString *path=[NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"atkmap"]];
+			NSData *badData=[NSData dataWithBytes:"invalid map" length:11]; [badData writeToFile:path atomically:YES];
+			NSButton *importButton=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.import");
+			mbInvalidRejected=!((BOOL(*)(id,SEL,id))objc_msgSend)(importButton.target,@selector(importURL:),[NSURL fileURLWithPath:path]);
+			mbSheetShown=window.sheets.count==1;
+			[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+			mFileStage=1;
+			return;
+		}
+		NSButton *cancel=(NSButton *)FindView(window.contentView,@"altirra.keyboard.customize.cancel");
+		[cancel performClick:nil]; mbFinished=YES;
 	}
 }
 @end
@@ -271,9 +322,33 @@ bool ATTestAltirraKeyboardCustomizeMacSelectionAndFileIO(ATPortableTestContext& 
 		const auto scanCodes=ATGetKeyboardEditorScanCodes(); vdfastvector<uint32> initial{ATUIPackKeyboardMapping(scanCodes[0],'A',kATUIKeyboardMappingModifier_Cooked),ATUIPackKeyboardMapping(scanCodes[0],'B',kATUIKeyboardMappingModifier_Cooked)};
 		AT_PORTABLE_TEST_ASSERT(context,f.mApp->SetCustomKeyboardMap(initial.data(),initial.size()));
 		ATKeyboardCustomizeModalDriver *driver=[[[ATKeyboardCustomizeModalDriver alloc] init] autorelease]; driver->mMode=3; driver->mEmulatedRow=0;
-		AT_PORTABLE_TEST_ASSERT(context,RunModal(*f.mApp,driver) && driver->mbFileIOValid && driver->mbSelectionStable);
+		const bool modalResult=RunModal(*f.mApp,driver);
+		fprintf(stderr,"Keyboard editor selection/file test: modal=%d finished=%d timeout=%d stage=%lu rows=%ld/%ld selected=%ld stable=%d import=%d export=%d roundTrip=%d invalidRejected=%d alert=%d exportAfter=%d filtered=%d\n",(int)modalResult,(int)driver->mbFinished,(int)driver->mbTimedOut,(unsigned long)driver->mFileStage,(long)driver->mMapRowCountAtSelection,(long)driver->mMapRowCountAfterNotification,(long)driver->mSelectedMapRowAfterNotification,(int)driver->mbSelectionStable,(int)driver->mbValidImported,(int)driver->mbValidExported,(int)driver->mbValidRoundTrip,(int)driver->mbInvalidRejected,(int)driver->mbInvalidAlertPresented,(int)driver->mbExportedAfterReject,(int)driver->mbFilterWorked);
+		AT_PORTABLE_TEST_ASSERT(context,modalResult && driver->mbFileIOValid && driver->mbSelectionStable);
 		vdfastvector<uint32> result; f.mApp->GetCustomKeyboardMap(result);
 		AT_PORTABLE_TEST_ASSERT(context,result.size()==2 && f.mApp->GetKeyboardOptions().mLayoutMode==ATUIKeyboardOptions::kLM_Custom);
+	}
+	return true;
+}
+
+bool ATTestAltirraKeyboardCustomizeMacCloseEditorWithPendingAlertAndReopen(ATPortableTestContext& context) {
+	@autoreleasepool {
+		RegistryScope registry; ActivationScope activation; AT_PORTABLE_TEST_ASSERT(context,activation.Enable());
+		Fixture f; f.Create(); ATUIKeyboardOptions options=f.mApp->GetKeyboardOptions(); options.mLayoutMode=ATUIKeyboardOptions::kLM_Custom; AT_PORTABLE_TEST_ASSERT(context,f.mApp->SetKeyboardOptions(options));
+		const uint32 mapping=ATUIPackKeyboardMapping(ATGetKeyboardEditorScanCodes()[0],'A',kATUIKeyboardMappingModifier_Cooked);
+		AT_PORTABLE_TEST_ASSERT(context,f.mApp->SetCustomKeyboardMap(&mapping,1));
+		vdfastvector<uint32> original; f.mApp->GetCustomKeyboardMap(original);
+		ATKeyboardCustomizeModalDriver *driver=[[[ATKeyboardCustomizeModalDriver alloc] init] autorelease]; driver->mpApplication=f.mApp; driver->mMode=5;
+		AT_PORTABLE_TEST_ASSERT(context,!RunModal(*f.mApp,driver) && driver->mbInvalidRejected && driver->mbSheetShown && !driver->mbTimedOut);
+		NSDate *pumpDeadline=[NSDate dateWithTimeIntervalSinceNow:0.15];
+		while([pumpDeadline timeIntervalSinceNow]>0) [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:pumpDeadline];
+		AT_PORTABLE_TEST_ASSERT(context,f.mApp->GetWindow().IsValid() && ATCanShowMacKeyboardCustomizeDialog(*f.mApp));
+		vdfastvector<uint32> afterClose; f.mApp->GetCustomKeyboardMap(afterClose);
+		AT_PORTABLE_TEST_ASSERT(context,original.size()==afterClose.size() && std::equal(original.begin(),original.end(),afterClose.begin()));
+		ATKeyboardCustomizeModalDriver *reopen=[[[ATKeyboardCustomizeModalDriver alloc] init] autorelease]; reopen->mMode=2;
+		AT_PORTABLE_TEST_ASSERT(context,!RunModal(*f.mApp,reopen) && !reopen->mbTimedOut);
+		vdfastvector<uint32> afterReopen; f.mApp->GetCustomKeyboardMap(afterReopen);
+		AT_PORTABLE_TEST_ASSERT(context,original.size()==afterReopen.size() && std::equal(original.begin(),original.end(),afterReopen.begin()));
 	}
 	return true;
 }

@@ -4711,3 +4711,29 @@ sources and build outputs are under the main checkout: `src/`,
 `obj/macOS_arm64`, and `out/macOS_arm64`. Remote verification is provided by the
 [Windows x64 workflow](https://github.com/michal-plechawski/maltirra/actions/workflows/windows-x64.yml)
 and [macOS ARM64 workflow](https://github.com/michal-plechawski/maltirra/actions/workflows/macos-arm64.yml).
+
+
+Remote Windows x64 validation of the consolidated checkpoint passes the release
+build and all 3063 portable groups. Remote macOS validation exposed a modal
+keyboard-editor sequencing issue: the test could select an older hidden editor
+retained by a finishing sheet, repeat invalid imports while an alert was active,
+and leave delayed callbacks for later tests. The driver now selects the current
+visible modal editor and stages selection, import, normal sheet dismissal and
+export across run-loop turns, with explicit diagnostics for each result.
+
+Production sheet completions now check the identity of the sheet they own and
+stop mutating controls when the editor is finishing or its window has gone.
+Closing retains the sheet across completion callbacks and releases its state
+ownership exactly once. A new regression closes only the editor with a pending
+alert, leaves the emulator alive, drains completion and reopens the editor while
+requiring the original map to remain unchanged. Test temporary URLs are removed
+before their retained objects are released.
+
+The follow-up full local regression passes 3345 groups with zero failures;
+22 related native groups pass, followed by a final six-editor-group check after
+the closing-sheet reference adjustment. Standalone smoke again passes the
+production menu/BASIC checks and all 129 resources. The final incremental app
+build reuses 1148 objects and compiles one in ten seconds. These follow-up changes
+use the main checkout and its shared cache; the temporary development worktree
+has been removed. GitHub Actions verifies the published revision on both
+platforms through the workflow links above.
