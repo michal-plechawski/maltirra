@@ -132,7 +132,11 @@ bool ATTestAltirraUIProgressMacWorkerSuccessAndIndeterminate(ATPortableTestConte
 bool ATTestAltirraUIProgressMacWorkerCancellationAndVisibleError(ATPortableTestContext& context) {
 	@autoreleasepool {
 		ActivationScope activation; AT_PORTABLE_TEST_ASSERT(context,activation.Enable()); auto handler=ATCreateMacProgressHandler(); std::atomic<uint32> calls { 0 }; __block BOOL cancelledClick=NO;
-		ProgressDriver driver(DriveProgress(2.0,^(NSWindow *window,BOOL *done) { [(NSButton *)Find(window.contentView,@"altirra.progress.cancel") performClick:nil]; cancelledClick=YES; *done=YES; },^(BOOL) {}));
+		std::atomic<uint32> *started=&calls;
+		ProgressDriver driver(DriveProgress(2.0,^(NSWindow *window,BOOL *done) {
+			if(!started->load(std::memory_order_acquire)) return;
+			[(NSButton *)Find(window.contentView,@"altirra.progress.cancel") performClick:nil]; cancelledClick=YES; *done=YES;
+		},^(BOOL) {}));
 		IATProgressHandler *oldHandler=ATGetProgressHandler();
 		{
 			ProgressHandlerScope installed(handler.get());
@@ -153,7 +157,11 @@ bool ATTestAltirraUIProgressMacWorkerCancellationAndVisibleError(ATPortableTestC
 bool ATTestAltirraUIProgressMacParentCloseAndReopen(ATPortableTestContext& context) {
 	@autoreleasepool {
 		ActivationScope activation; AT_PORTABLE_TEST_ASSERT(context,activation.Enable()); NSWindow *parent=MakeParent(); auto handler=ATCreateMacProgressHandler((VDGUIHandle)parent); __block BOOL closed=NO;
-		ProgressDriver driver(DriveProgress(2.0,^(NSWindow *window,BOOL *done) { [parent close]; closed=YES; *done=YES; },^(BOOL) {})); std::atomic<uint32> calls { 0 };
+		std::atomic<uint32> calls { 0 }; std::atomic<uint32> *started=&calls;
+		ProgressDriver driver(DriveProgress(2.0,^(NSWindow *window,BOOL *done) {
+			if(!started->load(std::memory_order_acquire)) return;
+			[parent close]; closed=YES; *done=YES;
+		},^(BOOL) {}));
 		const bool completed=handler->RunTask(L"Parent-bound task",[&](IATTaskProgressContext& task) { ++calls; for(;;) { task.CheckForCancellationOrStatus(); std::this_thread::sleep_for(std::chrono::milliseconds(5)); } });
 		driver.Stop(); AT_PORTABLE_TEST_ASSERT(context,completed && closed && calls.load()==1 && ProgressWindow()==nil);
 		NSWindow *reopened=MakeParent(); auto second=ATCreateMacProgressHandler((VDGUIHandle)reopened); std::atomic<uint32> secondCalls { 0 };
