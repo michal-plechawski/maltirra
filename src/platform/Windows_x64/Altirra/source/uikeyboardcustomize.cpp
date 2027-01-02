@@ -532,7 +532,7 @@ void ATUIDialogKeyboardCustomize::UpdateScanCodeIsMapped(uint32 scanCode) {
 
 	const int filteredIndex = static_cast<int>(it - mScanCodeFilteredList.begin());
 	const wchar_t *label = ATUIGetNameForKeyCode(scanCode);
-	VDStringW text = label ? label : L"";
+	VDStringW text(label ? label : L"");
 	if (!IsScanCodeMapped(scanCode))
 		text += L" [not mapped]";
 
