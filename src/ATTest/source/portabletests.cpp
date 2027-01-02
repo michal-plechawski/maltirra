@@ -1308,6 +1308,28 @@ bool ATTestAltirraKeyboardSettingsExactEncodingAndRoundTrip(ATPortableTestContex
 bool ATTestAltirraKeyboardSettingsDefaultsAndMalformedEnums(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardSettingsBinaryLimitsAndEmptyClear(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardSettingsMissingHostIsRejectedBeforeMutation(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatResetsOutputAndFormatsPlainKeys(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatOrdersModifiersAndKeepsUnknownPrefixes(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatFormatsEveryModifierCombination(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatPrefixesKeyUp(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatCookedIgnoresModifiersAndQuotesText(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatCookedControlCharacterNames(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatUsesBmpCodeUnitAndResetsBetweenCalls(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatEmptyResolverPreservesStructuralOutput(ATPortableTestContext& context);
+bool ATTestDitaAccelFormatPassesVirtualKeysAndFlagsToResolver(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelBindSnapshotsAliasedArguments(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelOwnsCatalogAndBindings(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelWildcardFilterSortedIndices(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelLoadCopyRoundTripAndAtomicCounts(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelSortAxesRotationAndDirections(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelConflictEqualityAcrossContexts(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelBindRejectsEmptyAndFallsBackContext(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelRemoveAndTableStagingIsolation(ATPortableTestContext& context);
+bool ATTestATNativeUIAccelEditModelLoadInvalidIsAtomic(ATPortableTestContext& context);
+bool ATTestAltirraUICommandCatalogSortedUniqueAndStable(ATPortableTestContext& context);
+bool ATTestAltirraUICommandCatalogContainsEveryDefaultAcceleratorCommand(ATPortableTestContext& context);
+bool ATTestAltirraUICommandCatalogIncludesRegisteredAndHiddenCommands(ATPortableTestContext& context);
+bool ATTestAltirraUICommandCatalogContainsAllNamespaces(ATPortableTestContext& context);
 bool ATTestDitaAccelTableOwnsAndCopiesCommands(ATPortableTestContext& context);
 bool ATTestDitaAccelTableAddRangeOrderingAndFirstMatch(ATPortableTestContext& context);
 bool ATTestDitaAccelTableDistinguishesModifierBits(ATPortableTestContext& context);
@@ -3244,6 +3266,25 @@ bool ATTestAltirraKeyboardShortcutsApplicationMacFocusModeAndDestroyCleanup(ATPo
 bool ATTestAltirraKeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardShortcutsApplicationMacHostDispatchCanCloseApplication(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardCustomizeMacCloseEditorWithPendingAlertAndReopen(ATPortableTestContext& context);
+bool ATTestDitaAccelMacPhysicalKeyBoundaries(ATPortableTestContext& context);
+bool ATTestDitaAccelMacExtendedAndKeypadKeys(ATPortableTestContext& context);
+bool ATTestDitaAccelMacFunctionKeyRange(ATPortableTestContext& context);
+bool ATTestDitaAccelMacFormatting(ATPortableTestContext& context);
+bool ATTestDitaAccelMacCharacterMappingUsesCurrentLayout(ATPortableTestContext& context);
+bool ATTestDitaAccelMacCharacterConversionsAreAtomic(ATPortableTestContext& context);
+bool ATTestDitaAccelMacAlreadyCookedIsPreserved(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacCancelIsAtomic(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacBindingSelectionAndUnboundPreselect(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacPhysicalCaptureAndNextTab(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacFilterAndRemove(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacConflictReassignAndResetSheet(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacCookedIMEAndInvalidText(ATPortableTestContext& context);
+bool ATTestNativeUIAccelEditMacPreselectAndParentClosure(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsEditorMacCommandCancelIsAtomic(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsEditorMacPersistenceAndEmbedding(ATPortableTestContext& context);
+bool ATTestAltirraKeyboardShortcutsEditorMacParentCloseCancelsStagedChanges(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardCustomizeMacAvailabilityAndCancelAtomic(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardCustomizeMacVirtualCaptureAndAcceptNoReset(ATPortableTestContext& context);
 bool ATTestAltirraKeyboardCustomizeMacCharacterCaptureAndCodecAtomicity(ATPortableTestContext& context);
@@ -4658,6 +4699,28 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_KeyboardSettingsDefaultsAndMalformedEnums", ATTestAltirraKeyboardSettingsDefaultsAndMalformedEnums },
 		{ "Altirra_KeyboardSettingsBinaryLimitsAndEmptyClear", ATTestAltirraKeyboardSettingsBinaryLimitsAndEmptyClear },
 		{ "Altirra_KeyboardSettingsMissingHostIsRejectedBeforeMutation", ATTestAltirraKeyboardSettingsMissingHostIsRejectedBeforeMutation },
+		{ "Dita_AccelFormatResetsOutputAndFormatsPlainKeys", ATTestDitaAccelFormatResetsOutputAndFormatsPlainKeys },
+		{ "Dita_AccelFormatOrdersModifiersAndKeepsUnknownPrefixes", ATTestDitaAccelFormatOrdersModifiersAndKeepsUnknownPrefixes },
+		{ "Dita_AccelFormatFormatsEveryModifierCombination", ATTestDitaAccelFormatFormatsEveryModifierCombination },
+		{ "Dita_AccelFormatPrefixesKeyUp", ATTestDitaAccelFormatPrefixesKeyUp },
+		{ "Dita_AccelFormatCookedIgnoresModifiersAndQuotesText", ATTestDitaAccelFormatCookedIgnoresModifiersAndQuotesText },
+		{ "Dita_AccelFormatCookedControlCharacterNames", ATTestDitaAccelFormatCookedControlCharacterNames },
+		{ "Dita_AccelFormatUsesBmpCodeUnitAndResetsBetweenCalls", ATTestDitaAccelFormatUsesBmpCodeUnitAndResetsBetweenCalls },
+		{ "Dita_AccelFormatEmptyResolverPreservesStructuralOutput", ATTestDitaAccelFormatEmptyResolverPreservesStructuralOutput },
+		{ "Dita_AccelFormatPassesVirtualKeysAndFlagsToResolver", ATTestDitaAccelFormatPassesVirtualKeysAndFlagsToResolver },
+		{ "ATNativeUI_AccelEditModelBindSnapshotsAliasedArguments", ATTestATNativeUIAccelEditModelBindSnapshotsAliasedArguments },
+		{ "ATNativeUI_AccelEditModelOwnsCatalogAndBindings", ATTestATNativeUIAccelEditModelOwnsCatalogAndBindings },
+		{ "ATNativeUI_AccelEditModelWildcardFilterSortedIndices", ATTestATNativeUIAccelEditModelWildcardFilterSortedIndices },
+		{ "ATNativeUI_AccelEditModelLoadCopyRoundTripAndAtomicCounts", ATTestATNativeUIAccelEditModelLoadCopyRoundTripAndAtomicCounts },
+		{ "ATNativeUI_AccelEditModelSortAxesRotationAndDirections", ATTestATNativeUIAccelEditModelSortAxesRotationAndDirections },
+		{ "ATNativeUI_AccelEditModelConflictEqualityAcrossContexts", ATTestATNativeUIAccelEditModelConflictEqualityAcrossContexts },
+		{ "ATNativeUI_AccelEditModelBindRejectsEmptyAndFallsBackContext", ATTestATNativeUIAccelEditModelBindRejectsEmptyAndFallsBackContext },
+		{ "ATNativeUI_AccelEditModelRemoveAndTableStagingIsolation", ATTestATNativeUIAccelEditModelRemoveAndTableStagingIsolation },
+		{ "ATNativeUI_AccelEditModelLoadInvalidIsAtomic", ATTestATNativeUIAccelEditModelLoadInvalidIsAtomic },
+		{ "Altirra_UICommandCatalogSortedUniqueAndStable", ATTestAltirraUICommandCatalogSortedUniqueAndStable },
+		{ "Altirra_UICommandCatalogContainsEveryDefaultAcceleratorCommand", ATTestAltirraUICommandCatalogContainsEveryDefaultAcceleratorCommand },
+		{ "Altirra_UICommandCatalogIncludesRegisteredAndHiddenCommands", ATTestAltirraUICommandCatalogIncludesRegisteredAndHiddenCommands },
+		{ "Altirra_UICommandCatalogContainsAllNamespaces", ATTestAltirraUICommandCatalogContainsAllNamespaces },
 		{ "Dita_AccelTableOwnsAndCopiesCommands", ATTestDitaAccelTableOwnsAndCopiesCommands },
 		{ "Dita_AccelTableAddRangeOrderingAndFirstMatch", ATTestDitaAccelTableAddRangeOrderingAndFirstMatch },
 		{ "Dita_AccelTableDistinguishesModifierBits", ATTestDitaAccelTableDistinguishesModifierBits },
@@ -6594,6 +6657,25 @@ const ATPortableTestCase *ATGetPortableTests(size_t& count) {
 		{ "Altirra_KeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate", ATTestAltirraKeyboardShortcutsApplicationMacLegacySettingsAndPersistenceGate },
 		{ "Altirra_KeyboardShortcutsApplicationMacHostDispatchCanCloseApplication", ATTestAltirraKeyboardShortcutsApplicationMacHostDispatchCanCloseApplication },
 		{ "Altirra_KeyboardCustomizeMacCloseEditorWithPendingAlertAndReopen", ATTestAltirraKeyboardCustomizeMacCloseEditorWithPendingAlertAndReopen },
+		{ "Dita_AccelMacPhysicalKeyBoundaries", ATTestDitaAccelMacPhysicalKeyBoundaries },
+		{ "Dita_AccelMacExtendedAndKeypadKeys", ATTestDitaAccelMacExtendedAndKeypadKeys },
+		{ "Dita_AccelMacFunctionKeyRange", ATTestDitaAccelMacFunctionKeyRange },
+		{ "Dita_AccelMacFormatting", ATTestDitaAccelMacFormatting },
+		{ "Dita_AccelMacCharacterMappingUsesCurrentLayout", ATTestDitaAccelMacCharacterMappingUsesCurrentLayout },
+		{ "Dita_AccelMacCharacterConversionsAreAtomic", ATTestDitaAccelMacCharacterConversionsAreAtomic },
+		{ "Dita_AccelMacAlreadyCookedIsPreserved", ATTestDitaAccelMacAlreadyCookedIsPreserved },
+		{ "ATNativeUI_AccelEditMacCancelIsAtomic", ATTestNativeUIAccelEditMacCancelIsAtomic },
+		{ "ATNativeUI_AccelEditMacBindingSelectionAndUnboundPreselect", ATTestNativeUIAccelEditMacBindingSelectionAndUnboundPreselect },
+		{ "ATNativeUI_AccelEditMacPhysicalCaptureAndNextTab", ATTestNativeUIAccelEditMacPhysicalCaptureAndNextTab },
+		{ "ATNativeUI_AccelEditMacFilterAndRemove", ATTestNativeUIAccelEditMacFilterAndRemove },
+		{ "ATNativeUI_AccelEditMacConflictReassignAndResetSheet", ATTestNativeUIAccelEditMacConflictReassignAndResetSheet },
+		{ "ATNativeUI_AccelEditMacCookedIMEAndInvalidText", ATTestNativeUIAccelEditMacCookedIMEAndInvalidText },
+		{ "ATNativeUI_AccelEditMacPreselectAndParentClosure", ATTestNativeUIAccelEditMacPreselectAndParentClosure },
+		{ "Altirra_KeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset", ATTestAltirraKeyboardShortcutsEditorMacAvailabilityArgumentsAndNoReset },
+		{ "Altirra_KeyboardShortcutsEditorMacCommandCancelIsAtomic", ATTestAltirraKeyboardShortcutsEditorMacCommandCancelIsAtomic },
+		{ "Altirra_KeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset", ATTestAltirraKeyboardShortcutsEditorMacApplyAndPhysicalDispatchNoReset },
+		{ "Altirra_KeyboardShortcutsEditorMacPersistenceAndEmbedding", ATTestAltirraKeyboardShortcutsEditorMacPersistenceAndEmbedding },
+		{ "Altirra_KeyboardShortcutsEditorMacParentCloseCancelsStagedChanges", ATTestAltirraKeyboardShortcutsEditorMacParentCloseCancelsStagedChanges },
 		{ "Altirra_KeyboardCustomizeMacAvailabilityAndCancelAtomic", ATTestAltirraKeyboardCustomizeMacAvailabilityAndCancelAtomic },
 		{ "Altirra_KeyboardCustomizeMacVirtualCaptureAndAcceptNoReset", ATTestAltirraKeyboardCustomizeMacVirtualCaptureAndAcceptNoReset },
 		{ "Altirra_KeyboardCustomizeMacCharacterCaptureAndCodecAtomicity", ATTestAltirraKeyboardCustomizeMacCharacterCaptureAndCodecAtomicity },

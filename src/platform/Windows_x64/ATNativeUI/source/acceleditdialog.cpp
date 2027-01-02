@@ -25,6 +25,7 @@
 #include <at/atnativeui/uiproxies.h>
 #include <at/atnativeui/hotkeyexcontrol.h>
 #include <at/atnativeui/hotkeyscandialog.h>
+#include <at/atnativeui/acceleditmodel.h>
 #include "resource.h"
 
 
@@ -51,6 +52,7 @@ protected:
 	void OnDestroy();
 	bool OnErase(VDZHDC hdc);
 	void LoadTables(const VDAccelTableDefinition *tables);
+	void LoadTablesFromModel();
 	void RefilterCommands(const char *pattern, const char *defaultSelect = nullptr);
 	void RefreshBoundList();
 	void DestroyBoundCommands();
@@ -59,28 +61,18 @@ protected:
 	void OnItemSelectionChanged(VDUIProxyListView *source, int index);
 	void OnHotKeyChanged(IVDUIHotKeyExControl *source, const VDUIAccelerator& accel);
 
-	typedef vdfastvector<const VDAccelToCommandEntry *> Commands;
-
 	uint32		mTableCount;
 	const wchar_t *const *mpContextNames;
-
-	Commands	mAllCommands;
-	Commands	mFilteredCommands;
+	ATUIAcceleratorEditorModel mModel;
+	vdfastvector<uint32> mFilteredCommands;
 
 	struct BoundCommand : public vdrefcounted<IVDUIListViewVirtualItem>, public VDAccelTableEntry {
 		void GetText(int subItem, VDStringW& s) const;
 
+		VDStringA mCommandName;
 		uint32 mContext;
 		const wchar_t *mpContextName;
 	};
-
-	struct BoundCommandSort {
-		bool operator()(const BoundCommand *x, const BoundCommand *y) const;
-
-		int		mSortAxes[3];
-	};
-
-	BoundCommandSort	mBoundCommandSort;
 
 	typedef vdfastvector<BoundCommand *> BoundCommands;
 	BoundCommands	mBoundCommands;
@@ -99,63 +91,6 @@ protected:
 	VDStringA mDefaultSelectedCommand;
 };
 
-namespace {
-	struct CommandSort {
-		bool operator()(const VDAccelToCommandEntry *x, const VDAccelToCommandEntry *y) const {
-			return _stricmp(x->mpName, y->mpName) < 0;
-		}
-	};
-}
-
-bool VDDialogEditAccelerators::BoundCommandSort::operator()(const BoundCommand *x, const BoundCommand *y) const {
-	for(int i=0; i<3; ++i) {
-		int axis = mSortAxes[i];
-		int r;
-
-		switch(axis) {
-			case 0:
-				if (x->mContext != y->mContext)
-					return x->mContext < y->mContext;
-				break;
-
-			case 1:
-				if (x->mContext != y->mContext)
-					return x->mContext > y->mContext;
-				break;
-
-			case 2:
-				r = vdstricmp(x->mpCommand, y->mpCommand);
-				if (r)
-					return r < 0;
-				break;
-
-			case 3:
-				r = vdstricmp(x->mpCommand, y->mpCommand);
-				if (r)
-					return r > 0;
-				break;
-
-			case 4:
-				if (x->mAccel.mModifiers != y->mAccel.mModifiers)
-					return x->mAccel.mModifiers < y->mAccel.mModifiers;
-
-				if (x->mAccel.mVirtKey != y->mAccel.mVirtKey)
-					return x->mAccel.mVirtKey < y->mAccel.mVirtKey;
-				break;
-
-			case 5:
-				if (x->mAccel.mModifiers != y->mAccel.mModifiers)
-					return x->mAccel.mModifiers > y->mAccel.mModifiers;
-
-				if (x->mAccel.mVirtKey != y->mAccel.mVirtKey)
-					return x->mAccel.mVirtKey > y->mAccel.mVirtKey;
-				break;
-		}
-	}
-
-	return false;
-}
-
 VDDialogEditAccelerators::VDDialogEditAccelerators(
 	const VDAccelToCommandEntry *commands,
 	uint32 commandCount,
@@ -168,20 +103,12 @@ VDDialogEditAccelerators::VDDialogEditAccelerators(
 	: VDResizableDialogFrameW32(IDD_CONFIGURE_ACCEL)
 	, mTableCount(tableCount)
 	, mpContextNames(contextNames)
-	, mAllCommands(commandCount)
 	, mpBoundCommandsResults(tables)
 	, mpBoundCommandsDefaults(defaultTables)
 	, mbBlockCommandUpdate(false)
 	, mDefaultSelectedCommand(preSelectedCommand ? preSelectedCommand : "")
 {
-	mBoundCommandSort.mSortAxes[0] = 0;
-	mBoundCommandSort.mSortAxes[1] = 4;
-	mBoundCommandSort.mSortAxes[2] = 2;
-
-	for(uint32 i=0; i<commandCount; ++i)
-		mAllCommands[i] = &commands[i];
-
-	std::sort(mAllCommands.begin(), mAllCommands.end(), CommandSort());
+	mModel.Initialize(commands, commandCount, tables, tableCount);
 
 	mListViewBoundCommands.OnColumnClicked() += mDelegateColumnClicked.Bind(this, &VDDialogEditAccelerators::OnColumnClicked);
 	mListViewBoundCommands.OnItemSelectionChanged() += mDelegateItemSelectionChanged.Bind(this, &VDDialogEditAccelerators::OnItemSelectionChanged);
@@ -193,20 +120,7 @@ VDDialogEditAccelerators::~VDDialogEditAccelerators() {
 
 void VDDialogEditAccelerators::OnDataExchange(bool write) {
 	if (write) {
-		size_t n = mBoundCommands.size();
-	
-		for(uint32 context=0; context<mTableCount; ++context) {
-			VDAccelTableDefinition newTable;
-
-			for(size_t i=0; i<n; ++i) {
-				const BoundCommand& ent = *mBoundCommands[i];
-
-				if (ent.mContext == context)
-					newTable.Add(ent);
-			}
-
-			mpBoundCommandsResults[context].Swap(newTable);
-		}
+		mModel.CopyTables(mpBoundCommandsResults, mTableCount);
 	} else {
 		LoadTables(mpBoundCommandsResults);
 	}
@@ -293,7 +207,7 @@ bool VDDialogEditAccelerators::OnCommand(uint32 id, uint32 extcode) {
 		int selIdx = LBGetSelectedIndex(IDC_AVAILCOMMANDS);
 
 		if ((size_t)selIdx < mFilteredCommands.size()) {
-			const VDAccelToCommandEntry *ace = mFilteredCommands[selIdx];
+			const ATUIAcceleratorEditorCommand& ace = mModel.GetCommands()[mFilteredCommands[selIdx]];
 
 			if (mpHotKeyControl) {
 				mpHotKeyControl->GetAccelerator(accel);
@@ -302,48 +216,23 @@ bool VDDialogEditAccelerators::OnCommand(uint32 id, uint32 extcode) {
 					return 0;
 
 				// Look for a conflicting command.
-				for(BoundCommands::iterator it(mBoundCommands.begin()), itEnd(mBoundCommands.end()); it != itEnd; ++it) {
-					BoundCommand *obc = *it;
-
-					if (obc->mAccel == accel) {
-						VDStringW keyName;
-						VDUIGetAcceleratorString(accel, keyName);
-
-						VDStringW msg;
-						msg.sprintf(L"The key %ls is already bound to %hs. Rebind it to %hs?", keyName.c_str(), obc->mpCommand, ace->mpName);
-
-						if (IDOK != MessageBoxW(mhdlg, msg.c_str(), g_wszWarning, MB_OKCANCEL | MB_ICONEXCLAMATION))
-							return true;
-
-						mBoundCommands.erase(it);
-						obc->Release();
-					}
+				size_t conflict = mModel.FindConflict(accel);
+				if (conflict != size_t(-1)) {
+					const ATUIAcceleratorEditorBinding& old = mModel.GetBindings()[conflict];
+					VDStringW keyName;
+					VDUIGetAcceleratorString(accel, keyName);
+					VDStringW msg;
+					msg.sprintf(L"The key %ls is already bound to %hs. Rebind it to %hs?", keyName.c_str(), old.mCommand.c_str(), ace.mName.c_str());
+					if (IDOK != MessageBoxW(mhdlg, msg.c_str(), g_wszWarning, MB_OKCANCEL | MB_ICONEXCLAMATION))
+						return true;
 				}
 
-				vdrefptr<BoundCommand> bc(new_nothrow BoundCommand);
-				
-				if (bc) {
-					bc->mpCommand = ace->mpName;
-					bc->mCommandId = ace->mId;
-					bc->mAccel = accel;
-
-					int context = mComboContext.GetSelection();
-					if (context < 0 || context >= (int)mTableCount)
-						context = 0;
-
-					bc->mContext = context;
-					bc->mpContextName = mpContextNames[context];
-
-					mBoundCommands.push_back(bc);
-					bc->AddRef();
-					RefreshBoundList();
-
-					auto it = std::find(mBoundCommands.begin(), mBoundCommands.end(), bc);
-					if (it != mBoundCommands.end()) {
-						int idx = (int)(it - mBoundCommands.begin());
-						mListViewBoundCommands.SetSelectedIndex(idx);
-						mListViewBoundCommands.EnsureItemVisible(idx);
-					}
+				int context = mComboContext.GetSelection();
+				size_t newIndex = mModel.Bind(ace.mName.c_str(), ace.mId, accel, context < 0 ? mTableCount : (uint32)context);
+				if (newIndex != size_t(-1)) {
+					LoadTablesFromModel();
+					mListViewBoundCommands.SetSelectedIndex((int)newIndex);
+					mListViewBoundCommands.EnsureItemVisible((int)newIndex);
 				}
 			}
 		}
@@ -352,14 +241,8 @@ bool VDDialogEditAccelerators::OnCommand(uint32 id, uint32 extcode) {
 	} else if (id == IDC_REMOVE) {
 		int selIdx = mListViewBoundCommands.GetSelectedIndex();
 
-		if ((unsigned)selIdx < mBoundCommands.size()) {
-			BoundCommand *bc = mBoundCommands[selIdx];
-
-			mBoundCommands.erase(mBoundCommands.begin() + selIdx);
-
-			bc->Release();
-
-			RefreshBoundList();
+		if (selIdx >= 0 && mModel.Remove((size_t)selIdx)) {
+			LoadTablesFromModel();
 		}
 
 		return true;
@@ -409,24 +292,18 @@ bool VDDialogEditAccelerators::OnErase(VDZHDC hdc) {
 
 void VDDialogEditAccelerators::RefilterCommands(const char *pattern, const char *defaultSelect) {
 	mFilteredCommands.clear();
+	mModel.FilterCommands(pattern, mFilteredCommands);
 
 	LBClear(IDC_AVAILCOMMANDS);
 
 	int selIdx = -1;
 	int idx = 0;
-	for(const VDAccelToCommandEntry *p : mAllCommands) {
-		const VDAccelToCommandEntry& ent = *p;
-
-		if (VDFileWildMatch(pattern, ent.mpName)) {
-			const VDStringW s(VDTextAToW(ent.mpName));
-
-			if (defaultSelect && selIdx < 0 && !strcmp(ent.mpName, defaultSelect))
-				selIdx = idx;
-
-			mFilteredCommands.push_back(&ent);
-			LBAddString(IDC_AVAILCOMMANDS, s.c_str());
-		}
-
+	for(uint32 commandIndex : mFilteredCommands) {
+		const ATUIAcceleratorEditorCommand& ent = mModel.GetCommands()[commandIndex];
+		const VDStringW s(VDTextAToW(ent.mName.c_str()));
+		if (defaultSelect && selIdx < 0 && !strcmp(ent.mName.c_str(), defaultSelect))
+			selIdx = idx;
+		LBAddString(IDC_AVAILCOMMANDS, s.c_str());
 		++idx;
 	}
 
@@ -434,35 +311,32 @@ void VDDialogEditAccelerators::RefilterCommands(const char *pattern, const char 
 }
 
 void VDDialogEditAccelerators::LoadTables(const VDAccelTableDefinition *tables) {
+	if (!mModel.LoadTables(tables, mTableCount))
+		return;
+	LoadTablesFromModel();
+}
+
+void VDDialogEditAccelerators::LoadTablesFromModel() {
 	DestroyBoundCommands();
-
-	for(uint32 context=0; context<mTableCount; ++context) {
-		const VDAccelTableDefinition& table = tables[context];
-		uint32 n = table.GetSize();
-		mBoundCommands.reserve(mBoundCommands.size() + n);
-
-		for(uint32 i=0; i<n; ++i) {
-			vdrefptr<BoundCommand> bc(new_nothrow BoundCommand);
-			if (!bc)
-				break;
-
-			const VDAccelTableEntry& ent = table[i];
-
-			static_cast<VDAccelTableEntry&>(*bc) = ent;
-			bc->mContext = context;
-			bc->mpContextName = mpContextNames[context];
-
-			mBoundCommands.push_back(bc.release());
-		}
+	const auto& bindings = mModel.GetBindings();
+	mBoundCommands.reserve(bindings.size());
+	for(const ATUIAcceleratorEditorBinding& ent : bindings) {
+		vdrefptr<BoundCommand> bc(new_nothrow BoundCommand);
+		if (!bc)
+			break;
+		bc->mCommandName = ent.mCommand;
+		bc->mpCommand = bc->mCommandName.c_str();
+		bc->mCommandId = ent.mCommandId;
+		bc->mAccel = ent.mAccelerator;
+		bc->mContext = ent.mContext;
+		bc->mpContextName = mpContextNames[ent.mContext];
+		mBoundCommands.push_back(bc.release());
 	}
-
 	RefreshBoundList();
 }
 
 void VDDialogEditAccelerators::RefreshBoundList() {
 	int visIdx = mListViewBoundCommands.GetVisibleTopIndex();
-
-	std::sort(mBoundCommands.begin(), mBoundCommands.end(), mBoundCommandSort);
 
 	mListViewBoundCommands.SetRedraw(false);
 	mListViewBoundCommands.Clear();
@@ -493,18 +367,8 @@ void VDDialogEditAccelerators::DestroyBoundCommands() {
 }
 
 void VDDialogEditAccelerators::OnColumnClicked(VDUIProxyListView *source, int column) {
-	for(int i=0; i<3; ++i) {
-		if ((mBoundCommandSort.mSortAxes[i] >> 1) == column) {
-			if (i == 0)
-				mBoundCommandSort.mSortAxes[i] ^= 1;
-			else
-				std::rotate(mBoundCommandSort.mSortAxes, mBoundCommandSort.mSortAxes + i, mBoundCommandSort.mSortAxes + i + 1);
-
-			break;
-		}
-	}
-
-	RefreshBoundList();
+	mModel.CycleSortColumn((uint32)column);
+	LoadTablesFromModel();
 }
 
 void VDDialogEditAccelerators::OnItemSelectionChanged(VDUIProxyListView *source, int index) {
@@ -522,9 +386,9 @@ void VDDialogEditAccelerators::OnItemSelectionChanged(VDUIProxyListView *source,
 	int cmdSelIndex = -1;
 
 	for(uint32 i=0; i<n; ++i) {
-		const VDAccelToCommandEntry& cent = *mFilteredCommands[i];
+		const ATUIAcceleratorEditorCommand& cent = mModel.GetCommands()[mFilteredCommands[i]];
 
-		if (!_stricmp(cent.mpName, bcmd.mpCommand)) {
+		if (!_stricmp(cent.mName.c_str(), bcmd.mpCommand)) {
 			cmdSelIndex = i;
 			break;
 		}
@@ -539,19 +403,12 @@ void VDDialogEditAccelerators::OnHotKeyChanged(IVDUIHotKeyExControl *source, con
 	else
 		EnableControl(IDC_ADD, false);
 
-	BoundCommands::const_iterator it(mBoundCommands.begin()), itEnd(mBoundCommands.end());
-	int index = 0;
-
-	for(; it != itEnd; ++it, ++index) {
-		BoundCommand *bc = *it;
-
-		if (bc->mAccel == accel) {
-			mbBlockCommandUpdate = true;
-			mListViewBoundCommands.SetSelectedIndex(index);
-			mbBlockCommandUpdate = false;
-			mListViewBoundCommands.EnsureItemVisible(index);
-			break;
-		}
+	size_t conflict = mModel.FindConflict(accel);
+	if (conflict != size_t(-1)) {
+		mbBlockCommandUpdate = true;
+		mListViewBoundCommands.SetSelectedIndex((int)conflict);
+		mbBlockCommandUpdate = false;
+		mListViewBoundCommands.EnsureItemVisible((int)conflict);
 	}
 }
 
@@ -585,6 +442,5 @@ bool ATUIShowDialogEditAccelerators(VDGUIHandle hParent,
 	const char *preSelectedCommand)
 {
 	VDDialogEditAccelerators dlg(commands, commandCount, accelTables, defaultTables, tableCount, contextNames, preSelectedCommand);
-
 	return dlg.ShowDialog(hParent) != 0;
 }

@@ -2,6 +2,7 @@
 #include <commands_macos.h>
 #include <application_macos.h>
 #include <keyboardcustomize_macos.h>
+#include <keyboardshortcutseditor_macos.h>
 #include <displaysettings.h>
 #include <lightpensettings_macos.h>
 #include <keyboardlayout.h>
@@ -134,6 +135,11 @@ void ATExecuteMacUICommand(ATMacApplication& app, const char *commandText, bool 
 	if (command.name == "Input.KeyboardCustomizeLayoutDialog") {
 		RequireNoArgument(command);
 		if(ATCanShowMacKeyboardCustomizeDialog(app)) ATUIShowMacKeyboardCustomizeDialog(app);
+		return;
+	}
+	if (command.name == "Tools.KeyboardShortcutsDialog") {
+		RequireNoArgument(command);
+		if(ATCanShowMacKeyboardShortcutsDialog(app)) ATUIShowMacKeyboardShortcutsDialog(app);
 		return;
 	}
 	if (command.name == "Input.RecalibrateLightPen") { RequireNoArgument(command); app.SetLightPenCalibrationActive(true); return; }

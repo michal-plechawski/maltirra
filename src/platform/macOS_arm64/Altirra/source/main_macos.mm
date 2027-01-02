@@ -3,6 +3,8 @@
 #include <Carbon/Carbon.h>
 #include <application_macos.h>
 #include <keyboardcustomize_macos.h>
+#include <keyboardshortcutseditor_macos.h>
+#include <uicommandcatalog.h>
 #include <bootsettings_macos.h>
 #include <lightpensettings.h>
 #include <keyboardlayout.h>
@@ -148,6 +150,7 @@ std::string Screen(ATSimulator& sim) {
 -(BOOL)verifyLightPenCalibrationForSmoke;
 -(BOOL)verifyLightPenSettingsCommandForSmoke;
 -(BOOL)verifyKeyboardSettingsForSmoke;
+-(BOOL)verifyKeyboardShortcutsForSmoke;
 -(BOOL)verifyFullscreenCommandForSmoke;
 -(BOOL)verifyResetPolicyMenuForSmoke;
 -(BOOL)verifyCartridgeMenuBindingsForSmoke;
@@ -395,6 +398,7 @@ std::string Screen(ATSimulator& sim) {
 	if(item.action==@selector(executeDisplayCommand:)) {
 		const char *command=item.identifier.UTF8String;
 		if(!command) return NO;
+		if(!std::strcmp(command,"Tools.KeyboardShortcutsDialog")) return ATCanShowMacKeyboardShortcutsDialog(*application);
 		if(!std::strcmp(command,"Input.LightPenDialog")) return application->AreFilePanelsAllowed();
 		if(!std::strncmp(command,"Input.Keyboard",14) || !std::strncmp(command,"Input.Toggle",12)) {
 			const auto options=application->GetKeyboardOptions();
@@ -486,7 +490,7 @@ std::string Screen(ATSimulator& sim) {
 	const auto text=Screen(application->GetSimulator());
 	if(smokePhase==0 && text.find("Altirra 8K BASIC")!=std::string::npos && text.find("Ready")!=std::string::npos) {
 		smokePhase=100; // Menu actions may process native events before phase one.
-		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke] || ![self verifyProgramLoadSettingsMenuForSmoke] || ![self verifyDisplayOptionsMenuForSmoke] || ![self verifyPanZoomToolForSmoke] || ![self verifyLightPenCalibrationForSmoke] || ![self verifyLightPenSettingsCommandForSmoke] || ![self verifyKeyboardSettingsForSmoke] || ![self verifyFullscreenCommandForSmoke] || ![self verifyResetPolicyMenuForSmoke] || ![self verifyCartridgeMenuBindingsForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
+		if(![self verifyWindowsMenuLayoutForSmoke] || ![self verifySpeedMenuForSmoke] || ![self verifyCaptionMenuForSmoke] || ![self verifyPauseWhenInactiveMenuForSmoke] || ![self verifyPowerOnDelayMenuForSmoke] || ![self verifyBootUnloadMenuForSmoke] || ![self verifyProgramLoadSettingsMenuForSmoke] || ![self verifyDisplayOptionsMenuForSmoke] || ![self verifyPanZoomToolForSmoke] || ![self verifyLightPenCalibrationForSmoke] || ![self verifyLightPenSettingsCommandForSmoke] || ![self verifyKeyboardSettingsForSmoke] || ![self verifyKeyboardShortcutsForSmoke] || ![self verifyFullscreenCommandForSmoke] || ![self verifyResetPolicyMenuForSmoke] || ![self verifyCartridgeMenuBindingsForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		if(![self verifyEnhancedTextMenusForSmoke]) { gExitCode=1; [self finishSmoke]; return; }
 		[self menuNeedsUpdate:mouseMenu];
 		NSMenuItem *mouse=[mouseMenu itemWithTitle:@"Mouse -> ST Mouse (port 1)"];
@@ -584,7 +588,7 @@ std::string Screen(ATSimulator& sim) {
 			NSBitmapImageRep *image=[view bitmapImageRepForCachingDisplayInRect:view.bounds]; [view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 			if(![[image representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:path] atomically:YES]) { std::fprintf(stderr,"APP SMOKE FAILED: cannot save debugger capture\n"); gExitCode=1; [self finishSmoke]; return; }
 		}
-		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse/controller/light pen input menus, controller setup panel, enhanced-text, display filters/stretch/reset commands, pan/zoom, light pen calibration and configuration, keyboard layout/options/custom-editor availability, fullscreen, speed, caption, inactive-pause, power-on delay, canonical Windows menu layout and native system configuration\n"); std::fflush(stdout); [self finishSmoke];
+		std::printf("APP SMOKE PASSED: bundled firmware, native kernel/BASIC firmware menus and Autoselect, native ROM catalog, AppKit text input, B: menu and guest CIO, BASIC PRINT 2+2 = 4, native debugger breakpoint and step, quick save/load menu, mouse/controller/light pen input menus, controller setup panel, enhanced-text, display filters/stretch/reset commands, pan/zoom, light pen calibration and configuration, keyboard layout/options/custom-editor and shortcut-editor availability, fullscreen, speed, caption, inactive-pause, power-on delay, canonical Windows menu layout and native system configuration\n"); std::fflush(stdout); [self finishSmoke];
 	} else if(std::chrono::steady_clock::now()-smokeStart>std::chrono::seconds(40)) {
 		std::fprintf(stderr,"APP SMOKE FAILED: timeout waiting for BASIC response (PC=%04X)\n",application->GetSimulator().GetCPU().GetPC()); gExitCode=1; [self finishSmoke];
 	}
@@ -858,6 +862,23 @@ std::string Screen(ATSimulator& sim) {
 	} catch(const MyError& error) { std::fprintf(stderr,"APP SMOKE FAILED: keyboard command error: %s\n",error.c_str()); ok=false; }
 	const bool restored=application->SetCustomKeyboardMap(originalMap.data(),originalMap.size()) && application->SetKeyboardOptions(original);
 	if(!ok || !restored || !unchanged()) { application->SetCustomKeyboardMap(originalMap.data(),originalMap.size()); application->SetKeyboardOptions(original); std::fprintf(stderr,"APP SMOKE FAILED: keyboard command state or machine preservation\n"); return NO; }
+	return YES;
+}
+-(BOOL)verifyKeyboardShortcutsForSmoke {
+	NSMenuItem *item=(NSMenuItem *)ATFindMacMenuCommand((void *)NSApp.mainMenu,"Tools.KeyboardShortcutsDialog");
+	if(!item || item.target!=self || item.action!=@selector(executeDisplayCommand:) || bool([self validateMenuItem:item])!=ATCanShowMacKeyboardShortcutsDialog(*application)) { std::fprintf(stderr,"APP SMOKE FAILED: shortcut editor menu binding or availability\n"); return NO; }
+	const auto before=application->GetKeyboardAccelerators();
+	auto& sim=application->GetSimulator(); const uint64 tick=sim.GetScheduler()->GetTick64(); const uint32 cold=sim.GetColdStartId(); const uint16 pc=sim.GetCPU().GetPC();
+	bool rejected=false; try { ATExecuteMacUICommand(*application,"Tools.KeyboardShortcutsDialog extra",true); } catch(const MyError&) { rejected=true; }
+	if(!rejected || ATGetUICommandNames().empty()) { std::fprintf(stderr,"APP SMOKE FAILED: shortcut editor command validation or catalog\n"); return NO; }
+	if(!ATCanShowMacKeyboardShortcutsDialog(*application)) ATExecuteMacUICommand(*application,"Tools.KeyboardShortcutsDialog",true);
+	const auto after=application->GetKeyboardAccelerators();
+	for(int context=0;context<kATUIAccelContextCount;++context) {
+		const auto& a=before.GetTables()[context]; const auto& b=after.GetTables()[context];
+		if(a.GetSize()!=b.GetSize()) return NO;
+		for(uint32 i=0;i<a.GetSize();++i) if(a[i].mAccel.mVirtKey!=b[i].mAccel.mVirtKey || a[i].mAccel.mModifiers!=b[i].mAccel.mModifiers || std::strcmp(a[i].mpCommand,b[i].mpCommand)) return NO;
+	}
+	if(sim.GetScheduler()->GetTick64()!=tick || sim.GetColdStartId()!=cold || sim.GetCPU().GetPC()!=pc) { std::fprintf(stderr,"APP SMOKE FAILED: shortcut editor changed emulation state\n"); return NO; }
 	return YES;
 }
 -(BOOL)verifyFullscreenCommandForSmoke {
@@ -1150,6 +1171,7 @@ void CreateMenu(ATApplicationDelegate *delegate) {
 			{"Input.InputSetupDialog",@selector(joystickSetup:),@""}, {"Input.CaptureMouse",@selector(captureMouse:),@"m"},
 			{"Input.RecalibrateLightPen",@selector(executeDisplayCommand:),@""},
 			{"Input.LightPenDialog",@selector(executeDisplayCommand:),@""},
+			{"Tools.KeyboardShortcutsDialog",@selector(executeDisplayCommand:),@""},
 			{"Input.ToggleAutoCaptureMouse",@selector(toggleMouseAutoCapture:),@""},
 			{"Debug.ToggleDebugger",@selector(toggleDebugger:),@"d"}, {"Debug.RunStop",@selector(debugRunBreak:),@""},
 			{"Debug.Break",@selector(debugger:),@""}, {"Debug.StepInto",@selector(debugStepInto:),@""},

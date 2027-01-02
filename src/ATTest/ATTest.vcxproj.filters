@@ -1368,6 +1368,15 @@
     <ClCompile Include="source\TestAltirra_KeyboardAcceleratorsPortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\TestDita_AccelFormatPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestATNativeUI_AccelEditModelPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\TestAltirra_UICommandCatalogPortable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\TestDita_AccelTablePortable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

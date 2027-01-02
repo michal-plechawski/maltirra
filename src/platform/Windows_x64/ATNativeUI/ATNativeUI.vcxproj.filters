@@ -21,6 +21,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\..\ATNativeUI\source\acceleditmodel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\acceleditdialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -92,7 +95,10 @@
     <ClInclude Include="h\stdafx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\h\at\atnativeui\acceleditdialog.h">
+    <ClInclude Include="..\..\..\h\at\atnativeui\acceleditmodel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\h\at\atnativeui\acceleditdialog.h">
       <Filter>Interface Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\h\at\atnativeui\dialog.h">

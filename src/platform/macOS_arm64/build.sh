@@ -411,6 +411,9 @@ portable_test_sources=(
 	src/ATTest/source/TestAltirra_KeyboardSettingsPortable.cpp
 	src/ATTest/source/TestAltirra_KeyboardCustomizePortable.cpp
 	src/ATTest/source/TestDita_AccelTablePortable.cpp
+	src/ATTest/source/TestDita_AccelFormatPortable.cpp
+	src/ATTest/source/TestATNativeUI_AccelEditModelPortable.cpp
+	src/ATTest/source/TestAltirra_UICommandCatalogPortable.cpp
 	src/ATTest/source/TestAltirra_KeyboardAcceleratorsPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsColorPortable.cpp
 	src/ATTest/source/TestAltirra_SettingsProfileChoicesPortable.cpp
@@ -683,6 +686,9 @@ portable_test_sources=(
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_FilteringMac.cpp
 	src/platform/macOS_arm64/ATTest/source/TestVDDisplay_NativeViewMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestATNativeUI_MagnifyMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestDita_AccelMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestATNativeUI_AccelEditMac.mm
+	src/platform/macOS_arm64/ATTest/source/TestAltirra_KeyboardShortcutsEditorMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_GTIADisplayMac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_Video1090Mac.mm
 	src/platform/macOS_arm64/ATTest/source/TestAltirra_VideoBit3Mac.mm
@@ -847,7 +853,12 @@ portable_test_sources=(
 	src/Altirra/source/keyboardsettings.cpp
 	src/Altirra/source/keyboardcustomize.cpp
 	src/Altirra/source/keyboardaccelerators.cpp
+	src/Altirra/source/uicommandcatalog.cpp
 	src/Dita/source/accel.cpp
+	src/Dita/source/accelformat.cpp
+	src/ATNativeUI/source/acceleditmodel.cpp
+	src/platform/macOS_arm64/Dita/source/accel_macos.mm
+	src/platform/macOS_arm64/ATNativeUI/source/acceleditdialog_macos.mm
 	src/Altirra/source/uicaptionupdater.cpp
 	src/Altirra/source/settingscolor.cpp
 	src/Altirra/source/settingsprofilechoices.cpp
@@ -864,6 +875,7 @@ portable_test_sources=(
 	src/platform/macOS_arm64/Altirra/source/keyboardinput_macos.mm
 	src/platform/macOS_arm64/Altirra/source/keyboardcustomize_macos.mm
 	src/platform/macOS_arm64/Altirra/source/keyboardshortcuts_macos.mm
+	src/platform/macOS_arm64/Altirra/source/keyboardshortcutseditor_macos.mm
 	src/platform/macOS_arm64/Altirra/source/enhancedtext_macos.mm
 	src/platform/macOS_arm64/Altirra/source/firmwaremenus_macos.mm
 	src/platform/macOS_arm64/Altirra/source/applicationmenu_macos.mm

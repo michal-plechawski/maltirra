@@ -24,6 +24,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="source\acceleditdialog.cpp" />
+    <ClCompile Include="..\..\..\ATNativeUI\source\acceleditmodel.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\accessibility_win32.cpp" />
     <ClCompile Include="source\canvas_win32.cpp" />
     <ClCompile Include="source\controlstyles.cpp" />
@@ -68,7 +71,8 @@
     <ClInclude Include="..\h\at\atnativeui\uipanewindow.h" />
     <ClInclude Include="res\resource.h" />
     <ClInclude Include="h\stdafx.h" />
-    <ClInclude Include="..\h\at\atnativeui\acceleditdialog.h" />
+    <ClInclude Include="..\..\..\h\at\atnativeui\acceleditdialog.h" />
+    <ClInclude Include="..\..\..\h\at\atnativeui\acceleditmodel.h" />
     <ClInclude Include="..\h\at\atnativeui\dialog.h" />
     <ClInclude Include="..\h\at\atnativeui\hotkeyexcontrol.h" />
     <ClInclude Include="..\h\at\atnativeui\uiproxies.h" />

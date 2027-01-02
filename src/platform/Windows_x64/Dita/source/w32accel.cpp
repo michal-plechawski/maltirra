@@ -1,6 +1,7 @@
 #include <stdafx.h>
 #include <vd2/system/w32assist.h>
 #include <vd2/Dita/accel.h>
+#include <vd2/Dita/accelformat.h>
 
 void VDUIExtractAcceleratorTableW32(VDAccelTableDefinition& dst, HACCEL haccel, const VDAccelToCommandEntry *pCommands, uint32 nCommands) {
 	uint32 n = CopyAcceleratorTable(haccel, NULL, 0);
@@ -78,78 +79,11 @@ void VDUIGetAcceleratorStringInternal(const VDUIAccelerator& accel, VDStringW& s
 }
 
 void VDUIGetAcceleratorString(const VDUIAccelerator& accel, VDStringW& s) {
-	s.clear();
+	const VDUIAcceleratorNameCallback nameCallback = [](const VDUIAccelerator& namedAccel, VDStringW& output) {
+		VDUIGetAcceleratorStringInternal(namedAccel, output);
+	};
 
-	if (accel.mModifiers & VDUIAccelerator::kModUp)
-		s = L"^";
-
-	if (accel.mModifiers & VDUIAccelerator::kModCooked) {
-		s += L"\"";
-
-		const wchar_t c = (wchar_t)accel.mVirtKey;
-		VDUIAccelerator accel = {};
-
-		switch(c) {
-			case ' ':
-				accel.mVirtKey = VK_SPACE;
-				break;
-			case '\t':
-				accel.mVirtKey = VK_TAB;
-				break;
-			case '\b':
-				accel.mVirtKey = VK_BACK;
-				break;
-			case '\r':
-				accel.mVirtKey = VK_RETURN;
-				break;
-			case '\x1b':
-				accel.mVirtKey = VK_ESCAPE;
-				break;
-		}
-
-		if (accel.mVirtKey)
-			VDUIGetAcceleratorStringInternal(accel, s);
-		else
-			s += c;
-
-		s += L"\"";
-	} else {
-		// Rationale for ordering:
-		//
-		//	Ctrl+Alt+Del
-		//	Alt+Shift+PrtSc
-		//
-		// Therefore, we use Ctrl+Alt+Shift+key ordering.
-
-		if (accel.mModifiers & VDUIAccelerator::kModCtrl) {
-			VDUIAccelerator accelCtrl;
-			accelCtrl.mVirtKey = VK_CONTROL;
-			accelCtrl.mModifiers = 0;
-			VDUIGetAcceleratorStringInternal(accelCtrl, s);
-
-			s += L"+";
-		}
-
-		if (accel.mModifiers & VDUIAccelerator::kModAlt) {
-			VDUIAccelerator accelAlt;
-			accelAlt.mVirtKey = VK_MENU;
-			accelAlt.mModifiers = 0;
-			VDUIGetAcceleratorStringInternal(accelAlt, s);
-
-			s += L"+";
-		}
-
-		if (accel.mModifiers & VDUIAccelerator::kModShift) {
-			VDUIAccelerator accelShift;
-			accelShift.mVirtKey = VK_SHIFT;
-			accelShift.mModifiers = 0;
-			VDUIGetAcceleratorStringInternal(accelShift, s);
-
-			s += L"+";
-		}
-
-		VDUIGetAcceleratorStringInternal(accel, s);
-	}
+	VDUIFormatAccelerator(accel, s, nameCallback);
 }
 
 bool VDUIGetVkAcceleratorForChar(VDUIAccelerator& accel, wchar_t c) {

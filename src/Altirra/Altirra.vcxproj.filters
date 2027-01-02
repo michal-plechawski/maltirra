@@ -775,6 +775,9 @@
     <ClCompile Include="source\keyboardcustomize.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\uicommandcatalog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\keyboardaccelerators.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1855,6 +1858,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\keyboardcustomize.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="h\uicommandcatalog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="h\keyboardaccelerators.h">

@@ -26,6 +26,9 @@
     <ClCompile Include="..\..\..\Dita\source\accel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Dita\source\accelformat.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\services.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -39,6 +42,9 @@
   <ItemGroup>
     <ClInclude Include="..\h\vd2\Dita\w32accel.h">
       <Filter>Win32 Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\h\vd2\Dita\accelformat.h">
+      <Filter>Interface files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\h\vd2\Dita\accel.h">
       <Filter>Interface files</Filter>

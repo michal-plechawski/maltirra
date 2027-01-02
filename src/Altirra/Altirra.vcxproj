@@ -154,6 +154,7 @@
     <ClInclude Include="h\keyboardsettings.h" />
     <ClInclude Include="h\keyboardcustomize.h" />
     <ClInclude Include="h\keyboardaccelerators.h" />
+    <ClInclude Include="h\uicommandcatalog.h" />
     <ClInclude Include="h\uiresetpolicy.h" />
     <ClInclude Include="h\settingscolor.h" />
     <ClInclude Include="h\settingsprofilechoices.h" />
@@ -820,6 +821,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\keyboardcustomize.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="source\uicommandcatalog.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\keyboardaccelerators.cpp">

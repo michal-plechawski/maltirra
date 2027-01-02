@@ -25,6 +25,9 @@
     <ClCompile Include="..\..\..\Dita\source\accel.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\..\..\Dita\source\accelformat.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="source\services.cpp" />
     <ClCompile Include="source\w32accel.cpp" />
     <ClCompile Include="source\stdafx.cpp">
@@ -34,6 +37,7 @@
   <ItemGroup>
     <ClInclude Include="..\h\vd2\Dita\w32accel.h" />
     <ClInclude Include="..\..\..\h\vd2\Dita\accel.h" />
+    <ClInclude Include="..\..\..\h\vd2\Dita\accelformat.h" />
     <ClInclude Include="..\..\..\h\VD2\Dita\services.h" />
     <ClInclude Include="h\stdafx.h" />
   </ItemGroup>

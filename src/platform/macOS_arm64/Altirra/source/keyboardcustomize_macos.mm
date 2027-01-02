@@ -1,11 +1,11 @@
 // Native custom keyboard mapping editor.
 #import <AppKit/AppKit.h>
-#include <Carbon/Carbon.h>
 #include <keyboardcustomize_macos.h>
 #include <application_macos.h>
 #include <keyboardcustomize.h>
 #include <keyboardinput_macos.h>
 #include <keyboardmap.h>
+#include <vd2/Dita/accel.h>
 #include <vd2/system/strutil.h>
 #include <algorithm>
 #include <cstdint>
@@ -46,60 +46,28 @@ NSString *HostKeyName(uint32 mappingBase) {
 	} else [parts addObject:[NSString stringWithFormat:@"Virtual %@",KeyName(key)]];
 	return [parts componentsJoinedByString:@"+"];
 }
-bool GetCurrentLayout(const UCKeyboardLayout **layout,TISInputSourceRef *source) {
-	*source=TISCopyCurrentKeyboardLayoutInputSource();
-	if(!*source) return false;
-	CFDataRef data=(CFDataRef)TISGetInputSourceProperty(*source,kTISPropertyUnicodeKeyLayoutData);
-	if(!data || !CFDataGetLength(data)) { CFRelease(*source); *source=nullptr; return false; }
-	*layout=(const UCKeyboardLayout *)CFDataGetBytePtr(data);
-	if(!*layout) { CFRelease(*source); *source=nullptr; return false; }
+bool CharacterToVirtualKey(uint16 character,uint32& mappingBase) {
+	VDUIAccelerator accel{};
+	if(!VDUIGetVkAcceleratorForChar(accel,(wchar_t)character)) return false;
+	uint32 packed=0;
+	if(accel.mModifiers&VDUIAccelerator::kModShift) packed|=kATUIKeyboardMappingModifier_Shift;
+	if(accel.mModifiers&VDUIAccelerator::kModCtrl) packed|=kATUIKeyboardMappingModifier_Ctrl;
+	if(accel.mModifiers&VDUIAccelerator::kModAlt) packed|=kATUIKeyboardMappingModifier_Alt;
+	if(accel.mModifiers&VDUIAccelerator::kModExtended) packed|=kATUIKeyboardMappingModifier_Extended;
+	mappingBase=ATUIPackKeyboardMapping(0,accel.mVirtKey,packed);
 	return true;
 }
-UInt32 CarbonModifierState(uint32 modifiers) {
-	UInt32 state=0;
-	if(modifiers&1) state|=(1u<<shiftKeyBit);
-	if(modifiers&2) state|=(1u<<controlKeyBit);
-	if(modifiers&4) state|=(1u<<optionKeyBit);
-	return state>>8;
-}
-bool TranslateHostKey(const UCKeyboardLayout *layout,uint16 keyCode,uint32 modifiers,uint16& character) {
-	UInt32 deadState=0; UniChar output[8]={}; UniCharCount length=0;
-	const OSStatus status=UCKeyTranslate(layout,keyCode,kUCKeyActionDown,CarbonModifierState(modifiers),LMGetKbdType(),kUCKeyTranslateNoDeadKeysMask,&deadState,(UniCharCount)std::size(output),&length,output);
-	if(status!=noErr || length!=1 || !output[0] || (output[0]>=0xD800 && output[0]<=0xDFFF)) return false;
-	character=output[0]; return true;
-}
-bool CharacterToVirtualKey(uint16 character,uint32& mappingBase) {
-	const UCKeyboardLayout *layout=nullptr; TISInputSourceRef source=nullptr;
-	if(!GetCurrentLayout(&layout,&source)) return false;
-	bool found=false;
-	for(uint32 modifiers=0;modifiers<8 && !found;++modifiers) {
-		for(uint16 keyCode=0;keyCode<128;++keyCode) {
-			uint16 translated=0;
-			if(!TranslateHostKey(layout,keyCode,modifiers,translated) || translated!=character) continue;
-			const ATMacKeyboardKey key=ATTranslateMacKeyboardKey(keyCode);
-			if(!key.mVirtualKey) continue;
-			uint32 packed=0;
-			if(modifiers&1) packed|=kATUIKeyboardMappingModifier_Shift;
-			if(modifiers&2) packed|=kATUIKeyboardMappingModifier_Ctrl;
-			if(modifiers&4) packed|=kATUIKeyboardMappingModifier_Alt;
-			if(key.mbExtended) packed|=kATUIKeyboardMappingModifier_Extended;
-			mappingBase=ATUIPackKeyboardMapping(0,key.mVirtualKey,packed); found=true; break;
-		}
-	}
-	CFRelease(source); return found;
-}
 bool VirtualKeyToCharacter(uint32 mappingBase,uint16& character) {
-	const uint32 virtualKey=(mappingBase>>9)&0xFFFF;
-	const uint32 mappingModifiers=mappingBase>>25;
-	const UCKeyboardLayout *layout=nullptr; TISInputSourceRef source=nullptr;
-	if(!GetCurrentLayout(&layout,&source)) return false;
-	bool found=false;
-	for(uint16 keyCode=0;keyCode<128;++keyCode) {
-		const ATMacKeyboardKey key=ATTranslateMacKeyboardKey(keyCode);
-		if(key.mVirtualKey!=virtualKey || key.mbExtended!=bool(mappingModifiers&8)) continue;
-		if(TranslateHostKey(layout,keyCode,mappingModifiers&7,character)) { found=true; break; }
-	}
-	CFRelease(source); return found;
+	VDUIAccelerator accel{};
+	accel.mVirtKey=(mappingBase>>9)&0xFFFF;
+	const uint32 modifiers=mappingBase>>25;
+	if(modifiers&kATUIKeyboardMappingModifier_Shift) accel.mModifiers|=VDUIAccelerator::kModShift;
+	if(modifiers&kATUIKeyboardMappingModifier_Ctrl) accel.mModifiers|=VDUIAccelerator::kModCtrl;
+	if(modifiers&kATUIKeyboardMappingModifier_Alt) accel.mModifiers|=VDUIAccelerator::kModAlt;
+	if(modifiers&kATUIKeyboardMappingModifier_Extended) accel.mModifiers|=VDUIAccelerator::kModExtended;
+	if(!VDUIGetCharAcceleratorForVk(accel) || accel.mVirtKey>0xFFFF) return false;
+	character=(uint16)accel.mVirtKey;
+	return true;
 }
 }
 

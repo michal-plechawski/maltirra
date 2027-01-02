@@ -113,4 +113,6 @@ printf '%s\n' \
   'int main() { return 0; }' |
   "$compiler" -std=c++23 -Isrc/h -x c++ -fsyntax-only -
 
+python3 scripts/check-ui-command-catalog.py
+
 printf '%s\n' 'Windows x64 platform boundary is clean.'

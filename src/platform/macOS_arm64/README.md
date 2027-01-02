@@ -4737,3 +4737,51 @@ build reuses 1148 objects and compiles one in ten seconds. These follow-up chang
 use the main checkout and its shared cache; the temporary development worktree
 has been removed. GitHub Actions verifies the published revision on both
 platforms through the workflow links above.
+
+
+The keyboard-shortcut editor now has a native AppKit implementation at the
+original Tools > Keyboard Shortcuts... menu command. This checkpoint starts
+with the lower layers from Windows `Dita/source/w32accel.cpp`: accelerator
+formatting is shared and the macOS key-name/character conversion adapter uses
+the current TIS keyboard layout. Physical virtual-key mapping and the existing
+custom keyboard-map editor use that same adapter.
+
+The state from Windows `ATNativeUI/source/acceleditdialog.cpp` is now an owned,
+platform-free model used by both native dialogs. Filtering, three-column sort
+priority, table staging, exact-key conflict replacement across contexts and
+Cancel/OK semantics have portable tests. Binding snapshots aliased input before
+removing conflicts, and Windows list items own their displayed command names.
+The SDK-free dialog declaration now lives under the shared include directory.
+
+The native dialog keeps the original available/bound command lists, quick
+search, Global/Display/Debugger contexts, key-up option, Next key capture,
+Add/Remove, Reset to Defaults and confirmation prompts. Return and Escape are
+captured when the shortcut field has focus; Tab and Shift-Tab navigate normally,
+with one-shot Tab capture after Next key. Existing cooked bindings accept IME
+commits and reject multi-character, non-BMP and unsupported physical keys.
+Rejected capture clears the pending shortcut. Selecting an existing binding
+also selects its command; an unbound preselected command remains editable.
+Tables and action buttons have checked geometry at three window sizes.
+
+The editor lists a static catalog of all 502 Windows command registrations,
+including names absent from the default menu. A boundary-check script compares
+that catalog with the eight Windows registration tables and their initializer
+wiring. Catalog membership does not imply that all of those command handlers
+have native implementations. Win32 accelerator-table handles and the separate
+blocked-key scanner remain outside this checkpoint.
+
+Application integration copies the active tables and commits only after OK,
+using the existing `AccelTables3` persistence format. Cancel, hidden/embedded
+applications, disabled panels, and parent closure leave the tables unchanged;
+editing does not reset or advance the guest. The selected regression includes
+56 portable/native groups covering these new layers and existing keyboard input
+and custom-map behavior, all passing. The final incremental application build
+reuses 1158 objects and compiles three in 11 seconds; the final runner-only test
+update reuses 1123 objects and compiles one in nine seconds.
+
+The final full local regression passes 3386 groups with zero failures. The
+standalone application smoke test boots the bundled BASIC, validates the
+canonical menu and verifies all 129 packaged resources outside the checkout.
+The ZIP passes CRC validation and preserves its application executable bit.
+Project/filter/NoPCH consistency, CRLF, added whitespace and Windows platform
+boundaries also pass for this checkpoint.

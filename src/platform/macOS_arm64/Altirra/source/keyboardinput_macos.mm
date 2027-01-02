@@ -6,6 +6,7 @@
 #include <at/ataudio/pokey.h>
 #include <at/atnativeui/nativeinput.h>
 #include <keyboardmap.h>
+#include <vd2/Dita/accel_macos.h>
 #include <algorithm>
 #include <array>
 #include <set>
@@ -13,39 +14,16 @@
 
 ATMacKeyboardKey ATTranslateMacKeyboardKey(uint32 code) {
 	ATMacKeyboardKey key;
-	const auto set=[&](uint32 input,uint32 vk,bool extended=false) { key={input,vk,extended}; };
+	bool extended=false;
+	const uint32 vk=VDUIGetVirtualKeyForMacKey(code,extended);
+	key={vk,vk,extended};
 	switch(code) {
-		case 0x00:set('A','A'); break; case 0x01:set('S','S'); break; case 0x02:set('D','D'); break; case 0x03:set('F','F'); break; case 0x04:set('H','H'); break; case 0x05:set('G','G'); break; case 0x06:set('Z','Z'); break; case 0x07:set('X','X'); break; case 0x08:set('C','C'); break; case 0x09:set('V','V'); break; case 0x0B:set('B','B'); break;
-		case 0x0C:set('Q','Q'); break; case 0x0D:set('W','W'); break; case 0x0E:set('E','E'); break; case 0x0F:set('R','R'); break; case 0x10:set('Y','Y'); break; case 0x11:set('T','T'); break; case 0x1F:set('O','O'); break; case 0x20:set('U','U'); break; case 0x22:set('I','I'); break; case 0x23:set('P','P'); break; case 0x25:set('L','L'); break; case 0x26:set('J','J'); break; case 0x28:set('K','K'); break; case 0x2D:set('N','N'); break; case 0x2E:set('M','M'); break;
-		case 0x12:set('1','1'); break; case 0x13:set('2','2'); break; case 0x14:set('3','3'); break; case 0x15:set('4','4'); break; case 0x16:set('6','6'); break; case 0x17:set('5','5'); break; case 0x19:set('9','9'); break; case 0x1A:set('7','7'); break; case 0x1C:set('8','8'); break; case 0x1D:set('0','0'); break;
-		case 0x18:set(kATInputCode_KeyOemPlus,kATInputCode_KeyOemPlus); break; case 0x1B:set(kATInputCode_KeyOemMinus,kATInputCode_KeyOemMinus); break; case 0x1E:set(kATInputCode_KeyOem6,kATInputCode_KeyOem6); break; case 0x21:set(kATInputCode_KeyOem4,kATInputCode_KeyOem4); break; case 0x27:set(kATInputCode_KeyOem7,kATInputCode_KeyOem7); break; case 0x29:set(kATInputCode_KeyOem1,kATInputCode_KeyOem1); break; case 0x2A:set(kATInputCode_KeyOem5,kATInputCode_KeyOem5); break; case 0x2B:set(kATInputCode_KeyOemComma,kATInputCode_KeyOemComma); break; case 0x2C:set(kATInputCode_KeyOem2,kATInputCode_KeyOem2); break; case 0x2F:set(kATInputCode_KeyOemPeriod,kATInputCode_KeyOemPeriod); break; case 0x32:set(kATInputCode_KeyOem3,kATInputCode_KeyOem3); break;
-		case 0x0A:set(0xE2,0xE2); break; // ISO section key (VK_OEM_102).
-		case 0x5D:set(kATInputCode_KeyOem5,kATInputCode_KeyOem5); break; // JIS Yen.
-		case 0x5E:set(0xE2,0xE2); break; // JIS Underscore (VK_OEM_102).
-		case 0x5F:set(0x6C,0x6C); break; // JIS keypad comma (VK_SEPARATOR).
-		case 0x24:set(kATInputCode_KeyReturn,kATInputCode_KeyReturn); break; case 0x30:set(kATInputCode_KeyTab,kATInputCode_KeyTab); break; case 0x31:set(kATInputCode_KeySpace,kATInputCode_KeySpace); break; case 0x33:set(kATInputCode_KeyBack,kATInputCode_KeyBack); break; case 0x35:set(kATInputCode_KeyEscape,kATInputCode_KeyEscape); break;
-		case 0x38:set(kATInputCode_KeyLShift,0x10); break; case 0x3C:set(kATInputCode_KeyRShift,0x10); break;
-		case 0x3B:set(kATInputCode_KeyLControl,0x11); break; case 0x3E:set(kATInputCode_KeyRControl,0x11,true); break;
-		case 0x3A:set(0x12,0x12); break; case 0x3D:set(0xA5,0x12,true); break;
-		case 0x37:set(0x5B,0x5B); break; case 0x36:set(0x5C,0x5C,true); break;
-		case 0x39:set(0x14,0x14); break; // Caps Lock latch.
-		case 0x66:set(0x19,0x19); break; // JIS Eisu (VK_KANJI).
-		case 0x68:set(0x15,0x15); break; // JIS Kana (VK_KANA).
-		case 0x7A:set(kATInputCode_KeyF1,kATInputCode_KeyF1); break; case 0x78:set(kATInputCode_KeyF2,kATInputCode_KeyF2); break; case 0x63:set(kATInputCode_KeyF3,kATInputCode_KeyF3); break; case 0x76:set(kATInputCode_KeyF4,kATInputCode_KeyF4); break; case 0x60:set(kATInputCode_KeyF5,kATInputCode_KeyF5); break; case 0x61:set(kATInputCode_KeyF6,kATInputCode_KeyF6); break; case 0x62:set(kATInputCode_KeyF7,kATInputCode_KeyF7); break; case 0x64:set(kATInputCode_KeyF8,kATInputCode_KeyF8); break; case 0x65:set(kATInputCode_KeyF9,kATInputCode_KeyF9); break; case 0x6D:set(kATInputCode_KeyF10,kATInputCode_KeyF10); break; case 0x67:set(kATInputCode_KeyF11,kATInputCode_KeyF11); break; case 0x6F:set(kATInputCode_KeyF12,kATInputCode_KeyF12); break;
-		case 0x69:set(0x7C,0x7C); break; // F13.
-		case 0x6B:set(0x7D,0x7D); break; // F14.
-		case 0x71:set(0x7E,0x7E); break; // F15.
-		case 0x6A:set(0x7F,0x7F); break; // F16.
-		case 0x40:set(0x80,0x80); break; // F17.
-		case 0x4F:set(0x81,0x81); break; // F18.
-		case 0x50:set(0x82,0x82); break; // F19.
-		case 0x5A:set(0x83,0x83); break; // F20.
-		case 0x7B:set(kATInputCode_KeyLeft,kATInputCode_KeyLeft,true); break; case 0x7C:set(kATInputCode_KeyRight,kATInputCode_KeyRight,true); break; case 0x7D:set(kATInputCode_KeyDown,kATInputCode_KeyDown,true); break; case 0x7E:set(kATInputCode_KeyUp,kATInputCode_KeyUp,true); break;
-		case 0x73:set(kATInputCode_KeyHome,kATInputCode_KeyHome,true); break; case 0x77:set(kATInputCode_KeyEnd,kATInputCode_KeyEnd,true); break; case 0x74:set(kATInputCode_KeyPrior,kATInputCode_KeyPrior,true); break; case 0x79:set(kATInputCode_KeyNext,kATInputCode_KeyNext,true); break; case 0x72:set(kATInputCode_KeyInsert,kATInputCode_KeyInsert,true); break; case 0x75:set(kATInputCode_KeyDelete,kATInputCode_KeyDelete,true); break;
-		case 0x4C:set(kATInputCode_KeyNumpadEnter,kATInputCode_KeyReturn,true); break;
-		case 0x41:set(kATInputCode_KeyDecimal,kATInputCode_KeyDecimal); break; case 0x43:set(kATInputCode_KeyMultiply,kATInputCode_KeyMultiply); break; case 0x45:set(kATInputCode_KeyAdd,kATInputCode_KeyAdd); break; case 0x4B:set(kATInputCode_KeyDivide,kATInputCode_KeyDivide); break; case 0x4E:set(kATInputCode_KeySubtract,kATInputCode_KeySubtract); break;
-		case 0x52:set(kATInputCode_KeyNumpad0,kATInputCode_KeyNumpad0); break; case 0x53:set(kATInputCode_KeyNumpad1,kATInputCode_KeyNumpad1); break; case 0x54:set(kATInputCode_KeyNumpad2,kATInputCode_KeyNumpad2); break; case 0x55:set(kATInputCode_KeyNumpad3,kATInputCode_KeyNumpad3); break; case 0x56:set(kATInputCode_KeyNumpad4,kATInputCode_KeyNumpad4); break; case 0x57:set(kATInputCode_KeyNumpad5,kATInputCode_KeyNumpad5); break; case 0x58:set(kATInputCode_KeyNumpad6,kATInputCode_KeyNumpad6); break; case 0x59:set(kATInputCode_KeyNumpad7,kATInputCode_KeyNumpad7); break; case 0x5B:set(kATInputCode_KeyNumpad8,kATInputCode_KeyNumpad8); break; case 0x5C:set(kATInputCode_KeyNumpad9,kATInputCode_KeyNumpad9); break;
-		case 0x47:set(0x0C,0x0C); break; // Clear.
+		case 0x38:key.mInputCode=kATInputCode_KeyLShift; break;
+		case 0x3C:key.mInputCode=kATInputCode_KeyRShift; break;
+		case 0x3B:key.mInputCode=kATInputCode_KeyLControl; break;
+		case 0x3E:key.mInputCode=kATInputCode_KeyRControl; break;
+		case 0x3D:key.mInputCode=0xA5; break;
+		case 0x4C:key.mInputCode=kATInputCode_KeyNumpadEnter; break;
 		default:break;
 	}
 	return key;
